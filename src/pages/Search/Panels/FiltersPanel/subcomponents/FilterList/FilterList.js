@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
-import { PRESET_PARAM } from '../../../../../../config/filterPresets'
+import { getFilterPreset, PRESET_PARAM } from '../../../../../../config/filterPresets'
 import { getFilterDisplayGroups } from '../../../../../../facets/filterDisplayOrder'
 import { makeStyles } from '@mui/styles'
 
@@ -116,7 +116,9 @@ const FilterList = (props) => {
         }
     }, [desiredSearchUrl, location.pathname, location.search, location.state, navigate])
 
-    const groups = getFilterDisplayGroups(Object.keys(activeFilters), (key) => activeFilters[key].order)
+    const fixedQuery = getFilterPreset(presetId)?.query || {}
+    const visibleKeys = Object.keys(activeFilters).filter((key) => !Object.hasOwn(fixedQuery, key))
+    const groups = getFilterDisplayGroups(visibleKeys, (key) => activeFilters[key].order)
 
     const renderFilter = (filterKey, idx) => (
         <Filter

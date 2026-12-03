@@ -3,7 +3,7 @@ import { getAllInstances, getAppConfig } from '../../src/core/appConfig'
 import { FLIGHT_DAY, getFilterPresets } from '../../src/config/filterPresets'
 import { getHomeConfig } from '../../src/config/home'
 import { getHomeDestination } from '../../src/pages/Home/homeLinks'
-import { applyBasicSearchParams, getPresetFilterKeys, getPresetFilterSummary, getPresetPreview, makePresetFilters, planPresetSwitch, sameFilterLayout } from '../../src/core/searchPresetState'
+import { applyBasicSearchParams, applyPresetQuery, getPresetFilterKeys, getPresetFilterSummary, getPresetPreview, makePresetFilters, planPresetSwitch, sameFilterLayout } from '../../src/core/searchPresetState'
 import { formatMappings } from '../../src/facets/FacetBuilder'
 
 const MISSION = 'gather.common.mission'
@@ -65,7 +65,7 @@ test('home card images identify their NASA Photojournal sources and credits', ()
     }
 })
 
-test('Raws presets keep standard controls and add Planet Day only for landed missions', () => {
+test('Raws mission presets hide Mission, keep Spacecraft and add Planet Day only for landed missions', () => {
     const { defaultFilters } = getAllInstances().raws
     const presets = getFilterPresets('raws')
     expect(presets.map(({ id, label }) => [id, label])).toEqual([
@@ -75,10 +75,38 @@ test('Raws presets keep standard controls and add Planet Day only for landed mis
     expect(defaultFilters).toContain(SPACECRAFT)
     for (const preset of presets) {
         const landed = ['mars-2020', 'msl', 'insight'].includes(preset.id)
+        const base = preset.id === 'all' ? defaultFilters : defaultFilters.filter((key) => key !== MISSION)
         expect(getPresetFilterKeys(preset, defaultFilters)).toEqual(landed
-            ? [...defaultFilters, 'gather.landed_missions.planet_day_number']
-            : defaultFilters)
+            ? [...base, 'gather.landed_missions.planet_day_number']
+            : base)
     }
+})
+
+test('Raws mission presets replace Mission and keep only compatible spacecraft', () => {
+    const mapping = formatMappings({ mappings: { properties: { gather: { properties: {
+        common: { properties: {
+            mission: { type: 'keyword' }, spacecraft: { type: 'keyword' }, mission_phase_name: { type: 'keyword' },
+        } },
+    } } } } })
+    const raws = getFilterPresets('raws')
+    const cards = getHomeConfig('raws').cards
+    const current = applyBasicSearchParams({
+        [MISSION]: 'wrong-mission',
+        [SPACECRAFT]: 'perseverance,ingenuity,curiosity,insight,cassini,psyche',
+        [PHASE]: 'FLYBY',
+    }, {}, mapping)
+    for (const preset of raws.filter(({ id }) => id !== 'all')) {
+        const matchingCards = cards.filter(({ preset: id }) => id === preset.id)
+        const mission = matchingCards[0].query[MISSION][0]
+        const spacecraft = matchingCards.flatMap(({ query }) => query[SPACECRAFT])
+        const selected = applyPresetQuery(preset, current, mapping)
+        expect(selected[MISSION].facets[0].state).toEqual({ [mission]: true })
+        expect(selected[SPACECRAFT].facets[0].state).toEqual(Object.fromEntries(spacecraft.map((key) => [key, true])))
+        expect(selected[PHASE]).toBe(current[PHASE])
+        expect(applyPresetQuery(preset, {}, mapping)[MISSION].facets[0].state).toEqual({ [mission]: true })
+    }
+    expect(applyPresetQuery(raws[0], current, mapping)).toBe(current)
+    expect(applyPresetQuery(getFilterPresets('atlas')[1], current, mapping)).toBe(current)
 })
 
 test('Artemis II does not duplicate Flight Day or alter instance defaults', () => {
@@ -99,7 +127,7 @@ test('preset descriptions and summaries distinguish featured fields from new and
         FLIGHT_DAY, MISSION, 'archive.bundle_id',
     ])).toEqual({ featured: [FLIGHT_DAY], added: [], hidden: ['archive.bundle_id'] })
     expect(getPresetFilterSummary(raws.find(({ id }) => id === 'mars-2020'), [MISSION, SPACECRAFT])).toEqual({
-        featured: [], added: ['gather.landed_missions.planet_day_number'], hidden: [],
+        featured: [], added: ['gather.landed_missions.planet_day_number'], hidden: [MISSION],
     })
 })
 

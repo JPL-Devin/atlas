@@ -213,7 +213,7 @@ const PresetPicker = ({ id, anchor, presets, activeId, simple, getPreview, onClo
                     }}>Esc</ButtonBase>
                 </Box>
                 <Typography component="p" sx={{ mt: 0.25, mb: 1.25, fontSize: 12, color: '#4c5b70' }}>
-                    {simple ? 'Presets change which filters are shown. Your selections stay.' : <>
+                    {simple ? 'Mission presets select a mission. Compatible spacecraft and other selected filters stay.' : <>
                         Labels under each preset describe how it differs from the standard Atlas filters.<Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
                             {' '}Hover or focus a preset to preview changes from your current filters.
                         </Box>
@@ -362,7 +362,7 @@ const PresetPicker = ({ id, anchor, presets, activeId, simple, getPreview, onClo
                 <Box sx={{ flex: { xs: '1 0 100%', md: '1 1 auto' }, lineHeight: 1.4 }}>
                     {canApply ? <>
                         <Box component="span" sx={{ display: 'block', color: '#233c5d', fontWeight: 700 }}>{pinned.label}</Box>
-                        {hasKeptRows ? 'Clear removes the filter and its value.' : 'You can undo this change.'}
+                        {hasKeptRows && 'Clear removes the filter and its value.'}
                     </> : 'Select a different preset, then choose Apply.'}
                 </Box>
                 <Button size="small" variant="contained" disableElevation disabled={!canApply}

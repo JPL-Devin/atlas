@@ -25,7 +25,7 @@ import { getSortField } from '../../sortFields'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
-import { applyBasicSearchParams, makePresetFilters, planPresetSwitch } from '../../searchPresetState'
+import { applyBasicSearchParams, applyPresetQuery, makePresetFilters, planPresetSwitch } from '../../searchPresetState'
 
 // Just a quick way to remember
 let lastDSL = {}
@@ -410,9 +410,8 @@ export const initializeSearchEntry = ({ key, query, fromHome }) => (dispatch, ge
         dispatch(setFilterType(query._adv ? 'advanced' : 'basic', true))
         dispatch(setAdvancedFilters(query._adv || null, true))
         dispatch(setPresetState({
-            presetId, filters,
+            presetId, filters: applyPresetQuery(preset, filters, mapping),
             entry: presetId ? { presetId, query: { ...query } } : null,
-            undo: null,
         }))
         dispatch(search(0, true))
     } else {
@@ -431,22 +430,8 @@ export const changeSearchPreset = (id, { reset = false, clearKeys = [] } = {}) =
     const defaults = makePresetFilters(mapping, preset)
     const { filters, kept: retainedKeys } = reset
         ? { filters: applyBasicSearchParams(entry?.presetId === presetId ? entry.query : {}, defaults, mapping), kept: [] }
-        : planPresetSwitch(current, defaults, clearKeys)
-    dispatch(setPresetState({
-        filters, presetId, entry, retainedKeys,
-        undo: { filters: current, presetId: state.get('searchPresetId') || null, retainedKeys: state.get('searchPresetRetainedKeys') },
-    }))
-    dispatch(clearResults())
-    dispatch(search(0, true))
-}
-
-export const undoSearchPresetChange = () => (dispatch, getState) => {
-    const state = getState()
-    const undo = state.get('searchPresetUndo')
-    if (!undo) return
-    dispatch(setPresetState({
-        ...undo, entry: state.get('searchPresetEntry'), undo: null,
-    }))
+        : planPresetSwitch(current, defaults, [...clearKeys, ...Object.keys(preset?.query || {})])
+    dispatch(setPresetState({ filters: applyPresetQuery(preset, filters, mapping), presetId, entry, retainedKeys }))
     dispatch(clearResults())
     dispatch(search(0, true))
 }

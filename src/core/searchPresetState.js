@@ -1,6 +1,7 @@
 import { Map as ImmutableMap } from 'immutable'
 
 import { getAppConfig } from './appConfig'
+import { SPACECRAFT } from '../config/filterPresets'
 import { getInitialActiveFilters, getMappedFilter } from '../facets/FacetBuilder'
 import { getFilterDisplayGroups } from '../facets/filterDisplayOrder'
 
@@ -134,4 +135,22 @@ export const applyBasicSearchParams = (query, current, mapping) => {
         filters[mainKey] = next
     })
     return filters
+}
+
+export const applyPresetQuery = (preset, filters, mapping) => {
+    if (!preset?.query) {
+        return filters
+    }
+
+    const fixed = applyBasicSearchParams(preset.query, {}, mapping)
+    const next = { ...fixed, ...filters, ...fixed }
+    if (preset.spacecraft && next[SPACECRAFT]) {
+        const spacecraft = structuredClone(next[SPACECRAFT])
+        const facet = spacecraft.facets[0]
+        if (facet?.state) {
+            facet.state = Object.fromEntries(Object.entries(facet.state).filter(([key]) => preset.spacecraft.includes(key)))
+        }
+        next[SPACECRAFT] = spacecraft
+    }
+    return next
 }

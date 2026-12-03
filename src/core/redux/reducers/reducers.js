@@ -127,8 +127,7 @@ function setModal(state, payload) {
 function setFilterType(state, payload) {
     let type = payload.type
     if (!['basic', 'advanced'].includes(type)) type = 'basic'
-    const next = state.setIn(['filterType'], type)
-    return type === 'advanced' ? next.set('searchPresetUndo', null) : next
+    return state.setIn(['filterType'], type)
 }
 
 /**
@@ -221,10 +220,10 @@ function removeActiveFilters(state, payload) {
  */
 function clearActiveFilters(state, payload) {
     const initialActiveFilters = state.get('initialActiveFilters')
-    return state.setIn(['activeFilters'], initialActiveFilters).set('searchPresetRetainedKeys', []).set('searchPresetUndo', null)
+    return state.setIn(['activeFilters'], initialActiveFilters).set('searchPresetRetainedKeys', [])
 }
 
-function setSearchPresetState(state, { filters, presetId, entry, undo, retainedKeys = [] }) {
+function setSearchPresetState(state, { filters, presetId, entry, retainedKeys = [] }) {
     const ordered = Object.fromEntries(Object.entries(filters).map(([key, filter]) => [
         key, { ...filter, order: getFilterOrderValue(key) },
     ]))
@@ -235,7 +234,6 @@ function setSearchPresetState(state, { filters, presetId, entry, undo, retainedK
         searchPresetId: presetId,
         searchPresetRetainedKeys: retainedKeys,
         searchPresetEntry: entry,
-        searchPresetUndo: undo,
     })
 }
 

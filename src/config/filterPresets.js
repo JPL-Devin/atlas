@@ -4,7 +4,8 @@ export const PRESET_PARAM = '_preset'
 export const FLIGHT_DAY = 'gather.flyby_missions.flight_day_number'
 const ML_CLASS = 'gather.machine_learning.classification.classifications.class'
 const ML_CONFIDENCE = 'gather.machine_learning.classification.classifications.confidence'
-const SPACECRAFT = 'gather.common.spacecraft'
+const MISSION = 'gather.common.mission'
+export const SPACECRAFT = 'gather.common.spacecraft'
 const PLANET_DAY = 'gather.landed_missions.planet_day_number'
 const KIND = 'gather.common.kind'
 const BUNDLE = 'archive.bundle_id'
@@ -66,40 +67,50 @@ const presets = {
             label: 'Mars 2020',
             description: 'Explore Mars 2020 images by Martian day.',
             add: [PLANET_DAY],
-            remove: [],
+            remove: [MISSION],
             recommended: [],
+            query: { [MISSION]: 'm20' },
+            spacecraft: ['perseverance', 'ingenuity'],
         },
         {
             id: 'msl',
             label: 'Mars Science Laboratory',
             description: 'Explore Curiosity images by Martian day.',
             add: [PLANET_DAY],
-            remove: [],
+            remove: [MISSION],
             recommended: [],
+            query: { [MISSION]: 'msl' },
+            spacecraft: ['curiosity'],
         },
         {
             id: 'insight',
             label: 'InSight',
             description: 'Browse InSight lander images by Martian day.',
             add: [PLANET_DAY],
-            remove: [],
+            remove: [MISSION],
             recommended: [],
+            query: { [MISSION]: 'insight' },
+            spacecraft: ['insight'],
         },
         {
             id: 'cassini',
             label: 'Cassini',
             description: 'Use standard filters for Cassini’s views of Saturn, its rings, and moons.',
             add: [],
-            remove: [],
+            remove: [MISSION],
             recommended: [],
+            query: { [MISSION]: 'cassini' },
+            spacecraft: ['cassini'],
         },
         {
             id: 'psyche',
             label: 'Psyche',
             description: 'Use standard filters for imagery from the Psyche mission.',
             add: [],
-            remove: [],
+            remove: [MISSION],
             recommended: [],
+            query: { [MISSION]: 'psyche' },
+            spacecraft: ['psyche'],
         },
     ],
 }
