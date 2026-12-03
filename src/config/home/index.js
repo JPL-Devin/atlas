@@ -71,10 +71,10 @@ const home = {
             searchAll: 'Browse all missions',
         },
         cards: [
-            rawsMission('m20', 'perseverance', 'Mars 2020 · Perseverance', 'Mars',
+            rawsMission('mars_2020', 'perseverance', 'Mars 2020 · Perseverance', 'Mars',
                 'Latest, unprocessed images from the Perseverance rover, by sol.',
                 perseverance, 'mars-2020'),
-            rawsMission('m20', 'ingenuity', 'Mars 2020 · Ingenuity', 'Mars',
+            rawsMission('mars_2020', 'ingenuity', 'Mars 2020 · Ingenuity', 'Mars',
                 'Latest, unprocessed images from the Ingenuity helicopter’s cameras, by sol.',
                 photojournalImage('ingenuity', 'PIA25881', 'ingenuity-at-two-years-on-mars',
                     'Ingenuity resting on the Martian surface', 'NASA/JPL-Caltech/ASU/MSSS'), 'mars-2020'),

@@ -69,7 +69,7 @@ const presets = {
             add: [PLANET_DAY],
             remove: [MISSION],
             recommended: [],
-            query: { [MISSION]: 'm20' },
+            query: { [MISSION]: 'mars_2020' },
             spacecraft: ['perseverance', 'ingenuity'],
         },
         {

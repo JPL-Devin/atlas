@@ -1,12 +1,11 @@
 {
     "instance": "raws",
     "sharedMissionKeys": {
-        "m20": "mars_2020",
         "insight": "nsyt",
         "cassini": "cas"
     },
     "missions": {
-        "m20": {
+        "mars_2020": {
             "tiles": [
                 {
                     "path": "gather.landed_missions.planet_day_number",

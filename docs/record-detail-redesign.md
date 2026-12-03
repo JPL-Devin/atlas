@@ -1452,9 +1452,9 @@ RAWS needs a different M20 Navcam tile list and caption than Atlas without
 forking the shared mission profiles.
 
 `instances/raws.json` keys the `NAVCAM_LEFT` / `NAVCAM_RIGHT` overrides by
-the Raws mission ID `m20`. The shared mission keys let Raws reuse base profiles
-and related SIS documents under the corresponding Atlas keys
-(`m20` → `mars_2020`, `cassini` → `cas`, `insight` → `nsyt`) without
+the shared Mars 2020 mission ID `mars_2020`. Where the IDs differ, the
+shared mission keys let Raws reuse base profiles and related SIS documents
+under the corresponding Atlas keys (`cassini` → `cas`, `insight` → `nsyt`) without
 changing the values sent to Search.
 
 Note the asymmetry: the mission layer exists because field *availability*

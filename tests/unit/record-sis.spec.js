@@ -94,7 +94,7 @@ test.describe('getSisForInstrument', () => {
     })
 
     test('Raws records retain their shared mission documentation', () => {
-        for (const [mission, atlasMission] of [['m20', 'mars_2020'], ['insight', 'nsyt'], ['cassini', 'cas']]) {
+        for (const [mission, atlasMission] of [['mars_2020', 'mars_2020'], ['insight', 'nsyt'], ['cassini', 'cas']]) {
             const documents = getSisForInstrument(getSharedMissionKey(mission, 'raws'))
             expect(documents.length).toBeGreaterThan(0)
             expect(documents).toEqual(getSisForInstrument(atlasMission))

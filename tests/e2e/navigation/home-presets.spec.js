@@ -28,7 +28,7 @@ const mockAtlas = async (page) => {
         requests.push(dsl)
         const buckets = [{ key: 'mars_2020', doc_count: 4 }, { key: 'cas', doc_count: 3 }]
         const rawsBuckets = {
-            'gather.common.mission': [{ key: 'm20', doc_count: 4 }, { key: 'cassini', doc_count: 3 }],
+            'gather.common.mission': [{ key: 'mars_2020', doc_count: 4 }, { key: 'cassini', doc_count: 3 }],
             'gather.common.spacecraft': [{ key: 'perseverance', doc_count: 3 }, { key: 'ingenuity', doc_count: 1 }],
         }
         const isRaws = new URL(route.request().url()).pathname.endsWith('/raws-test/_search')
@@ -489,8 +489,8 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
     await expect(page.getByRole('link', { name: 'Browse Planetary Raws', exact: true })).toHaveAttribute('href', '/search')
     await expect(page.getByRole('link', { name: /Archive Explorer/ })).toHaveCount(0)
     for (const [title, id, spacecraft, preset] of [
-        ['Mars 2020 · Perseverance', 'm20', 'perseverance', 'mars-2020'],
-        ['Mars 2020 · Ingenuity', 'm20', 'ingenuity', 'mars-2020'],
+        ['Mars 2020 · Perseverance', 'mars_2020', 'perseverance', 'mars-2020'],
+        ['Mars 2020 · Ingenuity', 'mars_2020', 'ingenuity', 'mars-2020'],
         ['Mars Science Laboratory · Curiosity', 'msl', 'curiosity', 'msl'],
         ['InSight', 'insight', 'insight', 'insight'],
         ['Cassini', 'cassini', 'cassini', 'cassini'],
@@ -509,11 +509,11 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
     await expectLocalMissionImages(page)
     await expectHomeLaunchActions(page, 'raws-home', ['Browse Planetary Raws'])
     await page.getByRole('link', { name: 'Browse Mars 2020 · Perseverance', exact: true }).click()
-    await expect(page).toHaveURL(/_preset=mars-2020.*mission=m20/)
+    await expect(page).toHaveURL(/_preset=mars-2020.*mission=mars_2020/)
     await expect(page).toHaveURL(/spacecraft=perseverance/)
     await expect.poll(() => requests.some(({ query }) => {
         const body = JSON.stringify(query || {})
-        return body.includes('"m20"') && body.includes('"perseverance"')
+        return body.includes('"mars_2020"') && body.includes('"perseverance"')
     })).toBe(true)
     const subtitle = page.getByRole('group', { name: 'Filter preset' })
     const missionFilter = page.getByRole('button', { name: 'information about mission filter', exact: true })
@@ -523,7 +523,7 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
     await expect(page.getByRole('button', { name: 'add filter', exact: true })).toHaveCount(0)
     await expect(missionFilter).toHaveCount(0)
     await expect(trigger).toHaveText('Mars 2020')
-    await expect(page.getByText('Mission: m20', { exact: true })).toBeVisible()
+    await expect(page.getByText('Mission: mars_2020', { exact: true })).toBeVisible()
     await capture(page, 'raws-mission')
     await capture(page, 'raws-preset')
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -538,11 +538,11 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
 
     await page.goto('/')
     await page.getByRole('link', { name: 'Browse Mars 2020 · Ingenuity', exact: true }).click()
-    await expect(page).toHaveURL(/_preset=mars-2020.*mission=m20.*spacecraft=ingenuity/)
+    await expect(page).toHaveURL(/_preset=mars-2020.*mission=mars_2020.*spacecraft=ingenuity/)
     await expect(trigger).toBeVisible()
     await expect.poll(() => requests.some(({ query }) => {
         const body = JSON.stringify(query || {})
-        return body.includes('"m20"') && body.includes('"ingenuity"')
+        return body.includes('"mars_2020"') && body.includes('"ingenuity"')
     })).toBe(true)
     await page.setViewportSize({ width: 375, height: 667 })
     await page.getByRole('button', { name: 'filters view', exact: true }).click()
@@ -587,7 +587,7 @@ for (const mobile of [false, true]) {
 
         const spacecraftId = mobile ? 'ingenuity' : 'perseverance'
         const spacecraftParam = new RegExp(`spacecraft=${spacecraftId}`)
-        await page.goto(`/search?_preset=mars-2020&gather.common.mission=m20&gather.common.spacecraft=${spacecraftId}&gather.landed_missions.planet_day_number=42_to_44`)
+        await page.goto(`/search?_preset=mars-2020&gather.common.mission=mars_2020&gather.common.spacecraft=${spacecraftId}&gather.landed_missions.planet_day_number=42_to_44`)
         await openMobileFilters()
         const marsTrigger = page.getByRole('button', { name: 'Mission preset: Mars 2020, change', exact: true })
         await expect(missionFilter).toHaveCount(0)
@@ -630,7 +630,7 @@ for (const mobile of [false, true]) {
         await expect(picker).toBeHidden()
         await expect(standardTrigger).toBeVisible()
         await expect(page).not.toHaveURL(/_preset=/)
-        await expect(page).toHaveURL(/mission=m20/)
+        await expect(page).toHaveURL(/mission=mars_2020/)
         await expect(page).toHaveURL(spacecraftParam)
         await expect(page).toHaveURL(/planet_day_number=42_to_44/)
         await expect(spacecraft).toBeVisible()

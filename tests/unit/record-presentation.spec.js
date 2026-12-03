@@ -14,7 +14,6 @@ import mslPds4 from '../fixtures/records/msl-pds4.json'
 
 const rawsNavcam = { ...mars2020Navcam, gather: {
     ...mars2020Navcam.gather,
-    common: { ...mars2020Navcam.gather.common, mission: 'm20' },
     pds_archive: { ...mars2020Navcam.gather.pds_archive, pds_standard: 'raws' },
 } }
 

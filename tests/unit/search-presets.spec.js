@@ -40,7 +40,7 @@ test('home defines valid instance-local preset IDs and destination-specific quer
         const { searchParams } = new URL(getHomeDestination('search', card), 'http://localhost')
         return [searchParams.get(MISSION), searchParams.get(SPACECRAFT), searchParams.get('_preset')]
     })).toEqual([
-        ['m20', 'perseverance', 'mars-2020'], ['m20', 'ingenuity', 'mars-2020'],
+        ['mars_2020', 'perseverance', 'mars-2020'], ['mars_2020', 'ingenuity', 'mars-2020'],
         ['msl', 'curiosity', 'msl'], ['insight', 'insight', 'insight'],
         ['cassini', 'cassini', 'cassini'], ['psyche', 'psyche', 'psyche'],
     ])

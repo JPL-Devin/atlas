@@ -35,7 +35,8 @@ test.describe('resolveFilenameSpec', () => {
     })
 
     test('Raws mission IDs reuse the matching filename conventions', () => {
-        for (const [mission, atlasMission] of [['m20', 'mars_2020'], ['insight', 'nsyt'], ['cassini', 'cas']]) {
+        expect(resolveFilenameSpec({ mission: 'mars_2020', pds_standard: 'raws' })).toBe(m20)
+        for (const [mission, atlasMission] of [['insight', 'nsyt'], ['cassini', 'cas']]) {
             expect(resolveFilenameSpec({ mission, pds_standard: 'raws' })).toBe(filenameSpecs[atlasMission])
             expect(resolveFilenameSpec({ mission, pds_standard: 'pds4' })).toBe(null)
         }
