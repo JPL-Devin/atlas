@@ -335,7 +335,7 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
 })
 
-test('filters, pins, renames and removes history entries without downloading', async ({ page }) => {
+test('groups history by day and keeps pin, rename and remove actions without downloading', async ({ page }) => {
     await page.addInitScript(() => {
         const shared = { items: [], productKeys: ['src'], count: 2, size: 1048576 }
         localStorage.setItem('atlas-download-history', JSON.stringify([
@@ -345,33 +345,42 @@ test('filters, pins, renames and removes history entries without downloading', a
                 date: '2026-12-03T00:18:31Z', status: 'Script saved' },
             { ...shared, id: 'wget', name: 'wget.sh', method: 'wget', filename: 'wget.sh',
                 date: '2026-12-03T00:12:31Z', status: 'Script saved' },
+            { ...shared, id: 'csv', name: 'export.csv', method: 'csv', filename: 'export.csv',
+                date: '2026-12-02T00:18:31Z', status: 'Export saved' },
+            { ...shared, id: 'txt', name: 'export.txt', method: 'txt', filename: 'export.txt',
+                date: '2026-12-02T00:12:31Z', status: 'Export saved' },
         ]))
     })
     await page.goto('/cart')
-    const historyTab = page.getByRole('tab', { name: 'Previously downloaded 3' })
+    const historyTab = page.getByRole('tab', { name: 'Previously downloaded 5' })
     await historyTab.click()
     await expect(historyTab).toHaveAttribute('aria-selected', 'true')
-    const search = page.getByRole('textbox', { name: 'Search history' })
     const archive = page.getByRole('article', { name: /^ZIP download/ })
     const retrieval = page.getByRole('article', { name: /^CURL download/ })
     const wget = page.getByRole('article', { name: /^WGET download/ })
+    const csv = page.getByRole('article', { name: /^CSV download/ })
+    const txt = page.getByRole('article', { name: /^TXT download/ })
+    await expect(page.getByRole('textbox', { name: 'Search history' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Filter by method' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Clear history' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Dec 3, 2026' })).toHaveCount(1)
+    await expect(retrieval.getByText(/Dec 3, 2026|00:18/)).toHaveCount(0)
+    await expect(page.locator('time[datetime="2026-12-03T00:18:31Z"]')).toHaveText('00:18')
     expect((await archive.boundingBox()).y).toBeLessThan((await retrieval.boundingBox()).y)
     expect((await retrieval.boundingBox()).y).toBeLessThan((await wget.boundingBox()).y)
-    await search.fill('navcam.sh')
-    await expect(retrieval).toBeVisible()
-    await expect(archive).toHaveCount(0)
-    await search.fill('missing')
-    await expect(page.getByRole('heading', { name: 'No downloads match these filters.' })).toBeVisible()
-    await page.getByRole('button', { name: 'Clear search' }).click()
-    await page.getByRole('button', { name: 'CURL', exact: true }).click()
-    await expect(archive).toHaveCount(0)
     await retrieval.getByRole('button', { name: /^Show details for CURL download/ }).click()
     const detail = page.getByRole('region', { name: 'Download details' })
     await expect(retrieval.getByRole('heading', { name: 'Navcam retrieval' })).toHaveCount(0)
     await expect(retrieval.getByText('Navcam retrieval', { exact: true })).toBeVisible()
     await expect(detail.getByText('Method: CURL')).toBeVisible()
     await expect(detail.getByRole('group', { name: 'Items included' }).getByRole('article')).toHaveCount(0)
+    for (const exported of [csv, txt]) {
+        await expect(exported.getByText(/Union:/)).toHaveCount(0)
+        await exported.getByRole('button', { name: /^Show details/ }).click()
+        const exportDetails = exported.getByRole('region', { name: 'Download details' })
+        await expect(exportDetails).toBeVisible()
+        await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
+    }
     const more = retrieval.getByRole('button', { name: 'More download actions' })
     await more.click()
     await expect(page.getByRole('menuitem', { name: 'Copy run command' })).toBeVisible()
@@ -383,9 +392,9 @@ test('filters, pins, renames and removes history entries without downloading', a
     await rename.press('Enter')
     await more.click()
     await page.getByRole('menuitem', { name: 'Pin', exact: true }).click()
-    await page.getByRole('button', { name: 'All', exact: true }).click()
     const pinned = retrieval
-    await expect(page.getByRole('heading', { name: 'Pinned' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Dec 3, 2026' })).toHaveCount(1)
     await expect(pinned.getByText('Navcam script', { exact: true })).toBeVisible()
     await expect(pinned.getByRole('img', { name: 'Pinned' })).toBeVisible()
     const card = pinned.locator('[data-history-card-body]')
@@ -394,16 +403,23 @@ test('filters, pins, renames and removes history entries without downloading', a
     ])
     expect(Math.abs(size.y - count.y)).toBeLessThan(2)
     expect(size.x).toBeGreaterThan(count.x)
-    expect((await pinned.boundingBox()).y).toBeLessThan((await archive.boundingBox()).y)
+    expect((await archive.boundingBox()).y).toBeLessThan((await pinned.boundingBox()).y)
+    expect((await pinned.boundingBox()).y).toBeLessThan((await wget.boundingBox()).y)
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Unpin' }).click()
+    await expect(pinned.getByRole('img', { name: 'Pinned' })).toHaveCount(0)
     await more.click()
     await page.getByRole('menuitem', { name: 'Remove from history' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
     await expect(page.getByText('Download removed from history.')).toBeVisible()
     await expect(pinned).toHaveCount(0)
-    await page.getByRole('button', { name: 'Clear history' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+    for (const row of [archive, wget, csv, txt]) {
+        await row.getByRole('button', { name: 'More download actions' }).click()
+        await page.getByRole('menuitem', { name: 'Remove from history' }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+        await expect(row).toHaveCount(0)
+    }
     await expect(page.getByRole('heading', { name: 'No download history yet.' })).toBeVisible()
-    await expect(page.getByText('Download history cleared.')).toBeVisible()
     await page.getByRole('button', { name: 'Back to cart' }).click()
     await expect(page.getByRole('tab', { name: /^Cart/ })).toHaveAttribute('aria-selected', 'true')
 })

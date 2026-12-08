@@ -3,13 +3,11 @@ import PropTypes from 'prop-types'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonGroup from '@mui/material/ButtonGroup'
-import Chip from '@mui/material/Chip'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Snackbar from '@mui/material/Snackbar'
@@ -21,14 +19,11 @@ import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
-import CloseIcon from '@mui/icons-material/Close'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import PushPinIcon from '@mui/icons-material/PushPin'
-import SearchIcon from '@mui/icons-material/Search'
 import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
-import { downloadMethods } from '../Panel/DownloadPreview'
 import { CartRow } from '../CartView/CartView'
 
 const productNames = {
@@ -59,12 +54,10 @@ const surface = {
     borderRadius: 2,
     bgcolor: 'white',
 }
-const unionLabel = (entry) =>
-    ['csv', 'txt'].includes(entry.method) ? 'Not applicable' : entry.union ? 'On' : 'Off'
+const supportsUnion = (entry) => entry.method === 'zip' || isScript(entry)
+const unionLabel = (entry) => entry.union ? 'On' : 'Off'
 
 export default function History({ entries, onRestore, onViewCart }) {
-    const [filter, setFilter] = useState('all')
-    const [search, setSearch] = useState('')
     const [expandedId, setExpandedId] = useState(null)
     const [dialog, setDialog] = useState(null)
     const [name, setName] = useState('')
@@ -76,18 +69,7 @@ export default function History({ entries, onRestore, onViewCart }) {
         input?.focus()
         input?.select()
     }, [])
-    const searchTerm = search.trim().toLowerCase()
-    const visible = entries
-        .filter(
-            (entry) =>
-                (filter === 'all' || entry.method === filter) &&
-                [entry.name, entry.filename].some((value) => value.toLowerCase().includes(searchTerm))
-        )
-        .sort(
-            (a, b) =>
-                Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
-                new Date(b.date) - new Date(a.date)
-        )
+    const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))
     const menuEntry = entries.find((entry) => entry.id === anchor?.id)
 
     const save = (next, message) => {
@@ -106,17 +88,7 @@ export default function History({ entries, onRestore, onViewCart }) {
         setAnchor(null)
         setDialog({ kind, id })
     }
-    const resetFilters = () => {
-        setFilter('all')
-        setSearch('')
-        setExpandedId(null)
-    }
     const confirm = () => {
-        if (dialog.kind === 'clear') {
-            if (save([], 'Download history cleared.')) {
-                resetFilters()
-            }
-        }
         if (dialog.kind === 'remove') {
             save(entries.filter((entry) => entry.id !== dialog.id), 'Download removed from history.')
         }
@@ -158,7 +130,7 @@ export default function History({ entries, onRestore, onViewCart }) {
             }}>
                 <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
-                <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>
+                {supportsUnion(entry) && <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>}
             </Box>
             <Stack role="group" aria-label="Items included" spacing={1}>
                 {entry.items.map((data, index) => (
@@ -197,82 +169,8 @@ export default function History({ entries, onRestore, onViewCart }) {
                     <Typography variant="body2" sx={{ color: 'swatches.grey.grey600' }}>
                         Review saved downloads and restore the items and settings to your cart.
                     </Typography>
-                    {entries.length > 0 && (
-                        <Box sx={{ mt: 1.5 }}>
-                            <TextField
-                                size="small"
-                                label="Search history"
-                                value={search}
-                                onChange={(event) => {
-                                    setSearch(event.target.value)
-                                    setExpandedId(null)
-                                }}
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchIcon fontSize="small" />
-                                        </InputAdornment>
-                                    ),
-                                    endAdornment: search && (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                size="small"
-                                                aria-label="Clear search"
-                                                onClick={() => setSearch('')}
-                                            >
-                                                <CloseIcon fontSize="small" />
-                                            </IconButton>
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                fullWidth
-                            />
-                            <Stack direction="row" alignItems="center" gap={1} mt={1}>
-                                <Stack
-                                    direction="row"
-                                    gap={0.5}
-                                    role="group"
-                                    aria-label="Filter by method"
-                                    sx={{ minWidth: 0, overflowX: 'auto', p: '2px' }}
-                                >
-                                    {['all', ...downloadMethods].map((method) => (
-                                        <Chip
-                                            key={method}
-                                            label={method === 'all' ? 'All' : method.toUpperCase()}
-                                            aria-pressed={filter === method}
-                                            variant="outlined"
-                                            size="small"
-                                            sx={
-                                                filter === method
-                                                    ? {
-                                                          bgcolor: 'swatches.grey.grey150',
-                                                          color: 'swatches.grey.grey800',
-                                                          borderColor: 'swatches.grey.grey500',
-                                                          fontWeight: 'bold',
-                                                      }
-                                                    : undefined
-                                            }
-                                            onClick={() => {
-                                                setFilter(method)
-                                                setExpandedId(null)
-                                            }}
-                                        />
-                                    ))}
-                                </Stack>
-                                <Button
-                                    size="small"
-                                    color="inherit"
-                                    variant="outlined"
-                                    onClick={() => edit('clear')}
-                                    sx={{ ml: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}
-                                >
-                                    Clear history
-                                </Button>
-                            </Stack>
-                        </Box>
-                    )}
                 </Box>
-                {!visible.length && (
+                {!entries.length && (
                     <Stack
                         alignItems="center"
                         spacing={1}
@@ -289,28 +187,24 @@ export default function History({ entries, onRestore, onViewCart }) {
                                 borderRadius: 2,
                             }}
                         >
-                            {entries.length ? <SearchIcon /> : <ArchiveIcon />}
+                            <ArchiveIcon />
                         </Box>
                         <Typography component="h3" fontWeight="bold">
-                            {entries.length
-                                ? 'No downloads match these filters.'
-                                : 'No download history yet.'}
+                            No download history yet.
                         </Typography>
                         <Typography
                             variant="body2"
                             sx={{ color: 'swatches.grey.grey600', maxWidth: 330 }}
                         >
-                            {entries.length
-                                ? 'Try a different label or filename, or show all download methods.'
-                                : 'Completed ZIP downloads and saved scripts or exports will appear here.'}
+                            Completed ZIP downloads and saved scripts or exports will appear here.
                         </Typography>
                         <Button
                             variant="outlined"
                             color="inherit"
                             size="small"
-                            onClick={entries.length ? resetFilters : onViewCart}
+                            onClick={onViewCart}
                         >
-                            {entries.length ? 'Reset filters' : 'Back to cart'}
+                            Back to cart
                         </Button>
                     </Stack>
                 )}
@@ -321,18 +215,16 @@ export default function History({ entries, onRestore, onViewCart }) {
                         gridAutoRows: 'max-content',
                         gap: '8px',
                         overflow: 'auto',
-                        p: visible.length ? '12px' : 0,
+                        p: entries.length ? '12px' : 0,
                     }}
                 >
-                    {visible.map((entry, index) => {
+                    {timeline.map((entry, index) => {
                         const day = dateLabel(entry.date)
                         const time = timeLabel(entry.date)
-                        const previous = visible[index - 1]
-                        const next = visible[index + 1]
-                        const newDay = !previous || Boolean(previous.pinned) !== Boolean(entry.pinned) ||
-                            dateLabel(previous.date) !== day
-                        const continuesDay = next && Boolean(next.pinned) === Boolean(entry.pinned) &&
-                            dateLabel(next.date) === day
+                        const previous = timeline[index - 1]
+                        const next = timeline[index + 1]
+                        const newDay = !previous || dateLabel(previous.date) !== day
+                        const continuesDay = next && dateLabel(next.date) === day
                         const method = entry.method.toUpperCase()
                         const label = `${method} download, ${day} ${time}`
                         const size = humanFileSize(entry.size ?? 0)
@@ -453,7 +345,6 @@ export default function History({ entries, onRestore, onViewCart }) {
                                         gap: '6px', p: '6px 8px', lineHeight: 1.4, fontSize: 12,
                                     }}>
                                         <Stack sx={{ minWidth: 0, overflowWrap: 'anywhere', color: 'swatches.grey.grey600' }}>
-                                            <Box component="time" dateTime={entry.date}>{day} · {time}</Box>
                                             <Box>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</Box>
                                             {entry.name !== entry.filename && <Box title={entry.name}>{entry.name}</Box>}
                                         </Stack>
@@ -467,7 +358,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                                 <Box component="span">{count} {count === 1 ? 'file' : 'files'}</Box>
                                             </Box>
                                             <Box component="strong" sx={{ whiteSpace: 'nowrap', color: 'text.primary' }}>{size}</Box>
-                                            <Box component="span">Union: {unionLabel(entry)}</Box>
+                                            {supportsUnion(entry) && <Box component="span">Union: {unionLabel(entry)}</Box>}
                                         </Box>
                                     </Box>
                                 )}
@@ -476,11 +367,8 @@ export default function History({ entries, onRestore, onViewCart }) {
                         )
                         return (
                             <React.Fragment key={entry.id}>
-                                {entry.pinned && !previous && (
-                                    <Typography component="h3" sx={{ fontSize: 14, fontWeight: 'bold' }}>Pinned</Typography>
-                                )}
                                 {newDay && (
-                                    <Typography component={entry.pinned ? 'h4' : 'h3'} sx={{
+                                    <Typography component="h3" sx={{
                                         fontSize: 13, fontWeight: 'bold', mt: index ? 0.75 : 0,
                                     }}>{day}</Typography>
                                 )}
@@ -489,14 +377,14 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     gap: { xs: '6px', sm: '10px' },
                                 }}>
                                     <Typography component="time" dateTime={entry.date} aria-hidden="true" sx={{
-                                        'position': 'relative', 'borderLeft': 1, 'borderColor': 'swatches.grey.grey200',
+                                        'position': 'relative', 'borderLeft': 2, 'borderColor': 'swatches.grey.grey500',
                                         'mb': continuesDay ? '-8px' : 0,
                                         'pt': '10px', 'pl': { xs: '5px', sm: '11px' },
                                         'fontSize': { xs: 10, sm: 12 }, 'fontVariantNumeric': 'tabular-nums',
                                         'color': 'swatches.grey.grey600',
                                         '&::before': {
-                                            content: '""', position: 'absolute', left: -2, top: 17,
-                                            width: 4, height: 4, borderRadius: '50%', bgcolor: 'swatches.grey.grey500',
+                                            content: '""', position: 'absolute', left: -4, top: 16,
+                                            width: 6, height: 6, borderRadius: '50%', bgcolor: 'swatches.grey.grey500',
                                         },
                                     }}>{time}</Typography>
                                     {card}
@@ -556,7 +444,6 @@ export default function History({ entries, onRestore, onViewCart }) {
                 <DialogTitle id="history-dialog-title">
                     {
                         {
-                            clear: 'Clear download history?',
                             remove: 'Remove from history?',
                             replace: 'Replace cart?',
                         }[dialog?.kind]
