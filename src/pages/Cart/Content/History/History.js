@@ -28,9 +28,9 @@ import PushPinIcon from '@mui/icons-material/PushPin'
 import SearchIcon from '@mui/icons-material/Search'
 import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
-import DownloadPreview, { downloadMethods } from '../Panel/DownloadPreview'
-import CartEntryType, { getCartEntryType } from '../CartEntryType'
-import { cartEntryDisplay } from '../cartEntryDisplay'
+import { downloadMethods } from '../Panel/DownloadPreview'
+import { getCartEntryType } from '../CartEntryType'
+import { CartRow } from '../CartView/CartView'
 
 const productNames = {
     src: 'Primary Product / File',
@@ -57,20 +57,6 @@ const surface = {
     bgcolor: 'white',
 }
 const methodType = { zip: 'directory', wget: 'regex', curl: 'regex', csv: 'file', txt: 'file' }
-
-function SectionHeading({ children }) {
-    return (
-        <Typography
-            component="h3"
-            variant="subtitle2"
-            sx={{ mb: 1, color: 'swatches.grey.grey800', fontWeight: 'bold' }}
-        >
-            {children}
-        </Typography>
-    )
-}
-
-SectionHeading.propTypes = { children: PropTypes.node.isRequired }
 
 const unionLabel = (entry) =>
     ['csv', 'txt'].includes(entry.method) ? 'Not applicable' : entry.union ? 'On' : 'Off'
@@ -150,102 +136,35 @@ export default function History({ entries, onRestore, onViewCart }) {
             setNotification(command)
         }
     }
-    const renderDetails = (entry, id) => {
-
-        return (
-            <Stack
-                component="section"
-                id={id}
-                aria-label="Download details"
-                spacing={2}
-                sx={{
-                    p: { xs: 1.5, sm: 2 }, minWidth: 0, overflowWrap: 'anywhere',
-                    borderTop: 1, borderColor: 'swatches.grey.grey200',
-                }}
-            >
-                <Box
-                    component="dl"
-                    sx={{
-                        'display': 'grid',
-                        'gridTemplateColumns': 'auto minmax(0, 1fr)',
-                        'gap': '4px 12px',
-                        'm': 0,
-                        'fontSize': 13,
-                        '& dt': { fontWeight: 'bold' },
-                        '& dd': { m: 0 },
-                    }}
-                >
-                    <dt>Product types</dt>
-                    <dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd>
-                    <dt>Union</dt>
-                    <dd>{unionLabel(entry)}</dd>
-                </Box>
-                <Box>
-                    <SectionHeading>Items included</SectionHeading>
-                    <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-                        {entry.items.map(({ type, item }, index) => {
-                            const { title, detail, full } = cartEntryDisplay(type, item)
-                            return (
-                                <Box
-                                    component="li"
-                                    key={index}
-                                    sx={{
-                                        'py': 1.5,
-                                        '& + &': { borderTop: 1, borderColor: 'divider' },
-                                    }}
-                                >
-                                    <Box
-                                        sx={{
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                        }}
-                                        title={title}
-                                    >
-                                        <CartEntryType type={type} />
-                                        <Typography
-                                            component="span"
-                                            variant="body2"
-                                            fontWeight="bold"
-                                            sx={{ ml: 1 }}
-                                        >
-                                            {title}
-                                        </Typography>
-                                    </Box>
-                                    {detail && detail !== title && (
-                                        <Box
-                                            component="code"
-                                            title={full}
-                                            sx={{
-                                                display: 'block',
-                                                mt: 0.5,
-                                                fontSize: 12,
-                                                color: 'swatches.grey.grey600',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap',
-                                            }}
-                                        >
-                                            {detail}
-                                        </Box>
-                                    )}
-                                </Box>
-                            )
-                        })}
-                    </Box>
-                </Box>
-                <Box>
-                    <SectionHeading>Files</SectionHeading>
-                    <DownloadPreview
-                        method={entry.method}
-                        union={Boolean(entry.union)}
-                        filename={entry.filename}
-                        items={entry.items}
-                    />
-                </Box>
+    const renderDetails = (entry, id) => (
+        <Stack
+            component="section"
+            id={id}
+            aria-label="Download details"
+            spacing={1}
+            sx={{
+                p: { xs: 1, sm: 1.5 }, minWidth: 0,
+                borderTop: 1, borderColor: 'swatches.grey.grey200',
+                bgcolor: 'swatches.grey.grey50',
+            }}
+        >
+            <Box component="dl" sx={{
+                'display': 'flex', 'flexWrap': 'wrap', 'gap': '4px 16px',
+                'm': 0, 'fontSize': 13, 'overflowWrap': 'anywhere',
+                '& dt, & dd': { display: 'inline', m: 0 },
+                '& dt': { fontWeight: 'bold' },
+            }}>
+                <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
+                <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
+                <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>
+            </Box>
+            <Stack role="group" aria-label="Items included" spacing={1}>
+                {entry.items.map((data, index) => (
+                    <CartRow key={index} data={data} readOnly />
+                ))}
             </Stack>
-        )
-    }
+        </Stack>
+    )
 
     return (
         <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0 }}>

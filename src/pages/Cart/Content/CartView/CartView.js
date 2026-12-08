@@ -80,6 +80,7 @@ const useStyles = makeStyles((theme) => ({
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
         padding: '0 5px', borderRadius: '5px 5px 0 0', background: theme.palette.swatches.grey.grey50,
     },
+    readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
@@ -224,7 +225,7 @@ const CartView = ({ badgeDates }) => {
     )
 }
 
-const CartRow = ({ index, data, downloaded }) => {
+export const CartRow = ({ index, data, downloaded, readOnly = false }) => {
     const c = useStyles()
     const dispatch = useDispatch()
     const navigate = useNavigate()
@@ -237,7 +238,7 @@ const CartRow = ({ index, data, downloaded }) => {
 
     let open
     let menuItems
-    if (isProduct) {
+    if (!readOnly && isProduct) {
         const recordUri = type === 'file' ? related?.uri || uri : uri
         if (recordUri) {
             open = {
@@ -264,7 +265,7 @@ const CartRow = ({ index, data, downloaded }) => {
             openInNewTab: Boolean(recordUri),
         })
         if (folder) {menuItems.unshift({ ...folder, label: 'Open containing folder in Archive Explorer' })}
-    } else if (type === 'directory') {
+    } else if (!readOnly && type === 'directory') {
         const folder = archiveExplorerMenuItem(dispatch, navigate, uri)
         if (folder) {open = { ...folder, label: 'Open folder in Archive Explorer' }}
         menuItems = uri ? [
@@ -286,7 +287,7 @@ const CartRow = ({ index, data, downloaded }) => {
             },
             folder,
         ].filter(Boolean) : []
-    } else {
+    } else if (!readOnly) {
         const regex = type === 'regex' && savedCartRegex(item.query)
         const search = type === 'query' && savedCartSearch(item)
         if (regex && getAppConfig().enableArchiveExplorer) {
@@ -331,25 +332,25 @@ const CartRow = ({ index, data, downloaded }) => {
 
     return (
         <article
-            cart-index={index}
+            cart-index={readOnly ? undefined : index}
             className={c.card}
             data-type={type}
-            data-selected={Boolean(data.checked)}
-            onContextMenu={openContextMenu}
+            data-selected={readOnly ? undefined : Boolean(data.checked)}
+            onContextMenu={readOnly ? undefined : openContextMenu}
         >
-            <div className={c.bar} data-cart-bar>
-                <Checkbox
+            <div className={readOnly ? `${c.bar} ${c.readOnlyBar}` : c.bar} data-cart-bar>
+                {!readOnly && <Checkbox
                     className={c.checkbox}
                     size="small"
                     checked={Boolean(data.checked)}
                     inputProps={{ 'aria-label': `Select ${name}` }}
                     onChange={() => dispatch(checkItemInCart(index))}
-                />
+                />}
                 <div className={c.itemBadges}>
                     <CartEntryType type={type} />
                     {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
                 </div>
-                <div className={c.actions}>
+                {!readOnly && <div className={c.actions}>
                     {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
                     <Tooltip title="Item info and actions" arrow>
                         <IconButton aria-label="Item info and actions" size="small" onClick={openContextMenu}>
@@ -357,7 +358,7 @@ const CartRow = ({ index, data, downloaded }) => {
                         </IconButton>
                     </Tooltip>
                     <ProductToolbar result={data} isCart cartIndex={index} noHover />
-                </div>
+                </div>}
             </div>
             <div className={c.body}>
                 <h3 className={c.title} title={name}>{name}</h3>
@@ -375,14 +376,15 @@ const CartRow = ({ index, data, downloaded }) => {
                     </div>
                 ) : <div data-cart-preview className={`${c.strip} ${c.placeholder}`} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}><TypeIcon /></div>}
             </div>
-            <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />
+            {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
         </article>
     )
 }
 
 CartView.propTypes = { badgeDates: PropTypes.instanceOf(Map).isRequired }
 CartRow.propTypes = {
-    index: PropTypes.number.isRequired,
+    index: PropTypes.number,
+    readOnly: PropTypes.bool,
     downloaded: PropTypes.string,
     data: PropTypes.shape({
         type: PropTypes.string.isRequired,
