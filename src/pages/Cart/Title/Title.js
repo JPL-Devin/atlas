@@ -111,30 +111,32 @@ const Title = (props) => {
                 </div>
             </div>
             {!historyActive && <div className={c.right}>
-                <Button
-                    className={c.button1}
-                    variant="outlined"
-                    aria-label="remove selected items button"
-                    title="Remove selected items"
-                    size="small"
-                    onClick={() =>
-                        dispatch(setModal('removeFromCart', { type: 'selected', index: 'checked' }))
-                    }
-                >
-                    <DeleteOutlineIcon fontSize="small" /><span>Remove selected items</span>
-                </Button>
-                <Button
-                    className={c.button1}
-                    variant="outlined"
-                    aria-label="empty cart button"
-                    title="Empty cart"
-                    size="small"
-                    onClick={() =>
-                        dispatch(setModal('removeFromCart', { type: 'all', index: 'all' }))
-                    }
-                >
-                    <RemoveShoppingCartOutlinedIcon fontSize="small" /><span>Empty cart</span>
-                </Button>
+                <Tooltip title="Remove selected items" arrow>
+                    <Button
+                        className={c.button1}
+                        variant="outlined"
+                        aria-label="Remove selected items"
+                        size="small"
+                        onClick={() =>
+                            dispatch(setModal('removeFromCart', { type: 'selected', index: 'checked' }))
+                        }
+                    >
+                        <DeleteOutlineIcon fontSize="small" /><span>Remove selected items</span>
+                    </Button>
+                </Tooltip>
+                <Tooltip title="Empty cart" arrow>
+                    <Button
+                        className={c.button1}
+                        variant="outlined"
+                        aria-label="Empty cart"
+                        size="small"
+                        onClick={() =>
+                            dispatch(setModal('removeFromCart', { type: 'all', index: 'all' }))
+                        }
+                    >
+                        <RemoveShoppingCartOutlinedIcon fontSize="small" /><span>Empty cart</span>
+                    </Button>
+                </Tooltip>
             </div>}
         </div>
     )

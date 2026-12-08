@@ -9,7 +9,7 @@ test('restores history settings and switches between cart views without download
         localStorage.setItem('ATLAS_CART', JSON.stringify([item]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'zip-test', name: 'Saved ZIP', method: 'zip', filename: 'pdsimg-atlas-zip_stamp.zip',
-            date: '2026-12-04T00:18:31.439Z', items: [item], productKeys: ['src'], size: 1024,
+            date: '2026-12-04T00:18:31.439Z', items: [item], productKeys: ['src'], size: 126480000,
             count: 1, union: true, status: 'Completed',
         }]))
     }, file)
@@ -38,7 +38,9 @@ test('restores history settings and switches between cart views without download
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
-    await page.getByRole('button', { name: /Saved ZIP/ }).click()
+    const row = page.getByRole('button', { name: /Saved ZIP/ })
+    await expect(row.getByText('120.6 MiB', { exact: true })).toHaveCSS('white-space', 'nowrap')
+    await row.click()
     const tree = page.getByRole('region', { name: 'Download details' }).getByLabel('Example file tree')
     await expect(tree).toHaveCSS('white-space', 'pre')
     expect(await tree.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
@@ -61,12 +63,34 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     const second = page.locator('[cart-index="1"]')
     await expect(first.getByRole('heading', { name: 'mission=mars_2020 / instrument=navcam' })).toBeVisible()
     await expect(second.getByRole('heading', { name: 'long-folder-name' })).toBeVisible()
-    expect((await first.boundingBox()).y).toBe((await second.boundingBox()).y)
+    const grid = page.locator('#CartViewContent')
+    await expect.poll(async () => {
+        const [left, right] = await Promise.all([first.boundingBox(), second.boundingBox()])
+        const { start, end } = await grid.evaluate((element) => {
+            const bounds = element.getBoundingClientRect()
+            return { start: bounds.left, end: bounds.left + element.clientWidth }
+        })
+        return Math.max(Math.abs(left.y - right.y), Math.abs((left.x - start) - (end - right.x - right.width)))
+    }).toBeLessThan(2)
+    const title = first.getByRole('heading')
+    await expect(title).toHaveCSS('-webkit-line-clamp', '2')
+    expect((await title.boundingBox()).y).toBeGreaterThan((await first.getByText('Search query', { exact: true }).boundingBox()).y)
+    for (const label of ['Remove selected items', 'Empty cart']) {
+        await page.getByRole('button', { name: label, exact: true }).hover()
+        await expect(page.getByRole('tooltip', { name: label, exact: true })).toBeVisible()
+    }
     await expect(page.getByRole('button', { name: 'browser zip download button' })).toContainText('MiB')
     await page.getByRole('button', { name: 'List', exact: true }).click()
+    await expect(title).toHaveCSS('white-space', 'nowrap')
+    await expect(title).toHaveCSS('text-overflow', 'ellipsis')
     await expect(first.locator('code')).toHaveText('mission=mars_2020 / instrument=navcam')
     await expect(second.locator('code')).toHaveAttribute('title', uri)
     await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
     const checkbox = await second.getByRole('checkbox').boundingBox()
     expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const tabs = await page.getByRole('tablist').boundingBox()
+    const panel = await grid.boundingBox()
+    expect(Math.abs(tabs.x + tabs.width - panel.x - panel.width)).toBeLessThan(2)
 })

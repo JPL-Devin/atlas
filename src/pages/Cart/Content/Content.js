@@ -14,6 +14,8 @@ import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartMod
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
 import { restoreCart, setSnackBarText } from '../../../core/redux/actions/actions'
 
+const downloadColumn = 'min(42%, 520px)'
+
 const useStyles = makeStyles((theme) => ({
     Content: {
         width: '100%',
@@ -21,14 +23,18 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         flexDirection: 'column',
     },
+    tabColumns: {
+        display: 'grid',
+        gridTemplateColumns: `minmax(0, 1fr) ${downloadColumn}`,
+        gap: 16,
+        marginInline: 16,
+        [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)', marginInline: 10 },
+    },
     tabs: {
-        width: 'calc(100% - min(42%, 520px))',
-        marginLeft: 16,
         borderBottom: '1px solid #dbe1eb',
         '& .MuiTab-root': { minHeight: 44, paddingInline: 12, color: '#415c7b' },
         '& .MuiTab-root.Mui-selected': { color: '#194f92', background: '#e6efff', fontWeight: 'bold' },
         '& .MuiTabs-indicator': { height: 3, backgroundColor: '#1f61b9' },
-        [theme.breakpoints.down('lg')]: { width: 'auto', marginInline: 10 },
     },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
@@ -36,7 +42,7 @@ const useStyles = makeStyles((theme) => ({
         '&[hidden]': { display: 'none' },
     },
     mobile: { flexDirection: 'column' },
-    side: { width: 'min(42%, 520px)', height: '100%' },
+    side: { width: downloadColumn, height: '100%', flexShrink: 0 },
 }))
 
 const Content = (props) => {
@@ -74,10 +80,12 @@ const Content = (props) => {
 
     return (
         <div className={c.Content}>
-            <Tabs className={c.tabs} aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
-                <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label={`Cart (${cartCount})`} />
-                <Tab id="history-tab" aria-controls="history-tab-panel" value="history" label={`Previously downloaded (${history.length})`} />
-            </Tabs>
+            <div className={c.tabColumns}>
+                <Tabs className={c.tabs} aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
+                    <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label={`Cart (${cartCount})`} />
+                    <Tab id="history-tab" aria-controls="history-tab-panel" value="history" label={`Previously downloaded (${history.length})`} />
+                </Tabs>
+            </div>
             <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>
                 <CartView badgeDates={badgeDates} />
                 {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :

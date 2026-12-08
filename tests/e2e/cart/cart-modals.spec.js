@@ -6,8 +6,8 @@ import { navigateToCart } from '../../helpers/atlas-helpers.js'
  *
  * The cart Title bar exposes two destructive actions that confirm via
  * `RemoveFromCartModal`:
- *   - "remove selected items button"
- *   - "empty cart button"
+ *   - "Remove selected items"
+ *   - "Empty cart"
  *
  * The modal renders unconditionally once dispatched, so we don't need
  * the cart to actually contain items in order to exercise the
@@ -18,7 +18,7 @@ test.describe('Cart - Modals', () => {
     test('"empty cart" opens RemoveFromCart modal which can be cancelled', async ({ page }) => {
         await navigateToCart(page)
 
-        const trigger = page.getByRole('button', { name: 'empty cart button' })
+        const trigger = page.getByRole('button', { name: 'Empty cart' })
         // Some empty-cart UIs hide the trigger when the cart is empty.
         // Skip the test (rather than fail) if that's the case here.
         if (!(await trigger.isVisible().catch(() => false))) {
@@ -40,7 +40,7 @@ test.describe('Cart - Modals', () => {
     test('"remove selected items" modal shows yes/no actions', async ({ page }) => {
         await navigateToCart(page)
 
-        const trigger = page.getByRole('button', { name: 'remove selected items button' })
+        const trigger = page.getByRole('button', { name: 'Remove selected items' })
         if (!(await trigger.isVisible().catch(() => false))) {
             test.skip(true, '"remove selected" trigger not rendered (cart empty)')
         }

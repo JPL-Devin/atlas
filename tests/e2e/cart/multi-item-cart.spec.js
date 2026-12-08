@@ -77,7 +77,7 @@ test.describe('Cart - multi-item behavior', () => {
         expect(itemCount).toBeGreaterThanOrEqual(2)
 
         await expect(
-            page.getByRole('button', { name: 'empty cart button' }),
+            page.getByRole('button', { name: 'Empty cart' }),
         ).toBeVisible()
 
         expect(filterCriticalJsErrors(errors)).toEqual([])

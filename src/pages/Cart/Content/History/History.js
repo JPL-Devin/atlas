@@ -420,8 +420,10 @@ export default function History({ entries, isMobile, onRestore }) {
                                         {entry.name}
                                     </Typography>
                                     <Typography variant="body2" sx={{ color: '#415c7b' }}>
-                                        {dateLabel(entry.date)} · {entry.items.length} selected ·{' '}
-                                        {entry.count ?? 0} files · {humanFileSize(entry.size ?? 0)}
+                                        {dateLabel(entry.date)} ·{' '}
+                                        <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{entry.items.length} selected</Box> ·{' '}
+                                        <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{entry.count ?? 0} files</Box> ·{' '}
+                                        <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{humanFileSize(entry.size ?? 0)}</Box>
                                     </Typography>
                                     <Typography variant="caption" sx={{ color: '#415c7b' }}>
                                         Union:{' '}

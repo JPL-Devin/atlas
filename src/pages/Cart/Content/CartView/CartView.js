@@ -96,8 +96,11 @@ const useStyles = makeStyles((theme) => ({
         '& .ProductToolbarInner > *': { color: '#254d85 !important', background: 'transparent !important' },
     },
     galleryCard: {
-        'display': 'flex', 'flexDirection': 'column', 'height': 218,
-        '& h3': { display: 'block', margin: '3px 0 0' },
+        'display': 'flex', 'flexDirection': 'column', 'height': 234,
+        '& $name h3': {
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+            overflow: 'hidden', margin: '3px 0 0',
+        },
         '& .ProductToolbarInner > .CartProductCheckbox': {
             position: 'absolute', top: 9, left: 9, zIndex: 2,
             borderRadius: 4, background: 'white !important',
@@ -123,6 +126,9 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: {
             'gridTemplateColumns': 'minmax(0,1fr) 78px', 'gap': 3,
             '& $text': { gridRow: 'span 2' },
+            '& $name': { display: 'flex', alignItems: 'center' },
+            '& $name > span': { flexShrink: 0 },
+            '& $name h3': { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
             '& $metrics': { fontSize: 11, paddingRight: 4 },
             '& $actions': { gap: 0 },
         },
@@ -135,7 +141,7 @@ const useStyles = makeStyles((theme) => ({
         '& a:hover': { textDecoration: 'underline' },
         '& code': { display: 'block', color: '#415c7b', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
-    name: { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+    name: { minWidth: 0 },
     metrics: { display: 'flex', flexWrap: 'wrap', gap: '0 8px', color: '#415c7b', fontSize: 12, fontVariantNumeric: 'tabular-nums' },
     downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 12 },
     actions: {
@@ -171,8 +177,9 @@ const CartView = ({ badgeDates }) => {
     }, [ref])
     const positioner = usePositioner(
         {
-            width: Math.max((width || 0) - gridItemGap * 2, 0),
-            columnWidth: (width || 0) < 680 ? Math.max(((width || 0) - gridItemGap * 3) / 2, 1) : 218,
+            width,
+            columnWidth: width < 680 ? 144 : 218,
+            maxColumnCount: width < 680 ? 2 : undefined,
             columnGutter: gridItemGap,
         },
         [cart.length]
