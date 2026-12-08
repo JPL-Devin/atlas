@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import PropTypes from 'prop-types'
 import { useSelector } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
@@ -138,6 +139,6 @@ const Panel = (props) => {
     )
 }
 
-Panel.propTypes = {}
+Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
 
 export default Panel

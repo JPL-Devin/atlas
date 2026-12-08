@@ -763,11 +763,11 @@ function restoreCart(state, { items, replace, selectOnly }) {
     const cart = replace ? [] : state.get('cart').toJS()
     const merged = cart.map((entry) => {
         const identity = cartEntryIdentity(entry)
-        if (!restored.has(identity)) return selectOnly ? { ...entry, checked: false } : entry
+        if (!restored.has(identity)) {return selectOnly ? { ...entry, checked: false } : entry}
         restored.delete(identity)
         return { ...entry, checked: true }
     }).concat([...restored.values()])
-    if (window.localStorage) window.localStorage.setItem(localStorageCart, JSON.stringify(merged))
+    if (window.localStorage) {window.localStorage.setItem(localStorageCart, JSON.stringify(merged))}
     return state.set('cart', fromJS(merged))
 }
 

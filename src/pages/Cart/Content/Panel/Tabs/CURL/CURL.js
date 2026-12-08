@@ -229,6 +229,6 @@ function CURLTab(props) {
     )
 }
 
-CURLTab.propTypes = {}
+CURLTab.propTypes = { union: PropTypes.bool, }
 
 export default CURLTab

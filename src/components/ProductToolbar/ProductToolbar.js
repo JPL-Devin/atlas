@@ -208,6 +208,7 @@ const ProductToolbar = (props) => {
                 {(isCart || getAppConfig().enableCart) && (
                 <Checkbox
                     className={clsx(c.checkbox, {
+                        CartProductCheckbox: isCart,
                         [c.noHoverCheckbox]: noHover,
                         [c.checkboxChecked]: isChecked,
                     })}

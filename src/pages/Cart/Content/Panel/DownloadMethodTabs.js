@@ -218,6 +218,9 @@ DownloadMethodTabs.propTypes = {
     onChange: PropTypes.func.isRequired,
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
+    union: PropTypes.bool,
+    setUnion: PropTypes.func,
+    items: PropTypes.arrayOf(PropTypes.object),
 }
 
 export default DownloadMethodTabs

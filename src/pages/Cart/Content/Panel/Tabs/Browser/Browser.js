@@ -157,6 +157,6 @@ function BrowserTab(props) {
     )
 }
 
-BrowserTab.propTypes = {}
+BrowserTab.propTypes = { union: PropTypes.bool, }
 
 export default BrowserTab

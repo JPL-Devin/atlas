@@ -60,7 +60,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createCSVFile(datestamp, onFinish)
+            if (!stopped) {createCSVFile(datestamp, onFinish)}
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 

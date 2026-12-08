@@ -134,6 +134,7 @@ const Title = (props) => {
 
 Title.propTypes = {
     mobile: PropTypes.bool,
+    historyActive: PropTypes.bool,
 }
 
 export default Title

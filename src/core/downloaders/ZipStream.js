@@ -155,8 +155,8 @@ const ZipStreamDownload = (
                 if (filesAreFrom === 'images') {
                     failures += 1
                 } else {
-                    if (filesAreFrom.failed) failures++
-                    else if (!union) failures += Math.max((filesAreFrom.total || 0) - (filesAreFrom.completed || 0), 0)
+                    if (filesAreFrom.failed) {failures++}
+                    else if (!union) {failures += Math.max((filesAreFrom.total || 0) - (filesAreFrom.completed || 0), 0)}
                 }
 
                 files = []
@@ -174,14 +174,14 @@ const ZipStreamDownload = (
 
             const name = files[filesIdx].name
             const destination = layout?.(files[filesIdx].path, files[filesIdx].releaseId)
-            if (destination?.duplicate) itemPaths[currentItemIdx].add(destination.path)
-            if (layout && !destination) failures++
+            if (destination?.duplicate) {itemPaths[currentItemIdx].add(destination.path)}
+            if (layout && !destination) {failures++}
             let res = null
 
-            if (!layout || (destination && !destination.duplicate)) res = await fetch(url, { signal: abortController.signal }).catch((err) => {
+            if (!layout || (destination && !destination.duplicate)) {res = await fetch(url, { signal: abortController.signal }).catch((err) => {
                 if (err?.name === 'AbortError') return null
                 failures += 1
-            })
+            })}
 
             if (res != null) {
                 if (res.ok) {
@@ -190,7 +190,7 @@ const ZipStreamDownload = (
                     // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
                     try {
                         let filepath = `${currentItemIdx}_${currentItem.type}/${name}`
-                        if (destination) filepath = destination.path
+                        if (destination) {filepath = destination.path}
                         else if (currentItem.type === 'directory' && files[filesIdx].url) {
                             try {
                                 filepath =
@@ -205,7 +205,7 @@ const ZipStreamDownload = (
                             // Write file
                             ctrl.enqueue({ name: filepath, stream })
                             written++
-                            if (destination) itemPaths[currentItemIdx].add(filepath)
+                            if (destination) {itemPaths[currentItemIdx].add(filepath)}
                             enqueued = true
                         }
                     } catch (err) {
@@ -497,14 +497,14 @@ const getQuery = (item, previousResult, productKeys, signal, union) => {
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         const name = getFilename(path)
                         const url = getPDSUrl(path, release_id)
-                        if (name && url) result.files.push({ name, url, path, releaseId: release_id })
+                        if (name && url) {result.files.push({ name, url, path, releaseId: release_id })}
                     }
                 })
             })
 
             result.completed += result.files.length
 
-            if (union ? !result.scrollId || !res.data.hits.hits.length : result.completed >= result.total) result.done = true
+            if (union ? !result.scrollId || !res.data.hits.hits.length : result.completed >= result.total) {result.done = true}
 
             resolve(result)
             return
@@ -520,7 +520,7 @@ const getImage = (item, productKeys) => {
         if (path) {
             const name = getFilename(path)
             const url = getPDSUrl(path, item.release_id)
-            if (name && url) images.push({ name, url, path, releaseId: item.release_id })
+            if (name && url) {images.push({ name, url, path, releaseId: item.release_id })}
         }
     })
     return images
@@ -534,8 +534,8 @@ const getMetadataFile = (items, status, productKeys, itemPaths) => {
             items.forEach((item, idx) => {
                 const formattedItem = JSON.parse(JSON.stringify(item))
                 formattedItem.index = idx
-                if (itemPaths) formattedItem.paths = [...itemPaths[idx]]
-                else formattedItem.directory = `${idx}_${formattedItem.type}`
+                if (itemPaths) {formattedItem.paths = [...itemPaths[idx]]}
+                else {formattedItem.directory = `${idx}_${formattedItem.type}`}
                 if (formattedItem.item.images) {
                     formattedItem.item.previewImages = formattedItem.item.images
                     delete formattedItem.item.images

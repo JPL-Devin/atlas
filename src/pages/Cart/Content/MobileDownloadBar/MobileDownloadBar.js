@@ -105,10 +105,6 @@ const MobileDownloadBar = (props) => {
     })
     const checkedCart = cart.filter((v) => v.checked === true)
 
-    const onSummaryReady = (summary) => {
-        setSummary(summary)
-    }
-
     return (
         <div className={c.MobileDownloadBar}>
             <ProductDownloadSelector
@@ -116,7 +112,7 @@ const MobileDownloadBar = (props) => {
                 hidden={true}
                 forceAllSelected={!restored?.productKeys?.length}
                 initialProductKeys={restored?.productKeys}
-                onSummaryReady={onSummaryReady}
+                onSummaryReady={setSummary}
             />
             <div className={clsx(c.error, { [c.errorOn]: error != null })}>
                 <div>{error}</div>
@@ -194,6 +190,6 @@ const MobileDownloadBar = (props) => {
     );
 }
 
-MobileDownloadBar.propTypes = {}
+MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, restored: PropTypes.shape({ productKeys: PropTypes.arrayOf(PropTypes.string) }), }
 
 export default MobileDownloadBar

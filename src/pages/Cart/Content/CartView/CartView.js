@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
+import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -23,12 +24,8 @@ import IconButton from '@mui/material/IconButton'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
-import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import FolderIcon from '@mui/icons-material/Folder'
-import SearchIcon from '@mui/icons-material/Search'
-import CodeIcon from '@mui/icons-material/Code'
-import ImageIcon from '@mui/icons-material/Image'
+import CartEntryType, { getCartEntryType } from '../CartEntryType'
 
 import { checkItemInCart, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
@@ -49,18 +46,11 @@ import ContextMenu, {
     archiveExplorerMenuItem,
     isNewTabClick,
     openRecordInNewTab,
+    recordPageUrl,
 } from '../../../../components/ContextMenu/ContextMenu'
 
 const gridItemHeight = 170
 const gridItemGap = 10
-
-const typeStyles = {
-    query: ['Search query', SearchIcon, '#194f92', '#e6efff', '#6293d7'],
-    regex: ['Regex query', CodeIcon, '#593889', '#efe9fa', '#9576c6'],
-    directory: ['Folder', FolderIcon, '#704e15', '#fff2d8', '#bd9451'],
-    file: ['File', InsertDriveFileOutlinedIcon, '#465674', '#eaf0f7', '#7f94b4'],
-    image: ['Single image', ImageIcon, '#1a6152', '#e1f3ed', '#519b89'],
-}
 
 const useStyles = makeStyles((theme) => ({
     CartView: {
@@ -83,6 +73,12 @@ const useStyles = makeStyles((theme) => ({
         '& .ProductToolbarInner': { background: 'transparent !important' },
         '& .ProductToolbarInner > *': { color: '#254d85 !important', background: 'transparent !important' },
     },
+    galleryCard: {
+        '& .ProductToolbarInner > .CartProductCheckbox': {
+            position: 'absolute', top: 9, left: 9, zIndex: 2,
+            borderRadius: 4, background: 'white !important',
+        },
+    },
     thumb: {
         display: 'grid', placeItems: 'center', height: 58,
         background: 'var(--tint)', color: 'var(--type)', overflow: 'hidden', borderRadius: 4,
@@ -99,17 +95,18 @@ const useStyles = makeStyles((theme) => ({
     text: {
         minWidth: 0, fontSize: 12, overflowWrap: 'anywhere',
         '& h3': { margin: '2px 0', fontSize: 13 },
+        '& a': { color: 'inherit', textDecoration: 'none' },
+        '& a::after': { content: '""', position: 'absolute', inset: 0 },
+        '& a:hover': { textDecoration: 'underline' },
         '& code': { display: 'block', color: '#415c7b', fontSize: 11, overflowWrap: 'anywhere' },
     },
     branch: { color: '#52749e', fontFamily: 'monospace', marginRight: 4 },
-    chip: {
-        display: 'inline-flex', alignItems: 'center', gap: 3, borderRadius: 4,
-        color: 'var(--type)', background: 'var(--tint)', padding: '1px 4px',
-        fontSize: 10, fontWeight: 'bold', '& svg': { fontSize: 13 },
-    },
     metrics: { color: '#415c7b', fontSize: 11, fontVariantNumeric: 'tabular-nums' },
     downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 10 },
-    actions: { display: 'flex', justifyContent: 'end', alignItems: 'center' },
+    actions: {
+        display: 'flex', justifyContent: 'end', alignItems: 'center',
+        '& button, & .CartProductCheckbox': { position: 'relative', zIndex: 1 },
+    },
     emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
     emptyMessage: { fontSize: 20, marginBottom: theme.spacing(1) },
     emptyButtons: { display: 'flex', gap: 6, justifyContent: 'center' },
@@ -159,10 +156,10 @@ const CartView = ({ badgeDates }) => {
                 <Button size="small" color="inherit" disabled={!checked} onClick={() => dispatch(checkItemInCart('all', false))}>Deselect all</Button>
                 <output aria-live="polite">{checked} of {cart.length} selected</output>
                 <ToggleButtonGroup size="small" value={view} exclusive aria-label="Cart view" onChange={(_, next) => {
-                    if (!next) return
+                    if (!next) {return}
                     setView(next)
                     gridContainerRef.current?.scrollTo(0, 0)
-                    try { localStorage.setItem('atlas-cart-view', next) } catch {}
+                    try { localStorage.setItem('atlas-cart-view', next) } catch { return }
                 }}>
                     <ToggleButton value="gallery">Gallery</ToggleButton>
                     <ToggleButton value="list">List</ToggleButton>
@@ -248,9 +245,8 @@ const GridCard = ({ index, data, asList }) => {
     const navigatesToRecord =
         data.item?.uri && (data.type === 'query' || data.type === 'image')
     const toRecord = (e) => {
-        if (!navigatesToRecord) return
+        e.preventDefault()
         if (isNewTabClick(e)) {
-            e.preventDefault()
             openRecordInNewTab(data.item.uri)
         } else {
             // force a uri query
@@ -309,7 +305,7 @@ const GridCard = ({ index, data, asList }) => {
         ]
     }
 
-    const [typeLabel, TypeIcon, color, tint, stripe] = typeStyles[data.type] || typeStyles.file
+    const [typeLabel, TypeIcon, color, tint, stripe] = getCartEntryType(data.type)
     const name = data.type === 'query' || data.type === 'regex' ? typeLabel
         : (getBundleVolumeName(data.item.uri) || getFilename(data.item.uri) || typeLabel) + (data.type === 'directory' ? '/' : '')
     const path = data.type === 'regex'
@@ -324,12 +320,10 @@ const GridCard = ({ index, data, asList }) => {
     return (
         <article
             cart-index={index}
-            className={clsx(c.card, 'CartViewMasonryItem', asList && c.row)}
+            className={clsx(c.card, 'CartViewMasonryItem', asList ? c.row : c.galleryCard)}
             style={{ '--type': color, '--tint': tint, '--stripe': stripe }}
             data-type={data.type}
             data-selected={Boolean(data.checked)}
-            onClick={toRecord}
-            onAuxClick={(e) => { if (e.button === 1) toRecord(e) }}
             onContextMenu={openContextMenu}
         >
             {!asList && (
@@ -341,8 +335,10 @@ const GridCard = ({ index, data, asList }) => {
             )}
             <div className={c.text}>
                 {asList && <span className={c.branch} aria-hidden="true">└</span>}
-                <span className={c.chip}><TypeIcon />{typeLabel}</span>
-                <h3 title={name}>{name}</h3>
+                <CartEntryType type={data.type} />
+                <h3 title={name}>{navigatesToRecord ? (
+                    <a href={recordPageUrl(data.item.uri)} onClick={toRecord}>{name}</a>
+                ) : name}</h3>
                 {path && <code>{data.type === 'query' && !asList ? `${count ?? 0} matching products` : path}</code>}
                 {data.downloaded && <span className={c.downloaded}>Downloaded {new Date(data.downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
             </div>
@@ -359,6 +355,23 @@ const GridCard = ({ index, data, asList }) => {
     )
 }
 
-CartView.propTypes = {}
+CartView.propTypes = { badgeDates: PropTypes.instanceOf(Map).isRequired }
+
+GridCard.propTypes = {
+    index: PropTypes.number.isRequired,
+    asList: PropTypes.bool,
+    data: PropTypes.shape({
+        type: PropTypes.string.isRequired,
+        checked: PropTypes.bool,
+        downloaded: PropTypes.string,
+        item: PropTypes.shape({
+            uri: PropTypes.string,
+            images: PropTypes.arrayOf(PropTypes.string),
+            related: PropTypes.object,
+            query: PropTypes.object,
+            total: PropTypes.number,
+        }).isRequired,
+    }).isRequired,
+}
 
 export default CartView

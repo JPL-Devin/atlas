@@ -62,7 +62,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createCURLFile(datestamp, onFinish, union)
+            if (!stopped) {createCURLFile(datestamp, onFinish, union)}
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
@@ -189,7 +189,7 @@ const CURLQuery = (
                         if (filename && pdsUri && layout) {
                             const destination = layout(path, release_id)
                             if (destination && !destination.duplicate)
-                                CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))
+                                {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
                         } else if (filename && pdsUri)
                             CURLRows.push(
                                 `curl -sSL# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/${filepath} -o ${filename}  ${pdsUri}\n`
@@ -197,7 +197,7 @@ const CURLQuery = (
                     }
                 })
             })
-            if (CURLRows.length >= CURL_FILE_MAX_ROWS) createCURLFile(datestamp, undefined, Boolean(layout))
+            if (CURLRows.length >= CURL_FILE_MAX_ROWS) {createCURLFile(datestamp, undefined, Boolean(layout))}
 
             if (totalReceived < item.total) {
                 return axios
@@ -238,7 +238,7 @@ const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
             if (filename && pdsUri && layout) {
                 const destination = layout(path, item.release_id)
                 if (destination && !destination.duplicate)
-                    CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))
+                    {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
             } else if (filename && pdsUri)
                 CURLRows.push(
                     `curl -sSLO# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/ ${pdsUri}\n`

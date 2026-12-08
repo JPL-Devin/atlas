@@ -3,17 +3,27 @@ export const historyLimit = 30
 const methods = ['zip', 'wget', 'curl', 'csv', 'txt']
 const listeners = new Set()
 
-const defaultStorage = () => typeof window === 'undefined' ? undefined : window.localStorage
+const defaultStorage = () => (typeof window === 'undefined' ? undefined : window.localStorage)
 
 export function readHistory(storage) {
     try {
         const history = JSON.parse((storage ?? defaultStorage())?.getItem(historyStorageKey))
-        return Array.isArray(history) ? history.filter((entry) =>
-            entry && typeof entry.id === 'string' && typeof entry.name === 'string' &&
-            typeof entry.filename === 'string' && methods.includes(entry.method) &&
-            Array.isArray(entry.items) && entry.items.every((item) => item?.type && item?.item) &&
-            Array.isArray(entry.productKeys) && Number.isFinite(Date.parse(entry.date))
-        ).slice(0, historyLimit) : []
+        return Array.isArray(history)
+            ? history
+                  .filter(
+                      (entry) =>
+                          entry &&
+                          typeof entry.id === 'string' &&
+                          typeof entry.name === 'string' &&
+                          typeof entry.filename === 'string' &&
+                          methods.includes(entry.method) &&
+                          Array.isArray(entry.items) &&
+                          entry.items.every((item) => item?.type && item?.item) &&
+                          Array.isArray(entry.productKeys) &&
+                          Number.isFinite(Date.parse(entry.date))
+                  )
+                  .slice(0, historyLimit)
+            : []
     } catch {
         return []
     }
@@ -23,7 +33,9 @@ export function writeHistory(entries, storage) {
     const bounded = entries.slice(0, historyLimit)
     try {
         const target = storage ?? defaultStorage()
-        if (!target) { return false }
+        if (!target) {
+            return false
+        }
         target.setItem(historyStorageKey, JSON.stringify(bounded))
     } catch {
         return false
@@ -38,20 +50,28 @@ export function subscribeHistory(listener) {
 }
 
 export function cartEntryIdentity({ type, item }) {
-    if (item?.uri) return JSON.stringify([type, item.uri, item.release_id ?? null])
+    if (item?.uri) {
+        return JSON.stringify([type, item.uri, item.release_id ?? null])
+    }
     return JSON.stringify([type, item?.query])
 }
 
 export function recordDownload(method, filename, items, productKeys, union) {
-    if (!filename || !items.length) return
+    if (!filename || !items.length) {
+        return
+    }
     let count = 0
     let size = 0
-    items.forEach(({ type, item }) => productKeys.forEach((key) => {
-        const product = item.related?.[key]
-        if (!product) return
-        count += product.count ?? (type === 'image' || type === 'file' ? 1 : 0)
-        size += product.value ?? product.size ?? 0
-    }))
+    items.forEach(({ type, item }) =>
+        productKeys.forEach((key) => {
+            const product = item.related?.[key]
+            if (!product) {
+                return
+            }
+            count += product.count ?? (type === 'image' || type === 'file' ? 1 : 0)
+            size += product.value ?? product.size ?? 0
+        })
+    )
     const date = new Date().toISOString()
     const entry = {
         id: filename + ':' + date,
@@ -64,9 +84,18 @@ export function recordDownload(method, filename, items, productKeys, union) {
         union,
         count,
         size,
-        status: method === 'zip' ? 'Completed' : ['wget', 'curl'].includes(method) ? 'Script saved' : 'Export saved',
+        status:
+            method === 'zip'
+                ? 'Completed'
+                : ['wget', 'curl'].includes(method)
+                  ? 'Script saved'
+                  : 'Export saved',
     }
     const previous = readHistory()
     const pinned = previous.filter((item) => item.pinned)
-    writeHistory([...pinned.slice(0, historyLimit - 1), entry, ...previous.filter((item) => !item.pinned)])
+    writeHistory([
+        ...pinned.slice(0, historyLimit - 1),
+        entry,
+        ...previous.filter((item) => !item.pinned),
+    ])
 }

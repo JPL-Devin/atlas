@@ -1,4 +1,4 @@
-import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react'
+import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
@@ -100,7 +100,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
     const cart = useSelector((state) => state.get('cart'))
 
     const checked = (key, defaultOn = false) => Boolean(initialProductKeys?.includes(key) || (forceAllSelected && defaultOn))
-    const [listState, setListState] = useState({
+    const [selection, setSelection] = useState({
         'Source Products': {
             src: {
                 name: 'Primary Product / File',
@@ -142,17 +142,8 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
         },
     })
 
-    useImperativeHandle(ref, () => ({
-        getSelected: () => {
-            return getSelected(listState)
-        },
-        getSummary: () => {
-            return getSummary(listState)
-        },
-    }))
-
-    useEffect(() => {
-        const nextListState = JSON.parse(JSON.stringify(listState))
+    const listState = useMemo(() => {
+        const nextListState = JSON.parse(JSON.stringify(selection))
         const checkedCart = cart.toJS().filter((entry) => entry.checked)
 
         Object.keys(nextListState).forEach((groupName) => {
@@ -183,24 +174,28 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 nextListState[groupName][productType].total = total
             })
         })
-        setListState(nextListState)
-
-        if (typeof onSummaryReady === 'function') onSummaryReady(getSummary(nextListState))
-    }, [cart])
+        return nextListState
+    }, [cart, selection])
+    const summary = useMemo(() => getSummary(listState), [listState])
+    useEffect(() => {
+        onSummaryReady?.(summary)
+    }, [onSummaryReady, summary])
+    useImperativeHandle(ref, () => ({
+        getSelected: () => getSelected(listState),
+        getSummary: () => summary,
+    }))
 
     const onCheck = (group, name) => {
-        const nextListState = JSON.parse(JSON.stringify(listState))
+        const nextListState = JSON.parse(JSON.stringify(selection))
         setIn(
             nextListState,
             [group, name, 'checked'],
-            !getIn(nextListState, [group, name, 'checked'], false)
+            !getIn(selection, [group, name, 'checked'], false)
         )
-        setListState(nextListState)
+        setSelection(nextListState)
         if (typeof onSelection === 'function')
             onSelection((getSelected(nextListState) || []).length)
     }
-
-    const summary = getSummary(listState)
 
     return (
         <div className={clsx(c.root, { [c.hidden]: hidden })}>
@@ -307,6 +302,6 @@ function getSummary(state) {
     return summary
 }
 
-ProductDownloadSelector.propTypes = {}
+ProductDownloadSelector.propTypes = { initialProductKeys: PropTypes.arrayOf(PropTypes.string), }
 
 export default ProductDownloadSelector

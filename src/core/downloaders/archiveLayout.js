@@ -1,25 +1,44 @@
-export const downloadTimestamp = (date = new Date()) => date.toISOString().replace(/[:.]/g, '_').replace(/Z$/, '')
+export const downloadTimestamp = (date = new Date()) =>
+    date.toISOString().replace(/[:.]/g, '_').replace(/Z$/, '')
 
 export const downloadFilename = (method, timestamp, extension = method) =>
     `pdsimg-atlas-${method}_${timestamp}.${extension}`
 
 export const archiveRelativePath = (uri) => {
-    if (typeof uri !== 'string') return null
+    if (typeof uri !== 'string') {
+        return null
+    }
     let path
     if (/^https?:\/\//i.test(uri)) {
-        try { path = new URL(uri).pathname.replace(/^\/archive\//, '') } catch { return null }
+        try {
+            path = new URL(uri).pathname.replace(/^\/archive\//, '')
+        } catch {
+            return null
+        }
     } else {
         const separator = uri.indexOf(':/')
         path = (separator === -1 ? uri : uri.slice(separator + 1)).split('::')[0]
     }
     const segments = path.split('/').filter(Boolean)
-    if (!segments.length || path.endsWith('/')) return null
+    if (!segments.length || path.endsWith('/')) {
+        return null
+    }
     const safeSegments = []
     for (const segment of segments) {
         let decoded
-        try { decoded = decodeURIComponent(segment) } catch { return null }
-        if (decoded === '.' || decoded === '..' || /[\\/:]/.test(decoded) ||
-            [...decoded].some((character) => character.charCodeAt(0) < 32)) return null
+        try {
+            decoded = decodeURIComponent(segment)
+        } catch {
+            return null
+        }
+        if (
+            decoded === '.' ||
+            decoded === '..' ||
+            /[\\/:]/.test(decoded) ||
+            [...decoded].some((character) => character.charCodeAt(0) < 32)
+        ) {
+            return null
+        }
         safeSegments.push(decoded)
     }
     return safeSegments.join('/')
@@ -30,10 +49,14 @@ export const createArchiveLayout = () => {
     const products = new Map()
     return (uri, releaseId) => {
         const path = archiveRelativePath(uri)
-        if (!path) return null
+        if (!path) {
+            return null
+        }
         const releaseKey = releaseId ?? uri.split('::')[1]
         const identity = JSON.stringify([uri.split('::')[0], String(releaseKey ?? '')])
-        if (products.has(identity)) return { path: products.get(identity), duplicate: true }
+        if (products.has(identity)) {
+            return { path: products.get(identity), duplicate: true }
+        }
         let destination = path
         if (destinations.has(destination)) {
             const lastDot = path.lastIndexOf('.')

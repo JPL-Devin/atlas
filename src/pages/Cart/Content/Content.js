@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
@@ -43,7 +44,7 @@ const Content = (props) => {
     const [restored, setRestored] = useState(null)
     useEffect(() => {
         const handleStorage = (event) => {
-            if (!event.key || event.key === historyStorageKey) setHistory(readHistory())
+            if (!event.key || event.key === historyStorageKey) {setHistory(readHistory())}
         }
         window.addEventListener('storage', handleStorage)
         const unsubscribe = subscribeHistory(setHistory)
@@ -54,7 +55,7 @@ const Content = (props) => {
         entry.items.forEach((item) => {
             const identity = cartEntryIdentity(item)
             const previous = badgeDates.get(identity)
-            if (!previous || entry.date > previous) badgeDates.set(identity, entry.date)
+            if (!previous || entry.date > previous) {badgeDates.set(identity, entry.date)}
         })
     })
     const restore = (entry, replace, again = false) => {
@@ -62,7 +63,7 @@ const Content = (props) => {
         setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
         setUnion(Boolean(entry.union))
         setTab('cart')
-        if (again) dispatch(setSnackBarText('Review the restored settings to download again.', 'info'))
+        if (again) {dispatch(setSnackBarText('Review the restored settings to download again.', 'info'))}
         document.getElementById('cart-tab')?.focus()
     }
 
@@ -84,5 +85,7 @@ const Content = (props) => {
         </div>
     )
 }
+
+Content.propTypes = { isMobile: PropTypes.bool, tab: PropTypes.string.isRequired, setTab: PropTypes.func.isRequired, }
 
 export default Content

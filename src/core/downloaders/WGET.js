@@ -62,7 +62,7 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createWGETFile(datestamp, onFinish, union)
+            if (!stopped) {createWGETFile(datestamp, onFinish)}
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
@@ -190,7 +190,7 @@ const WGETQuery = (
                         if (filename && pdsUri && layout) {
                             const destination = layout(path, release_id)
                             if (destination && !destination.duplicate)
-                                WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))
+                                {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
                         } else if (filename && pdsUri)
                             WGETRows.push(
                                 `mkdir -p ./pdsimg-atlas-wget_${datestamp}/${filepath} && wget -q --show-progress -nc -O ./pdsimg-atlas-wget_${datestamp}/${filepath}${filename} ${pdsUri}\n`
@@ -198,7 +198,7 @@ const WGETQuery = (
                     }
                 })
             })
-            if (WGETRows.length >= WGET_FILE_MAX_ROWS) createWGETFile(datestamp, undefined, Boolean(layout))
+            if (WGETRows.length >= WGET_FILE_MAX_ROWS) {createWGETFile(datestamp)}
 
             if (totalReceived < item.total) {
                 return axios
@@ -239,7 +239,7 @@ const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
             if (filename && pdsUri && layout) {
                 const destination = layout(path, item.release_id)
                 if (destination && !destination.duplicate)
-                    WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))
+                    {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
             } else if (filename && pdsUri)
                 WGETRows.push(
                     `wget -q --show-progress -nc -P ./pdsimg-atlas-wget_${datestamp}/ ${pdsUri}\n`
@@ -261,7 +261,7 @@ const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
     return
 }
 
-const createWGETFile = (datestamp, finishCallback, union) => {
+const createWGETFile = (datestamp, finishCallback) => {
     if (WGETRows.length == 0) {
         alert('Please select products to download.')
         finishCallback?.(false)

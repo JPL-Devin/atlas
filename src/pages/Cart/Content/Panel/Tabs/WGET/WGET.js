@@ -215,6 +215,6 @@ function WGETTab(props) {
     )
 }
 
-WGETTab.propTypes = {}
+WGETTab.propTypes = { union: PropTypes.bool, }
 
 export default WGETTab

@@ -60,7 +60,7 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createTXTFile(datestamp, onFinish)
+            if (!stopped) {createTXTFile(datestamp, onFinish)}
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
