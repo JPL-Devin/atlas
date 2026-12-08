@@ -51,6 +51,13 @@ const useStyles = makeStyles((theme) => ({
         display: 'inline-block', minWidth: 20, padding: '1px 5px', borderRadius: 10,
         background: theme.palette.swatches.grey.grey100, fontSize: 12, textAlign: 'center',
     },
+    historyLabel: {
+        [theme.breakpoints.down('sm')]: { display: 'none' },
+    },
+    shortHistoryLabel: {
+        display: 'none',
+        [theme.breakpoints.down('sm')]: { display: 'inline' },
+    },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
         [theme.breakpoints.down('lg')]: { padding: '8px 10px 10px', gap: 8 },
@@ -103,7 +110,8 @@ const Content = (props) => {
                     <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" icon={<ShoppingCartOutlinedIcon />} iconPosition="start"
                         label={<>Cart <span className={c.tabCount}>{cartCount}</span></>} />
                     <Tab id="history-tab" aria-controls="history-tab-panel" value="history" icon={<HistoryIcon />} iconPosition="start"
-                        label={<>Previously downloaded <span className={c.tabCount}>{history.length}</span></>} />
+                        aria-label={`Previously downloaded ${history.length}`}
+                        label={<><span className={c.historyLabel}>Previously downloaded</span><span className={c.shortHistoryLabel}>History</span><span className={c.tabCount}>{history.length}</span></>} />
                 </Tabs>
             </div>
             <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>
@@ -112,7 +120,7 @@ const Content = (props) => {
                     <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
             </div>
             <div className={c.workspace} id="history-tab-panel" role="tabpanel" aria-labelledby="history-tab" hidden={tab !== 'history'}>
-                <History entries={history} isMobile={isMobile} onRestore={restore} onViewCart={() => setTab('cart')} />
+                <History entries={history} onRestore={restore} onViewCart={() => setTab('cart')} />
             </div>
             <RemoveFromCartModal />
         </div>

@@ -79,7 +79,10 @@ const useStyles = makeStyles((theme) => ({
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
         padding: '0 5px', borderRadius: '5px 5px 0 0', background: theme.palette.swatches.grey.grey50,
-        '& > span': { justifySelf: 'start' },
+    },
+    itemBadges: {
+        'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
+        '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
     },
     checkbox: {
         width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
@@ -115,12 +118,16 @@ const useStyles = makeStyles((theme) => ({
         '& strong': { color: theme.palette.text.primary, fontSize: 13 },
     },
     downloaded: {
-        display: 'inline-flex', flex: 'none', alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
+        display: 'inline-flex', minWidth: 0, alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
         color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100, fontSize: 12, whiteSpace: 'nowrap',
-        '& svg': { fontSize: 13 },
-        [theme.breakpoints.down('sm')]: { '& $downloadDate': { display: 'none' } },
+        '& svg': { fontSize: 13, flexShrink: 0 },
+        [theme.breakpoints.down('sm')]: {
+            fontSize: 11, gap: 2, padding: '1px 3px',
+            '& $downloadDate': { display: 'none' },
+        },
     },
     downloadDate: {},
+    downloadedText: { overflow: 'hidden', textOverflow: 'ellipsis' },
     actions: {
         'display': 'flex', 'alignItems': 'center',
         '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
@@ -338,7 +345,10 @@ const CartRow = ({ index, data, downloaded }) => {
                     inputProps={{ 'aria-label': `Select ${name}` }}
                     onChange={() => dispatch(checkItemInCart(index))}
                 />
-                <CartEntryType type={type} />
+                <div className={c.itemBadges}>
+                    <CartEntryType type={type} />
+                    {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
+                </div>
                 <div className={c.actions}>
                     {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
                     <Tooltip title="Item info and actions" arrow>
@@ -357,7 +367,6 @@ const CartRow = ({ index, data, downloaded }) => {
                 </div>
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}
-                    {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon />Downloaded<span className={c.downloadDate}> {downloadDate}</span></span>}
                 </div>
                 {previewUrls.length > 0 ? (
                     <div data-cart-preview className={c.strip}>

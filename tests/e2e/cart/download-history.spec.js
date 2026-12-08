@@ -25,10 +25,16 @@ test('restores history settings and cart selection without downloading', async (
     await expect(page.getByText('0 of 1 selected')).toBeVisible()
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
     const detail = page.getByRole('region', { name: 'Download details' })
-    await expect(detail.getByRole('heading', { name: 'Saved ZIP' })).toBeVisible()
+    const row = page.getByRole('article', { name: 'Saved ZIP' })
+    const showDetails = row.getByRole('button', { name: 'Show details for Saved ZIP' })
+    await expect(row.getByRole('heading', { name: 'Saved ZIP' })).toBeVisible()
+    await expect(detail).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Download Your Products' })).toBeHidden()
+    await showDetails.click()
     await expect(page.getByLabel('Example file tree')).toHaveCSS('white-space', 'pre')
     await expect(page.getByText('Completed', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Restore to cart' }).click()
+    await row.getByRole('button', { name: 'Hide details for Saved ZIP' }).click()
+    await row.getByRole('button', { name: 'More restore options' }).click()
     await page.getByRole('menuitem', { name: 'Replace cart' }).click()
     await page.getByRole('button', { name: 'Confirm' }).click()
     await expect(page.getByText('Download restored to your cart.')).toBeVisible()
@@ -39,21 +45,22 @@ test('restores history settings and cart selection without downloading', async (
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
-    const row = page.getByRole('button', { name: /Saved ZIP/ })
+    await expect(page.getByRole('tab', { name: 'Previously downloaded 1' }).getByText('History', { exact: true })).toBeVisible()
     await expect(row.getByText('120.6 MiB', { exact: true })).toHaveCSS('white-space', 'nowrap')
-    await row.click()
+    await showDetails.click()
     const tree = detail.getByLabel('Example file tree')
     await expect(tree).toHaveCSS('white-space', 'pre')
     expect(await tree.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
     await tree.scrollIntoViewIfNeeded()
     await expect(tree).toBeInViewport({ ratio: 1 })
-    const actions = detail.getByRole('group', { name: 'Download actions' })
+    const actions = row.getByRole('group', { name: 'Download actions' })
     for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         const buttons = [
             actions.getByRole('button', { name: 'Restore to cart' }),
-            actions.getByRole('button', { name: 'Download again' }),
+            actions.getByRole('button', { name: 'More restore options' }),
             actions.getByRole('button', { name: 'More download actions' }),
+            actions.getByRole('button', { name: 'Hide details for Saved ZIP' }),
         ]
         await expect.poll(async () => {
             const [bar, ...boxes] = await Promise.all([actions.boundingBox(), ...buttons.map((button) => button.boundingBox())])
@@ -62,6 +69,8 @@ test('restores history settings and cart selection without downloading', async (
                 Math.max(...boxes.map((box) => box.y)) - Math.min(...boxes.map((box) => box.y)) < 2)
         }).toBe(true)
     }
+    await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
+    await expect(page.getByRole('tab', { name: 'Cart 1' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
@@ -73,6 +82,9 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     }))
     await page.addInitScript((folderUri) => {
         const folder = { type: 'directory', item: { uri: folderUri } }
+        const image = { type: 'image', item: { uri: folderUri + 'example.img', related: {
+            browse: { uri: 'https://cart-previews.test/image.svg' },
+        } } }
         localStorage.setItem('ATLAS_CART', JSON.stringify([
             { type: 'query', item: { query: { bool: { must: [
                 { term: { 'gather.common.mission': 'mars_2020' } },
@@ -80,13 +92,11 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
             ] } }, images: ['https://cart-previews.test/first.svg', 'https://cart-previews.test/second.svg'],
                 total: 24, related: { src: { count: 2, size: 1048576 } } } },
             folder,
-            { type: 'image', item: { uri: folderUri + 'example.img', related: {
-                browse: { uri: 'https://cart-previews.test/image.svg' },
-            } } },
+            image,
         ]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'folder-zip', name: 'Folder archive', method: 'zip', filename: 'folder.zip',
-            date: '2026-12-04T00:18:31Z', items: [folder], productKeys: ['src'], status: 'Completed',
+            date: '2026-12-04T00:18:31Z', items: [folder, image], productKeys: ['src'], status: 'Completed',
         }]))
         localStorage.setItem('atlas-cart-view', 'list')
     }, uri)
@@ -151,10 +161,12 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(first.locator('code')).toHaveText('mission=mars_2020 / instrument=navcam')
     await expect(second.locator('code')).toHaveAttribute('title', uri)
     await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
-    await expect(second.getByText(/^Downloaded /)).toBeVisible()
+    const badgeLabel = second.locator('[data-cart-bar]').getByTitle(/^Downloaded /)
+    await expect(badgeLabel).toBeVisible()
+    await expect(image.locator('[data-cart-bar]').getByTitle(/^Downloaded /)).toBeVisible()
     const path = await second.locator('code').boundingBox()
-    const badge = await second.getByText(/^Downloaded /).boundingBox()
-    expect(Math.abs(path.y - badge.y)).toBeLessThan(3)
+    const badge = await badgeLabel.boundingBox()
+    expect(badge.y + badge.height).toBeLessThan(path.y)
     const checkbox = await second.getByRole('checkbox').boundingBox()
     expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
     await second.getByRole('checkbox', { name: 'Select long-folder-name' }).uncheck()
@@ -312,31 +324,35 @@ test('filters, pins, renames and removes history entries without downloading', a
     await expect(page.getByRole('heading', { name: 'No downloads match these filters.' })).toBeVisible()
     await page.getByRole('button', { name: 'Clear search' }).click()
     await page.getByRole('button', { name: 'CURL', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Mars archive/ })).toHaveCount(0)
+    await expect(page.getByRole('article', { name: 'Mars archive' })).toHaveCount(0)
+    const retrieval = page.getByRole('article', { name: 'Navcam retrieval' })
+    await retrieval.getByRole('button', { name: 'Show details for Navcam retrieval' }).click()
     const detail = page.getByRole('region', { name: 'Download details' })
-    for (const section of ['Navcam retrieval', 'Items included', 'Files']) {
+    await expect(retrieval.getByRole('heading', { name: 'Navcam retrieval' })).toBeVisible()
+    for (const section of ['Items included', 'Files']) {
         await expect(detail.getByRole('heading', { name: section, exact: true })).toBeVisible()
     }
-    const more = detail.getByRole('button', { name: 'More download actions' })
+    const more = page.getByRole('article', { name: /^Navcam/ }).getByRole('button', { name: 'More download actions' })
     await more.click()
     await expect(page.getByRole('menuitem', { name: 'Copy run command' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Download again' })).toBeVisible()
     await page.getByRole('menuitem', { name: 'Rename' }).click()
-    const rename = detail.getByRole('textbox', { name: 'Download name' })
+    const rename = retrieval.getByRole('textbox', { name: 'Download name' })
     await expect(rename).toBeFocused()
     await rename.fill('Navcam script')
     await rename.press('Enter')
     await more.click()
     await page.getByRole('menuitem', { name: 'Pin', exact: true }).click()
     await page.getByRole('button', { name: 'All', exact: true }).click()
-    const pinned = page.getByRole('button', { name: /Pinned Navcam script/ })
-    await expect(pinned).toHaveAttribute('aria-pressed', 'true')
+    const pinned = page.getByRole('article', { name: 'Navcam script' })
+    await expect(pinned.getByRole('img', { name: 'Pinned' })).toBeVisible()
     const card = pinned.locator('[data-history-card-body]')
     const [size, count] = await Promise.all([
         card.locator('strong').boundingBox(), card.getByText('2 files', { exact: true }).boundingBox(),
     ])
     expect(size.y).toBeLessThan(count.y)
     expect(size.x + size.width).toBeCloseTo(count.x + count.width)
-    const other = page.getByRole('button', { name: /Mars archive/ })
+    const other = page.getByRole('article', { name: 'Mars archive' })
     expect((await pinned.boundingBox()).y).toBeLessThan((await other.boundingBox()).y)
     await more.click()
     await page.getByRole('menuitem', { name: 'Remove from history' }).click()

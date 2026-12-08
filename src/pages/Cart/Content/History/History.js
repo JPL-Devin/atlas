@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import ButtonGroup from '@mui/material/ButtonGroup'
 import Chip from '@mui/material/Chip'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -21,8 +22,6 @@ import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import CloseIcon from '@mui/icons-material/Close'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import DownloadIcon from '@mui/icons-material/DownloadOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import PushPinIcon from '@mui/icons-material/PushPin'
@@ -76,17 +75,15 @@ SectionHeading.propTypes = { children: PropTypes.node.isRequired }
 const unionLabel = (entry) =>
     ['csv', 'txt'].includes(entry.method) ? 'Not applicable' : entry.union ? 'On' : 'Off'
 
-export default function History({ entries, isMobile, onRestore, onViewCart }) {
+export default function History({ entries, onRestore, onViewCart }) {
     const [filter, setFilter] = useState('all')
     const [search, setSearch] = useState('')
-    const [selected, setSelected] = useState(null)
-    const [collapsed, setCollapsed] = useState(true)
+    const [expandedId, setExpandedId] = useState(null)
     const [dialog, setDialog] = useState(null)
     const [name, setName] = useState('')
     const [renaming, setRenaming] = useState(null)
     const [anchor, setAnchor] = useState(null)
     const pendingRename = useRef(null)
-    const [feedback, setFeedback] = useState(null)
     const [notification, setNotification] = useState('')
     const focusName = useCallback((input) => {
         input?.focus()
@@ -103,9 +100,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                 Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
                 b.date.localeCompare(a.date)
         )
-    const active = visible.find((entry) => entry.id === selected) ?? visible[0]
-    const notice = feedback?.id === active?.id ? feedback?.message : null
-    const setNotice = (message) => setFeedback({ id: active?.id, message })
+    const menuEntry = entries.find((entry) => entry.id === anchor?.id)
 
     const save = (next, message) => {
         if (!writeHistory(next)) {
@@ -117,258 +112,57 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
         }
         return true
     }
-    const change = (changes) =>
-        save(entries.map((entry) => (entry.id === active.id ? { ...entry, ...changes } : entry)))
-    const edit = (key) => {
+    const change = (id, changes) =>
+        save(entries.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)))
+    const edit = (kind, id) => {
         setAnchor(null)
-        setDialog(key)
+        setDialog({ kind, id })
     }
     const resetFilters = () => {
         setFilter('all')
         setSearch('')
-        setCollapsed(true)
+        setExpandedId(null)
     }
     const confirm = () => {
-        if (dialog === 'clear') {
+        if (dialog.kind === 'clear') {
             if (save([], 'Download history cleared.')) {
                 resetFilters()
             }
         }
-        if (dialog === 'remove') {
-            save(
-                entries.filter((entry) => entry.id !== active?.id),
-                'Download removed from history.'
-            )
+        if (dialog.kind === 'remove') {
+            save(entries.filter((entry) => entry.id !== dialog.id), 'Download removed from history.')
         }
-        if (dialog === 'replace' && active) {
-            onRestore(active, true)
+        if (dialog.kind === 'replace') {
+            const entry = entries.find(({ id }) => id === dialog.id)
+            if (entry) {
+                onRestore(entry, true)
+            }
         }
         setDialog(null)
     }
-    const renderDetails = (entry) => {
-        const meta = [
-            entry.method.toUpperCase(),
-            dateLabel(entry.date),
-            `${entry.items.length} selected`,
-            `${entry.count ?? 0} files`,
-            humanFileSize(entry.size ?? 0),
-        ]
-        const copyRunCommand = async () => {
-            setAnchor(null)
-            const command = entry.filename.endsWith('.bat')
-                ? entry.filename
-                : 'source ' + entry.filename
-            try {
-                await navigator.clipboard.writeText(command)
-                setNotice('Run command copied.')
-            } catch {
-                setNotice(command)
-            }
+    const copyRunCommand = async (entry) => {
+        setAnchor(null)
+        const command = entry.filename.endsWith('.bat') ? entry.filename : 'source ' + entry.filename
+        try {
+            await navigator.clipboard.writeText(command)
+            setNotification('Run command copied.')
+        } catch {
+            setNotification(command)
         }
+    }
+    const renderDetails = (entry, id) => {
 
         return (
             <Stack
                 component="section"
+                id={id}
                 aria-label="Download details"
                 spacing={2}
-                sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0, overflowWrap: 'anywhere', scrollMarginTop: 12 }}
+                sx={{
+                    p: { xs: 1.5, sm: 2 }, minWidth: 0, overflowWrap: 'anywhere',
+                    borderTop: 1, borderColor: 'swatches.grey.grey200',
+                }}
             >
-                <Box>
-                    {renaming === entry.id ? (
-                        <Stack
-                            component="form"
-                            gap={1}
-                            onSubmit={(event) => {
-                                event.preventDefault()
-                                if (name.trim() && change({ name: name.trim() })) {
-                                    setRenaming(null)
-                                }
-                            }}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Escape') {
-                                    setRenaming(null)
-                                }
-                            }}
-                        >
-                            <TextField
-                                inputRef={focusName}
-                                size="small"
-                                label="Download name"
-                                value={name}
-                                inputProps={{ maxLength: 120 }}
-                                onChange={(event) => setName(event.target.value)}
-                            />
-                            <Stack direction="row" gap={1}>
-                                <Button
-                                    size="small"
-                                    type="submit"
-                                    variant="contained"
-                                    disabled={!name.trim()}
-                                >
-                                    Save
-                                </Button>
-                                <Button
-                                    size="small"
-                                    color="inherit"
-                                    onClick={() => setRenaming(null)}
-                                >
-                                    Cancel
-                                </Button>
-                            </Stack>
-                        </Stack>
-                    ) : (
-                        <Typography component="h2" variant="h6">
-                            {entry.name}
-                        </Typography>
-                    )}
-                    <Typography
-                        variant="caption"
-                        component="div"
-                        sx={{ color: 'swatches.grey.grey600' }}
-                    >
-                        {meta.map((part, index) => (
-                            <React.Fragment key={index}>
-                                {index > 0 && ' · '}
-                                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
-                                    {part}
-                                </Box>
-                            </React.Fragment>
-                        ))}
-                    </Typography>
-                </Box>
-                <Stack
-                    role="group"
-                    aria-label="Download actions"
-                    direction="row"
-                    gap={1}
-                    sx={{
-                        'alignItems': 'stretch',
-                        'flexWrap': 'nowrap',
-                        '& .MuiButton-root': {
-                            minWidth: 0,
-                            px: 2,
-                            whiteSpace: 'nowrap',
-                            fontSize: 12,
-                        },
-                    }}
-                >
-                    <Button
-                        size="small"
-                        variant="contained"
-                        aria-haspopup="menu"
-                        aria-expanded={anchor?.kind === 'restore'}
-                        endIcon={<ArrowDropDownIcon />}
-                        onClick={(event) =>
-                            setAnchor({ element: event.currentTarget, kind: 'restore' })
-                        }
-                    >
-                        Restore to cart
-                    </Button>
-                    <Tooltip title="Download again">
-                        <Button
-                            size="small"
-                            color="inherit"
-                            variant="outlined"
-                            aria-label="Download again"
-                            onClick={() => onRestore(entry, false, true)}
-                        >
-                            <Box
-                                component="span"
-                                sx={{ '@media (max-width: 359px)': { display: 'none' } }}
-                            >
-                                Download again
-                            </Box>
-                            <DownloadIcon
-                                sx={{
-                                    'display': 'none',
-                                    '@media (max-width: 359px)': { display: 'block' },
-                                }}
-                                fontSize="small"
-                            />
-                        </Button>
-                    </Tooltip>
-                    <Tooltip title="More download actions">
-                        <IconButton
-                            size="small"
-                            aria-label="More download actions"
-                            aria-haspopup="menu"
-                            aria-expanded={anchor?.kind === 'more'}
-                            onClick={(event) =>
-                                setAnchor({ element: event.currentTarget, kind: 'more' })
-                            }
-                            sx={{
-                                flexShrink: 0,
-                                border: 1,
-                                borderColor: 'divider',
-                                borderRadius: 1,
-                            }}
-                        >
-                            <MoreHorizIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
-                    <Menu
-                        anchorEl={anchor?.element}
-                        open={Boolean(anchor)}
-                        onClose={() => setAnchor(null)}
-                        onTransitionExited={() => {
-                            if (pendingRename.current === entry.id) {
-                                pendingRename.current = null
-                                setRenaming(entry.id)
-                            }
-                        }}
-                    >
-                        {anchor?.kind === 'restore'
-                            ? [
-                                  <MenuItem
-                                      key="add"
-                                      onClick={() => {
-                                          setAnchor(null)
-                                          onRestore(entry, false)
-                                      }}
-                                  >
-                                      Add to cart
-                                  </MenuItem>,
-                                  <MenuItem key="replace" onClick={() => edit('replace')}>
-                                      Replace cart
-                                  </MenuItem>,
-                              ]
-                            : [
-                                  isScript(entry) && (
-                                      <MenuItem key="copy" onClick={copyRunCommand}>
-                                          Copy run command
-                                      </MenuItem>
-                                  ),
-                                  <MenuItem
-                                      key="rename"
-                                      onClick={() => {
-                                          setName(entry.name)
-                                          pendingRename.current = entry.id
-                                          setAnchor(null)
-                                      }}
-                                  >
-                                      Rename
-                                  </MenuItem>,
-                                  <MenuItem
-                                      key="pin"
-                                      onClick={() => {
-                                          setAnchor(null)
-                                          setSelected(entry.id)
-                                          change({ pinned: !entry.pinned })
-                                      }}
-                                  >
-                                      {entry.pinned ? 'Unpin' : 'Pin'}
-                                  </MenuItem>,
-                                  <MenuItem key="remove" onClick={() => edit('remove')}>
-                                      Remove from history
-                                  </MenuItem>,
-                              ]}
-                    </Menu>
-                </Stack>
-                {notice && (
-                    <Typography role="status" variant="body2">
-                        {notice}
-                    </Typography>
-                )}
                 <Box
                     component="dl"
                     sx={{
@@ -454,7 +248,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
     }
 
     return (
-        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, gap: { xs: 0, lg: 2 } }}>
+        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0 }}>
             <Box
                 sx={{
                     ...surface,
@@ -490,7 +284,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 value={search}
                                 onChange={(event) => {
                                     setSearch(event.target.value)
-                                    setCollapsed(true)
+                                    setExpandedId(null)
                                 }}
                                 InputProps={{
                                     startAdornment: (
@@ -538,7 +332,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             }
                                             onClick={() => {
                                                 setFilter(method)
-                                                setCollapsed(true)
+                                                setExpandedId(null)
                                             }}
                                         />
                                     ))}
@@ -608,10 +402,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                         p: visible.length ? '12px' : 0,
                     }}
                 >
-                    {visible.map((entry) => {
-                        const selectedRow = entry === active
-                        const expanded = selectedRow && !collapsed
-                        const highlighted = isMobile ? expanded : selectedRow
+                    {visible.map((entry, index) => {
                         const meta = [
                             dateLabel(entry.date),
                             `${entry.items.length} ${entry.items.length === 1 ? 'item' : 'items'}`,
@@ -626,91 +417,114 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 : isScript(entry)
                                   ? CodeIcon
                                   : DescriptionIcon
+                        const expanded = entry.id === expandedId
+                        const detailsId = `history-entry-details-${index}`
+                        const openMenu = (event, kind) =>
+                            setAnchor({ element: event.currentTarget, kind, id: entry.id })
                         return (
-                            <Box
-                                key={entry.id}
-                                sx={{
-                                    ...surface,
-                                    borderRadius: '6px',
-                                    minWidth: 0,
-                                    overflow: 'hidden',
-                                }}
-                            >
-                                <Button
-                                    fullWidth
-                                    aria-label={`${entry.pinned ? 'Pinned ' : ''}${entry.name}, ${entry.method.toUpperCase()}, ${entry.status}`}
-                                    aria-pressed={!isMobile ? selectedRow : undefined}
-                                    aria-expanded={isMobile ? expanded : undefined}
-                                    aria-controls={
-                                        isMobile && expanded ? 'history-entry-details' : undefined
-                                    }
-                                    onClick={() => {
-                                        setFeedback(null)
-                                        if (!selectedRow) {
-                                            setRenaming(null)
-                                        }
-                                        setCollapsed(isMobile && expanded)
-                                        setSelected(entry.id)
-                                    }}
-                                    sx={{
-                                        'display': 'grid',
-                                        'gridTemplateColumns': 'minmax(0, 1fr)',
-                                        'textAlign': 'left',
-                                        'textTransform': 'none',
-                                        'p': 0,
-                                        'borderRadius': 0,
-                                        'color': 'text.primary',
-                                        'bgcolor': 'white',
-                                        '&:hover': { bgcolor: 'swatches.grey.grey50' },
-                                        '&:focus-visible': {
-                                            outline: '2px solid',
-                                            outlineColor: (theme) => theme.palette.accent.secondary,
-                                            outlineOffset: -2,
-                                        },
-                                    }}
-                                >
+                            <Box component="article" aria-label={entry.name} key={entry.id}
+                                sx={{ ...surface, borderRadius: '6px', minWidth: 0, overflow: 'hidden' }}>
+                                <Stack direction="row" alignItems="center" gap={0.5} sx={{
+                                    minHeight: 36, px: '8px', bgcolor: 'swatches.grey.grey50',
+                                    boxShadow: expanded ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
+                                }}>
+                                    <Box component="span" sx={{
+                                        display: 'inline-flex', alignItems: 'center', gap: '3px', px: '4px',
+                                        borderRadius: '4px', bgcolor: methodBackground, color: methodColor,
+                                        fontSize: 13, fontWeight: 'bold', lineHeight: '20px',
+                                    }}>
+                                        <Icon sx={{ fontSize: 14 }} />
+                                        {entry.method.toUpperCase()}
+                                    </Box>
+                                    {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 15, color: 'accent.secondary', flexShrink: 0 }} />}
+                                    <Box component="span" title={entry.status} sx={{
+                                        px: 0.5, borderRadius: '4px', color: 'swatches.grey.grey600',
+                                        bgcolor: 'swatches.grey.grey100', fontSize: 12, fontWeight: 'bold',
+                                        overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+                                    }}>
+                                        {entry.status}
+                                    </Box>
+                                    <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
+                                        sx={{ ml: 'auto', flexShrink: 0 }}>
+                                        <ButtonGroup variant="contained" size="small" aria-label="Restore options"
+                                            sx={{ '& .MuiButton-root': { px: { xs: 0.75, sm: 1.25 }, minWidth: 0, fontSize: 12 } }}>
+                                            <Button onClick={() => onRestore(entry, false)}>Restore to cart</Button>
+                                            <Tooltip title="More restore options">
+                                                <Button aria-label="More restore options" aria-haspopup="menu"
+                                                    aria-expanded={anchor?.id === entry.id && anchor.kind === 'restore'}
+                                                    onClick={(event) => openMenu(event, 'restore')}>
+                                                    <ArrowDropDownIcon fontSize="small" />
+                                                </Button>
+                                            </Tooltip>
+                                        </ButtonGroup>
+                                        <Tooltip title="More download actions">
+                                            <IconButton size="small" aria-label="More download actions" aria-haspopup="menu"
+                                                aria-expanded={anchor?.id === entry.id && anchor.kind === 'more'}
+                                                onClick={(event) => openMenu(event, 'more')}>
+                                                <MoreHorizIcon fontSize="small" />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
+                                            <IconButton size="small"
+                                                aria-label={`${expanded ? 'Hide' : 'Show'} details for ${entry.name}`}
+                                                aria-expanded={expanded}
+                                                aria-controls={expanded ? detailsId : undefined}
+                                                onClick={() => setExpandedId(expanded ? null : entry.id)}>
+                                                <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
+                                            </IconButton>
+                                        </Tooltip>
+                                    </Stack>
+                                </Stack>
+                                {renaming === entry.id ? (
                                     <Stack
-                                        component="span"
-                                        direction="row"
-                                        alignItems="center"
-                                        gap={0.5}
-                                        sx={{
-                                            minHeight: 28, px: '9px', bgcolor: 'swatches.grey.grey50',
-                                            boxShadow: highlighted ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
+                                        component="form"
+                                        sx={{ p: 1 }}
+                                        gap={1}
+                                        onSubmit={(event) => {
+                                            event.preventDefault()
+                                            if (name.trim() && change(entry.id, { name: name.trim() })) {
+                                                setRenaming(null)
+                                            }
+                                        }}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Escape') {
+                                                setRenaming(null)
+                                            }
                                         }}
                                     >
-                                        <Box component="span" sx={{
-                                            display: 'inline-flex', alignItems: 'center', gap: '3px', px: '4px',
-                                            borderRadius: '4px', bgcolor: methodBackground, color: methodColor,
-                                            fontSize: 13, fontWeight: 'bold', lineHeight: '20px',
-                                        }}>
-                                            <Icon sx={{ fontSize: 14 }} />
-                                            {entry.method.toUpperCase()}
-                                        </Box>
-                                        {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 15, color: 'accent.secondary' }} />}
-                                        <Box component="span" sx={{
-                                            ml: 'auto', px: 0.75, borderRadius: '4px',
-                                            color: 'swatches.grey.grey600', bgcolor: 'swatches.grey.grey100',
-                                            fontSize: 12, fontWeight: 'bold',
-                                        }}>
-                                            {entry.status}
-                                        </Box>
-                                        {isMobile ? (
-                                            <ExpandMoreIcon
-                                                sx={{
-                                                    fontSize: 18,
-                                                    color: 'swatches.grey.grey600',
-                                                    transform: expanded ? 'rotate(180deg)' : 'none',
-                                                }}
-                                            />
-                                        ) : <ChevronRightIcon sx={{ fontSize: 18, color: 'accent.secondary' }} />}
+                                        <TextField
+                                            inputRef={focusName}
+                                            size="small"
+                                            label="Download name"
+                                            value={name}
+                                            inputProps={{ maxLength: 120 }}
+                                            onChange={(event) => setName(event.target.value)}
+                                        />
+                                        <Stack direction="row" gap={1}>
+                                            <Button
+                                                size="small"
+                                                type="submit"
+                                                variant="contained"
+                                                disabled={!name.trim()}
+                                            >
+                                                Save
+                                            </Button>
+                                            <Button
+                                                size="small"
+                                                color="inherit"
+                                                onClick={() => setRenaming(null)}
+                                            >
+                                                Cancel
+                                            </Button>
+                                        </Stack>
                                     </Stack>
-                                    <Box component="span" data-history-card-body sx={{
+                                ) : (
+                                    <Box data-history-card-body sx={{
                                         display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 84px',
                                         gridTemplateRows: '20px 20px', alignItems: 'center',
                                         gap: '2px 6px', p: '5px 8px', lineHeight: 1.4,
                                     }}>
-                                        <Typography component="span" noWrap title={entry.name}
+                                        <Typography component="h3" noWrap title={entry.name}
                                             sx={{ fontSize: 14, fontWeight: 'bold' }}>{entry.name}</Typography>
                                         <Box component="strong" sx={{ textAlign: 'right', fontSize: 13, whiteSpace: 'nowrap' }}>
                                             {size}
@@ -721,34 +535,45 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             {count} {count === 1 ? 'file' : 'files'}
                                         </Box>
                                     </Box>
-                                </Button>
-                                {isMobile && expanded && (
-                                    <Box
-                                        id="history-entry-details"
-                                        sx={{ borderTop: 1, borderColor: 'swatches.grey.grey200' }}
-                                    >
-                                        {renderDetails(entry)}
-                                    </Box>
                                 )}
+                                {expanded && renderDetails(entry, detailsId)}
                             </Box>
                         )
                     })}
                 </Box>
             </Box>
-            {!isMobile && active && (
-                <Box
-                    sx={{
-                        ...surface,
-                        width: 'min(42%, 520px)',
-                        flexShrink: 0,
-                        overflow: 'auto',
-                        boxShadow: 1,
-                        boxSizing: 'border-box',
-                    }}
-                >
-                    {renderDetails(active)}
-                </Box>
-            )}
+            <Menu anchorEl={anchor?.element} open={Boolean(anchor && menuEntry)}
+                onClose={() => setAnchor(null)}
+                onTransitionExited={() => {
+                    if (pendingRename.current) {
+                        setRenaming(pendingRename.current)
+                        pendingRename.current = null
+                    }
+                }}>
+                {menuEntry && (anchor.kind === 'restore' ? [
+                    <MenuItem key="add" onClick={() => {
+                        setAnchor(null)
+                        onRestore(menuEntry, false)
+                    }}>Add to cart</MenuItem>,
+                    <MenuItem key="replace" onClick={() => edit('replace', menuEntry.id)}>Replace cart</MenuItem>,
+                ] : [
+                    <MenuItem key="again" onClick={() => {
+                        setAnchor(null)
+                        onRestore(menuEntry, false, true)
+                    }}>Download again</MenuItem>,
+                    <MenuItem key="rename" onClick={() => {
+                        setName(menuEntry.name)
+                        pendingRename.current = menuEntry.id
+                        setAnchor(null)
+                    }}>Rename</MenuItem>,
+                    <MenuItem key="pin" onClick={() => {
+                        setAnchor(null)
+                        change(menuEntry.id, { pinned: !menuEntry.pinned })
+                    }}>{menuEntry.pinned ? 'Unpin' : 'Pin'}</MenuItem>,
+                    <MenuItem key="remove" onClick={() => edit('remove', menuEntry.id)}>Remove from history</MenuItem>,
+                    isScript(menuEntry) && <MenuItem key="copy" onClick={() => copyRunCommand(menuEntry)}>Copy run command</MenuItem>,
+                ])}
+            </Menu>
             <Snackbar
                 open={Boolean(notification)}
                 message={notification}
@@ -770,12 +595,12 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                             clear: 'Clear download history?',
                             remove: 'Remove from history?',
                             replace: 'Replace cart?',
-                        }[dialog]
+                        }[dialog?.kind]
                     }
                 </DialogTitle>
                 <DialogContent>
                     <Typography>
-                        {dialog === 'replace'
+                        {dialog?.kind === 'replace'
                             ? 'This replaces the items currently in your cart.'
                             : 'This will not delete files saved on your device.'}
                     </Typography>
@@ -793,7 +618,6 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
 
 History.propTypes = {
     entries: PropTypes.arrayOf(PropTypes.object).isRequired,
-    isMobile: PropTypes.bool,
     onRestore: PropTypes.func.isRequired,
     onViewCart: PropTypes.func.isRequired,
 }
