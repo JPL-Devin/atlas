@@ -102,18 +102,26 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(first.getByText(/\+22\s*more/)).toBeVisible()
     const strips = grid.locator('[data-cart-preview]')
     await expect(image.locator('[data-cart-preview] img')).toBeVisible()
-    await expect(second.locator('[data-cart-preview]')).toHaveCount(0)
+    const placeholder = second.locator('[data-cart-preview]')
+    await expect(placeholder.locator('img')).toHaveCount(0)
+    await expect(placeholder.locator('svg')).toBeVisible()
     await expect(first.locator('[data-cart-bar]').getByRole('button', { name: 'Open query in Search' })).toBeVisible()
     await expect(image.locator('[data-cart-bar]').getByRole('button', { name: 'download product' })).toBeVisible()
     const checkRegister = async () => {
-        const [strip, imageStrip, name, metrics, path, a, b, c] = await Promise.all([
-            strips.first().boundingBox(), strips.last().boundingBox(), title.boundingBox(),
-            first.locator('[data-cart-metrics]').boundingBox(), first.locator('code').boundingBox(),
+        const [strip, folderStrip, imageStrip, name, metrics, folderMetrics, imageMetrics, path, a, b, c] = await Promise.all([
+            strips.first().boundingBox(), placeholder.boundingBox(), strips.last().boundingBox(), title.boundingBox(),
+            first.locator('[data-cart-metrics]').boundingBox(), second.locator('[data-cart-metrics]').boundingBox(),
+            image.locator('[data-cart-metrics]').boundingBox(), first.locator('code').boundingBox(),
             first.boundingBox(), second.boundingBox(), image.boundingBox(),
         ])
-        expect(strip.x).toBeCloseTo(imageStrip.x)
-        expect(strip.width).toBeCloseTo(imageStrip.width)
-        expect(strip.height).toBeCloseTo(imageStrip.height)
+        for (const otherStrip of [folderStrip, imageStrip]) {
+            expect(strip.x).toBeCloseTo(otherStrip.x)
+            expect(strip.width).toBeCloseTo(otherStrip.width)
+            expect(strip.height).toBeCloseTo(otherStrip.height)
+        }
+        for (const otherMetrics of [folderMetrics, imageMetrics]) {
+            expect(metrics.x + metrics.width).toBeCloseTo(otherMetrics.x + otherMetrics.width)
+        }
         expect(name.y).toBeLessThan(path.y)
         expect(Math.abs(name.y - metrics.y)).toBeLessThan(3)
         expect(metrics.x + metrics.width).toBeLessThan(strip.x)
@@ -165,6 +173,56 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await second.getByRole('button', { name: 'remove from cart' }).click()
     await confirmation.getByRole('button', { name: 'yes button' }).click()
     await expect(grid.getByRole('heading', { name: 'long-folder-name' })).toHaveCount(0)
+})
+
+test('cart type filters scope selection without excluding hidden items from the download', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+        if (localStorage.getItem('ATLAS_CART')) {return}
+        const path = 'atlas:pds4:mission:craft:/bundle/'
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'directory', item: { uri: path + 'folder/', related: { src: { count: 1, size: 1048576 } } } },
+            ...['first', 'second'].map((name) => ({
+                type: 'file', item: { uri: path + name + '.img', related: { src: { size: 1048576 } } },
+            })),
+        ]))
+    })
+    await page.goto('/cart')
+    const filters = page.getByRole('group', { name: 'Item types' })
+    const file = filters.getByRole('button', { name: 'File 2' })
+    const folder = filters.getByRole('button', { name: 'Folder 1' })
+    const clear = filters.getByRole('button', { name: 'Clear item type filters' })
+    const rows = page.locator('#CartViewContent article')
+    const download = page.getByRole('button', { name: 'browser zip download button' })
+    const deselect = page.getByRole('button', { name: 'Deselect all', exact: true })
+    const select = page.getByRole('button', { name: 'Select all', exact: true })
+    await expect(filters.getByRole('button')).toHaveCount(2)
+    await expect(file).toHaveAttribute('aria-pressed', 'false')
+    await expect(download).toContainText('3.0 MiB')
+    await file.click()
+    await expect(file).toHaveAttribute('aria-pressed', 'true')
+    await expect(rows).toHaveCount(2)
+    await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
+    await expect(download).toContainText('3.0 MiB')
+    await deselect.click()
+    await expect(deselect).toBeDisabled()
+    await expect(page.getByText('1 of 3 selected · 1 hidden')).toBeVisible()
+    await expect(download).toContainText('1.0 MiB')
+    await folder.click()
+    await expect(folder).toHaveAttribute('aria-pressed', 'true')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first().getByRole('checkbox')).toBeChecked()
+    await expect(rows.last().getByRole('checkbox')).not.toBeChecked()
+    await folder.click()
+    await select.click()
+    await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
+    await clear.click()
+    await expect(file).toHaveAttribute('aria-pressed', 'false')
+    await expect(rows).toHaveCount(3)
+    await file.click()
+    await page.reload()
+    await expect(file).toHaveAttribute('aria-pressed', 'false')
+    await expect(rows).toHaveCount(3)
 })
 
 test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {

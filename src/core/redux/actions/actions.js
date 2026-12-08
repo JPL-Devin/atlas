@@ -2981,7 +2981,7 @@ export const addToCart = (type, item) => {
 /**
  * Check item in cart
  *
- * @param {index} - cart item index
+ * @param {index} - cart item index, array of indices, or 'all'
  * @param {on} - default toggles | true | false
  * @return {Object} redux action
  */

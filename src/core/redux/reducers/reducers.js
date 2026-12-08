@@ -752,6 +752,11 @@ function checkItemInCart(state, payload) {
     if (payload.index === 'all') {
         return state.update('cart', (cart) => cart.map((entry) => entry.set('checked', payload.on)))
     }
+    if (Array.isArray(payload.index)) {
+        const indices = new Set(payload.index)
+        return state.update('cart', (cart) => cart.map((entry, index) =>
+            indices.has(index) ? entry.set('checked', payload.on) : entry))
+    }
     let currentCart = state.getIn(['cart']).toJS()
 
     currentCart[payload.index].checked =
