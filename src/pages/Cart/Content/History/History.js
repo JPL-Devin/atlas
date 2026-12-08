@@ -79,11 +79,11 @@ export default function History({ entries, onRestore, onViewCart }) {
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
                 {supportsUnion(entry) && <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>}
             </Box>
-            <Stack role="group" aria-label="Items included" spacing={1}>
+            {entry.items.length > 1 && <Stack role="group" aria-label="Items included" spacing={1}>
                 {entry.items.map((data, index) => (
                     <CartRow key={index} data={data} readOnly />
                 ))}
-            </Stack>
+            </Stack>}
         </Stack>
     )
 
@@ -182,25 +182,21 @@ export default function History({ entries, onRestore, onViewCart }) {
                         const names = isGroup ? entry.items.slice(0, 2)
                             .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
                         const remaining = entry.items.length - 2
-                        const metadata = (
-                            <>
-                                <Box component="span">{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</Box>
-                                {supportsUnion(entry) && <Box component="span">Union: {unionLabel(entry)}</Box>}
-                            </>
-                        )
+                        const products = entry.productKeys.map((key) => productNames[key] || key).join(', ')
+                        const metadata = [products, supportsUnion(entry) && `Union: ${unionLabel(entry)}`].filter(Boolean).join(' · ')
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
                                 : isScript(entry)
                                   ? CodeIcon
                                   : DescriptionIcon
-                        const expanded = isGroup && entry.id === expandedId
+                        const expanded = entry.id === expandedId
                         const detailsId = `history-entry-details-${index}`
                         const card = (
                             <Box component="article" aria-label={label}
                                 sx={{ ...surface, borderRadius: '6px', minWidth: 0, overflow: 'hidden' }}>
                                 <Stack direction="row" alignItems="center" gap={0.5} sx={{
-                                    minHeight: 34, px: { xs: '5px', sm: '8px' },
+                                    minHeight: 42, px: { xs: '5px', sm: '8px' },
                                     bgcolor: 'swatches.grey.grey100',
                                     borderBottom: 1, borderColor: 'swatches.grey.grey150',
                                     boxShadow: expanded ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
@@ -223,29 +219,24 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
                                         sx={{ ml: 'auto', flexShrink: 0 }}>
                                         <Button variant="contained" size="small" onClick={() => onRestore(entry, false)}
-                                            sx={{ px: { xs: 0.75, sm: 1.25 }, fontSize: { xs: 11, sm: 12 }, whiteSpace: 'nowrap' }}>
+                                            sx={{ px: 1.5, py: 0.75, minHeight: 32, whiteSpace: 'nowrap' }}>
                                             Restore to cart
                                         </Button>
-                                        {isGroup && (
-                                            <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
-                                                <IconButton size="small"
-                                                    aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
-                                                    aria-expanded={expanded}
-                                                    aria-controls={expanded ? detailsId : undefined}
-                                                    onClick={() => setExpandedId(expanded ? null : entry.id)}>
-                                                    <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
-                                                </IconButton>
-                                            </Tooltip>
-                                        )}
+                                        <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
+                                            <IconButton size="small"
+                                                aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
+                                                aria-expanded={expanded}
+                                                aria-controls={expanded ? detailsId : undefined}
+                                                onClick={() => setExpandedId(expanded ? null : entry.id)}>
+                                                <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
+                                            </IconButton>
+                                        </Tooltip>
                                     </Stack>
                                 </Stack>
                                 {singleItem ? (
-                                    <>
-                                        <CartRow data={singleItem} readOnly embedded downloadTotals={{ size: entry.size, count: entry.count }} />
-                                        <Box sx={historyMeta}>{metadata}</Box>
-                                    </>
+                                    <CartRow data={singleItem} readOnly embedded />
                                 ) : (
-                                    <Box data-history-card-body sx={{ p: '6px 8px' }}>
+                                    <Box sx={{ p: '6px 8px' }}>
                                         <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap">
                                             <Box component="span" sx={badge}>
                                                 {isGroup ? `Group · ${entry.items.length.toLocaleString()} items` : 'No items recorded'}
@@ -260,14 +251,14 @@ export default function History({ entries, onRestore, onViewCart }) {
                                                 {remaining > 0 && <Typography variant="caption" sx={{ flexShrink: 0 }}>+{remaining} more</Typography>}
                                             </Stack>
                                         )}
-                                        <Box sx={{ ...historyMeta, p: 0, mt: 0.5 }}>
-                                            {metadata}
-                                            <Box component="span" sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                                <strong>{size}</strong> · <span>{count.toLocaleString()} {count === 1 ? 'file' : 'files'}</span>
-                                            </Box>
-                                        </Box>
                                     </Box>
                                 )}
+                                <Box sx={historyMeta}>
+                                    <Box component="span">{metadata}</Box>
+                                    <Box component="span" data-history-totals sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                        <strong>{size}</strong> · <span>{count.toLocaleString()} {count === 1 ? 'file' : 'files'}</span>
+                                    </Box>
+                                </Box>
                                 {expanded && renderDetails(entry, detailsId)}
                             </Box>
                         )

@@ -3,10 +3,7 @@ import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
-import Tabs from '@mui/material/Tabs'
-import Tab from '@mui/material/Tab'
-import HistoryIcon from '@mui/icons-material/History'
-import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
+import { StyledTabs, StyledTab } from '../../../components/ViewTabs'
 
 import CartView from './CartView/CartView'
 import History from './History/History'
@@ -25,31 +22,21 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         flexDirection: 'column',
     },
-    tabColumns: {
-        display: 'grid',
-        gridTemplateColumns: `minmax(0, 1fr) ${downloadColumn}`,
-        gap: 16,
-        marginInline: 16,
-        [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)', marginInline: 10 },
-    },
     tabs: {
-        background: 'white',
-        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
-        borderRadius: 8,
+        width: '100%',
+        minHeight: theme.headHeights[2],
+        height: theme.headHeights[2],
+        flexShrink: 0,
+        background: theme.palette.swatches.grey.grey100,
+        boxShadow: `inset 0 -1px ${theme.palette.swatches.grey.grey200}`,
+        '& .MuiTabs-scroller, & .MuiTabs-flexContainer': {
+            height: '100%',
+            alignItems: 'stretch',
+        },
         '& .MuiTab-root': {
-            minHeight: 48, minWidth: 0, paddingInline: 12, gap: 6, opacity: 1,
-            textTransform: 'none', fontWeight: 700, fontSize: 15, color: theme.palette.text.primary,
-            '& .MuiTab-iconWrapper': { fontSize: 19, margin: 0 },
+            flex: 1,
+            maxWidth: 'none',
         },
-        '& .MuiTab-root.Mui-selected': { color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, fontWeight: 'bold' },
-        '& .MuiTabs-indicator': { height: 3, backgroundColor: theme.palette.accent.main },
-        [theme.breakpoints.down('sm')]: {
-            '& .MuiTab-root': { paddingInline: 8, gap: 5, fontSize: 14 },
-        },
-    },
-    tabCount: {
-        display: 'inline-block', minWidth: 20, padding: '1px 5px', borderRadius: 10,
-        background: theme.palette.swatches.grey.grey100, fontSize: 12, textAlign: 'center',
     },
     historyLabel: {
         [theme.breakpoints.down('sm')]: { display: 'none' },
@@ -102,15 +89,12 @@ const Content = (props) => {
 
     return (
         <div className={c.Content}>
-            <div className={c.tabColumns}>
-                <Tabs className={c.tabs} aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
-                    <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" icon={<ShoppingCartOutlinedIcon />} iconPosition="start"
-                        label={<>Cart <span className={c.tabCount}>{cartCount}</span></>} />
-                    <Tab id="history-tab" aria-controls="history-tab-panel" value="history" icon={<HistoryIcon />} iconPosition="start"
-                        aria-label={`Previously downloaded ${history.length}`}
-                        label={<><span className={c.historyLabel}>Previously downloaded</span><span className={c.shortHistoryLabel}>History</span><span className={c.tabCount}>{history.length}</span></>} />
-                </Tabs>
-            </div>
+            <StyledTabs className={c.tabs} variant="fullWidth" aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
+                <StyledTab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label="Cart" aria-label={`Cart ${cartCount}`} />
+                <StyledTab id="history-tab" aria-controls="history-tab-panel" value="history"
+                    aria-label={`Previously downloaded ${history.length}`}
+                    label={<><span className={c.historyLabel}>Previously downloaded</span><span className={c.shortHistoryLabel}>History</span></>} />
+            </StyledTabs>
             <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>
                 <CartView badgeDates={badgeDates} />
                 {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :

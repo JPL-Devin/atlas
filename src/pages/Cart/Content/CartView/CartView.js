@@ -95,8 +95,11 @@ const useStyles = makeStyles((theme) => ({
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
         'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
     },
+    embeddedBody: {
+        gridTemplate: '"title strip" 20px "detail strip" 20px / minmax(0,1fr) clamp(88px,24cqw,168px)',
+    },
     withoutPreview: {
-        gridTemplate: '"title metrics" 20px "detail metrics" 20px / minmax(0,1fr) 84px',
+        gridTemplate: '"title" 20px "detail" 20px / minmax(0,1fr)',
     },
     strip: {
         gridArea: 'strip', height: '100%', minWidth: 0, display: 'flex', gap: 3, overflow: 'hidden', borderRadius: 4,
@@ -230,7 +233,7 @@ const CartView = ({ badgeDates }) => {
     )
 }
 
-export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false, downloadTotals }) => {
+export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false }) => {
     const c = useStyles()
     const dispatch = useDispatch()
     const navigate = useNavigate()
@@ -334,9 +337,8 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
         ? Math.max(0, (item.total ?? count ?? 0) - previewUrls.length)
         : 0
     const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-    const displaySize = downloadTotals?.size ?? size
-    const displayCount = downloadTotals?.count ?? count
     const Root = embedded ? 'div' : 'article'
+    const bodyClass = embedded ? (previewUrls.length ? c.embeddedBody : c.withoutPreview) : ''
 
     return (
         <Root
@@ -368,12 +370,12 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                     <ProductToolbar result={data} isCart cartIndex={index} noHover />
                 </div>}
             </div>
-            <div className={embedded && !previewUrls.length ? `${c.body} ${c.withoutPreview}` : c.body}>
+            <div className={[c.body, bodyClass].filter(Boolean).join(' ')}>
                 <h3 className={c.title} title={name}>{name}</h3>
-                <div className={c.metrics} data-cart-metrics>
-                    <strong>{displaySize == null ? 'Size unknown' : humanFileSize(displaySize)}</strong>
-                    <span>{displayCount == null ? 'Files unknown' : `${displayCount.toLocaleString()} ${displayCount === 1 ? 'file' : 'files'}`}</span>
-                </div>
+                {!embedded && <div className={c.metrics} data-cart-metrics>
+                    <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
+                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
+                </div>}
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}
                 </div>
@@ -394,7 +396,6 @@ CartRow.propTypes = {
     index: PropTypes.number,
     readOnly: PropTypes.bool,
     embedded: PropTypes.bool,
-    downloadTotals: PropTypes.shape({ size: PropTypes.number, count: PropTypes.number }),
     downloaded: PropTypes.string,
     data: PropTypes.shape({
         type: PropTypes.string.isRequired,

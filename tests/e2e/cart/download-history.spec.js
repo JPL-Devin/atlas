@@ -43,13 +43,19 @@ test('restores history settings and cart selection without downloading', async (
     await expect(row.getByRole('heading', { name: 'product.img' })).toBeVisible()
     await expect(row.getByText(/^\/long_archive_directory.*product\.img$/)).toBeVisible()
     await expect(row.getByText('File', { exact: true })).toBeVisible()
-    await expect(row.locator('[data-cart-metrics]')).toHaveText(/120\.6 MiB\s*1 file/)
-    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
-    await expect(row.getByText('Union: On', { exact: true })).toBeVisible()
+    await expect(row.locator('[data-history-totals]')).toHaveText('120.6 MiB · 1 file')
+    await expect(row.getByText('Primary Product / File · Union: On', { exact: true })).toBeVisible()
     await expect(row.getByRole('checkbox')).toHaveCount(0)
     await expect(row.getByRole('link')).toHaveCount(0)
-    await expect(row.getByRole('button')).toHaveCount(1)
-    await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
+    await expect(row.getByRole('button')).toHaveCount(2)
+    const details = row.getByRole('region', { name: 'Download details' })
+    await expect(details).toHaveCount(0)
+    await row.getByRole('button', { name: /^Show details/ }).click()
+    await expect(details.getByText('Method: ZIP')).toBeVisible()
+    await expect(details.getByText('Product types: Primary Product / File')).toBeVisible()
+    await expect(details.getByText('Union: On')).toBeVisible()
+    await expect(details.getByRole('article')).toHaveCount(0)
+    await row.getByRole('button', { name: /^Hide details/ }).click()
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
     await expect(page.getByText('Download restored to your cart.')).toBeVisible()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
@@ -177,8 +183,9 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(first).toBeVisible()
     await expect.poll(async () => {
         const [tabs, panel] = await Promise.all([page.getByRole('tablist').boundingBox(), grid.boundingBox()])
-        return tabs && panel ? Math.abs(tabs.x + tabs.width - panel.x - panel.width) : Infinity
-    }).toBeLessThan(2)
+        return tabs && panel && tabs.x <= panel.x && tabs.x + tabs.width >= panel.x + panel.width &&
+            tabs.y + tabs.height <= panel.y
+    }).toBe(true)
     await second.getByRole('button', { name: 'remove from cart' }).click()
     const confirmation = page.getByRole('dialog')
     await confirmation.getByRole('button', { name: 'no button' }).click()
@@ -361,30 +368,38 @@ test('shows chronological single and grouped downloads with read-only group deta
     for (const label of ['Folder', 'File', 'Single image', 'ncam, product.img', '+1 more']) {
         await expect(retrieval.getByText(label, { exact: true })).toBeVisible()
     }
-    const card = retrieval.locator('[data-history-card-body]')
+    const card = retrieval.locator('[data-history-totals]')
     const [size, count] = await Promise.all([
         card.getByText('1.0 MiB', { exact: true }).boundingBox(), card.getByText('2 files', { exact: true }).boundingBox(),
     ])
     expect(Math.abs(size.y - count.y)).toBeLessThan(2)
     await expect(wget.getByRole('heading', { name: 'navcam.img' })).toBeVisible()
     await expect(wget.getByRole('img', { name: 'navcam.img' })).toBeVisible()
-    await expect(wget.getByRole('button')).toHaveCount(1)
+    await expect(wget.getByRole('button')).toHaveCount(2)
     for (const row of [archive, retrieval, wget, csv, txt]) {
         await expect(row.getByRole('button', { name: 'Restore to cart' })).toHaveCount(1)
+        await expect(row.getByRole('button', { name: /^Show details/ })).toHaveCount(1)
         await expect(row.getByRole('button', { name: /More download actions|More restore options/ })).toHaveCount(0)
         await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
     }
     for (const exported of [csv, txt]) {
         await expect(exported.getByText(/Union:/)).toHaveCount(0)
+        await exported.getByRole('button', { name: /^Show details/ }).click()
+        const exportDetails = exported.getByRole('region', { name: 'Download details' })
+        await expect(exportDetails).toBeVisible()
+        await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
+        await exported.getByRole('button', { name: /^Hide details/ }).click()
     }
-    await csv.getByRole('button', { name: /^Show details/ }).click()
-    const exportDetails = csv.getByRole('region', { name: 'Download details' })
-    await expect(exportDetails).toBeVisible()
-    await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
-    await csv.getByRole('button', { name: /^Hide details/ }).click()
 
-    for (const width of [390, 320]) {
+    for (const width of [1280, 390, 320]) {
         await page.setViewportSize({ width, height: 844 })
+        const tabs = page.getByRole('tablist', { name: 'Cart and download history' })
+        const [tabBar, cartTab, historyTabBox] = await Promise.all([
+            tabs.boundingBox(), tabs.getByRole('tab', { name: /^Cart/ }).boundingBox(), historyTab.boundingBox(),
+        ])
+        expect(tabBar.x).toBe(0)
+        expect(tabBar.width).toBe(width)
+        expect(Math.abs(cartTab.width - historyTabBox.width)).toBeLessThan(1)
         const actions = retrieval.getByRole('group', { name: 'Download actions' })
         const [cardBounds, bar, restore, expand] = await Promise.all([
             retrieval.boundingBox(), actions.boundingBox(),
@@ -394,6 +409,13 @@ test('shows chronological single and grouped downloads with read-only group deta
         expect(bar.x + bar.width).toBeLessThanOrEqual(cardBounds.x + cardBounds.width)
         expect(restore.x + restore.width).toBeLessThanOrEqual(expand.x)
         expect(Math.abs((restore.y + restore.height / 2) - (expand.y + expand.height / 2))).toBeLessThan(2)
+        expect(restore.height).toBeGreaterThanOrEqual(32)
+        const singleRestore = await wget.getByRole('button', { name: 'Restore to cart' }).boundingBox()
+        expect(singleRestore.x).toBe(restore.x)
+        const [groupTotals, singleTotals] = await Promise.all([
+            card.boundingBox(), wget.locator('[data-history-totals]').boundingBox(),
+        ])
+        expect(Math.abs(groupTotals.x + groupTotals.width - singleTotals.x - singleTotals.width)).toBeLessThan(1)
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await retrieval.getByRole('button', { name: /^Show details/ }).click()
