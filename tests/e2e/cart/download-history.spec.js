@@ -31,6 +31,7 @@ test('restores history settings and switches between cart views without download
     await page.getByRole('button', { name: 'Restore to cart' }).click()
     await page.getByRole('menuitem', { name: 'Replace cart' }).click()
     await page.getByRole('button', { name: 'Confirm' }).click()
+    await expect(page.getByText('Download restored to your cart.')).toBeVisible()
     await expect(page.getByText('1 of 1 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
@@ -49,14 +50,24 @@ test('restores history settings and switches between cart views without download
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const uri = 'atlas:pds4:mission:craft:/bundle/data/sol/long-folder-name/'
+    await page.route('https://cart-previews.test/**', (route) => route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="navy"/></svg>',
+    }))
     await page.addInitScript((folderUri) => {
+        const folder = { type: 'directory', item: { uri: folderUri } }
         localStorage.setItem('ATLAS_CART', JSON.stringify([
             { type: 'query', item: { query: { bool: { must: [
                 { term: { 'gather.common.mission': 'mars_2020' } },
                 { match: { instrument: 'navcam' } },
-            ] } }, related: { src: { count: 2, size: 1048576 } } } },
-            { type: 'directory', item: { uri: folderUri } },
+            ] } }, images: ['https://cart-previews.test/first.svg', 'https://cart-previews.test/second.svg'],
+                related: { src: { count: 2, size: 1048576 } } } },
+            folder,
         ]))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'folder-zip', name: 'Folder archive', method: 'zip', filename: 'folder.zip',
+            date: '2026-12-04T00:18:31Z', items: [folder], productKeys: ['src'], status: 'Completed',
+        }]))
     }, uri)
     await page.goto('/cart')
     const first = page.locator('[cart-index="0"]')
@@ -73,6 +84,18 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
         return Math.max(Math.abs(left.y - right.y), Math.abs((left.x - start) - (end - right.x - right.width)))
     }).toBeLessThan(2)
     const title = first.getByRole('heading')
+    const previews = first.locator('img')
+    await expect(previews).toHaveCount(2)
+    await expect.poll(() => previews.evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true)
+    const [back, front] = await Promise.all([previews.first().boundingBox(), previews.last().boundingBox()])
+    expect(back.x + back.width).toBeGreaterThan(front.x)
+    expect(back.height).toBeLessThan(front.height)
+    expect(await previews.evaluateAll((images) => images.every((image) => {
+        const bounds = image.getBoundingClientRect()
+        const stack = image.parentElement.parentElement.getBoundingClientRect()
+        return bounds.left >= stack.left - 1 && bounds.right <= stack.right + 1 &&
+            bounds.top >= stack.top - 1 && bounds.bottom <= stack.bottom + 1
+    }))).toBe(true)
     await expect(title).toHaveCSS('-webkit-line-clamp', '2')
     expect((await title.boundingBox()).y).toBeGreaterThan((await first.getByText('Search query', { exact: true }).boundingBox()).y)
     for (const label of ['Remove selected items', 'Empty cart']) {
@@ -86,11 +109,61 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(first.locator('code')).toHaveText('mission=mars_2020 / instrument=navcam')
     await expect(second.locator('code')).toHaveAttribute('title', uri)
     await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
+    await expect(second.getByText(/^Downloaded /)).toBeVisible()
+    expect((await first.boundingBox()).height).toBe((await second.boundingBox()).height)
     const checkbox = await second.getByRole('checkbox').boundingBox()
     expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
 
     await page.setViewportSize({ width: 1440, height: 900 })
+    expect((await first.boundingBox()).height).toBe((await second.boundingBox()).height)
+    await expect(previews.last()).toBeVisible()
+    expect((await previews.last().boundingBox()).height).toBeLessThan(36)
     const tabs = await page.getByRole('tablist').boundingBox()
     const panel = await grid.boundingBox()
     expect(Math.abs(tabs.x + tabs.width - panel.x - panel.width)).toBeLessThan(2)
+})
+
+test('filters, pins, renames and removes history entries without downloading', async ({ page }) => {
+    await page.addInitScript(() => {
+        const shared = { items: [], productKeys: ['src'], count: 2, size: 1048576 }
+        localStorage.setItem('atlas-download-history', JSON.stringify([
+            { ...shared, id: 'zip', name: 'Mars archive', method: 'zip', filename: 'mars.zip',
+                date: '2026-12-04T00:18:31Z', status: 'Completed' },
+            { ...shared, id: 'curl', name: 'Navcam retrieval', method: 'curl', filename: 'navcam.sh',
+                date: '2026-12-03T00:18:31Z', status: 'Script saved' },
+        ]))
+    })
+    await page.goto('/cart')
+    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+    const search = page.getByRole('textbox', { name: 'Search history' })
+    await search.fill('missing')
+    await expect(page.getByRole('heading', { name: 'No downloads match these filters.' })).toBeVisible()
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page.getByRole('button', { name: 'CURL', exact: true }).click()
+    await expect(page.getByRole('button', { name: /Mars archive/ })).toHaveCount(0)
+    const detail = page.getByRole('region', { name: 'Download details' })
+    for (const section of ['Summary', 'Actions', 'Items included', 'Files']) {
+        await expect(detail.getByRole('heading', { name: section, exact: true })).toBeVisible()
+    }
+    await detail.getByRole('button', { name: 'Rename' }).click()
+    const rename = detail.getByRole('textbox', { name: 'Download name' })
+    await expect(rename).toBeFocused()
+    await rename.fill('Navcam script')
+    await rename.press('Enter')
+    await detail.getByRole('button', { name: 'Pin', exact: true }).click()
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    const pinned = page.getByRole('button', { name: /Pinned Navcam script/ })
+    await expect(pinned).toHaveAttribute('aria-pressed', 'true')
+    const other = page.getByRole('button', { name: /Mars archive/ })
+    expect((await pinned.boundingBox()).y).toBeLessThan((await other.boundingBox()).y)
+    await detail.getByRole('button', { name: 'Remove from history' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+    await expect(page.getByText('Download removed from history.')).toBeVisible()
+    await expect(pinned).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clear history' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+    await expect(page.getByRole('heading', { name: 'No download history yet.' })).toBeVisible()
+    await expect(page.getByText('Download history cleared.')).toBeVisible()
+    await page.getByRole('button', { name: 'Back to cart' }).click()
+    await expect(page.getByRole('tab', { name: /^Cart/ })).toHaveAttribute('aria-selected', 'true')
 })

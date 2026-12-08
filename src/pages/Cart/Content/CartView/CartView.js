@@ -27,6 +27,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import GridViewIcon from '@mui/icons-material/GridView'
 import ViewListIcon from '@mui/icons-material/ViewList'
+import PreviewImage from 'mui-image'
 import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
 
@@ -112,27 +113,40 @@ const useStyles = makeStyles((theme) => ({
         background: 'var(--tint)', color: 'var(--type)', overflow: 'hidden', borderRadius: 4,
         '& svg': { width: 40, height: 40, padding: 8, boxSizing: 'border-box', border: '1px solid currentColor', borderRadius: 7, background: 'white' },
         '& img': { width: '100%', height: '100%', objectFit: 'cover', minHeight: 0 },
-        '&[data-type=query] img': {
-            width: '66%', height: '67%', border: '2px solid white', borderRadius: 4,
-            boxShadow: '-5px 3px 0 var(--stripe),4px -3px 0 white',
+    },
+    previewStack: {
+        'display': 'flex', 'alignItems': 'center', 'gridArea': '1 / 1',
+        'width': '100%', 'height': '100%', 'overflow': 'hidden', 'background': '#192028',
+        '& .mui-image-wrapper': {
+            position: 'relative !important', flexShrink: 0, minWidth: 0, paddingTop: 'unset',
         },
+    },
+    rowPreview: {
+        width: 44, height: 32, borderRadius: 4, flexShrink: 0,
+        [theme.breakpoints.down('sm')]: { display: 'none' },
     },
     row: {
         'borderTop': '1px solid #dbe1eb', 'gridTemplateColumns': 'minmax(0,1fr) 104px 86px', 'alignItems': 'center',
-        'paddingLeft': 36,
+        'paddingLeft': 36, 'height': 60,
+        '& $text': { display: 'flex', alignItems: 'center', gap: 8 },
+        '& $name': { display: 'flex', alignItems: 'center' },
+        '& $name > span': { flexShrink: 0, whiteSpace: 'nowrap' },
+        '& $name h3': { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
+        '& $detail': { display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 },
+        '& $downloaded': { marginTop: 0, whiteSpace: 'nowrap' },
         '& .ProductToolbarInner > .CartProductCheckbox': { position: 'absolute', left: 4, top: '50%', transform: 'translateY(-50%)', zIndex: 2 },
         '& .ProductToolbarInner > :last-child': { gridColumn: 2 },
-        '& $metrics': { display: 'grid', justifyItems: 'end', gap: 1 },
+        '& $metrics': { display: 'grid', justifyItems: 'end', gap: 1, whiteSpace: 'nowrap' },
         [theme.breakpoints.down('sm')]: {
-            'gridTemplateColumns': 'minmax(0,1fr) 78px', 'gap': 3,
+            'gridTemplateColumns': 'minmax(0,1fr) 84px', 'gridTemplateRows': '1fr 28px',
+            'height': 76, 'gap': 2,
             '& $text': { gridRow: 'span 2' },
-            '& $name': { display: 'flex', alignItems: 'center' },
-            '& $name > span': { flexShrink: 0 },
-            '& $name h3': { overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
-            '& $metrics': { fontSize: 11, paddingRight: 4 },
+            '& $metrics': { 'fontSize': 11, 'paddingRight': 4, '& span': { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' } },
             '& $actions': { gap: 0 },
         },
     },
+    labels: { flex: 1, minWidth: 0 },
+    detail: { minWidth: 0 },
     text: {
         minWidth: 0, fontSize: 12, overflowWrap: 'anywhere',
         '& h3': { display: 'inline', margin: '0 0 0 5px', fontSize: 13 },
@@ -337,12 +351,39 @@ const GridCard = ({ index, data, asList }) => {
     const count = source?.count ?? (data.type === 'image' || data.type === 'file' ? 1 : data.item.total)
     const size = source?.value ?? source?.size
     const browse = data.item.related?.browse
-    const candidates = data.type === 'query'
-        ? (data.item.images || []).filter((uri) => uri && !uri.startsWith('null')).map((uri) => getPDSUrl(uri, null, AVAILABLE_URI_SIZES.sm))
-        : data.type === 'image' && browse?.uri
+    const candidates = data.type === 'image' && browse?.uri
             ? [getPDSUrl(browse.uri, release_id, AVAILABLE_URI_SIZES.sm), getPDSUrl(browse.uri, release_id)]
             : []
     const thumbnail = !asList && candidates.find((url) => !failedPreviews.includes(url))
+    const previews = ['query', 'regex'].includes(data.type)
+        ? [...new Set((data.item.images || [])
+            .filter((uri) => uri && !uri.startsWith('null'))
+            .map((uri) => getPDSUrl(uri, null, AVAILABLE_URI_SIZES.sm))
+            .filter(Boolean))].filter((url) => !failedPreviews.includes(url)).slice(-4)
+        : []
+    const previewOverlap = asList ? 4 : 16
+    const previewStack = previews.length > 0 && (
+        <div className={clsx(c.previewStack, asList && c.rowPreview)} aria-hidden="true">
+            {previews.map((url, idx) => (
+                <PreviewImage
+                    key={url}
+                    src={url}
+                    alt=""
+                    duration={250}
+                    loading="lazy"
+                    onError={() => setFailedPreviews((urls) => urls.concat(url))}
+                    width={`calc((100% + ${(previews.length - 1) * previewOverlap}px) / ${previews.length})`}
+                    style={{
+                        left: `-${idx * previewOverlap}px`,
+                        borderRight: '1px solid #fff',
+                        height: `calc(100% - ${(previews.length - idx - 1) * (asList ? 2 : 6)}px)`,
+                        boxShadow: '0 1px 5px rgba(0,0,0,0.5)',
+                        objectFit: 'cover',
+                    }}
+                />
+            ))}
+        </div>
+    )
 
     return (
         <article
@@ -355,20 +396,25 @@ const GridCard = ({ index, data, asList }) => {
         >
             {!asList && (
                 <div className={c.thumb} data-type={data.type}>
-                    {thumbnail ? (
+                    {previewStack || (thumbnail ? (
                         <img src={thumbnail} alt={imgAlt} onError={() => setFailedPreviews((urls) => urls.concat(thumbnail))} loading="lazy" />
-                    ) : <TypeIcon />}
+                    ) : <TypeIcon />)}
                 </div>
             )}
             <div className={c.text}>
-                <div className={c.name}>
-                    <CartEntryType type={data.type} />
-                    <h3 title={name}>{navigatesToRecord ? (
-                        <a href={recordPageUrl(data.item.uri)} onClick={toRecord}>{name}</a>
-                    ) : name}</h3>
+                {asList && previewStack}
+                <div className={c.labels}>
+                    <div className={c.name}>
+                        <CartEntryType type={data.type} />
+                        <h3 title={name}>{navigatesToRecord ? (
+                            <a href={recordPageUrl(data.item.uri)} onClick={toRecord}>{name}</a>
+                        ) : name}</h3>
+                    </div>
+                    <div className={c.detail}>
+                        {detail && (asList || detail !== name) && <code title={full}>{detail}</code>}
+                        {data.downloaded && <span className={c.downloaded}>Downloaded {new Date(data.downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+                    </div>
                 </div>
-                {detail && (asList || detail !== name) && <code title={full}>{detail}</code>}
-                {data.downloaded && <span className={c.downloaded}>Downloaded {new Date(data.downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
             </div>
             <div className={c.metrics}><span>{count == null ? 'Unknown file count' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span><span>{size == null ? 'Unknown size' : humanFileSize(size)}</span></div>
             <div className={c.actions}>

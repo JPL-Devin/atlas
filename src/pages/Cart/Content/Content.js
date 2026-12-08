@@ -74,7 +74,10 @@ const Content = (props) => {
         setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
         setUnion(Boolean(entry.union))
         setTab('cart')
-        if (again) {dispatch(setSnackBarText('Review the restored settings to download again.', 'info'))}
+        dispatch(setSnackBarText(
+            again ? 'Review the restored settings to download again.' : 'Download restored to your cart.',
+            again ? 'info' : 'success'
+        ))
         document.getElementById('cart-tab')?.focus()
     }
 
@@ -92,7 +95,7 @@ const Content = (props) => {
                     <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
             </div>
             <div className={c.workspace} id="history-tab-panel" role="tabpanel" aria-labelledby="history-tab" hidden={tab !== 'history'}>
-                <History entries={history} isMobile={isMobile} onRestore={restore} />
+                <History entries={history} isMobile={isMobile} onRestore={restore} onViewCart={() => setTab('cart')} />
             </div>
             <RemoveFromCartModal />
         </div>
