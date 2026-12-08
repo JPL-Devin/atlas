@@ -29,7 +29,6 @@ import SearchIcon from '@mui/icons-material/Search'
 import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
 import { downloadMethods } from '../Panel/DownloadPreview'
-import { getCartEntryType } from '../CartEntryType'
 import { CartRow } from '../CartView/CartView'
 
 const productNames = {
@@ -49,6 +48,10 @@ const dateLabel = (date) =>
         month: 'short',
         day: 'numeric',
     })
+const timeLabel = (date) =>
+    new Date(date).toLocaleTimeString(undefined, {
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    })
 const isScript = (entry) => ['wget', 'curl'].includes(entry.method)
 const surface = {
     border: 1,
@@ -56,8 +59,6 @@ const surface = {
     borderRadius: 2,
     bgcolor: 'white',
 }
-const methodType = { zip: 'directory', wget: 'regex', curl: 'regex', csv: 'file', txt: 'file' }
-
 const unionLabel = (entry) =>
     ['csv', 'txt'].includes(entry.method) ? 'Not applicable' : entry.union ? 'On' : 'Off'
 
@@ -75,16 +76,17 @@ export default function History({ entries, onRestore, onViewCart }) {
         input?.focus()
         input?.select()
     }, [])
+    const searchTerm = search.trim().toLowerCase()
     const visible = entries
         .filter(
             (entry) =>
                 (filter === 'all' || entry.method === filter) &&
-                entry.name.toLowerCase().includes(search.trim().toLowerCase())
+                [entry.name, entry.filename].some((value) => value.toLowerCase().includes(searchTerm))
         )
         .sort(
             (a, b) =>
                 Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
-                b.date.localeCompare(a.date)
+                new Date(b.date) - new Date(a.date)
         )
     const menuEntry = entries.find((entry) => entry.id === anchor?.id)
 
@@ -243,9 +245,10 @@ export default function History({ entries, onRestore, onViewCart }) {
                                             sx={
                                                 filter === method
                                                     ? {
-                                                          bgcolor: 'swatches.blue.blue50',
-                                                          color: 'accent.secondary',
-                                                          borderColor: 'swatches.blue.blue200',
+                                                          bgcolor: 'swatches.grey.grey150',
+                                                          color: 'swatches.grey.grey800',
+                                                          borderColor: 'swatches.grey.grey500',
+                                                          fontWeight: 'bold',
                                                       }
                                                     : undefined
                                             }
@@ -298,7 +301,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                             sx={{ color: 'swatches.grey.grey600', maxWidth: 330 }}
                         >
                             {entries.length
-                                ? 'Try a different name or show all download methods.'
+                                ? 'Try a different label or filename, or show all download methods.'
                                 : 'Completed ZIP downloads and saved scripts or exports will appear here.'}
                         </Typography>
                         <Button
@@ -322,14 +325,18 @@ export default function History({ entries, onRestore, onViewCart }) {
                     }}
                 >
                     {visible.map((entry, index) => {
-                        const meta = [
-                            dateLabel(entry.date),
-                            `${entry.items.length} ${entry.items.length === 1 ? 'item' : 'items'}`,
-                            `Union: ${unionLabel(entry).toLowerCase()}`,
-                        ].join(' · ')
+                        const day = dateLabel(entry.date)
+                        const time = timeLabel(entry.date)
+                        const previous = visible[index - 1]
+                        const next = visible[index + 1]
+                        const newDay = !previous || Boolean(previous.pinned) !== Boolean(entry.pinned) ||
+                            dateLabel(previous.date) !== day
+                        const continuesDay = next && Boolean(next.pinned) === Boolean(entry.pinned) &&
+                            dateLabel(next.date) === day
+                        const method = entry.method.toUpperCase()
+                        const label = `${method} download, ${day} ${time}`
                         const size = humanFileSize(entry.size ?? 0)
                         const count = entry.count ?? 0
-                        const [, , methodColor, methodBackground] = getCartEntryType(methodType[entry.method])
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
@@ -340,33 +347,35 @@ export default function History({ entries, onRestore, onViewCart }) {
                         const detailsId = `history-entry-details-${index}`
                         const openMenu = (event, kind) =>
                             setAnchor({ element: event.currentTarget, kind, id: entry.id })
-                        return (
-                            <Box component="article" aria-label={entry.name} key={entry.id}
+                        const card = (
+                            <Box component="article" aria-label={label}
                                 sx={{ ...surface, borderRadius: '6px', minWidth: 0, overflow: 'hidden' }}>
                                 <Stack direction="row" alignItems="center" gap={0.5} sx={{
-                                    minHeight: 36, px: '8px', bgcolor: 'swatches.grey.grey50',
+                                    minHeight: 34, px: { xs: '5px', sm: '8px' },
+                                    bgcolor: 'swatches.grey.grey100',
+                                    borderBottom: 1, borderColor: 'swatches.grey.grey150',
                                     boxShadow: expanded ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
                                 }}>
                                     <Box component="span" sx={{
                                         display: 'inline-flex', alignItems: 'center', gap: '3px', px: '4px',
-                                        borderRadius: '4px', bgcolor: methodBackground, color: methodColor,
-                                        fontSize: 13, fontWeight: 'bold', lineHeight: '20px',
+                                        borderRadius: '4px', bgcolor: 'swatches.grey.grey150', color: 'swatches.grey.grey800',
+                                        fontSize: 12, fontWeight: 'bold', lineHeight: '20px', flexShrink: 0,
                                     }}>
                                         <Icon sx={{ fontSize: 14 }} />
-                                        {entry.method.toUpperCase()}
+                                        {method}
                                     </Box>
-                                    {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 15, color: 'accent.secondary', flexShrink: 0 }} />}
+                                    {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 14, color: 'swatches.grey.grey600', flexShrink: 0 }} />}
                                     <Box component="span" title={entry.status} sx={{
-                                        px: 0.5, borderRadius: '4px', color: 'swatches.grey.grey600',
-                                        bgcolor: 'swatches.grey.grey100', fontSize: 12, fontWeight: 'bold',
-                                        overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+                                        color: 'swatches.grey.grey600', fontSize: { xs: 11, sm: 12 }, fontWeight: 'bold',
+                                        lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis',
+                                        whiteSpace: { xs: 'normal', sm: 'nowrap' },
                                     }}>
                                         {entry.status}
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
-                                        sx={{ ml: 'auto', flexShrink: 0 }}>
+                                        sx={{ 'ml': 'auto', 'flexShrink': 0, '& .MuiIconButton-root': { p: { xs: '2px', sm: '5px' } } }}>
                                         <ButtonGroup variant="contained" size="small" aria-label="Restore options"
-                                            sx={{ '& .MuiButton-root': { px: { xs: 0.75, sm: 1.25 }, minWidth: 0, fontSize: 12 } }}>
+                                            sx={{ '& .MuiButton-root': { px: { xs: 0.75, sm: 1.25 }, minWidth: 0, fontSize: { xs: 11, sm: 12 } } }}>
                                             <Button onClick={() => onRestore(entry, false)}>Restore to cart</Button>
                                             <Tooltip title="More restore options">
                                                 <Button aria-label="More restore options" aria-haspopup="menu"
@@ -385,7 +394,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                         </Tooltip>
                                         <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
                                             <IconButton size="small"
-                                                aria-label={`${expanded ? 'Hide' : 'Show'} details for ${entry.name}`}
+                                                aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
                                                 aria-expanded={expanded}
                                                 aria-controls={expanded ? detailsId : undefined}
                                                 onClick={() => setExpandedId(expanded ? null : entry.id)}>
@@ -439,24 +448,60 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     </Stack>
                                 ) : (
                                     <Box data-history-card-body sx={{
-                                        display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 84px',
-                                        gridTemplateRows: '20px 20px', alignItems: 'center',
-                                        gap: '2px 6px', p: '5px 8px', lineHeight: 1.4,
+                                        display: 'grid', alignItems: 'start',
+                                        gridTemplateColumns: { xs: 'minmax(0,1fr) auto', sm: 'minmax(0,1fr) 1fr' },
+                                        gap: '6px', p: '6px 8px', lineHeight: 1.4, fontSize: 12,
                                     }}>
-                                        <Typography component="h3" noWrap title={entry.name}
-                                            sx={{ fontSize: 14, fontWeight: 'bold' }}>{entry.name}</Typography>
-                                        <Box component="strong" sx={{ textAlign: 'right', fontSize: 13, whiteSpace: 'nowrap' }}>
-                                            {size}
-                                        </Box>
-                                        <Typography component="span" noWrap title={meta}
-                                            sx={{ fontSize: 12, color: 'swatches.grey.grey600' }}>{meta}</Typography>
-                                        <Box component="span" sx={{ textAlign: 'right', fontSize: 12, color: 'swatches.grey.grey600' }}>
-                                            {count} {count === 1 ? 'file' : 'files'}
+                                        <Stack sx={{ minWidth: 0, overflowWrap: 'anywhere', color: 'swatches.grey.grey600' }}>
+                                            <Box component="time" dateTime={entry.date}>{day} · {time}</Box>
+                                            <Box>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</Box>
+                                            {entry.name !== entry.filename && <Box title={entry.name}>{entry.name}</Box>}
+                                        </Stack>
+                                        <Box sx={{
+                                            display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end',
+                                            columnGap: 1, textAlign: 'right', color: 'swatches.grey.grey600',
+                                            maxWidth: { xs: '112px', sm: 'none' },
+                                        }}>
+                                            <Box component="span">
+                                                {entry.items.length} {entry.items.length === 1 ? 'item' : 'items'} ·{' '}
+                                                <Box component="span">{count} {count === 1 ? 'file' : 'files'}</Box>
+                                            </Box>
+                                            <Box component="strong" sx={{ whiteSpace: 'nowrap', color: 'text.primary' }}>{size}</Box>
+                                            <Box component="span">Union: {unionLabel(entry)}</Box>
                                         </Box>
                                     </Box>
                                 )}
                                 {expanded && renderDetails(entry, detailsId)}
                             </Box>
+                        )
+                        return (
+                            <React.Fragment key={entry.id}>
+                                {entry.pinned && !previous && (
+                                    <Typography component="h3" sx={{ fontSize: 14, fontWeight: 'bold' }}>Pinned</Typography>
+                                )}
+                                {newDay && (
+                                    <Typography component={entry.pinned ? 'h4' : 'h3'} sx={{
+                                        fontSize: 13, fontWeight: 'bold', mt: index ? 0.75 : 0,
+                                    }}>{day}</Typography>
+                                )}
+                                <Box sx={{
+                                    display: 'grid', gridTemplateColumns: { xs: '34px minmax(0,1fr)', sm: '57px minmax(0,1fr)' },
+                                    gap: { xs: '6px', sm: '10px' },
+                                }}>
+                                    <Typography component="time" dateTime={entry.date} aria-hidden="true" sx={{
+                                        'position': 'relative', 'borderLeft': 1, 'borderColor': 'swatches.grey.grey200',
+                                        'mb': continuesDay ? '-8px' : 0,
+                                        'pt': '10px', 'pl': { xs: '5px', sm: '11px' },
+                                        'fontSize': { xs: 10, sm: 12 }, 'fontVariantNumeric': 'tabular-nums',
+                                        'color': 'swatches.grey.grey600',
+                                        '&::before': {
+                                            content: '""', position: 'absolute', left: -2, top: 17,
+                                            width: 4, height: 4, borderRadius: '50%', bgcolor: 'swatches.grey.grey500',
+                                        },
+                                    }}>{time}</Typography>
+                                    {card}
+                                </Box>
+                            </React.Fragment>
                         )
                     })}
                 </Box>
