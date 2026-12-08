@@ -9,11 +9,11 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import Divider from '@mui/material/Divider'
-
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCartOutlined'
 
-import { removeFromCart, setModal } from '../../../core/redux/actions/actions.js'
+import { setModal } from '../../../core/redux/actions/actions.js'
 
 const useStyles = makeStyles((theme) => ({
     Title: {
@@ -32,7 +32,9 @@ const useStyles = makeStyles((theme) => ({
     right: {
         display: 'flex',
         justifyContent: 'space-between',
-        padding: '4px 8px 4px 4px',
+        alignItems: 'center',
+        gap: 6,
+        padding: '3px 8px',
     },
     back: {},
     backButton: {
@@ -54,12 +56,16 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { fontSize: 13 },
     },
     button1: {
-        color: theme.palette.text.secondary,
-        fontSize: '11px',
-        [theme.breakpoints.down('sm')]: { fontSize: 9, paddingInline: 3 },
-        lineHeight: '11px',
-        margin: '3px 3px 3px 3px',
-        background: theme.palette.accent.main,
+        'color': '#254d85',
+        'border': '1px solid #9fb4ce',
+        'borderRadius': 5,
+        'whiteSpace': 'nowrap',
+        '& svg': { display: 'none' },
+        [theme.breakpoints.down('sm')]: {
+            'minWidth': 36, 'height': 32, 'padding': 4,
+            '& span': { display: 'none' },
+            '& svg': { display: 'block' },
+        },
     },
 }))
 
@@ -107,25 +113,27 @@ const Title = (props) => {
             {!historyActive && <div className={c.right}>
                 <Button
                     className={c.button1}
-                    variant="contained"
+                    variant="outlined"
                     aria-label="remove selected items button"
+                    title="Remove selected items"
                     size="small"
                     onClick={() =>
                         dispatch(setModal('removeFromCart', { type: 'selected', index: 'checked' }))
                     }
                 >
-                    Remove Selected Items
+                    <DeleteOutlineIcon fontSize="small" /><span>Remove selected items</span>
                 </Button>
                 <Button
                     className={c.button1}
-                    variant="contained"
+                    variant="outlined"
                     aria-label="empty cart button"
+                    title="Empty cart"
                     size="small"
                     onClick={() =>
                         dispatch(setModal('removeFromCart', { type: 'all', index: 'all' }))
                     }
                 >
-                    Empty Cart
+                    <RemoveShoppingCartOutlinedIcon fontSize="small" /><span>Empty cart</span>
                 </Button>
             </div>}
         </div>

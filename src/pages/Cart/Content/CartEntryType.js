@@ -16,6 +16,7 @@ const typeStyles = {
 }
 
 export const getCartEntryType = (type) => typeStyles[type] ?? typeStyles.file
+export const cartEntryTypes = Object.keys(typeStyles)
 
 export default function CartEntryType({ type }) {
     const [label, Icon, color, backgroundColor] = getCartEntryType(type)
@@ -31,7 +32,7 @@ export default function CartEntryType({ type }) {
                 backgroundColor,
                 'px': '4px',
                 'py': '1px',
-                'fontSize': 10,
+                'fontSize': 12,
                 'fontWeight': 'bold',
                 '& svg': { fontSize: 13 },
             }}

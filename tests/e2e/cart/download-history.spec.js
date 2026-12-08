@@ -34,7 +34,7 @@ test('restores history settings and switches between cart views without download
     await expect(page.getByText('1 of 1 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
-    await expect(page.getByText('pdsimg-atlas-zip_{timestamp}.zip')).toBeVisible()
+    await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
@@ -42,4 +42,31 @@ test('restores history settings and switches between cart views without download
     const tree = page.getByRole('region', { name: 'Download details' }).getByLabel('Example file tree')
     await expect(tree).toHaveCSS('white-space', 'pre')
     expect(await tree.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+})
+
+test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const uri = 'atlas:pds4:mission:craft:/bundle/data/sol/long-folder-name/'
+    await page.addInitScript((folderUri) => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'query', item: { query: { bool: { must: [
+                { term: { 'gather.common.mission': 'mars_2020' } },
+                { match: { instrument: 'navcam' } },
+            ] } }, related: { src: { count: 2, size: 1048576 } } } },
+            { type: 'directory', item: { uri: folderUri } },
+        ]))
+    }, uri)
+    await page.goto('/cart')
+    const first = page.locator('[cart-index="0"]')
+    const second = page.locator('[cart-index="1"]')
+    await expect(first.getByRole('heading', { name: 'mission=mars_2020 / instrument=navcam' })).toBeVisible()
+    await expect(second.getByRole('heading', { name: 'long-folder-name' })).toBeVisible()
+    expect((await first.boundingBox()).y).toBe((await second.boundingBox()).y)
+    await expect(page.getByRole('button', { name: 'browser zip download button' })).toContainText('MiB')
+    await page.getByRole('button', { name: 'List', exact: true }).click()
+    await expect(first.locator('code')).toHaveText('mission=mars_2020 / instrument=navcam')
+    await expect(second.locator('code')).toHaveAttribute('title', uri)
+    await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
+    const checkbox = await second.getByRole('checkbox').boundingBox()
+    expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
 })

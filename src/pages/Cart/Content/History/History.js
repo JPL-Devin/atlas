@@ -15,10 +15,12 @@ import Typography from '@mui/material/Typography'
 import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
-import { getFilename, getIn, humanFileSize } from '../../../../core/utils'
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
+import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
 import DownloadPreview, { downloadMethods } from '../Panel/DownloadPreview'
 import CartEntryType from '../CartEntryType'
+import { cartEntryDisplay } from '../cartEntryDisplay'
 
 const productNames = {
     src: 'Primary Product / File',
@@ -45,15 +47,6 @@ const methodTint = {
     csv: '#fff2d8',
     txt: '#eaf0f7',
 }
-const pathOf = (type, item) =>
-    type === 'regex'
-        ? getIn(
-              item,
-              ['query', 'bool', 'must', '0', 'regexp', 'uri', 'value'],
-              JSON.stringify(item.query)
-          )
-        : item.uri || JSON.stringify(item.query)
-
 export default function History({ entries, isMobile, onRestore }) {
     const [filter, setFilter] = useState('all')
     const [search, setSearch] = useState('')
@@ -109,7 +102,7 @@ export default function History({ entries, isMobile, onRestore }) {
         <Box
             component="section"
             aria-label="Download details"
-            sx={{ p: 2, minWidth: 0, overflowWrap: 'anywhere' }}
+            sx={{ p: 2, minWidth: 0, overflowWrap: 'anywhere', scrollMarginTop: 12 }}
         >
             <Typography variant="h6">Download details</Typography>
             <Typography variant="body2" sx={{ color: '#415c7b' }}>
@@ -120,6 +113,8 @@ export default function History({ entries, isMobile, onRestore }) {
                     size="small"
                     variant="contained"
                     aria-haspopup="menu"
+                    aria-expanded={Boolean(anchor)}
+                    endIcon={<ArrowDropDownIcon />}
                     onClick={(event) => setAnchor(event.currentTarget)}
                 >
                     Restore to cart
@@ -147,6 +142,7 @@ export default function History({ entries, isMobile, onRestore }) {
                     <Button
                         size="small"
                         color="inherit"
+                        variant="outlined"
                         onClick={async () => {
                             const command = entry.filename.endsWith('.bat')
                                 ? entry.filename
@@ -164,17 +160,28 @@ export default function History({ entries, isMobile, onRestore }) {
                 )}
             </Stack>
             <Stack direction="row" flexWrap="wrap" gap={1} my={1}>
-                <Button size="small" color="inherit" onClick={() => edit('rename')}>
+                <Button
+                    size="small"
+                    color="inherit"
+                    variant="outlined"
+                    onClick={() => edit('rename')}
+                >
                     Rename
                 </Button>
                 <Button
                     size="small"
                     color="inherit"
+                    variant="outlined"
                     onClick={() => change({ pinned: !entry.pinned })}
                 >
                     {entry.pinned ? 'Unpin' : 'Pin'}
                 </Button>
-                <Button size="small" color="inherit" onClick={() => edit('remove')}>
+                <Button
+                    size="small"
+                    color="inherit"
+                    variant="outlined"
+                    onClick={() => edit('remove')}
+                >
                     Remove from history
                 </Button>
             </Stack>
@@ -187,57 +194,81 @@ export default function History({ entries, isMobile, onRestore }) {
                 Items included
             </Typography>
             <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
-                {entry.items.map(({ type, item }, index) => (
-                    <Box
-                        component="li"
-                        key={index}
-                        sx={{
-                            display: 'grid',
-                            gridTemplateColumns: 'auto minmax(0, 1fr)',
-                            gap: 0.75,
-                            borderBottom: '1px solid #dbe1eb',
-                            py: 0.75,
-                        }}
-                    >
+                {entry.items.map(({ type, item }, index) => {
+                    const { title, detail, full } = cartEntryDisplay(type, item)
+                    return (
                         <Box
-                            component="span"
-                            sx={{ color: '#52749e', fontFamily: 'monospace' }}
-                            aria-hidden="true"
+                            component="li"
+                            key={index}
+                            sx={{
+                                borderBottom: '1px solid #dbe1eb',
+                                py: 0.75,
+                            }}
                         >
-                            └
-                        </Box>
-                        <Box sx={{ minWidth: 0 }}>
-                            <CartEntryType type={type} />
-                            {getFilename(item.uri) && (
-                                <Typography variant="body2" fontWeight="bold">
-                                    {getFilename(item.uri)}
-                                </Typography>
-                            )}
                             <Box
-                                component="code"
-                                sx={{ display: 'block', mt: 0.25, fontSize: 11, color: '#415c7b' }}
+                                sx={{
+                                    minWidth: 0,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                }}
+                                title={title}
                             >
-                                {pathOf(type, item)}
+                                <CartEntryType type={type} />
+                                <Typography
+                                    component="span"
+                                    variant="body2"
+                                    fontWeight="bold"
+                                    sx={{ ml: 0.75 }}
+                                >
+                                    {title}
+                                </Typography>
                             </Box>
+                            {detail && detail !== title && (
+                                <Box
+                                    component="code"
+                                    title={full}
+                                    sx={{
+                                        display: 'block',
+                                        mt: 0.25,
+                                        fontSize: 12,
+                                        color: '#415c7b',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
+                                    {detail}
+                                </Box>
+                            )}
                         </Box>
-                    </Box>
-                ))}
+                    )
+                })}
             </Box>
-            <Typography variant="body2">
-                <b>Product types:</b>{' '}
-                {entry.productKeys.map((key) => productNames[key] || key).join(', ')}
-            </Typography>
-            <Typography variant="body2">
-                <b>Method:</b> {entry.method.toUpperCase()}
-            </Typography>
-            <Typography variant="body2">
-                <b>Union:</b>{' '}
-                {['csv', 'txt'].includes(entry.method)
-                    ? 'Not applicable'
-                    : entry.union
-                      ? 'On'
-                      : 'Off'}
-            </Typography>
+            <Box
+                component="dl"
+                sx={{
+                    'display': 'grid',
+                    'gridTemplateColumns': 'auto minmax(0, 1fr)',
+                    'gap': '4px 12px',
+                    'fontSize': 13,
+                    '& dt': { fontWeight: 'bold' },
+                    '& dd': { m: 0 },
+                }}
+            >
+                <dt>Product types</dt>
+                <dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd>
+                <dt>Method</dt>
+                <dd>{entry.method.toUpperCase()}</dd>
+                <dt>Union</dt>
+                <dd>
+                    {['csv', 'txt'].includes(entry.method)
+                        ? 'Not applicable'
+                        : entry.union
+                          ? 'On'
+                          : 'Off'}
+                </dd>
+            </Box>
             <DownloadPreview
                 method={entry.method}
                 union={Boolean(entry.union)}
@@ -248,8 +279,17 @@ export default function History({ entries, isMobile, onRestore }) {
     )
 
     return (
-        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0 }}>
-            <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, gap: { xs: 0, lg: 2 } }}>
+            <Box
+                sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    overflow: 'auto',
+                    background: 'white',
+                    border: '1px solid #dbe1eb',
+                    borderRadius: 2,
+                }}
+            >
                 <Stack
                     direction="row"
                     justifyContent="space-between"
@@ -298,7 +338,17 @@ export default function History({ entries, isMobile, onRestore }) {
                                 key={method}
                                 label={method === 'all' ? 'All' : method.toUpperCase()}
                                 aria-pressed={filter === method}
-                                color={filter === method ? 'primary' : 'default'}
+                                variant="outlined"
+                                size="small"
+                                sx={
+                                    filter === method
+                                        ? {
+                                              bgcolor: '#e6efff',
+                                              color: '#194f92',
+                                              borderColor: '#a9c8f1',
+                                          }
+                                        : undefined
+                                }
                                 onClick={() => {
                                     setFilter(method)
                                     setCollapsed(false)
@@ -408,7 +458,9 @@ export default function History({ entries, isMobile, onRestore }) {
                     sx={{
                         width: 'min(42%, 520px)',
                         overflow: 'auto',
-                        borderLeft: '1px solid #dbe1eb',
+                        background: 'white',
+                        border: '1px solid #dbe1eb',
+                        borderRadius: 2,
                     }}
                 >
                     {renderDetails(active)}

@@ -13,11 +13,15 @@ import { downloadMethods } from './DownloadPreview'
 const useStyles = makeStyles((theme) => ({
     Panel: {
         width: '100%',
-        height: `100%`,
+        height: '100%',
+        boxSizing: 'border-box',
         display: 'flex',
         flexFlow: 'column',
-        background: theme.palette.swatches.grey.grey100,
-        borderLeft: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        background: 'white',
+        border: '1px solid #dbe1eb',
+        borderRadius: 8,
+        overflow: 'hidden',
+        boxShadow: '0 2px 4px #172c4810',
     },
     header: {
         height: theme.headHeights[2],
@@ -39,14 +43,11 @@ const useStyles = makeStyles((theme) => ({
     },
     panelBody: {
         padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
-        background: theme.palette.swatches.grey.grey100,
+        background: 'white',
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
     introMessage: {
-        'position': 'relative',
-        'top': '100px',
-        'width': '280px',
-        'transform': 'translateY(-50%)',
+        'maxWidth': '380px',
         'lineHeight': '20px',
         'fontSize': '16px',
         'color': theme.palette.text.main,

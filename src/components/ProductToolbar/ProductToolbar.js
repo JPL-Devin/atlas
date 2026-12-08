@@ -12,6 +12,7 @@ import Tooltip from '@mui/material/Tooltip'
 import GetAppIcon from '@mui/icons-material/GetApp'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import RemoveShoppingCartIcon from '@mui/icons-material/RemoveShoppingCart'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart'
 
 import {
@@ -288,7 +289,7 @@ const ProductToolbar = (props) => {
                             }
                         }}
                     >
-                        {isInCart ? <RemoveShoppingCartIcon /> : <AddShoppingCartIcon />}
+                        {isCart ? <DeleteOutlineIcon /> : isInCart ? <RemoveShoppingCartIcon /> : <AddShoppingCartIcon />}
                     </IconButton>
                 </Tooltip>
                 )}

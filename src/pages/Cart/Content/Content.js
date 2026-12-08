@@ -23,11 +23,16 @@ const useStyles = makeStyles((theme) => ({
     },
     tabs: {
         width: 'calc(100% - min(42%, 520px))',
+        marginLeft: 16,
         borderBottom: '1px solid #dbe1eb',
-        [theme.breakpoints.down('lg')]: { width: '100%' },
+        '& .MuiTab-root': { minHeight: 44, paddingInline: 12, color: '#415c7b' },
+        '& .MuiTab-root.Mui-selected': { color: '#194f92', background: '#e6efff', fontWeight: 'bold' },
+        '& .MuiTabs-indicator': { height: 3, backgroundColor: '#1f61b9' },
+        [theme.breakpoints.down('lg')]: { width: 'auto', marginInline: 10 },
     },
     workspace: {
-        flex: 1, display: 'flex', minHeight: 0,
+        flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
+        [theme.breakpoints.down('lg')]: { padding: '8px 10px 10px', gap: 8 },
         '&[hidden]': { display: 'none' },
     },
     mobile: { flexDirection: 'column' },

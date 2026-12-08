@@ -28,8 +28,11 @@ const useStyles = makeStyles((theme) => ({
         flexShrink: 0,
         display: 'flex',
         flexFlow: 'column',
-        background: theme.palette.swatches.grey.grey200,
-        borderTop: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        background: 'white',
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        borderRadius: 8,
+        boxSizing: 'border-box',
+        padding: '4px 6px',
         zIndex: 1,
     },
     introMessage: {

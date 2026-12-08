@@ -7,7 +7,11 @@ import Typography from '@mui/material/Typography'
 import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
-import { archiveRelativePath, downloadFilename } from '../../../../core/downloaders/archiveLayout'
+import {
+    archiveRelativePath,
+    downloadFilename,
+    downloadTimestamp,
+} from '../../../../core/downloaders/archiveLayout'
 
 export const downloadMethods = ['zip', 'wget', 'curl', 'csv', 'txt']
 const tier = {
@@ -19,6 +23,7 @@ const tier = {
     color: '#49617e',
 }
 const monospace = 'ui-monospace, Consolas, monospace'
+const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
 
 export default function DownloadPreview({ method, union, onUnion, filename, items = [] }) {
     const zip = method === 'zip'
@@ -27,7 +32,7 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
     const windows = script && method === 'curl' && !union && navigator.userAgent.includes('Windows')
     const artifact =
         filename ||
-        downloadFilename(method, '{timestamp}', script ? (windows ? 'bat' : 'sh') : method)
+        downloadFilename(method, exampleTimestamp, script ? (windows ? 'bat' : 'sh') : method)
     const exampleUri = items.find(({ item }) => item?.uri && !item.uri.endsWith('/'))?.item.uri
     const archivePath = archiveRelativePath(exampleUri) || 'bundle/data/sol/product.img'
     const basename = archivePath.split('/').pop()
@@ -61,10 +66,10 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                     }
                 />
             )}
-            {supportsUnion && union && (
-                <Typography variant="body2" sx={{ mb: 1 }}>
-                    Preserves archive paths and merges identical products. Totals are estimates
-                    before deduplication.
+            {supportsUnion && onUnion && (
+                <Typography variant="body2" sx={{ mb: 1, color: '#415c7b' }}>
+                    Keep products in their original archive folders and include each unique product
+                    once.
                 </Typography>
             )}
             <Box
@@ -116,23 +121,33 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                     2 · Example resulting files
                 </Typography>
                 {supportsUnion ? (
-                    <Box
-                        component="pre"
-                        aria-label="Example file tree"
-                        sx={{
-                            mt: 0.75,
-                            mb: 0,
-                            overflowX: 'auto',
-                            whiteSpace: 'pre',
-                            overflowWrap: 'normal',
-                            fontFamily: monospace,
-                            fontSize: 11,
-                            lineHeight: 1.65,
-                            color: '#253c5e',
-                        }}
-                    >
-                        {result}
-                    </Box>
+                    <>
+                        <Box
+                            component="pre"
+                            aria-label="Example file tree"
+                            tabIndex={0}
+                            sx={{
+                                mt: 0.75,
+                                mb: 0,
+                                overflowX: 'auto',
+                                whiteSpace: 'pre',
+                                overflowWrap: 'normal',
+                                fontFamily: monospace,
+                                fontSize: 11,
+                                lineHeight: 1.65,
+                                color: '#253c5e',
+                                bgcolor: 'white',
+                                border: '1px solid #e1e8f2',
+                                borderRadius: 1,
+                                p: 1,
+                            }}
+                        >
+                            {result}
+                        </Box>
+                        <Typography variant="caption" sx={{ color: '#415c7b' }}>
+                            Scroll sideways for long paths.
+                        </Typography>
+                    </>
                 ) : (
                     <Typography variant="body2" sx={{ mt: 0.75, fontSize: 12 }}>
                         Atlas saves only the list. Your download tool chooses where product files

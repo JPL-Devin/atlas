@@ -9,10 +9,12 @@ import Content from './Content/Content'
 
 const useStyles = makeStyles((theme) => ({
     Cart: {
-        width: '100%',
-        height: '100%',
-        color: theme.palette.text.primary,
-        overflow: 'hidden',
+        'width': '100%',
+        'height': '100%',
+        'color': theme.palette.text.primary,
+        'background': '#f4f6fa',
+        'overflow': 'hidden',
+        '& .MuiButton-root, & .MuiTab-root, & .MuiToggleButton-root': { textTransform: 'none' },
     },
 }))
 

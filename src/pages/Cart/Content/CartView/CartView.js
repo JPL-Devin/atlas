@@ -25,7 +25,10 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import CartEntryType, { getCartEntryType } from '../CartEntryType'
+import GridViewIcon from '@mui/icons-material/GridView'
+import ViewListIcon from '@mui/icons-material/ViewList'
+import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
+import { cartEntryDisplay } from '../cartEntryDisplay'
 
 import { checkItemInCart, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
@@ -39,7 +42,6 @@ import {
 } from '../../../../core/utils.js'
 
 import ProductToolbar from '../../../../components/ProductToolbar/ProductToolbar'
-import ProductIcons from '../../../../components/ProductIcons/ProductIcons'
 import ContextMenu, {
     useContextMenu,
     buildRecordMenuItems,
@@ -49,39 +51,63 @@ import ContextMenu, {
     recordPageUrl,
 } from '../../../../components/ContextMenu/ContextMenu'
 
-const gridItemHeight = 170
-const gridItemGap = 10
+const gridItemGap = 12
 
 const useStyles = makeStyles((theme) => ({
     CartView: {
         minWidth: 0, minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column',
-        background: theme.palette.swatches.grey.grey100,
+        background: '#fafbfd', border: '1px solid #dbe1eb', borderRadius: 8,
+        overflow: 'hidden', boxShadow: '0 2px 4px #172c4810',
     },
     head: {
-        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8,
-        padding: 12, borderBottom: '1px solid #dbe1eb', background: 'white',
-        '& output': { marginRight: 'auto', color: '#194f92', fontWeight: 'bold' },
+        padding: '12px 14px', borderBottom: '1px solid #dbe1eb', background: 'white',
+        [theme.breakpoints.down('sm')]: { padding: '8px 10px' },
     },
-    content: { flex: 1, minHeight: 0, overflow: 'auto', padding: gridItemGap },
+    heading: { fontSize: 18, fontWeight: 'bold', margin: '0 0 8px' },
+    controls: {
+        'display': 'flex', 'alignItems': 'center', 'gap': 6,
+        '& output': { marginRight: 'auto', whiteSpace: 'nowrap', color: '#194f92', background: '#e6efff', borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
+        '& button': { minWidth: 0, whiteSpace: 'nowrap', padding: '4px 7px', textTransform: 'none' },
+        '& button.Mui-disabled': { color: '#5d6c82', background: '#f4f6fa' },
+        '& .MuiToggleButton-root svg': { fontSize: 17, marginRight: 4 },
+        '& .Mui-selected': { color: '#194f92 !important', background: '#e6efff !important' },
+        [theme.breakpoints.down('sm')]: {
+            'gap': 4, '& button': { fontSize: 11, paddingInline: 5 },
+            '& output': { fontSize: 11, paddingInline: 5 },
+            '& .MuiToggleButton-root': { padding: 6 },
+            '& .MuiToggleButton-root svg': { marginRight: 0 },
+            '& .CartViewToggleLabel': { display: 'none' },
+        },
+    },
+    legend: {
+        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
+        color: '#415c7b', fontSize: 12, marginTop: 10,
+    },
+    content: { flex: 1, minHeight: 0, overflow: 'auto', padding: gridItemGap, paddingBottom: 16 },
     list: { display: 'grid', gap: 6 },
     card: {
-        'display': 'grid', 'gap': 4, 'minWidth': 0, 'padding': 6, 'position': 'relative',
+        'display': 'grid', 'gap': 5, 'minWidth': 0, 'padding': 8, 'position': 'relative',
+        'boxSizing': 'border-box',
         'border': '1px solid #dbe1eb', 'borderTop': '3px solid var(--stripe)',
         'borderRadius': 6, 'background': 'white', 'color': '#18243a',
         '&[data-selected=true]': { background: '#eff6ff', boxShadow: 'inset 0 0 0 1px #86aeec' },
         '& .CartProductToolbar': { position: 'static', width: 'auto', opacity: 1 },
-        '& .ProductToolbarInner': { background: 'transparent !important' },
+        '& .ProductToolbarInner': { display: 'grid !important', gridTemplateColumns: '28px 28px', background: 'transparent !important' },
         '& .ProductToolbarInner > *': { color: '#254d85 !important', background: 'transparent !important' },
     },
     galleryCard: {
+        'display': 'flex', 'flexDirection': 'column', 'height': 218,
+        '& h3': { display: 'block', margin: '3px 0 0' },
         '& .ProductToolbarInner > .CartProductCheckbox': {
             position: 'absolute', top: 9, left: 9, zIndex: 2,
             borderRadius: 4, background: 'white !important',
         },
+        '& .ProductToolbarInner > :last-child': { gridColumn: 2 },
     },
     thumb: {
-        display: 'grid', placeItems: 'center', height: 58,
+        display: 'grid', placeItems: 'center', height: 76, flexShrink: 0,
         background: 'var(--tint)', color: 'var(--type)', overflow: 'hidden', borderRadius: 4,
+        '& svg': { width: 40, height: 40, padding: 8, boxSizing: 'border-box', border: '1px solid currentColor', borderRadius: 7, background: 'white' },
         '& img': { width: '100%', height: '100%', objectFit: 'cover', minHeight: 0 },
         '&[data-type=query] img': {
             width: '66%', height: '67%', border: '2px solid white', borderRadius: 4,
@@ -89,22 +115,33 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     row: {
-        borderTop: '1px solid #dbe1eb', gridTemplateColumns: 'minmax(0,1fr) auto auto', alignItems: 'center',
-        [theme.breakpoints.down('sm')]: { gridTemplateColumns: 'minmax(0,1fr) auto' },
+        'borderTop': '1px solid #dbe1eb', 'gridTemplateColumns': 'minmax(0,1fr) 104px 86px', 'alignItems': 'center',
+        'paddingLeft': 36,
+        '& .ProductToolbarInner > .CartProductCheckbox': { position: 'absolute', left: 4, top: '50%', transform: 'translateY(-50%)', zIndex: 2 },
+        '& .ProductToolbarInner > :last-child': { gridColumn: 2 },
+        '& $metrics': { display: 'grid', justifyItems: 'end', gap: 1 },
+        [theme.breakpoints.down('sm')]: {
+            'gridTemplateColumns': 'minmax(0,1fr) 78px', 'gap': 3,
+            '& $text': { gridRow: 'span 2' },
+            '& $metrics': { fontSize: 11, paddingRight: 4 },
+            '& $actions': { gap: 0 },
+        },
     },
     text: {
         minWidth: 0, fontSize: 12, overflowWrap: 'anywhere',
-        '& h3': { margin: '2px 0', fontSize: 13 },
+        '& h3': { display: 'inline', margin: '0 0 0 5px', fontSize: 13 },
         '& a': { color: 'inherit', textDecoration: 'none' },
         '& a::after': { content: '""', position: 'absolute', inset: 0 },
         '& a:hover': { textDecoration: 'underline' },
-        '& code': { display: 'block', color: '#415c7b', fontSize: 11, overflowWrap: 'anywhere' },
+        '& code': { display: 'block', color: '#415c7b', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
-    branch: { color: '#52749e', fontFamily: 'monospace', marginRight: 4 },
-    metrics: { color: '#415c7b', fontSize: 11, fontVariantNumeric: 'tabular-nums' },
-    downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 10 },
+    name: { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+    metrics: { display: 'flex', flexWrap: 'wrap', gap: '0 8px', color: '#415c7b', fontSize: 12, fontVariantNumeric: 'tabular-nums' },
+    downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 12 },
     actions: {
         display: 'flex', justifyContent: 'end', alignItems: 'center',
+        marginTop: 'auto',
+        '& button': { width: 28, height: 28, padding: 3 },
         '& button, & .CartProductCheckbox': { position: 'relative', zIndex: 1 },
     },
     emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
@@ -135,7 +172,7 @@ const CartView = ({ badgeDates }) => {
     const positioner = usePositioner(
         {
             width: Math.max((width || 0) - gridItemGap * 2, 0),
-            columnWidth: gridItemHeight,
+            columnWidth: (width || 0) < 680 ? Math.max(((width || 0) - gridItemGap * 3) / 2, 1) : 218,
             columnGutter: gridItemGap,
         },
         [cart.length]
@@ -151,7 +188,9 @@ const CartView = ({ badgeDates }) => {
 
     return (
         <div className={`${c.CartView} fade-in`}>
-            <div className={c.head}>
+            {cart.length > 0 && <div className={c.head}>
+                <h2 className={c.heading}>Cart items</h2>
+                <div className={c.controls}>
                 <Button size="small" color="inherit" disabled={checked === cart.length} onClick={() => dispatch(checkItemInCart('all', true))}>Select all</Button>
                 <Button size="small" color="inherit" disabled={!checked} onClick={() => dispatch(checkItemInCart('all', false))}>Deselect all</Button>
                 <output aria-live="polite">{checked} of {cart.length} selected</output>
@@ -161,11 +200,13 @@ const CartView = ({ badgeDates }) => {
                     gridContainerRef.current?.scrollTo(0, 0)
                     try { localStorage.setItem('atlas-cart-view', next) } catch { return }
                 }}>
-                    <ToggleButton value="gallery">Gallery</ToggleButton>
-                    <ToggleButton value="list">List</ToggleButton>
+                    <ToggleButton value="gallery" aria-label="Gallery"><GridViewIcon /><span className="CartViewToggleLabel">Gallery</span></ToggleButton>
+                    <ToggleButton value="list" aria-label="List"><ViewListIcon /><span className="CartViewToggleLabel">List</span></ToggleButton>
                 </ToggleButtonGroup>
-            </div>
-            <div className={c.content} id="CartViewContent" ref={contentRef}>
+                </div>
+                <div className={c.legend}>Item types {cartEntryTypes.map((type) => <CartEntryType key={type} type={type} />)}</div>
+            </div>}
+            <div className={c.content} id="CartViewContent" ref={contentRef} hidden={!cart.length}>
                 {view === 'gallery' ? gallery : (
                     <div className={c.list}>
                         {cart.map((entry, index) => <GridCard key={index} index={index} data={entry} asList />)}
@@ -214,32 +255,11 @@ const GridCard = ({ index, data, asList }) => {
     const dispatch = useDispatch()
     const navigate = useNavigate()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
-    const [failedPreview, setFailedPreview] = useState(false)
-
-    let images
-    if (data.type === 'query' || data.type === 'image') {
-        images = data.type === 'query' ? data.item.images || [] : [data.item.related?.browse?.uri]
-    }
+    const [failedPreviews, setFailedPreviews] = useState([])
+    const { title: name, detail, full } = cartEntryDisplay(data.type, data.item)
 
     const imgAlt =
         data.type === 'query' ? 'Collection of images' : getFilename(getIn(data, 'item.uri', ''))
-    // Icon fallback follows the source product's type, not the (missing) browse image's
-    const iconName = data.type === 'image' ? getIn(data, 'item.uri', '') : ''
-
-    let title
-    if (data.type === 'query' || data.type === 'regex')
-        title = JSON.stringify(data.item.query, null, 1)
-    else title = data.item.uri
-
-    const getBundleVolumeName = (uri) => {
-        if (!uri) return null
-        const parts = uri.split(':')
-        if (parts.length < 2) return null
-        const relativePath = parts[parts.length - 1]
-        const match = relativePath.match(/^\/([^\/]+)\/$/)
-        return match ? match[1] : null
-    }
-
     const release_id = getIn(data, 'item.release_id', null)
 
     const navigatesToRecord =
@@ -269,7 +289,7 @@ const GridCard = ({ index, data, asList }) => {
             openInNewTab: data.type === 'image',
         })
     } else if (data.type === 'directory') {
-        menuTitle = getBundleVolumeName(data.item.uri) || getFilename(data.item.uri) || title
+        menuTitle = name
         menuItems = data.item.uri
             ? [
                   {
@@ -298,24 +318,24 @@ const GridCard = ({ index, data, asList }) => {
                 label: 'Copy query',
                 icon: 'copy',
                 onClick: () => {
-                    copyToClipboard(title)
+                    copyToClipboard(JSON.stringify(data.item.query, null, 1))
                     dispatch(setSnackBarText('Copied query to clipboard!', 'success'))
                 },
             },
         ]
     }
 
-    const [typeLabel, TypeIcon, color, tint, stripe] = getCartEntryType(data.type)
-    const name = data.type === 'query' || data.type === 'regex' ? typeLabel
-        : (getBundleVolumeName(data.item.uri) || getFilename(data.item.uri) || typeLabel) + (data.type === 'directory' ? '/' : '')
-    const path = data.type === 'regex'
-        ? getIn(data.item, ['query', 'bool', 'must', '0', 'regexp', 'uri', 'value'], title)
-        : title
+    const [, TypeIcon, color, tint, stripe] = getCartEntryType(data.type)
     const source = data.item.related?.src
     const count = source?.count ?? (data.type === 'image' || data.type === 'file' ? 1 : data.item.total)
     const size = source?.value ?? source?.size
-    const thumbnail = !asList && images?.[0]
-        ? getPDSUrl(images[0], release_id, AVAILABLE_URI_SIZES.sm) : null
+    const browse = data.item.related?.browse
+    const candidates = data.type === 'query'
+        ? (data.item.images || []).filter((uri) => uri && !uri.startsWith('null')).map((uri) => getPDSUrl(uri, null, AVAILABLE_URI_SIZES.sm))
+        : data.type === 'image' && browse?.uri
+            ? [getPDSUrl(browse.uri, release_id, AVAILABLE_URI_SIZES.sm), getPDSUrl(browse.uri, release_id)]
+            : []
+    const thumbnail = !asList && candidates.find((url) => !failedPreviews.includes(url))
 
     return (
         <article
@@ -328,21 +348,22 @@ const GridCard = ({ index, data, asList }) => {
         >
             {!asList && (
                 <div className={c.thumb} data-type={data.type}>
-                    {thumbnail && !failedPreview ? (
-                        <img src={thumbnail} alt={imgAlt} onError={() => setFailedPreview(true)} loading="lazy" />
-                    ) : data.type === 'image' ? <ProductIcons filename={iconName} /> : <TypeIcon />}
+                    {thumbnail ? (
+                        <img src={thumbnail} alt={imgAlt} onError={() => setFailedPreviews((urls) => urls.concat(thumbnail))} loading="lazy" />
+                    ) : <TypeIcon />}
                 </div>
             )}
             <div className={c.text}>
-                {asList && <span className={c.branch} aria-hidden="true">└</span>}
-                <CartEntryType type={data.type} />
-                <h3 title={name}>{navigatesToRecord ? (
-                    <a href={recordPageUrl(data.item.uri)} onClick={toRecord}>{name}</a>
-                ) : name}</h3>
-                {path && <code>{data.type === 'query' && !asList ? `${count ?? 0} matching products` : path}</code>}
+                <div className={c.name}>
+                    <CartEntryType type={data.type} />
+                    <h3 title={name}>{navigatesToRecord ? (
+                        <a href={recordPageUrl(data.item.uri)} onClick={toRecord}>{name}</a>
+                    ) : name}</h3>
+                </div>
+                {detail && (asList || detail !== name) && <code title={full}>{detail}</code>}
                 {data.downloaded && <span className={c.downloaded}>Downloaded {new Date(data.downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
             </div>
-            <div className={c.metrics}>{count == null ? 'Unknown file count' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`} · {size == null ? 'Unknown size' : humanFileSize(size)}</div>
+            <div className={c.metrics}><span>{count == null ? 'Unknown file count' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span><span>{size == null ? 'Unknown size' : humanFileSize(size)}</span></div>
             <div className={c.actions}>
                 <IconButton aria-label="Item info and actions" size="small" onClick={(e) => {
                     e.stopPropagation()

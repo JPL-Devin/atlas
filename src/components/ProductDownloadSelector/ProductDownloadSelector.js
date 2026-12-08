@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react'
+import React, { useState, useEffect, useId, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
@@ -21,7 +21,7 @@ import WarningIcon from '@mui/icons-material/Warning'
 const useStyles = makeStyles((theme) => ({
     root: {
         padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
-        background: theme.palette.swatches.grey.grey100,
+        background: 'white',
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
     title: {
@@ -31,14 +31,26 @@ const useStyles = makeStyles((theme) => ({
     },
     header: {
         fontWeight: 'bold',
+        marginTop: 8,
     },
     item: {
         'display': 'flex',
         'justifyContent': 'space-between',
-        '& > div': {
+        'alignItems': 'center',
+        'gap': 8,
+        'marginTop': 4,
+        'padding': '2px 8px 2px 2px',
+        'border': '1px solid #dbe1eb',
+        'borderRadius': 5,
+        'cursor': 'pointer',
+        '&:has(input:checked)': { background: '#eef5ff', borderColor: '#a9c8f1' },
+        '&:focus-within': { outline: '2px solid #194f92', outlineOffset: 1 },
+        '& > span': {
             display: 'flex',
+            alignItems: 'center',
         },
-        'lineHeight': '27px',
+        '& > span:last-child': { flexShrink: 0, fontSize: 12 },
+        'lineHeight': '1.4',
     },
     checkbox: {},
     label: {
@@ -92,6 +104,7 @@ const useStyles = makeStyles((theme) => ({
 
 const ProductDownloadSelector = forwardRef((props, ref) => {
     const { hidden, forceAllSelected, onSummaryReady, onSelection, initialProductKeys } = props
+    const selectorId = useId()
 
     const dispatch = useDispatch()
 
@@ -202,7 +215,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             <Typography className={c.title}>
                 1. Select the products to include in your download:
             </Typography>
-            <div className={c.list}>{makeSelectors(listState, onCheck)}</div>
+            <div className={c.list}>{makeSelectors(listState, onCheck, selectorId)}</div>
             <div className={c.summary}>
                 <div className={c.totalTitle}>Total:&nbsp;</div>
                 <div className={c.total}>{summary.total} items</div>
@@ -228,7 +241,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
     )
 })
 
-function makeSelectors(state, onCheck) {
+function makeSelectors(state, onCheck, selectorId) {
     const c = useStyles()
 
     let list = []
@@ -236,30 +249,30 @@ function makeSelectors(state, onCheck) {
         const sublist = []
         Object.keys(state[groupName]).forEach((productType, idx2) => {
             const p = state[groupName][productType]
+            const id = `${selectorId}-${productType}`
             if (p.total > 0)
                 sublist.push(
-                    <div
+                    <label
                         className={c.item}
-                        onClick={() => {
-                            onCheck(groupName, productType)
-                        }}
+                        htmlFor={id}
                         key={`${idx}.${idx2}`}
                     >
-                        <div>
+                        <span>
                             <Checkbox
+                                id={id}
                                 className={c.checkbox}
-                                color="default"
                                 checked={p.checked}
-                                size="medium"
+                                size="small"
+                                onChange={() => onCheck(groupName, productType)}
                             />
-                            <div className={c.label}>{p.name}</div>
-                        </div>
-                        <div>
-                            <div className={c.total}>{p.total} items</div>
-                            <div>&nbsp;|&nbsp;</div>
-                            <div className={c.size}>{humanFileSize(p.size)}</div>
-                        </div>
-                    </div>
+                            <span className={c.label}>{p.name}</span>
+                        </span>
+                        <span aria-hidden="true">
+                            <span className={c.total}>{p.total} items</span>
+                            <span>&nbsp;|&nbsp;</span>
+                            <span className={c.size}>{humanFileSize(p.size)}</span>
+                        </span>
+                    </label>
                 )
         })
         if (sublist.length > 0) {
