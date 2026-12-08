@@ -17,7 +17,6 @@ import ShoppingCartIcon from '@mui/icons-material/ShoppingCart'
 
 import {
     checkItemInResults,
-    checkItemInCart,
     addToCart,
     removeFromCart,
     setModal,
@@ -206,19 +205,14 @@ const ProductToolbar = (props) => {
                     [c.noHoverInner]: noHover,
                 })}
             >
-                {(isCart || getAppConfig().enableCart) && (
+                {!isCart && getAppConfig().enableCart && (
                 <Checkbox
                     className={clsx(c.checkbox, {
-                        CartProductCheckbox: isCart,
                         [c.noHoverCheckbox]: noHover,
                         [c.checkboxChecked]: isChecked,
                     })}
                     checked={isChecked || false}
-                    onClick={(e) => {
-                        isCart
-                            ? dispatch(checkItemInCart(cartIdx))
-                            : dispatch(checkItemInResults(result.result_key))
-                    }}
+                    onClick={() => dispatch(checkItemInResults(result.result_key))}
                 />
                 )}
                 {uri != null && result.type !== 'query' && result.type !== 'directory' ? (
@@ -254,8 +248,8 @@ const ProductToolbar = (props) => {
                     <IconButton
                         className={clsx(c.button1, {
                             [c.noHoverButton]: noHover,
-                            [c.isInCartButton]: isInCart,
-                            [c.noHoverButtonCart]: noHover && isInCart,
+                            [c.isInCartButton]: isInCart && !isCart,
+                            [c.noHoverButtonCart]: noHover && isInCart && !isCart,
                         })}
                         aria-label={isInCart ? 'remove from cart' : 'add to cart'}
                         size="small"

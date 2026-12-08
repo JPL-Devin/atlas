@@ -78,6 +78,9 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
             ] } }, images: ['https://cart-previews.test/first.svg', 'https://cart-previews.test/second.svg'],
                 total: 24, related: { src: { count: 2, size: 1048576 } } } },
             folder,
+            { type: 'image', item: { uri: folderUri + 'example.img', related: {
+                browse: { uri: 'https://cart-previews.test/image.svg' },
+            } } },
         ]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'folder-zip', name: 'Folder archive', method: 'zip', filename: 'folder.zip',
@@ -88,6 +91,7 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await page.goto('/cart')
     const first = page.locator('[cart-index="0"]')
     const second = page.locator('[cart-index="1"]')
+    const image = page.locator('[cart-index="2"]')
     await expect(first.getByRole('heading', { name: 'mission=mars_2020 / instrument=navcam' })).toBeVisible()
     await expect(second.getByRole('heading', { name: 'long-folder-name' })).toBeVisible()
     const grid = page.locator('#CartViewContent')
@@ -97,12 +101,31 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect.poll(() => previews.evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true)
     await expect(first.getByText(/\+22\s*more/)).toBeVisible()
     const strips = grid.locator('[data-cart-preview]')
-    await expect.poll(async () => {
-        const [a, b] = await Promise.all([strips.first().boundingBox(), strips.last().boundingBox()])
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width))
-    }).toBeLessThan(1)
-    expect((await strips.first().boundingBox()).y).toBeGreaterThan((await title.boundingBox()).y)
-    await expect(title).toHaveCSS('-webkit-line-clamp', '2')
+    await expect(image.locator('[data-cart-preview] img')).toBeVisible()
+    await expect(second.locator('[data-cart-preview]')).toHaveCount(0)
+    await expect(first.locator('[data-cart-bar]').getByRole('button', { name: 'Open query in Search' })).toBeVisible()
+    await expect(image.locator('[data-cart-bar]').getByRole('button', { name: 'download product' })).toBeVisible()
+    const checkRegister = async () => {
+        const [strip, imageStrip, name, metrics, path, a, b, c] = await Promise.all([
+            strips.first().boundingBox(), strips.last().boundingBox(), title.boundingBox(),
+            first.locator('[data-cart-metrics]').boundingBox(), first.locator('code').boundingBox(),
+            first.boundingBox(), second.boundingBox(), image.boundingBox(),
+        ])
+        expect(strip.x).toBeCloseTo(imageStrip.x)
+        expect(strip.width).toBeCloseTo(imageStrip.width)
+        expect(strip.height).toBeCloseTo(imageStrip.height)
+        expect(name.y).toBeLessThan(path.y)
+        expect(Math.abs(name.y - metrics.y)).toBeLessThan(3)
+        expect(metrics.x + metrics.width).toBeLessThan(strip.x)
+        expect(strip.y).toBeLessThan(name.y)
+        expect(strip.y + strip.height).toBeGreaterThan(path.y + path.height)
+        expect(a.height).toBeCloseTo(b.height)
+        expect(a.height).toBeCloseTo(c.height)
+        expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(8)
+    }
+    await checkRegister()
+    await expect(title).toHaveCSS('white-space', 'nowrap')
+    await expect(title).toHaveAttribute('title', 'mission=mars_2020 / instrument=navcam')
     expect((await title.boundingBox()).y).toBeGreaterThan((await first.getByText('Search query', { exact: true }).boundingBox()).y)
     for (const label of ['Remove selected items', 'Empty cart']) {
         await page.getByRole('button', { name: label, exact: true }).hover()
@@ -113,16 +136,18 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(second.locator('code')).toHaveAttribute('title', uri)
     await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
     await expect(second.getByText(/^Downloaded /)).toBeVisible()
+    const path = await second.locator('code').boundingBox()
+    const badge = await second.getByText(/^Downloaded /).boundingBox()
+    expect(Math.abs(path.y - badge.y)).toBeLessThan(3)
     const checkbox = await second.getByRole('checkbox').boundingBox()
     expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
+    await second.getByRole('checkbox', { name: 'Select long-folder-name' }).uncheck()
+    await expect(second).toHaveAttribute('data-selected', 'false')
+    await second.getByRole('checkbox').check()
 
     await page.setViewportSize({ width: 1440, height: 900 })
-    await expect.poll(async () => {
-        const [a, b] = await Promise.all([strips.first().boundingBox(), strips.last().boundingBox()])
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width))
-    }).toBeLessThan(1)
+    await checkRegister()
     await expect(previews.last()).toBeVisible()
-    expect((await previews.last().boundingBox()).height).toBeGreaterThan(70)
     await expect(first.getByRole('button', { name: 'Open query in Search' })).toBeVisible()
     await second.getByRole('button', { name: 'Open folder in Archive Explorer' }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/archive-explorer' &&
@@ -133,6 +158,13 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
         const [tabs, panel] = await Promise.all([page.getByRole('tablist').boundingBox(), grid.boundingBox()])
         return tabs && panel ? Math.abs(tabs.x + tabs.width - panel.x - panel.width) : Infinity
     }).toBeLessThan(2)
+    await second.getByRole('button', { name: 'remove from cart' }).click()
+    const confirmation = page.getByRole('dialog')
+    await confirmation.getByRole('button', { name: 'no button' }).click()
+    await expect(second.getByRole('heading', { name: 'long-folder-name' })).toBeVisible()
+    await second.getByRole('button', { name: 'remove from cart' }).click()
+    await confirmation.getByRole('button', { name: 'yes button' }).click()
+    await expect(grid.getByRole('heading', { name: 'long-folder-name' })).toHaveCount(0)
 })
 
 test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {

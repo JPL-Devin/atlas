@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { makeStyles } from '@mui/styles'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 
@@ -26,7 +27,7 @@ import ContextMenu, {
     isNewTabClick,
     recordPageUrl,
 } from '../../../../components/ContextMenu/ContextMenu'
-import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
+import CartEntryType, { cartEntryTypes } from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
 import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
 
@@ -56,67 +57,61 @@ const useStyles = makeStyles((theme) => ({
     content: { flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16 },
     list: { display: 'grid', gap: 8 },
     card: {
-        'display': 'grid',
-        'gridTemplateColumns': 'minmax(0,1fr) 232px 82px 128px',
-        'gridTemplateAreas': '"description strip metrics actions"',
-        'alignItems': 'center', 'gap': 10, 'minWidth': 0, 'minHeight': 102,
-        'padding': '8px 8px 8px 42px', 'position': 'relative',
-        'boxSizing': 'border-box',
-        'border': `1px solid ${theme.palette.swatches.grey.grey200}`, 'borderTop': '3px solid var(--stripe)',
+        'minWidth': 0, 'containerType': 'inline-size',
+        'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
-        '&[data-selected=true]': { background: theme.palette.swatches.blue.blue50, boxShadow: `inset 0 0 0 1px ${theme.palette.swatches.blue.blue300}` },
-        '& .CartProductToolbar': { position: 'static', width: 'auto', opacity: 1 },
-        '& .ProductToolbarInner': { display: 'grid !important', gridTemplateColumns: '32px 32px', background: 'transparent !important' },
-        '& .ProductToolbarInner > *': { color: `${theme.palette.accent.secondary} !important`, background: 'transparent !important' },
-        '& .ProductToolbarInner > :last-child': { gridColumn: 2 },
-        '& .ProductToolbarInner > .CartProductCheckbox': { position: 'absolute', left: 5, top: 8, zIndex: 2 },
-        [theme.breakpoints.down('sm')]: {
-            gridTemplateColumns: 'minmax(0,1fr) 128px',
-            gridTemplateAreas: '"description description" "metrics actions" "strip strip"',
-            gap: '6px 4px', padding: 8,
-            '& $text': { paddingLeft: 34 },
-            '& $metrics': { justifyItems: 'start', gridAutoFlow: 'column', justifyContent: 'start', gap: 4 },
-            '& $glyph': { height: 42 },
+        '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}` },
+    },
+    bar: {
+        display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
+        padding: '0 5px', borderRadius: '5px 5px 0 0', background: theme.palette.swatches.grey.grey50,
+        '& > span': { justifySelf: 'start' },
+    },
+    checkbox: {
+        width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
+        '&.Mui-checked': { color: theme.palette.accent.secondary },
+    },
+    body: {
+        'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
+        'gridTemplate': '"title metrics" 18px "detail detail" 18px / minmax(0,1fr) max-content',
+        '&:has($strip)': {
+            gridTemplate: '"title metrics strip" 18px "detail detail strip" 18px / minmax(0,1fr) max-content clamp(88px,24cqw,168px)',
         },
     },
     strip: {
-        gridArea: 'strip', height: 82, minWidth: 0, display: 'flex', gap: 4, overflow: 'hidden', borderRadius: 4,
+        gridArea: 'strip', height: '100%', minWidth: 0, display: 'flex', gap: 3, overflow: 'hidden', borderRadius: 4,
         '& img': { flex: '1 1 0', width: 0, minWidth: 0, height: '100%', objectFit: 'cover', borderRadius: 3 },
-        '& img:only-child': { flex: '0 1 150px', width: 150 },
-    },
-    glyph: {
-        display: 'grid', placeItems: 'center', background: theme.palette.swatches.grey.grey100,
-        color: theme.palette.swatches.grey.grey600,
     },
     more: {
-        display: 'grid', placeContent: 'center', flex: '0 0 50px', background: theme.palette.swatches.grey.grey150,
-        color: theme.palette.text.primary, borderRadius: 4, fontSize: 11, fontWeight: 'bold', textAlign: 'center',
+        display: 'grid', placeContent: 'center', flex: '0 0 clamp(26px,8cqw,38px)', background: theme.palette.swatches.grey.grey150,
+        color: theme.palette.text.primary, borderRadius: 4, fontSize: 9, fontWeight: 'bold', textAlign: 'center', lineHeight: 1.1,
     },
-    text: {
-        'gridArea': 'description', 'minWidth': 0, 'overflowWrap': 'anywhere',
-        '& h3': {
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-            overflow: 'hidden', margin: '3px 0', fontSize: 14,
-        },
-        '& code': { display: 'block', color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    title: {
+        gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 13,
+    },
+    detail: {
+        'gridArea': 'detail', 'display': 'flex', 'alignItems': 'center', 'gap': 6, 'minWidth': 0,
+        '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
     metrics: {
-        gridArea: 'metrics', display: 'grid', justifyItems: 'end', gap: 1,
-        color: theme.palette.swatches.grey.grey600, fontSize: 12, fontVariantNumeric: 'tabular-nums',
-        '& > *': { whiteSpace: 'nowrap' },
+        gridArea: 'metrics', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap',
+        color: theme.palette.swatches.grey.grey600, fontSize: 11, fontVariantNumeric: 'tabular-nums',
+        '& strong': { color: theme.palette.text.primary },
     },
     downloaded: {
-        display: 'inline-flex', alignItems: 'center', gap: 3, marginTop: 4, borderRadius: 4, padding: '1px 5px',
-        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100, fontSize: 12,
-        '& svg': { fontSize: 14 },
+        display: 'inline-flex', flex: 'none', alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
+        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100, fontSize: 12, whiteSpace: 'nowrap',
+        '& svg': { fontSize: 13 },
     },
     actions: {
-        'gridArea': 'actions', 'display': 'grid', 'gridTemplateColumns': '32px 32px 64px',
-        'alignItems': 'center',
-        '& > .CartProductToolbar': { gridColumn: 3 },
-        '& button, & a': { width: 32, height: 32, padding: 4, color: theme.palette.accent.secondary },
+        'display': 'flex', 'alignItems': 'center',
+        '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
+        '& .ProductToolbarInner': { background: 'transparent !important' },
+        '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
+        '& svg': { fontSize: 17 },
+        '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
+        '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },
     },
-    info: { gridColumn: 2 },
     emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
     emptyMessage: { fontSize: 20, marginBottom: theme.spacing(1) },
     emptyButtons: { display: 'flex', gap: 6, justifyContent: 'center' },
@@ -249,7 +244,6 @@ const CartRow = ({ index, data, downloaded }) => {
         }]
     }
 
-    const [, TypeIcon, , , stripe] = getCartEntryType(type)
     const source = related?.src
     const count = source?.count ?? (isProduct ? 1 : item.total)
     const size = source?.value ?? source?.size ?? item.size
@@ -271,37 +265,45 @@ const CartRow = ({ index, data, downloaded }) => {
         <article
             cart-index={index}
             className={c.card}
-            style={{ '--stripe': stripe }}
             data-type={type}
             data-selected={Boolean(data.checked)}
             onContextMenu={openContextMenu}
         >
-            <div className={c.text}>
+            <div className={c.bar} data-cart-bar>
+                <Checkbox
+                    className={c.checkbox}
+                    size="small"
+                    checked={Boolean(data.checked)}
+                    inputProps={{ 'aria-label': `Select ${name}` }}
+                    onChange={() => dispatch(checkItemInCart(index))}
+                />
                 <CartEntryType type={type} />
-                <h3 title={name}>{name}</h3>
-                {detail && <code title={full}>{detail}</code>}
-                {downloaded && <span className={c.downloaded}><CheckIcon />Downloaded {new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+                <div className={c.actions}>
+                    {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
+                    <Tooltip title="Item info and actions" arrow>
+                        <IconButton aria-label="Item info and actions" size="small" onClick={openContextMenu}>
+                            <InfoOutlinedIcon fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                    <ProductToolbar result={data} isCart cartIndex={index} noHover />
+                </div>
             </div>
-            <div data-cart-preview className={previewUrls.length ? c.strip : `${c.strip} ${c.glyph}`}>
-                {previewUrls.length ? (
-                    <>
+            <div className={c.body}>
+                <h3 className={c.title} title={name}>{name}</h3>
+                <div className={c.metrics} data-cart-metrics>
+                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
+                    <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
+                </div>
+                <div className={c.detail}>
+                    {detail && <code title={full}>{detail}</code>}
+                    {downloaded && <span className={c.downloaded}><CheckIcon />Downloaded {new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+                </div>
+                {previewUrls.length > 0 && (
+                    <div data-cart-preview className={c.strip}>
                         {previewUrls.map((url, previewIndex) => <img key={url} src={url} alt={type === 'image' ? getFilename(uri) : `Browse preview ${previewIndex + 1}`} loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(url))} />)}
-                        {more > 0 && <span className={c.more}>+{more.toLocaleString()}<br />more</span>}
-                    </>
-                ) : <TypeIcon />}
-            </div>
-            <div className={c.metrics}>
-                <strong>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</strong>
-                <span>{size == null ? 'Size unknown' : humanFileSize(size)}</span>
-            </div>
-            <div className={c.actions}>
-                {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
-                <Tooltip title="Item info and actions" arrow>
-                    <IconButton className={c.info} aria-label="Item info and actions" size="small" onClick={openContextMenu}>
-                        <InfoOutlinedIcon fontSize="small" />
-                    </IconButton>
-                </Tooltip>
-                <ProductToolbar result={data} isCart cartIndex={index} noHover />
+                        {more > 0 && <span className={c.more} title={`+${more.toLocaleString()} more`}>+{more < 1000 ? more : more.toLocaleString(undefined, { notation: 'compact' })}<br />more</span>}
+                    </div>
+                )}
             </div>
             <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />
         </article>
