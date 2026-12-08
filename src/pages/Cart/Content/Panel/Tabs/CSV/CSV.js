@@ -11,6 +11,7 @@ import clsx from 'clsx'
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 import { CSVCart } from '../../../../../../core/downloaders/CSV'
+import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLayout'
 
 import Box from '@mui/material/Box'
 
@@ -135,11 +136,7 @@ function CSVTab(props) {
                                                 setIsDownloading(true)
                                                 setDownloadId(downloadId + 1)
                                                 setError(null)
-                                                const datestamp = new Date()
-                                                    .toISOString()
-                                                    .replace(/:/g, '_')
-                                                    .replace(/\./g, '_')
-                                                    .replace(/Z/g, '')
+                                                const datestamp = downloadTimestamp()
                                                 dispatch(
                                                     CSVCart(
                                                         setStatus,
@@ -159,7 +156,7 @@ function CSVTab(props) {
                             </span>
                         </Tooltip>
                         <Typography className={c.p}>
-                            Downloads a .csv named `./pdsimg-atlas_{datestamp}.csv` with the
+                            Downloads a .csv named `./pdsimg-atlas-csv_{datestamp}.csv` with the
                             following header:
                         </Typography>
                         <Typography className={c.pCode}>filename,size,uri,download_url</Typography>

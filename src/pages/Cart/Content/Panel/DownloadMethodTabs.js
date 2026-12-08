@@ -14,6 +14,7 @@ import CURLTab from './Tabs/CURL/CURL'
 import WGETTab from './Tabs/WGET/WGET'
 import CSVTab from './Tabs/CSV/CSV'
 import TXTTab from './Tabs/TXT/TXT'
+import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
 
 const useStyles = makeStyles((theme) => ({
@@ -86,6 +87,9 @@ const DownloadMethodTabs = ({
     onChange,
     selectorRef,
     selectionCount,
+    union,
+    setUnion,
+    items,
 }) => {
     const c = useStyles()
 
@@ -167,22 +171,26 @@ const DownloadMethodTabs = ({
             {selectedDownloadMethodIndex !== null && (
                 <div className={clsx(c.root)}>
                     <Typography className={c.title}>3. Download your products:</Typography>
+                    <DownloadPreview method={downloadMethods[selectedDownloadMethodIndex]} union={union} onUnion={setUnion} items={items} />
                     <div className={c.tabPanels}>
                         <BrowserTab
                             value={selectedDownloadMethodIndex}
                             index={0}
+                            union={union}
                             selectorRef={selectorRef}
                             selectionCount={selectionCount}
                         />
                         <WGETTab
                             value={selectedDownloadMethodIndex}
                             index={1}
+                            union={union}
                             selectorRef={selectorRef}
                             selectionCount={selectionCount}
                         />
                         <CURLTab
                             value={selectedDownloadMethodIndex}
                             index={2}
+                            union={union}
                             selectorRef={selectorRef}
                             selectionCount={selectionCount}
                         />

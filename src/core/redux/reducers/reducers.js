@@ -3,6 +3,7 @@ import { fromJS } from 'immutable'
 import { getIn } from '../../utils'
 import { localStorageCart, ES_PATHS } from '../../constants'
 import { getFilterOrderValue } from '../../../facets/FacetBuilder'
+import { cartEntryIdentity } from '../../downloaders/downloadHistory'
 
 const reducerFuncs = {
     // ==================== SEARCH RELATED ====================
@@ -59,6 +60,7 @@ const reducerFuncs = {
     // ================= CART RELATED =================
     ADD_TO_CART: addToCart,
     CHECK_ITEM_IN_CART: checkItemInCart,
+    RESTORE_CART: restoreCart,
     REMOVE_FROM_CART: removeFromCart,
 
     // GENERAL
@@ -685,6 +687,7 @@ function setLastFilexFilterDoc(state, payload) {
  */
 function addToCart(state, payload) {
     let currentCart = state.getIn(['cart']).toJS()
+    const previousLength = currentCart.length
 
     const time = new Date().getTime()
     if (payload.item === 'lastQuery') {
@@ -728,6 +731,10 @@ function addToCart(state, payload) {
         })
     } else currentCart.push({ type: payload.type, time: time, item: payload.item })
 
+    for (let index = previousLength; index < currentCart.length; index++) {
+        currentCart[index].checked = true
+    }
+
     if (window.localStorage)
         window.localStorage.setItem(localStorageCart, JSON.stringify(currentCart))
 
@@ -740,12 +747,28 @@ function addToCart(state, payload) {
  * @return {Object} new state
  */
 function checkItemInCart(state, payload) {
+    if (payload.index === 'all') {
+        return state.update('cart', (cart) => cart.map((entry) => entry.set('checked', payload.on)))
+    }
     let currentCart = state.getIn(['cart']).toJS()
 
     currentCart[payload.index].checked =
         payload.on == null ? !currentCart[payload.index].checked : payload.on
 
     return state.setIn(['cart'], fromJS(currentCart))
+}
+
+function restoreCart(state, { items, replace, selectOnly }) {
+    const restored = new Map(items.map((entry) => [cartEntryIdentity(entry), { ...entry, checked: true }]))
+    const cart = replace ? [] : state.get('cart').toJS()
+    const merged = cart.map((entry) => {
+        const identity = cartEntryIdentity(entry)
+        if (!restored.has(identity)) return selectOnly ? { ...entry, checked: false } : entry
+        restored.delete(identity)
+        return { ...entry, checked: true }
+    }).concat([...restored.values()])
+    if (window.localStorage) window.localStorage.setItem(localStorageCart, JSON.stringify(merged))
+    return state.set('cart', fromJS(merged))
 }
 
 /**

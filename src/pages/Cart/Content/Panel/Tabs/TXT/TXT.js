@@ -11,6 +11,7 @@ import clsx from 'clsx'
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 import { TXTCart } from '../../../../../../core/downloaders/TXT'
+import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLayout'
 
 import Box from '@mui/material/Box'
 
@@ -135,11 +136,7 @@ function TXTTab(props) {
                                                 setIsDownloading(true)
                                                 setDownloadId(downloadId + 1)
                                                 setError(null)
-                                                const datestamp = new Date()
-                                                    .toISOString()
-                                                    .replace(/:/g, '_')
-                                                    .replace(/\./g, '_')
-                                                    .replace(/Z/g, '')
+                                                const datestamp = downloadTimestamp()
                                                 dispatch(
                                                     TXTCart(
                                                         setStatus,
@@ -159,7 +156,7 @@ function TXTTab(props) {
                             </span>
                         </Tooltip>
                         <Typography className={c.p}>
-                            Downloads a .txt file named `./pdsimg-atlas_{datestamp}.txt` that simply
+                            Downloads a .txt file named `./pdsimg-atlas-txt_{datestamp}.txt` that simply
                             lists out all download urls.
                         </Typography>
                         <Typography className={c.p}>

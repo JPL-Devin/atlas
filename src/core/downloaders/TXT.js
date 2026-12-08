@@ -5,6 +5,8 @@ import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
 
 import fileSaver from 'file-saver'
+import { downloadFilename } from './archiveLayout'
+import { recordDownload } from './downloadHistory'
 
 // ======================= TXT =======================
 const TXT_FILE_MAX_ROWS = 500000
@@ -18,6 +20,10 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
+        const onFinish = (downloading, filename) => {
+            recordDownload('txt', filename, checkedCart, productKeys, false)
+            finishCallback?.(downloading)
+        }
         const startTime = Date.now()
 
         const tasks = []
@@ -54,7 +60,7 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createTXTFile(datestamp, finishCallback)
+            if (!stopped) createTXTFile(datestamp, onFinish)
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
@@ -250,10 +256,11 @@ const createTXTFile = (datestamp, finishCallback) => {
     if (window.navigator.userAgent.indexOf('Windows') !== -1) TXTStr = TXTStr.replace(/%/g, '%%')
 
     const blob = new Blob([TXTStr], { type: 'text/plain;charset=utf-8' })
-    fileSaver.saveAs(blob, `pdsimg-atlas_${datestamp}.txt`, { autoBom: false })
+    const filename = downloadFilename('txt', datestamp)
+    fileSaver.saveAs(blob, filename, { autoBom: false })
 
     if (typeof finishCallback === 'function') {
-        finishCallback(false)
+        finishCallback(false, filename)
     }
 }
 

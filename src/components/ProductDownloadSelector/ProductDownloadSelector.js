@@ -91,18 +91,15 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const ProductDownloadSelector = forwardRef((props, ref) => {
-    const { hidden, forceAllSelected, onSummaryReady, onSelection } = props
+    const { hidden, forceAllSelected, onSummaryReady, onSelection, initialProductKeys } = props
 
     const dispatch = useDispatch()
 
     const c = useStyles()
 
-    const cart = useSelector((state) => {
-        return state.get('cart').toJS() || []
-    })
-    const checkedCart = cart.filter((v) => v.checked === true)
+    const cart = useSelector((state) => state.get('cart'))
 
-    const startChecked = forceAllSelected ? true : false
+    const checked = (key, defaultOn = false) => Boolean(initialProductKeys?.includes(key) || (forceAllSelected && defaultOn))
     const [listState, setListState] = useState({
         'Source Products': {
             src: {
@@ -110,7 +107,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 size: 0,
                 sizeComplete: false,
                 total: 0,
-                checked: startChecked,
+                checked: checked('src', true),
             },
         },
         'Metadata Products': {
@@ -119,7 +116,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 size: 0,
                 sizeComplete: false,
                 total: 0,
-                checked: startChecked,
+                checked: checked('label', true),
             },
         },
         'Browse Products': {
@@ -128,20 +125,20 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 size: 0,
                 sizeComplete: false,
                 total: 0,
-                checked: startChecked,
+                checked: checked('browse', true),
             },
             full: {
                 name: 'Full-sized Image',
                 size: 0,
                 sizeComplete: false,
                 total: 0,
-                checked: startChecked,
+                checked: checked('full', true),
             },
-            lg: { name: 'Large Image', size: 0, sizeComplete: false, total: 0, checked: false },
-            md: { name: 'Medium Image', size: 0, sizeComplete: false, total: 0, checked: false },
-            sm: { name: 'Small Image', size: 0, sizeComplete: false, total: 0, checked: false },
-            xs: { name: 'Tiny Image', size: 0, sizeComplete: false, total: 0, checked: false },
-            tile: { name: 'DZI Tileset', size: 0, sizeComplete: false, total: 0, checked: false },
+            lg: { name: 'Large Image', size: 0, sizeComplete: false, total: 0, checked: checked('lg') },
+            md: { name: 'Medium Image', size: 0, sizeComplete: false, total: 0, checked: checked('md') },
+            sm: { name: 'Small Image', size: 0, sizeComplete: false, total: 0, checked: checked('sm') },
+            xs: { name: 'Tiny Image', size: 0, sizeComplete: false, total: 0, checked: checked('xs') },
+            tile: { name: 'DZI Tileset', size: 0, sizeComplete: false, total: 0, checked: checked('tile') },
         },
     })
 
@@ -156,6 +153,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
 
     useEffect(() => {
         const nextListState = JSON.parse(JSON.stringify(listState))
+        const checkedCart = cart.toJS().filter((entry) => entry.checked)
 
         Object.keys(nextListState).forEach((groupName) => {
             Object.keys(nextListState[groupName]).forEach((productType) => {
@@ -163,7 +161,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 let sizeComplete = true
                 let total = 0
                 checkedCart.forEach((c) => {
-                    const related = c.item.related
+                    const related = c.item?.related || {}
                     if (related[productType]) {
                         if (related[productType].value != null) {
                             size += related[productType].value
@@ -188,7 +186,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
         setListState(nextListState)
 
         if (typeof onSummaryReady === 'function') onSummaryReady(getSummary(nextListState))
-    }, [checkedCart.length])
+    }, [cart])
 
     const onCheck = (group, name) => {
         const nextListState = JSON.parse(JSON.stringify(listState))

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
-import PropTypes from 'prop-types'
+import { useSelector } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
 
@@ -8,10 +7,11 @@ import Typography from '@mui/material/Typography'
 
 import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadMethodTabs from './DownloadMethodTabs'
+import { downloadMethods } from './DownloadPreview'
 
 const useStyles = makeStyles((theme) => ({
     Panel: {
-        width: '600px',
+        width: '100%',
         height: `100%`,
         display: 'flex',
         flexFlow: 'column',
@@ -68,14 +68,14 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Panel = (props) => {
-    const {} = props
+    const { union, setUnion, restored } = props
     const c = useStyles()
 
-    const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(null)
-    const [selectionCount, setSelectionCount] = useState(0)
+    const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(() => (
+        downloadMethods.includes(restored?.method) ? downloadMethods.indexOf(restored.method) : null
+    ))
+    const [selectionCount, setSelectionCount] = useState(restored?.productKeys?.length || 0)
     const selectorRef = useRef()
-
-    const dispatch = useDispatch()
 
     // Reset download method when no product types are selected
     useEffect(() => {
@@ -118,6 +118,7 @@ const Panel = (props) => {
                         <ProductDownloadSelector
                             ref={selectorRef}
                             onSelection={setSelectionCount}
+                            initialProductKeys={restored?.productKeys}
                         />
                         {selectionCount > 0 && (
                             <DownloadMethodTabs
@@ -125,6 +126,9 @@ const Panel = (props) => {
                                 onChange={handleChange}
                                 selectorRef={selectorRef}
                                 selectionCount={selectionCount}
+                                union={union}
+                                setUnion={setUnion}
+                                items={checkedCart}
                             />
                         )}
                     </div>

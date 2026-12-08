@@ -130,6 +130,7 @@ let flatActions = [
     // ================= CART RELATED =================
     'ADD_TO_CART',
     'CHECK_ITEM_IN_CART',
+    'RESTORE_CART',
     'REMOVE_FROM_CART',
     'QUERY_CART_AGGS',
 
@@ -2971,6 +2972,11 @@ export const checkItemInCart = (index, on) => {
         })
     }
 }
+
+export const restoreCart = (items, replace, selectOnly = false) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { items, replace, selectOnly },
+})
 
 /**
  * Remove from the cart

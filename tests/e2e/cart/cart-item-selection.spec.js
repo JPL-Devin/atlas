@@ -76,15 +76,16 @@ test.describe('Cart - per-item ProductToolbar', () => {
         const cartItem = page.locator('[cart-index="0"]').first()
         await expect(cartItem).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
 
-        // Hover reveals the ProductToolbar (opacity: 0 by default
-        // at the desktop breakpoint).
-        await cartItem.hover()
-
-        // The per-item Checkbox is the canonical selection
-        // affordance — assert it's rendered and starts unchecked.
         const checkbox = cartItem.locator('input[type="checkbox"]').first()
         await expect(checkbox).toBeAttached()
+        await expect(checkbox).toBeChecked()
+        await page.getByRole('button', { name: 'Deselect all', exact: true }).click()
         await expect(checkbox).not.toBeChecked()
+        await expect(page.getByText('0 of 1 selected')).toBeVisible()
+        await page.getByRole('button', { name: 'Select all', exact: true }).click()
+        await expect(checkbox).toBeChecked()
+        await page.getByRole('button', { name: 'List', exact: true }).click()
+        await expect(checkbox).toBeChecked()
 
         // The per-item "remove from cart" / "add to cart" toggle
         // (also in ProductToolbar) is reachable too — it's the user

@@ -1,11 +1,9 @@
-import React, { useRef } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import {
     HASH_PATHS,
     AVAILABLE_URI_SIZES,
-    ES_PATHS,
-    MODEL_EXTENSIONS,
 } from '../../../../core/constants'
 
 import clsx from 'clsx'
@@ -16,29 +14,30 @@ import {
     usePositioner,
     useResizeObserver,
     useMasonry,
-    useInfiniteLoader,
-    useScrollToIndex,
 } from 'masonic'
-
-import Image from 'mui-image'
 
 import { makeStyles } from '@mui/styles'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
-import Tooltip from '@mui/material/Tooltip'
+import IconButton from '@mui/material/IconButton'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import FolderIcon from '@mui/icons-material/Folder'
+import SearchIcon from '@mui/icons-material/Search'
+import CodeIcon from '@mui/icons-material/Code'
+import ImageIcon from '@mui/icons-material/Image'
 
-import { setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
+import { checkItemInCart, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
+import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
 
 import {
     getIn,
     getPDSUrl,
     getFilename,
-    getExtension,
-    abbreviateNumber,
+    humanFileSize,
     copyToClipboard,
 } from '../../../../core/utils.js'
 
@@ -55,194 +54,90 @@ import ContextMenu, {
 const gridItemHeight = 170
 const gridItemGap = 10
 
+const typeStyles = {
+    query: ['Search query', SearchIcon, '#194f92', '#e6efff', '#6293d7'],
+    regex: ['Regex query', CodeIcon, '#593889', '#efe9fa', '#9576c6'],
+    directory: ['Folder', FolderIcon, '#704e15', '#fff2d8', '#bd9451'],
+    file: ['File', InsertDriveFileOutlinedIcon, '#465674', '#eaf0f7', '#7f94b4'],
+    image: ['Single image', ImageIcon, '#1a6152', '#e1f3ed', '#519b89'],
+}
+
 const useStyles = makeStyles((theme) => ({
     CartView: {
-        width: '100%',
-        height: '100%',
-        padding: `${gridItemGap}px 0px 0px ${gridItemGap}px`,
-        boxSizing: 'border-box',
-        position: 'relative',
+        minWidth: 0, minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column',
         background: theme.palette.swatches.grey.grey100,
     },
-    content: {
-        height: '100%',
-        overflowX: 'hidden',
-        overflowY: 'auto',
+    head: {
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8,
+        padding: 12, borderBottom: '1px solid #dbe1eb', background: 'white',
+        '& output': { marginRight: 'auto', color: '#194f92', fontWeight: 'bold' },
     },
-    gridItem: {
-        'cursor': 'pointer',
-        //'box-shadow': '0 1px 5px rgba(0, 0, 0, 0.5)',
-        'user-select': 'none',
-        'line-height': '0',
-        'min-height': `${gridItemHeight}px`,
-        'max-height': `${gridItemHeight}px`,
-        'overflow': 'hidden',
-        'align-items': 'center',
-        'justify-content': 'center',
-        'display': 'flex',
-        'box-sizing': 'border-box',
-        'border-radius': '4px',
-        'position': 'relative',
-        'width': '100%',
-        'background': `linear-gradient(to bottom, #060606, ${theme.palette.swatches.black.black0})`,
-        '&:hover .selectionIndicator': {
-            boxShadow: `inset 0px 0px 0px 4px ${theme.palette.accent.main}`,
-        },
-        '&:hover .ProductToolbar': {
-            'opacity': 1,
-            '& .ProductToolbarInner': {
-                display: 'flex',
-            },
-            '& .ProductToolbarInCart': {
-                opacity: 0,
-            },
-        },
-        '& .mui-image-wrapper': {
-            height: '100%',
-            paddingTop: 'unset',
-            background: '#192028',
+    content: { flex: 1, minHeight: 0, overflow: 'auto', padding: gridItemGap },
+    list: { display: 'grid', gap: 6 },
+    card: {
+        'display': 'grid', 'gap': 4, 'minWidth': 0, 'padding': 6, 'position': 'relative',
+        'border': '1px solid #dbe1eb', 'borderTop': '3px solid var(--stripe)',
+        'borderRadius': 6, 'background': 'white', 'color': '#18243a',
+        '&[data-selected=true]': { background: '#eff6ff', boxShadow: 'inset 0 0 0 1px #86aeec' },
+        '& .CartProductToolbar': { position: 'static', width: 'auto', opacity: 1 },
+        '& .ProductToolbarInner': { background: 'transparent !important' },
+        '& .ProductToolbarInner > *': { color: '#254d85 !important', background: 'transparent !important' },
+    },
+    thumb: {
+        display: 'grid', placeItems: 'center', height: 58,
+        background: 'var(--tint)', color: 'var(--type)', overflow: 'hidden', borderRadius: 4,
+        '& img': { width: '100%', height: '100%', objectFit: 'cover', minHeight: 0 },
+        '&[data-type=query] img': {
+            width: '66%', height: '67%', border: '2px solid white', borderRadius: 4,
+            boxShadow: '-5px 3px 0 var(--stripe),4px -3px 0 white',
         },
     },
-    gridItemDirectory: {
-        '& svg': {
-            marginTop: '26px',
-            fontSize: '194px',
-        },
+    row: {
+        borderTop: '1px solid #dbe1eb', gridTemplateColumns: 'minmax(0,1fr) auto auto', alignItems: 'center',
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: 'minmax(0,1fr) auto' },
     },
-    gridItemFile: {
-        '& svg': {
-            marginTop: '26px',
-            fontSize: '153px',
-        },
+    text: {
+        minWidth: 0, fontSize: 12, overflowWrap: 'anywhere',
+        '& h3': { margin: '2px 0', fontSize: 13 },
+        '& code': { display: 'block', color: '#415c7b', fontSize: 11, overflowWrap: 'anywhere' },
     },
-    gridItemImage: {
-        'opacity': 1,
-        'background': theme.palette.swatches.black.black0,
-        'object-fit': 'cover !important',
-        'user-select': 'none',
-        'overflow': 'hidden',
-        'text-overflow': 'ellipsis',
-        'image-rendering': 'pixelated',
-        'width': '100%',
-        'height': `${gridItemHeight}px`,
+    branch: { color: '#52749e', fontFamily: 'monospace', marginRight: 4 },
+    chip: {
+        display: 'inline-flex', alignItems: 'center', gap: 3, borderRadius: 4,
+        color: 'var(--type)', background: 'var(--tint)', padding: '1px 4px',
+        fontSize: 10, fontWeight: 'bold', '& svg': { fontSize: 13 },
     },
-    name: {
-        color: theme.palette.text.secondary,
-        borderRadius: '3px',
-        bottom: '56px',
-        height: '20px',
-        padding: '0px 5px',
-        boxSizing: 'inherit',
-        fontSize: '14px',
-        lineHeight: '21px',
-        position: 'absolute',
-        background: theme.palette.swatches.black.black0,
-        pointerEvents: 'none',
-        maxWidth: '100%',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-    },
-    nameRegex: {
-        padding: '7px',
-        color: theme.palette.text.secondary,
-        fontFamily: 'monospace',
-        overflow: 'hidden',
-        position: 'absolute',
-        fontSize: '14px',
-        maxWidth: '100%',
-        lineHeight: '21px',
-        whiteSpace: 'normal',
-        borderRadius: '3px',
-        wordBreak: 'break-all',
-        textOverflow: 'ellipsis',
-        pointerEvents: 'none',
-        maxHeight: '102px',
-    },
-    titleRegex: {
-        position: 'absolute',
-        top: '18px',
-        left: '0px',
-        width: '100%',
-        textAlign: 'center',
-        fontWeight: 'bold',
-        color: theme.palette.swatches.yellow.yellow800,
-    },
-    info: {
-        color: theme.palette.text.secondary,
-        position: 'absolute',
-        bottom: '5px',
-        left: '5px',
-        mixBlendMode: 'difference',
-    },
-    selectionIndicator: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-        transition: 'box-shadow 0.2s ease-out',
-    },
-    queryCount: {
-        'zIndex': 2,
-        'position': 'absolute',
-        'right': '7px',
-        'bottom': '7px',
-        'fontSize': '12px',
-        'height': '22px',
-        'lineHeight': '22px',
-        'padding': '0px 6px',
-        'fontWeight': 'bold',
-        'borderRadius': '3px',
-        'color': theme.palette.text.secondary,
-        'background': theme.palette.accent.main,
-        'box-shadow': '0 1px 3px rgba(0, 0, 0, 0.25)',
-    },
-    emptyContainer: {
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        transform: 'translateX(-50%) translateY(-50%)',
-        width: '30%',
-        minWidth: '300px',
-        padding: theme.spacing(4),
-    },
-    emptyMessage: {
-        width: '100%',
-        textAlign: 'center',
-        fontSize: '20px',
-        marginBottom: theme.spacing(1),
-    },
-    emptyButtons: {
-        display: 'flex',
-        justifyContent: 'center',
-    },
-    button1: {
-        height: 30,
-        margin: '7px 3px',
-        background: theme.palette.primary.light,
-    },
-    noBackground: {
-        background: 'none',
-    },
-    errorIcon: {
-        fontSize: '42px',
-    },
+    metrics: { color: '#415c7b', fontSize: 11, fontVariantNumeric: 'tabular-nums' },
+    downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 10 },
+    actions: { display: 'flex', justifyContent: 'end', alignItems: 'center' },
+    emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
+    emptyMessage: { fontSize: 20, marginBottom: theme.spacing(1) },
+    emptyButtons: { display: 'flex', gap: 6, justifyContent: 'center' },
+    button1: { height: 30 },
 }))
 
-const CartView = (props) => {
+const CartView = ({ badgeDates }) => {
     const c = useStyles()
 
     const navigate = useNavigate()
-
-    const cart = useSelector((state) => {
-        return state.get('cart').toJS() || []
+    const dispatch = useDispatch()
+    const [view, setView] = useState(() => {
+        try { return localStorage.getItem('atlas-cart-view') === 'list' ? 'list' : 'gallery' }
+        catch { return 'gallery' }
     })
+
+    const stored = useSelector((state) => state.get('cart'))
+    const cart = stored.toJS().map((entry) => ({ ...entry, downloaded: badgeDates.get(cartEntryIdentity(entry)) }))
 
     const gridContainerRef = useRef(null)
     const { width, height, ref } = useResizeDetector()
+    const contentRef = useCallback((element) => {
+        gridContainerRef.current = element
+        ref(element)
+    }, [ref])
     const positioner = usePositioner(
         {
-            width: Math.max(width - gridItemGap, 0),
+            width: Math.max((width || 0) - gridItemGap * 2, 0),
             columnWidth: gridItemHeight,
             columnGutter: gridItemGap,
         },
@@ -251,27 +146,34 @@ const CartView = (props) => {
 
     const { scrollTop, isScrolling } = useScroller(gridContainerRef, 2)
     const resizeObserver = useResizeObserver(positioner)
-    const scrollToIndex = useScrollToIndex(positioner, {
-        element: gridContainerRef,
-        height,
-        offset: 0,
-        align: 'top',
+    const gallery = useMasonry({
+        positioner, resizeObserver, items: cart, height, scrollTop, isScrolling,
+        overscanBy: 3, render: GridCard,
     })
+    const checked = cart.filter((entry) => entry.checked).length
 
     return (
-        <div className={`${c.CartView} fade-in`} ref={ref}>
-            <div className={c.content} id="CartViewContent" ref={gridContainerRef}>
-                {useMasonry({
-                    id: 'CartViewMasonry',
-                    positioner,
-                    resizeObserver,
-                    items: cart.length > 0 ? cart : [],
-                    height,
-                    scrollTop,
-                    isScrolling,
-                    overscanBy: 3,
-                    render: GridCard,
-                })}
+        <div className={`${c.CartView} fade-in`}>
+            <div className={c.head}>
+                <Button size="small" color="inherit" disabled={checked === cart.length} onClick={() => dispatch(checkItemInCart('all', true))}>Select all</Button>
+                <Button size="small" color="inherit" disabled={!checked} onClick={() => dispatch(checkItemInCart('all', false))}>Deselect all</Button>
+                <output aria-live="polite">{checked} of {cart.length} selected</output>
+                <ToggleButtonGroup size="small" value={view} exclusive aria-label="Cart view" onChange={(_, next) => {
+                    if (!next) return
+                    setView(next)
+                    gridContainerRef.current?.scrollTo(0, 0)
+                    try { localStorage.setItem('atlas-cart-view', next) } catch {}
+                }}>
+                    <ToggleButton value="gallery">Gallery</ToggleButton>
+                    <ToggleButton value="list">List</ToggleButton>
+                </ToggleButtonGroup>
+            </div>
+            <div className={c.content} id="CartViewContent" ref={contentRef}>
+                {view === 'gallery' ? gallery : (
+                    <div className={c.list}>
+                        {cart.map((entry, index) => <GridCard key={index} index={index} data={entry} asList />)}
+                    </div>
+                )}
             </div>
             {cart.length == 0 ? (
                 <div className={c.emptyContainer}>
@@ -309,13 +211,13 @@ const CartView = (props) => {
     )
 }
 
-const GridCard = ({ index, data, width }) => {
+const GridCard = ({ index, data, asList }) => {
     const c = useStyles()
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
-    data.item = data.item || {}
+    const [failedPreview, setFailedPreview] = useState(false)
 
     let images
     if (data.type === 'query' || data.type === 'image') {
@@ -331,19 +233,6 @@ const GridCard = ({ index, data, width }) => {
     if (data.type === 'query' || data.type === 'regex')
         title = JSON.stringify(data.item.query, null, 1)
     else title = data.item.uri
-
-    // Detect if this directory is a bundle/volume (single dir in relative path)
-    // Pattern: atlas:{standard}:{mission}:{spacecraft}:/bundle_name/
-    const isBundleOrVolume = (uri) => {
-        if (!uri) return false
-        // Get the relative path part (after the last ':' before '/')
-        const parts = uri.split(':')
-        if (parts.length < 2) return false
-        const relativePath = parts[parts.length - 1]
-        // Check if it's a single directory: /dirname/ with no additional slashes
-        const match = relativePath.match(/^\/([^\/]+)\/$/)
-        return match !== null
-    }
 
     const getBundleVolumeName = (uri) => {
         if (!uri) return null
@@ -420,126 +309,53 @@ const GridCard = ({ index, data, width }) => {
         ]
     }
 
+    const [typeLabel, TypeIcon, color, tint, stripe] = typeStyles[data.type] || typeStyles.file
+    const name = data.type === 'query' || data.type === 'regex' ? typeLabel
+        : (getBundleVolumeName(data.item.uri) || getFilename(data.item.uri) || typeLabel) + (data.type === 'directory' ? '/' : '')
+    const path = data.type === 'regex'
+        ? getIn(data.item, ['query', 'bool', 'must', '0', 'regexp', 'uri', 'value'], title)
+        : title
+    const source = data.item.related?.src
+    const count = source?.count ?? (data.type === 'image' || data.type === 'file' ? 1 : data.item.total)
+    const size = source?.value ?? source?.size
+    const thumbnail = !asList && images?.[0]
+        ? getPDSUrl(images[0], release_id, AVAILABLE_URI_SIZES.sm) : null
+
     return (
-        <div
+        <article
             cart-index={index}
-            key={index}
-            className={clsx(c.gridItem, 'CartViewMasonryItem', {
-                [c.noBackground]: data.type === 'directory' || data.type === 'file',
-            })}
-            style={data.type === 'query' ? { background: 'none' } : null}
+            className={clsx(c.card, 'CartViewMasonryItem', asList && c.row)}
+            style={{ '--type': color, '--tint': tint, '--stripe': stripe }}
+            data-type={data.type}
+            data-selected={Boolean(data.checked)}
             onClick={toRecord}
-            onAuxClick={(e) => {
-                if (e.button === 1) toRecord(e)
-            }}
+            onAuxClick={(e) => { if (e.button === 1) toRecord(e) }}
             onContextMenu={openContextMenu}
         >
-            {data.type === 'directory' ? (
-                <div className={c.gridItemDirectory}>
-                    {isBundleOrVolume(data.item?.uri) ? (
-                        <svg
-                            style={{
-                                width: '120px',
-                                height: '120px',
-                                marginTop: '26px',
-                            }}
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                fill="currentColor"
-                                d="M2,10.96C1.5,10.68 1.35,10.07 1.63,9.59L3.13,7C3.24,6.8 3.41,6.66 3.6,6.58L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.66,6.72 20.82,6.88 20.91,7.08L22.36,9.6C22.64,10.08 22.47,10.69 22,10.96L21,11.54V16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V10.96C2.7,11.13 2.32,11.14 2,10.96M12,4.15V4.15L12,10.85V10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V12.69L14,15.59C13.67,15.77 13.3,15.76 13,15.6V19.29L19,15.91M13.85,13.36L20.13,9.73L19.55,8.72L13.27,12.35L13.85,13.36Z"
-                            />
-                        </svg>
-                    ) : (
-                        <FolderIcon />
-                    )}
+            {!asList && (
+                <div className={c.thumb} data-type={data.type}>
+                    {thumbnail && !failedPreview ? (
+                        <img src={thumbnail} alt={imgAlt} onError={() => setFailedPreview(true)} loading="lazy" />
+                    ) : data.type === 'image' ? <ProductIcons filename={iconName} /> : <TypeIcon />}
                 </div>
-            ) : null}
-            {data.type === 'file' ? (
-                <div className={c.gridItemFile}>
-                    <InsertDriveFileOutlinedIcon />
-                </div>
-            ) : null}
-            {images &&
-                images.map((image, idx) => {
-                    const imgURL = getPDSUrl(image, release_id, AVAILABLE_URI_SIZES.sm)
-                    return (
-                        <React.Fragment key={idx}>
-                            <Image
-                                className={c.gridItemImage}
-                                style={
-                                    data.type === 'query'
-                                        ? {
-                                              left: `-${idx * 16}px`,
-                                              borderRight: '1px solid #FFF',
-                                              height: `calc(100% - ${
-                                                  (images.length - (idx + 1)) * 3 * 2
-                                              }px)`,
-                                              boxShadow: '0 1px 5px rgba(0,0,0,0.5)',
-                                          }
-                                        : null
-                                }
-                                duration={250}
-                                iconWrapperStyle={{ opacity: 0.6 }}
-                                errorIcon={<ProductIcons filename={iconName || imgURL} />}
-                                src={imgURL || ''}
-                                alt={imgAlt}
-                                loading="lazy"
-                            />
-
-                            {MODEL_EXTENSIONS.includes(getExtension(imgURL, true)) && (
-                                <ProductIcons filename={imgURL} />
-                            )}
-                        </React.Fragment>
-                    )
-                })}
-            {data.item.total ? (
-                <div className={c.queryCount}>{`${abbreviateNumber(data.item.total)}`}</div>
-            ) : null}
-            <ProductToolbar result={data} isCart={true} cartIndex={index} />
-            {data.type === 'directory' || data.type === 'file' ? (
-                <div className={c.name}>{`${
-                    data.type === 'directory' && isBundleOrVolume(data.item?.uri)
-                        ? getBundleVolumeName(data.item?.uri)
-                        : getFilename(data.item?.uri)
-                }${data.type === 'directory' ? '/' : ''}`}</div>
-            ) : null}
-            {data.type === 'regex' ? (
-                <>
-                    <div className={c.titleRegex}>{`RegEx`}</div>
-                    <div className={c.nameRegex}>{`${getIn(data.item, [
-                        'query',
-                        'bool',
-                        'must',
-                        '0',
-                        'regexp',
-                        'uri',
-                        'value',
-                    ])}`}</div>
-                </>
-            ) : null}
-            <div className={`${c.selectionIndicator} selectionIndicator`}></div>
-
-            <Tooltip title={<pre style={{ margin: '3px 0px' }}>{title}</pre>} arrow>
-                <div
-                    className={c.info}
-                    onAuxClick={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        copyToClipboard(title)
-                        dispatch(setSnackBarText('Copied Cart Item Info to Clipboard!', 'success'))
-                    }}
-                >
-                    <InfoOutlinedIcon />
-                </div>
-            </Tooltip>
-            <ContextMenu
-                contextMenu={contextMenu}
-                onClose={closeContextMenu}
-                title={menuTitle}
-                items={menuItems}
-            />
-        </div>
+            )}
+            <div className={c.text}>
+                {asList && <span className={c.branch} aria-hidden="true">└</span>}
+                <span className={c.chip}><TypeIcon />{typeLabel}</span>
+                <h3 title={name}>{name}</h3>
+                {path && <code>{data.type === 'query' && !asList ? `${count ?? 0} matching products` : path}</code>}
+                {data.downloaded && <span className={c.downloaded}>Downloaded {new Date(data.downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+            </div>
+            <div className={c.metrics}>{count == null ? 'Unknown file count' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`} · {size == null ? 'Unknown size' : humanFileSize(size)}</div>
+            <div className={c.actions}>
+                <IconButton aria-label="Item info and actions" size="small" onClick={(e) => {
+                    e.stopPropagation()
+                    openContextMenu(e)
+                }}><InfoOutlinedIcon fontSize="small" /></IconButton>
+                <ProductToolbar result={data} isCart cartIndex={index} noHover />
+            </div>
+            <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={menuTitle} items={menuItems} />
+        </article>
     )
 }
 

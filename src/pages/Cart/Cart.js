@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
@@ -22,14 +22,15 @@ const Cart = (props) => {
     }, [])
 
     const c = useStyles()
+    const [tab, setTab] = useState('cart')
 
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('lg'))
 
     return (
         <div className={c.Cart}>
-            <Title />
-            <Content isMobile={isMobile} />
+            <Title historyActive={tab === 'history'} />
+            <Content isMobile={isMobile} tab={tab} setTab={setTab} />
         </div>
     )
 }

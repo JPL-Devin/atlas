@@ -50,10 +50,13 @@ const useStyles = makeStyles((theme) => ({
         fontSize: 18,
         lineHeight: '39px',
         fontWeight: 'bold',
+        whiteSpace: 'nowrap',
+        [theme.breakpoints.down('sm')]: { fontSize: 13 },
     },
     button1: {
         color: theme.palette.text.secondary,
         fontSize: '11px',
+        [theme.breakpoints.down('sm')]: { fontSize: 9, paddingInline: 3 },
         lineHeight: '11px',
         margin: '3px 3px 3px 3px',
         background: theme.palette.accent.main,
@@ -61,7 +64,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Title = (props) => {
-    const { mobile } = props
+    const { mobile, historyActive } = props
 
     const c = useStyles()
 
@@ -101,7 +104,7 @@ const Title = (props) => {
                     </Typography>
                 </div>
             </div>
-            <div className={c.right}>
+            {!historyActive && <div className={c.right}>
                 <Button
                     className={c.button1}
                     variant="contained"
@@ -124,7 +127,7 @@ const Title = (props) => {
                 >
                     Empty Cart
                 </Button>
-            </div>
+            </div>}
         </div>
     )
 }

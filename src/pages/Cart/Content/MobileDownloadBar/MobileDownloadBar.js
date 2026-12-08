@@ -11,6 +11,8 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Box from '@mui/material/Box'
 import CloseIcon from '@mui/icons-material/Close'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Switch from '@mui/material/Switch'
 
 import { ZipStreamCart } from '../../../../core/downloaders/ZipStream'
 import { setSnackBarText } from '../../../../core/redux/actions/actions.js'
@@ -21,11 +23,9 @@ import DownloadingCard from '../../../../components/DownloadingCard/DownloadingC
 
 const useStyles = makeStyles((theme) => ({
     MobileDownloadBar: {
-        width: `calc(100% - ${theme.headHeights[1] + 1}px)`,
-        position: 'absolute',
-        left: `${theme.headHeights[1] + 1}px`,
-        bottom: '0px',
-        height: `${theme.headHeights[1]}px`,
+        width: '100%',
+        position: 'relative',
+        flexShrink: 0,
         display: 'flex',
         flexFlow: 'column',
         background: theme.palette.swatches.grey.grey200,
@@ -52,6 +52,7 @@ const useStyles = makeStyles((theme) => ({
     downloadButton: {
         display: 'flex',
         justifyContent: 'center',
+        flexWrap: 'wrap',
     },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
@@ -86,7 +87,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const MobileDownloadBar = (props) => {
-    const {} = props
+    const { union, setUnion, restored } = props
     const c = useStyles()
 
     const [isDownloading, setIsDownloading] = useState(false)
@@ -113,7 +114,8 @@ const MobileDownloadBar = (props) => {
             <ProductDownloadSelector
                 ref={selectorRef}
                 hidden={true}
-                forceAllSelected={true}
+                forceAllSelected={!restored?.productKeys?.length}
+                initialProductKeys={restored?.productKeys}
                 onSummaryReady={onSummaryReady}
             />
             <div className={clsx(c.error, { [c.errorOn]: error != null })}>
@@ -135,6 +137,7 @@ const MobileDownloadBar = (props) => {
                 </div>
             ) : !isDownloading ? (
                 <div className={c.downloadButton}>
+                    <FormControlLabel label="Union all by archive path" control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
                     <Button
                         className={clsx(c.button1)}
                         variant="contained"
@@ -163,7 +166,8 @@ const MobileDownloadBar = (props) => {
                                             (err) => {
                                                 setError(err)
                                                 setIsDownloading(false)
-                                            }
+                                            },
+                                            union
                                         )
                                     )
                                 }

@@ -1,35 +1,88 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
+import Tabs from '@mui/material/Tabs'
+import Tab from '@mui/material/Tab'
 
 import CartView from './CartView/CartView'
+import History from './History/History'
 import Panel from './Panel/Panel'
 import MobileDownloadBar from './MobileDownloadBar/MobileDownloadBar'
 import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartModal'
+import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
+import { restoreCart, setSnackBarText } from '../../../core/redux/actions/actions'
 
 const useStyles = makeStyles((theme) => ({
     Content: {
         width: '100%',
         height: `calc(100% - ${theme.headHeights[1]}px)`,
         display: 'flex',
+        flexDirection: 'column',
     },
+    tabs: {
+        width: 'calc(100% - min(42%, 520px))',
+        borderBottom: '1px solid #dbe1eb',
+        [theme.breakpoints.down('lg')]: { width: '100%' },
+    },
+    workspace: {
+        flex: 1, display: 'flex', minHeight: 0,
+        '&[hidden]': { display: 'none' },
+    },
+    mobile: { flexDirection: 'column' },
+    side: { width: 'min(42%, 520px)', height: '100%' },
 }))
 
 const Content = (props) => {
-    const { isMobile } = props
+    const { isMobile, tab, setTab } = props
     const c = useStyles()
+    const dispatch = useDispatch()
+    const cartCount = useSelector((state) => state.get('cart').size)
+    const [history, setHistory] = useState(() => readHistory())
+    const [union, setUnion] = useState(false)
+    const [restored, setRestored] = useState(null)
+    useEffect(() => {
+        const handleStorage = (event) => {
+            if (!event.key || event.key === historyStorageKey) setHistory(readHistory())
+        }
+        window.addEventListener('storage', handleStorage)
+        const unsubscribe = subscribeHistory(setHistory)
+        return () => { unsubscribe(); window.removeEventListener('storage', handleStorage) }
+    }, [])
+    const badgeDates = new Map()
+    history.filter((entry) => entry.method === 'zip' && entry.status === 'Completed').forEach((entry) => {
+        entry.items.forEach((item) => {
+            const identity = cartEntryIdentity(item)
+            const previous = badgeDates.get(identity)
+            if (!previous || entry.date > previous) badgeDates.set(identity, entry.date)
+        })
+    })
+    const restore = (entry, replace, again = false) => {
+        dispatch(restoreCart(entry.items, replace, again))
+        setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
+        setUnion(Boolean(entry.union))
+        setTab('cart')
+        if (again) dispatch(setSnackBarText('Review the restored settings to download again.', 'info'))
+        document.getElementById('cart-tab')?.focus()
+    }
 
     return (
         <div className={c.Content}>
-            <CartView />
-            {isMobile ? <MobileDownloadBar /> : <Panel />}
+            <Tabs className={c.tabs} aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
+                <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label={`Cart (${cartCount})`} />
+                <Tab id="history-tab" aria-controls="history-tab-panel" value="history" label={`Previously downloaded (${history.length})`} />
+            </Tabs>
+            <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>
+                <CartView badgeDates={badgeDates} />
+                {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :
+                    <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
+            </div>
+            <div className={c.workspace} id="history-tab-panel" role="tabpanel" aria-labelledby="history-tab" hidden={tab !== 'history'}>
+                <History entries={history} isMobile={isMobile} onRestore={restore} />
+            </div>
             <RemoveFromCartModal />
         </div>
     )
 }
-
-Content.propTypes = {}
 
 export default Content

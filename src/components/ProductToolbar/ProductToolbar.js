@@ -184,6 +184,7 @@ const ProductToolbar = (props) => {
     return (
         <div
             className={clsx(c.ProductToolbar, {
+                CartProductToolbar: isCart,
                 ProductToolbar: !isChecked,
                 [c.noHover]: noHover,
                 [c.toolbarActive]: isChecked,

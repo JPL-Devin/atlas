@@ -11,6 +11,7 @@ import clsx from 'clsx'
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 import { CURLCart } from '../../../../../../core/downloaders/CURL'
+import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLayout'
 
 import Box from '@mui/material/Box'
 
@@ -67,7 +68,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 function CURLTab(props) {
-    const { value, index, selectorRef, selectionCount, ...other } = props
+    const { value, index, selectorRef, selectionCount, union, ...other } = props
 
     const c = useStyles()
     const dispatch = useDispatch()
@@ -135,18 +136,15 @@ function CURLTab(props) {
                                                 setIsDownloading(true)
                                                 setDownloadId(downloadId + 1)
                                                 setError(null)
-                                                const datestamp = new Date()
-                                                    .toISOString()
-                                                    .replace(/:/g, '_')
-                                                    .replace(/\./g, '_')
-                                                    .replace(/Z/g, '')
+                                                const datestamp = downloadTimestamp()
                                                 dispatch(
                                                     CURLCart(
                                                         setStatus,
                                                         setIsDownloading,
                                                         setOnStop,
                                                         sel,
-                                                        datestamp
+                                                        datestamp,
+                                                        union
                                                     )
                                                 )
                                                 setDatestamp(datestamp)
@@ -201,6 +199,7 @@ function CURLTab(props) {
                             source pdsimg-atlas-curl_{datestamp}.sh
                         </Typography>
 
+                        {!union && <>
                         <Typography className={c.p3}>Windows:</Typography>
                         <Typography className={c.p}>
                             After downloading, open a shell window and change directory to the
@@ -211,6 +210,7 @@ function CURLTab(props) {
                         <Typography className={c.pCode}>
                             pdsimg-atlas-curl_{datestamp}.bat
                         </Typography>
+                        </>}
                         <div className={c.downloading}>
                             <div className={clsx(c.error, { [c.errorOn]: error != null })}>
                                 {error}

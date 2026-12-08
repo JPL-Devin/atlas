@@ -3,6 +3,8 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
+import { archiveScriptLine, createArchiveLayout, downloadFilename } from './archiveLayout'
+import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
 
@@ -11,18 +13,23 @@ const CURL_FILE_MAX_ROWS = 500000
 
 let CURLRows = []
 
-export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp) => {
+export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false) => {
     return (dispatch, getState) => {
         if (productKeys == null || productKeys.length === 0) productKeys = ['src']
 
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
+        const onFinish = (downloading, filename) => {
+            recordDownload('curl', filename, checkedCart, productKeys, union)
+            finishCallback?.(downloading)
+        }
         const startTime = Date.now()
 
         const tasks = []
         const abortController = new AbortController()
         let stopped = false
+        const layout = union ? createArchiveLayout() : null
 
         CURLRows = []
 
@@ -38,9 +45,10 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                           finishCallback,
                           setOnStop,
                           startTime,
-                          abortController
+                          abortController,
+                          layout
                       )
-                    : CURLImage(d.item, productKeys, datestamp, statusCallback)
+                    : CURLImage(d.item, productKeys, datestamp, statusCallback, layout)
             })
         })
 
@@ -54,11 +62,11 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createCURLFile(datestamp, finishCallback)
+            if (!stopped) createCURLFile(datestamp, onFinish, union)
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
-        callTasks().catch(() => {})
+        callTasks().catch(() => finishCallback?.(false))
     }
 }
 
@@ -71,7 +79,8 @@ const CURLQuery = (
     finishCallback,
     setOnStop,
     startTime,
-    abortController
+    abortController,
+    layout
 ) => {
     return new Promise((resolve, reject) => {
         let totalReceived = 0
@@ -177,14 +186,18 @@ const CURLQuery = (
                         }
 
                         const pdsUri = getPDSUrl(path, release_id)
-                        if (filename && pdsUri)
+                        if (filename && pdsUri && layout) {
+                            const destination = layout(path, release_id)
+                            if (destination && !destination.duplicate)
+                                CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))
+                        } else if (filename && pdsUri)
                             CURLRows.push(
                                 `curl -sSL# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/${filepath} -o ${filename}  ${pdsUri}\n`
                             )
                     }
                 })
             })
-            if (CURLRows.length >= CURL_FILE_MAX_ROWS) createCURLFile(datestamp)
+            if (CURLRows.length >= CURL_FILE_MAX_ROWS) createCURLFile(datestamp, undefined, Boolean(layout))
 
             if (totalReceived < item.total) {
                 return axios
@@ -214,7 +227,7 @@ const CURLQuery = (
         }
     })
 }
-const CURLImage = (item, productKeys, datestamp, statusCallback) => {
+const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
     productKeys.forEach((key, idx) => {
         let path
         if (key === 'src') path = item.uri
@@ -222,7 +235,11 @@ const CURLImage = (item, productKeys, datestamp, statusCallback) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri)
+            if (filename && pdsUri && layout) {
+                const destination = layout(path, item.release_id)
+                if (destination && !destination.duplicate)
+                    CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))
+            } else if (filename && pdsUri)
                 CURLRows.push(
                     `curl -sSLO# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/ ${pdsUri}\n`
                 )
@@ -243,9 +260,10 @@ const CURLImage = (item, productKeys, datestamp, statusCallback) => {
     return
 }
 
-const createCURLFile = (datestamp, finishCallback) => {
+const createCURLFile = (datestamp, finishCallback, union) => {
     if (CURLRows.length == 0) {
         alert('Please select products to download.')
+        finishCallback?.(false)
         return
     }
 
@@ -253,17 +271,18 @@ const createCURLFile = (datestamp, finishCallback) => {
     CURLRows = []
 
     // Detect operating system
-    const isWindows = window.navigator.userAgent.indexOf('Windows') !== -1
+    const isWindows = !union && window.navigator.userAgent.indexOf('Windows') !== -1
     const fileExtension = isWindows ? 'bat' : 'sh'
 
     // Windows treats the % character as EOL in batch files, so need to escape it
     if (isWindows) CURLStr = CURLStr.replace(/%/g, '%%')
 
     const blob = new Blob([CURLStr], { type: 'text/plain;charset=utf-8' })
-    fileSaver.saveAs(blob, `pdsimg-atlas-curl_${datestamp}.${fileExtension}`, { autoBom: false })
+    const filename = downloadFilename('curl', datestamp, fileExtension)
+    fileSaver.saveAs(blob, filename, { autoBom: false })
 
     if (typeof finishCallback === 'function') {
-        finishCallback(false)
+        finishCallback(false, filename)
     }
 }
 

@@ -11,6 +11,7 @@ import clsx from 'clsx'
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 import { WGETCart } from '../../../../../../core/downloaders/WGET'
+import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLayout'
 
 import Box from '@mui/material/Box'
 
@@ -67,7 +68,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 function WGETTab(props) {
-    const { value, index, selectorRef, selectionCount, ...other } = props
+    const { value, index, selectorRef, selectionCount, union, ...other } = props
 
     const c = useStyles()
     const dispatch = useDispatch()
@@ -135,18 +136,15 @@ function WGETTab(props) {
                                                 setIsDownloading(true)
                                                 setDownloadId(downloadId + 1)
                                                 setError(null)
-                                                const datestamp = new Date()
-                                                    .toISOString()
-                                                    .replace(/:/g, '_')
-                                                    .replace(/\./g, '_')
-                                                    .replace(/Z/g, '')
+                                                const datestamp = downloadTimestamp()
                                                 dispatch(
                                                     WGETCart(
                                                         setStatus,
                                                         setIsDownloading,
                                                         setOnStop,
                                                         sel,
-                                                        datestamp
+                                                        datestamp,
+                                                        union
                                                     )
                                                 )
                                                 setDatestamp(datestamp)

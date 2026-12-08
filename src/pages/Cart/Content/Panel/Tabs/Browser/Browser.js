@@ -52,7 +52,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 function BrowserTab(props) {
-    const { value, index, selectorRef, selectionCount, ...other } = props
+    const { value, index, selectorRef, selectionCount, union, ...other } = props
 
     const c = useStyles()
 
@@ -129,7 +129,8 @@ function BrowserTab(props) {
                                                         (err) => {
                                                             setError(err)
                                                             setIsDownloading(false)
-                                                        }
+                                                        },
+                                                        union
                                                     )
                                                 )
                                             }

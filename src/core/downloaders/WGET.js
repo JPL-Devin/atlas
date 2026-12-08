@@ -3,6 +3,8 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
+import { archiveScriptLine, createArchiveLayout, downloadFilename } from './archiveLayout'
+import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
 
@@ -11,18 +13,23 @@ const WGET_FILE_MAX_ROWS = 500000
 
 let WGETRows = []
 
-export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp) => {
+export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false) => {
     return (dispatch, getState) => {
         if (productKeys == null || productKeys.length === 0) productKeys = ['src']
 
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
+        const onFinish = (downloading, filename) => {
+            recordDownload('wget', filename, checkedCart, productKeys, union)
+            finishCallback?.(downloading)
+        }
         const startTime = Date.now()
 
         const tasks = []
         const abortController = new AbortController()
         let stopped = false
+        const layout = union ? createArchiveLayout() : null
 
         WGETRows = []
 
@@ -38,9 +45,10 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
                           finishCallback,
                           setOnStop,
                           startTime,
-                          abortController
+                          abortController,
+                          layout
                       )
-                    : WGETImage(d.item, productKeys, datestamp, statusCallback)
+                    : WGETImage(d.item, productKeys, datestamp, statusCallback, layout)
             })
         })
 
@@ -54,11 +62,11 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createWGETFile(datestamp, finishCallback)
+            if (!stopped) createWGETFile(datestamp, onFinish, union)
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
-        callTasks().catch(() => {})
+        callTasks().catch(() => finishCallback?.(false))
     }
 }
 
@@ -71,7 +79,8 @@ const WGETQuery = (
     finishCallback,
     setOnStop,
     startTime,
-    abortController
+    abortController,
+    layout
 ) => {
     return new Promise((resolve, reject) => {
         let totalReceived = 0
@@ -178,14 +187,18 @@ const WGETQuery = (
                         }
 
                         const pdsUri = getPDSUrl(path, release_id)
-                        if (filename && pdsUri)
+                        if (filename && pdsUri && layout) {
+                            const destination = layout(path, release_id)
+                            if (destination && !destination.duplicate)
+                                WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))
+                        } else if (filename && pdsUri)
                             WGETRows.push(
                                 `mkdir -p ./pdsimg-atlas-wget_${datestamp}/${filepath} && wget -q --show-progress -nc -O ./pdsimg-atlas-wget_${datestamp}/${filepath}${filename} ${pdsUri}\n`
                             )
                     }
                 })
             })
-            if (WGETRows.length >= WGET_FILE_MAX_ROWS) createWGETFile(datestamp)
+            if (WGETRows.length >= WGET_FILE_MAX_ROWS) createWGETFile(datestamp, undefined, Boolean(layout))
 
             if (totalReceived < item.total) {
                 return axios
@@ -215,7 +228,7 @@ const WGETQuery = (
         }
     })
 }
-const WGETImage = (item, productKeys, datestamp, statusCallback) => {
+const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
     productKeys.forEach((key, idx) => {
         let path
         if (key === 'src') path = item.uri
@@ -223,7 +236,11 @@ const WGETImage = (item, productKeys, datestamp, statusCallback) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri)
+            if (filename && pdsUri && layout) {
+                const destination = layout(path, item.release_id)
+                if (destination && !destination.duplicate)
+                    WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))
+            } else if (filename && pdsUri)
                 WGETRows.push(
                     `wget -q --show-progress -nc -P ./pdsimg-atlas-wget_${datestamp}/ ${pdsUri}\n`
                 )
@@ -244,9 +261,10 @@ const WGETImage = (item, productKeys, datestamp, statusCallback) => {
     return
 }
 
-const createWGETFile = (datestamp, finishCallback) => {
+const createWGETFile = (datestamp, finishCallback, union) => {
     if (WGETRows.length == 0) {
         alert('Please select products to download.')
+        finishCallback?.(false)
         return
     }
 
@@ -255,17 +273,18 @@ const createWGETFile = (datestamp, finishCallback) => {
 
     // Detect operating system
     // Force Windows false, Windows users should just use WSL
-    const isWindows = false //window.navigator.userAgent.indexOf('Windows') !== -1
+    const isWindows = false
     const fileExtension = isWindows ? 'bat' : 'sh'
 
     // Windows treats the % character as EOL in batch files, so need to escape it
     if (isWindows) WGETStr = WGETStr.replace(/%/g, '%%')
 
     const blob = new Blob([WGETStr], { type: 'text/plain;charset=utf-8' })
-    fileSaver.saveAs(blob, `pdsimg-atlas-wget_${datestamp}.${fileExtension}`, { autoBom: false })
+    const filename = downloadFilename('wget', datestamp, fileExtension)
+    fileSaver.saveAs(blob, filename, { autoBom: false })
 
     if (typeof finishCallback === 'function') {
-        finishCallback(false)
+        finishCallback(false, filename)
     }
 }
 

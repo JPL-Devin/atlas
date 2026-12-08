@@ -20,10 +20,8 @@ if (typeof storageCart === 'string')
     }
 if (!Array.isArray(storageCart)) storageCart = []
 
-// The saved cart checks tremendously annoy me so off they go...
-storageCart.forEach((item) => {
-    if (item.checked === true) item.checked = false
-})
+storageCart = storageCart.filter((entry) => entry?.item && entry.type)
+    .map((entry) => ({ ...entry, checked: true }))
 
 export const INITIAL = (() => {
     return fromJS({

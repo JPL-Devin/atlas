@@ -5,6 +5,8 @@ import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
 
 import fileSaver from 'file-saver'
+import { downloadFilename } from './archiveLayout'
+import { recordDownload } from './downloadHistory'
 
 // ======================= CSV =======================
 const CSV_FILE_MAX_ROWS = 500000
@@ -18,6 +20,10 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
+        const onFinish = (downloading, filename) => {
+            recordDownload('csv', filename, checkedCart, productKeys, false)
+            finishCallback?.(downloading)
+        }
         const startTime = Date.now()
 
         const tasks = []
@@ -54,7 +60,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) createCSVFile(datestamp, finishCallback)
+            if (!stopped) createCSVFile(datestamp, onFinish)
             else if (typeof finishCallback === 'function') finishCallback(false)
         }
 
@@ -254,10 +260,11 @@ const createCSVFile = (datestamp, finishCallback) => {
     if (window.navigator.userAgent.indexOf('Windows') !== -1) CSVStr = CSVStr.replace(/%/g, '%%')
 
     const blob = new Blob([CSVStr], { type: 'text/plain;charset=utf-8' })
-    fileSaver.saveAs(blob, `pdsimg-atlas_${datestamp}.csv`, { autoBom: false })
+    const filename = downloadFilename('csv', datestamp)
+    fileSaver.saveAs(blob, filename, { autoBom: false })
 
     if (typeof finishCallback === 'function') {
-        finishCallback(false)
+        finishCallback(false, filename)
     }
 }
 
