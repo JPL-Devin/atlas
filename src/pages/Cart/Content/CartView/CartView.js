@@ -121,9 +121,10 @@ const useStyles = makeStyles((theme) => ({
         '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
     metrics: {
-        gridArea: 'metrics', alignSelf: 'stretch', display: 'grid', gridTemplateRows: '1fr 1fr',
-        alignItems: 'center', justifyItems: 'end', gap: 2, whiteSpace: 'nowrap',
-        color: theme.palette.swatches.grey.grey600, fontSize: 12, fontVariantNumeric: 'tabular-nums',
+        'gridArea': 'metrics', 'alignSelf': 'stretch', 'display': 'grid', 'gridTemplateRows': '1fr 1fr',
+        'gridTemplateColumns': 'minmax(0,1fr)', 'alignItems': 'center', 'justifyItems': 'end', 'gap': 2, 'whiteSpace': 'nowrap',
+        'color': theme.palette.swatches.grey.grey600, 'fontSize': 12, 'fontVariantNumeric': 'tabular-nums',
+        '& > *': { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' },
         '& strong': { color: theme.palette.text.primary, fontSize: 13 },
     },
     downloaded: {
@@ -323,6 +324,8 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
     const source = related?.src
     const count = source?.count ?? (isProduct ? 1 : item.total)
     const size = source?.value ?? source?.size ?? item.size
+    const fileCount = count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`
+    const compactCount = count >= 1000000 ? `${count.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })} files` : fileCount
     const browse = related?.browse?.uri
     const previewUrls = [...new Set((item.images || [])
         .filter((value) => value && !value.startsWith('null') && !value.startsWith('undefined'))
@@ -374,7 +377,7 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                 <h3 className={c.title} title={name}>{name}</h3>
                 {!embedded && <div className={c.metrics} data-cart-metrics>
                     <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
-                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
+                    <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
                 </div>}
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}

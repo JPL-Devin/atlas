@@ -2,6 +2,45 @@ import { expect, test } from '@playwright/test'
 
 test.use({ timezoneId: 'UTC' })
 
+test('large search and regex counts keep metrics aligned in the cart and history', async ({ page }) => {
+    await page.addInitScript(() => {
+        const items = [
+            { type: 'query', item: { query: { term: { mission: 'mars_2020' } }, related: { src: { count: 123456789, size: 1.56e13 } } } },
+            { type: 'regex', item: { query: { regexp: { uri: '.*NAVCAM.*' } }, related: { src: { count: 987654321, size: 2e13 } } } },
+            { type: 'directory', item: { uri: '/archive/ncam/' } },
+            { type: 'file', item: { uri: '/archive/product.xml' } },
+            { type: 'image', item: { uri: '/archive/navcam.img' } },
+        ]
+        localStorage.setItem('ATLAS_CART', JSON.stringify(items))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'large-query', name: 'large.zip', filename: 'large.zip', method: 'zip',
+            date: '2026-12-04T00:18:31Z', items, productKeys: ['src'], status: 'Completed',
+        }]))
+    })
+    await page.goto('/cart')
+    const cart = page.locator('#CartViewContent')
+    const included = page.getByRole('group', { name: 'Items included' })
+    const checkAlignment = async (scope) => {
+        const metrics = scope.locator('[data-cart-metrics]')
+        await expect(metrics).toHaveCount(5)
+        await expect(metrics.locator('span').first()).toHaveText('123.5M files')
+        await expect(metrics.locator('span').first()).toHaveAttribute('title', '123,456,789 files')
+        const edges = await metrics.evaluateAll((columns) => columns.flatMap((column) =>
+            [column, ...column.children].map((element) => element.getBoundingClientRect().right)))
+        expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1)
+    }
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.getByRole('tab', { name: /^Cart/ }).click()
+        await checkAlignment(cart)
+        await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+        if (!await included.isVisible()) {
+            await page.getByRole('button', { name: /^Show details/ }).click()
+        }
+        await checkAlignment(included)
+    }
+})
+
 test('empty history links back to the cart', async ({ page }) => {
     await page.goto('/cart')
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
