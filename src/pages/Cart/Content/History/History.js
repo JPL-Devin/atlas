@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -14,19 +14,22 @@ import MenuItem from '@mui/material/MenuItem'
 import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import CloseIcon from '@mui/icons-material/Close'
+import DownloadIcon from '@mui/icons-material/DownloadOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import PushPinIcon from '@mui/icons-material/PushPin'
 import SearchIcon from '@mui/icons-material/Search'
 import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
 import DownloadPreview, { downloadMethods } from '../Panel/DownloadPreview'
-import CartEntryType, { getCartEntryType } from '../CartEntryType'
+import CartEntryType from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
 
 const productNames = {
@@ -47,22 +50,19 @@ const dateLabel = (date) =>
         day: 'numeric',
     })
 const isScript = (entry) => ['wget', 'curl'].includes(entry.method)
-const methodTint = {
-    zip: '#e6efff',
-    wget: '#e1f3ed',
-    curl: '#efe9fa',
-    csv: '#fff2d8',
-    txt: '#eaf0f7',
+const surface = {
+    border: 1,
+    borderColor: 'swatches.grey.grey200',
+    borderRadius: 2,
+    bgcolor: 'white',
 }
-const surface = { border: '1px solid #dbe1eb', borderRadius: 2, bgcolor: 'white' }
-const section = { '& + &': { mt: 2, pt: 2, borderTop: '1px solid #e5ebf4' } }
 
 function SectionHeading({ children }) {
     return (
         <Typography
             component="h3"
             variant="subtitle2"
-            sx={{ mb: 1, color: '#294865', fontWeight: 'bold' }}
+            sx={{ mb: 1, color: 'swatches.grey.grey800', fontWeight: 'bold' }}
         >
             {children}
         </Typography>
@@ -83,6 +83,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
     const [name, setName] = useState('')
     const [renaming, setRenaming] = useState(null)
     const [anchor, setAnchor] = useState(null)
+    const pendingRename = useRef(null)
     const [feedback, setFeedback] = useState(null)
     const [notification, setNotification] = useState('')
     const focusName = useCallback((input) => {
@@ -142,63 +143,229 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
         }
         setDialog(null)
     }
-    const renderDetails = (entry) => (
-        <Box
-            component="section"
-            aria-label="Download details"
-            sx={{
-                p: { xs: 1.5, sm: 2 },
-                minWidth: 0,
-                overflowWrap: 'anywhere',
-                scrollMarginTop: 12,
-            }}
-        >
-            <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
-                Download details
-            </Typography>
-            <Box sx={section}>
-                <SectionHeading>Summary</SectionHeading>
-                {renaming === entry.id ? (
-                    <Stack
-                        component="form"
-                        gap={0.75}
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            if (name.trim() && change({ name: name.trim() })) {
-                                setRenaming(null)
+    const renderDetails = (entry) => {
+        const meta = [
+            entry.method.toUpperCase(),
+            dateLabel(entry.date),
+            `${entry.items.length} selected`,
+            `${entry.count ?? 0} files`,
+            humanFileSize(entry.size ?? 0),
+        ]
+        const copyRunCommand = async () => {
+            setAnchor(null)
+            const command = entry.filename.endsWith('.bat')
+                ? entry.filename
+                : 'source ' + entry.filename
+            try {
+                await navigator.clipboard.writeText(command)
+                setNotice('Run command copied.')
+            } catch {
+                setNotice(command)
+            }
+        }
+
+        return (
+            <Stack
+                component="section"
+                aria-label="Download details"
+                spacing={3}
+                sx={{ p: 3, minWidth: 0, overflowWrap: 'anywhere', scrollMarginTop: 12 }}
+            >
+                <Box>
+                    {renaming === entry.id ? (
+                        <Stack
+                            component="form"
+                            gap={1}
+                            onSubmit={(event) => {
+                                event.preventDefault()
+                                if (name.trim() && change({ name: name.trim() })) {
+                                    setRenaming(null)
+                                }
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                    setRenaming(null)
+                                }
+                            }}
+                        >
+                            <TextField
+                                inputRef={focusName}
+                                size="small"
+                                label="Download name"
+                                value={name}
+                                inputProps={{ maxLength: 120 }}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                            <Stack direction="row" gap={1}>
+                                <Button
+                                    size="small"
+                                    type="submit"
+                                    variant="contained"
+                                    disabled={!name.trim()}
+                                >
+                                    Save
+                                </Button>
+                                <Button
+                                    size="small"
+                                    color="inherit"
+                                    onClick={() => setRenaming(null)}
+                                >
+                                    Cancel
+                                </Button>
+                            </Stack>
+                        </Stack>
+                    ) : (
+                        <Typography component="h2" variant="h6">
+                            {entry.name}
+                        </Typography>
+                    )}
+                    <Typography
+                        variant="caption"
+                        component="div"
+                        sx={{ color: 'swatches.grey.grey600' }}
+                    >
+                        {meta.map((part, index) => (
+                            <React.Fragment key={index}>
+                                {index > 0 && ' · '}
+                                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                                    {part}
+                                </Box>
+                            </React.Fragment>
+                        ))}
+                    </Typography>
+                </Box>
+                <Stack
+                    role="group"
+                    aria-label="Download actions"
+                    direction="row"
+                    gap={1}
+                    sx={{
+                        'alignItems': 'stretch',
+                        'flexWrap': 'nowrap',
+                        '& .MuiButton-root': {
+                            minWidth: 0,
+                            px: 2,
+                            whiteSpace: 'nowrap',
+                            fontSize: 12,
+                        },
+                    }}
+                >
+                    <Button
+                        size="small"
+                        variant="contained"
+                        aria-haspopup="menu"
+                        aria-expanded={anchor?.kind === 'restore'}
+                        endIcon={<ArrowDropDownIcon />}
+                        onClick={(event) =>
+                            setAnchor({ element: event.currentTarget, kind: 'restore' })
+                        }
+                    >
+                        Restore to cart
+                    </Button>
+                    <Tooltip title="Download again">
+                        <Button
+                            size="small"
+                            color="inherit"
+                            variant="outlined"
+                            aria-label="Download again"
+                            onClick={() => onRestore(entry, false, true)}
+                        >
+                            <Box
+                                component="span"
+                                sx={{ '@media (max-width: 359px)': { display: 'none' } }}
+                            >
+                                Download again
+                            </Box>
+                            <DownloadIcon
+                                sx={{
+                                    'display': 'none',
+                                    '@media (max-width: 359px)': { display: 'block' },
+                                }}
+                                fontSize="small"
+                            />
+                        </Button>
+                    </Tooltip>
+                    <Tooltip title="More download actions">
+                        <IconButton
+                            size="small"
+                            aria-label="More download actions"
+                            aria-haspopup="menu"
+                            aria-expanded={anchor?.kind === 'more'}
+                            onClick={(event) =>
+                                setAnchor({ element: event.currentTarget, kind: 'more' })
                             }
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                setRenaming(null)
+                            sx={{
+                                flexShrink: 0,
+                                border: 1,
+                                borderColor: 'divider',
+                                borderRadius: 1,
+                            }}
+                        >
+                            <MoreHorizIcon fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                    <Menu
+                        anchorEl={anchor?.element}
+                        open={Boolean(anchor)}
+                        onClose={() => setAnchor(null)}
+                        onTransitionExited={() => {
+                            if (pendingRename.current === entry.id) {
+                                pendingRename.current = null
+                                setRenaming(entry.id)
                             }
                         }}
                     >
-                        <TextField
-                            inputRef={focusName}
-                            fullWidth
-                            size="small"
-                            label="Download name"
-                            value={name}
-                            inputProps={{ maxLength: 120 }}
-                            onChange={(event) => setName(event.target.value)}
-                        />
-                        <Stack direction="row" gap={0.75}>
-                            <Button
-                                size="small"
-                                type="submit"
-                                variant="contained"
-                                disabled={!name.trim()}
-                            >
-                                Save
-                            </Button>
-                            <Button size="small" onClick={() => setRenaming(null)}>
-                                Cancel
-                            </Button>
-                        </Stack>
-                    </Stack>
-                ) : (
-                    <Typography fontWeight="bold">{entry.name}</Typography>
+                        {anchor?.kind === 'restore'
+                            ? [
+                                  <MenuItem
+                                      key="add"
+                                      onClick={() => {
+                                          setAnchor(null)
+                                          onRestore(entry, false)
+                                      }}
+                                  >
+                                      Add to cart
+                                  </MenuItem>,
+                                  <MenuItem key="replace" onClick={() => edit('replace')}>
+                                      Replace cart
+                                  </MenuItem>,
+                              ]
+                            : [
+                                  isScript(entry) && (
+                                      <MenuItem key="copy" onClick={copyRunCommand}>
+                                          Copy run command
+                                      </MenuItem>
+                                  ),
+                                  <MenuItem
+                                      key="rename"
+                                      onClick={() => {
+                                          setName(entry.name)
+                                          pendingRename.current = entry.id
+                                          setAnchor(null)
+                                      }}
+                                  >
+                                      Rename
+                                  </MenuItem>,
+                                  <MenuItem
+                                      key="pin"
+                                      onClick={() => {
+                                          setAnchor(null)
+                                          setSelected(entry.id)
+                                          change({ pinned: !entry.pinned })
+                                      }}
+                                  >
+                                      {entry.pinned ? 'Unpin' : 'Pin'}
+                                  </MenuItem>,
+                                  <MenuItem key="remove" onClick={() => edit('remove')}>
+                                      Remove from history
+                                  </MenuItem>,
+                              ]}
+                    </Menu>
+                </Stack>
+                {notice && (
+                    <Typography role="status" variant="body2">
+                        {notice}
+                    </Typography>
                 )}
                 <Box
                     component="dl"
@@ -206,198 +373,83 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                         'display': 'grid',
                         'gridTemplateColumns': 'auto minmax(0, 1fr)',
                         'gap': '4px 12px',
-                        'mb': 0,
+                        'm': 0,
                         'fontSize': 13,
-                        '& dt': { fontWeight: 'bold', color: '#415c7b' },
+                        '& dt': { fontWeight: 'bold' },
                         '& dd': { m: 0 },
                     }}
                 >
-                    <dt>Date</dt>
-                    <dd>{dateLabel(entry.date)}</dd>
-                    <dt>Method</dt>
-                    <dd>{entry.method.toUpperCase()}</dd>
-                    <dt>Contents</dt>
-                    <dd>
-                        {entry.items.length} selected · {entry.count ?? 0} files ·{' '}
-                        {humanFileSize(entry.size ?? 0)}
-                    </dd>
                     <dt>Product types</dt>
                     <dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd>
                     <dt>Union</dt>
                     <dd>{unionLabel(entry)}</dd>
                 </Box>
-            </Box>
-            <Box sx={section}>
-                <SectionHeading>Actions</SectionHeading>
-                <Stack direction="row" flexWrap="wrap" gap={0.75}>
-                    <Button
-                        size="small"
-                        variant="contained"
-                        aria-haspopup="menu"
-                        aria-expanded={Boolean(anchor)}
-                        endIcon={<ArrowDropDownIcon />}
-                        onClick={(event) => setAnchor(event.currentTarget)}
-                    >
-                        Restore to cart
-                    </Button>
-                    <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-                        <MenuItem
-                            onClick={() => {
-                                setAnchor(null)
-                                onRestore(entry, false)
-                            }}
-                        >
-                            Add to cart
-                        </MenuItem>
-                        <MenuItem onClick={() => edit('replace')}>Replace cart</MenuItem>
-                    </Menu>
-                    <Button
-                        size="small"
-                        color="inherit"
-                        variant="outlined"
-                        onClick={() => onRestore(entry, false, true)}
-                    >
-                        Download again
-                    </Button>
-                    {isScript(entry) && (
-                        <Button
-                            size="small"
-                            color="inherit"
-                            variant="outlined"
-                            onClick={async () => {
-                                const command = entry.filename.endsWith('.bat')
-                                    ? entry.filename
-                                    : 'source ' + entry.filename
-                                try {
-                                    await navigator.clipboard.writeText(command)
-                                    setNotice('Run command copied.')
-                                } catch {
-                                    setNotice(command)
-                                }
-                            }}
-                        >
-                            Copy run command
-                        </Button>
-                    )}
-                </Stack>
-                <Stack direction="row" flexWrap="wrap" gap={0.75} mt={0.75}>
-                    <Button
-                        size="small"
-                        color="inherit"
-                        variant="outlined"
-                        onClick={() => {
-                            setName(entry.name)
-                            setRenaming(entry.id)
-                        }}
-                    >
-                        Rename
-                    </Button>
-                    <Button
-                        size="small"
-                        color="inherit"
-                        variant="outlined"
-                        onClick={() => {
-                            setSelected(entry.id)
-                            change({ pinned: !entry.pinned })
-                        }}
-                    >
-                        {entry.pinned ? 'Unpin' : 'Pin'}
-                    </Button>
-                    <Button
-                        size="small"
-                        color="inherit"
-                        variant="outlined"
-                        onClick={() => edit('remove')}
-                    >
-                        Remove from history
-                    </Button>
-                </Stack>
-                {notice && (
-                    <Typography role="status" variant="body2">
-                        {notice}
-                    </Typography>
-                )}
-            </Box>
-            <Box sx={section}>
-                <SectionHeading>Items included</SectionHeading>
-                <Box
-                    component="ul"
-                    sx={{
-                        listStyle: 'none',
-                        p: 0,
-                        m: 0,
-                        display: 'grid',
-                        gridTemplateColumns: 'minmax(0, 1fr)',
-                        gap: 0.5,
-                    }}
-                >
-                    {entry.items.map(({ type, item }, index) => {
-                        const { title, detail, full } = cartEntryDisplay(type, item)
-                        return (
-                            <Box
-                                component="li"
-                                key={index}
-                                sx={{
-                                    borderLeft: '3px solid',
-                                    borderColor: getCartEntryType(type)[4],
-                                    bgcolor: '#f7f9fc',
-                                    borderRadius: 0.75,
-                                    px: 1,
-                                    py: 0.75,
-                                }}
-                            >
+                <Box>
+                    <SectionHeading>Items included</SectionHeading>
+                    <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                        {entry.items.map(({ type, item }, index) => {
+                            const { title, detail, full } = cartEntryDisplay(type, item)
+                            return (
                                 <Box
+                                    component="li"
+                                    key={index}
                                     sx={{
-                                        minWidth: 0,
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
+                                        'py': 1.5,
+                                        '& + &': { borderTop: 1, borderColor: 'divider' },
                                     }}
-                                    title={title}
                                 >
-                                    <CartEntryType type={type} />
-                                    <Typography
-                                        component="span"
-                                        variant="body2"
-                                        fontWeight="bold"
-                                        sx={{ ml: 0.75 }}
-                                    >
-                                        {title}
-                                    </Typography>
-                                </Box>
-                                {detail && detail !== title && (
                                     <Box
-                                        component="code"
-                                        title={full}
                                         sx={{
-                                            display: 'block',
-                                            mt: 0.25,
-                                            fontSize: 12,
-                                            color: '#415c7b',
                                             overflow: 'hidden',
                                             textOverflow: 'ellipsis',
                                             whiteSpace: 'nowrap',
                                         }}
+                                        title={title}
                                     >
-                                        {detail}
+                                        <CartEntryType type={type} />
+                                        <Typography
+                                            component="span"
+                                            variant="body2"
+                                            fontWeight="bold"
+                                            sx={{ ml: 1 }}
+                                        >
+                                            {title}
+                                        </Typography>
                                     </Box>
-                                )}
-                            </Box>
-                        )
-                    })}
+                                    {detail && detail !== title && (
+                                        <Box
+                                            component="code"
+                                            title={full}
+                                            sx={{
+                                                display: 'block',
+                                                mt: 0.5,
+                                                fontSize: 12,
+                                                color: 'swatches.grey.grey600',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap',
+                                            }}
+                                        >
+                                            {detail}
+                                        </Box>
+                                    )}
+                                </Box>
+                            )
+                        })}
+                    </Box>
                 </Box>
-            </Box>
-            <Box sx={section}>
-                <SectionHeading>Files</SectionHeading>
-                <DownloadPreview
-                    method={entry.method}
-                    union={Boolean(entry.union)}
-                    filename={entry.filename}
-                    items={entry.items}
-                />
-            </Box>
-        </Box>
-    )
+                <Box>
+                    <SectionHeading>Files</SectionHeading>
+                    <DownloadPreview
+                        method={entry.method}
+                        union={Boolean(entry.union)}
+                        filename={entry.filename}
+                        items={entry.items}
+                    />
+                </Box>
+            </Stack>
+        )
+    }
 
     return (
         <Box sx={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, gap: { xs: 0, lg: 2 } }}>
@@ -415,13 +467,14 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                 <Box
                     sx={{
                         p: { xs: 1.5, sm: 2 },
-                        borderBottom: entries.length ? '1px solid #dbe1eb' : 0,
+                        borderBottom: entries.length ? 1 : 0,
+                        borderColor: 'swatches.grey.grey200',
                     }}
                 >
                     <Typography component="h2" variant="h6">
                         Previously downloaded
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#415c7b' }}>
+                    <Typography variant="body2" sx={{ color: 'swatches.grey.grey600' }}>
                         Review saved downloads and restore the items and settings to your cart.
                     </Typography>
                     {entries.length > 0 && (
@@ -472,9 +525,9 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             sx={
                                                 filter === method
                                                     ? {
-                                                          bgcolor: '#e6efff',
-                                                          color: '#194f92',
-                                                          borderColor: '#a9c8f1',
+                                                          bgcolor: 'swatches.blue.blue50',
+                                                          color: 'accent.secondary',
+                                                          borderColor: 'swatches.blue.blue200',
                                                       }
                                                     : undefined
                                             }
@@ -506,8 +559,8 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                     >
                         <Box
                             sx={{
-                                color: '#194f92',
-                                bgcolor: '#e6efff',
+                                color: 'accent.secondary',
+                                bgcolor: 'swatches.blue.blue50',
                                 display: 'grid',
                                 placeItems: 'center',
                                 width: 46,
@@ -522,7 +575,10 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 ? 'No downloads match these filters.'
                                 : 'No download history yet.'}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#415c7b', maxWidth: 330 }}>
+                        <Typography
+                            variant="body2"
+                            sx={{ color: 'swatches.grey.grey600', maxWidth: 330 }}
+                        >
                             {entries.length
                                 ? 'Try a different name or show all download methods.'
                                 : 'Completed ZIP downloads and saved scripts or exports will appear here.'}
@@ -542,7 +598,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                         display: 'grid',
                         gap: 1,
                         p: visible.length ? { xs: 1, sm: 1.5 } : 0,
-                        bgcolor: '#f6f8fc',
+                        bgcolor: 'swatches.grey.grey100',
                     }}
                 >
                     {visible.map((entry) => {
@@ -567,10 +623,11 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 key={entry.id}
                                 sx={{
                                     ...surface,
-                                    borderColor: highlighted ? '#729bd0' : '#dbe1eb',
+                                    borderColor: highlighted
+                                        ? 'accent.main'
+                                        : 'swatches.grey.grey200',
                                     minWidth: 0,
                                     overflow: 'hidden',
-                                    boxShadow: highlighted ? '0 0 0 1px #92b5e2' : undefined,
                                 }}
                             >
                                 <Button
@@ -600,11 +657,16 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                         'gap': { xs: 0.75, sm: 1.25 },
                                         'p': 1.5,
                                         'borderRadius': 0,
-                                        'color': '#18243a',
-                                        'bgcolor': highlighted ? '#eaf3ff' : 'white',
-                                        '&:hover': { bgcolor: highlighted ? '#e0eeff' : '#f1f6fd' },
+                                        'color': 'text.primary',
+                                        'bgcolor': highlighted ? 'swatches.blue.blue50' : 'white',
+                                        '&:hover': {
+                                            bgcolor: highlighted
+                                                ? 'swatches.blue.blue100'
+                                                : 'swatches.grey.grey100',
+                                        },
                                         '&:focus-visible': {
-                                            outline: '2px solid #194f92',
+                                            outline: '2px solid',
+                                            outlineColor: (theme) => theme.palette.accent.secondary,
                                             outlineOffset: -2,
                                         },
                                     }}
@@ -614,8 +676,8 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                         sx={{
                                             p: 0.5,
                                             borderRadius: 1,
-                                            bgcolor: methodTint[entry.method],
-                                            color: '#233d62',
+                                            bgcolor: 'swatches.grey.grey150',
+                                            color: 'swatches.grey.grey800',
                                         }}
                                     >
                                         <Icon fontSize="small" />
@@ -628,7 +690,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             {entry.pinned && (
                                                 <PushPinIcon
                                                     titleAccess="Pinned"
-                                                    sx={{ fontSize: 15, color: '#194f92' }}
+                                                    sx={{ fontSize: 15, color: 'accent.secondary' }}
                                                 />
                                             )}
                                             <Typography fontWeight="bold" noWrap title={entry.name}>
@@ -640,7 +702,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             component="div"
                                             title={meta.join(' · ')}
                                             sx={{
-                                                color: '#415c7b',
+                                                color: 'swatches.grey.grey600',
                                                 lineHeight: 1.5,
                                                 whiteSpace: { xs: 'normal', sm: 'nowrap' },
                                                 overflow: 'hidden',
@@ -667,9 +729,11 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                                 px: 0.75,
                                                 py: 0.35,
                                                 borderRadius: 5,
-                                                color: '#234665',
+                                                color: 'swatches.grey.grey800',
                                                 bgcolor:
-                                                    entry.method === 'zip' ? '#e1f3ed' : '#edf1f8',
+                                                    entry.method === 'zip'
+                                                        ? 'swatches.green.green200'
+                                                        : 'swatches.grey.grey150',
                                                 fontSize: 10,
                                                 fontWeight: 'bold',
                                                 justifySelf: 'end',
@@ -681,7 +745,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                             <ExpandMoreIcon
                                                 sx={{
                                                     fontSize: 18,
-                                                    color: '#415c7b',
+                                                    color: 'swatches.grey.grey600',
                                                     transform: expanded ? 'rotate(180deg)' : 'none',
                                                 }}
                                             />
@@ -691,7 +755,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 {isMobile && expanded && (
                                     <Box
                                         id="history-entry-details"
-                                        sx={{ borderTop: '1px solid #b9cfea' }}
+                                        sx={{ borderTop: 1, borderColor: 'swatches.blue.blue200' }}
                                     >
                                         {renderDetails(entry)}
                                     </Box>

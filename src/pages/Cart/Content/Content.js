@@ -31,10 +31,10 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)', marginInline: 10 },
     },
     tabs: {
-        borderBottom: '1px solid #dbe1eb',
-        '& .MuiTab-root': { minHeight: 44, paddingInline: 12, color: '#415c7b' },
-        '& .MuiTab-root.Mui-selected': { color: '#194f92', background: '#e6efff', fontWeight: 'bold' },
-        '& .MuiTabs-indicator': { height: 3, backgroundColor: '#1f61b9' },
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        '& .MuiTab-root': { minHeight: 44, paddingInline: 12, color: theme.palette.swatches.grey.grey600 },
+        '& .MuiTab-root.Mui-selected': { color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, fontWeight: 'bold' },
+        '& .MuiTabs-indicator': { height: 3, backgroundColor: theme.palette.accent.main },
     },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,

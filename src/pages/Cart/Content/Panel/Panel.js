@@ -18,10 +18,10 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         flexFlow: 'column',
         background: 'white',
-        border: '1px solid #dbe1eb',
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
         borderRadius: 8,
         overflow: 'hidden',
-        boxShadow: '0 2px 4px #172c4810',
+        boxShadow: theme.shadows[1],
     },
     header: {
         height: theme.headHeights[2],

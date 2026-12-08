@@ -56,8 +56,8 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { fontSize: 13 },
     },
     button1: {
-        'color': '#254d85',
-        'border': '1px solid #9fb4ce',
+        'color': theme.palette.accent.secondary,
+        'border': `1px solid ${theme.palette.swatches.grey.grey300}`,
         'borderRadius': 5,
         'whiteSpace': 'nowrap',
         '& svg': { display: 'none' },

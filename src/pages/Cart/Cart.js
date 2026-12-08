@@ -12,7 +12,7 @@ const useStyles = makeStyles((theme) => ({
         'width': '100%',
         'height': '100%',
         'color': theme.palette.text.primary,
-        'background': '#f4f6fa',
+        'background': theme.palette.swatches.grey.grey100,
         'overflow': 'hidden',
         '& .MuiButton-root, & .MuiTab-root, & .MuiToggleButton-root': { textTransform: 'none' },
     },

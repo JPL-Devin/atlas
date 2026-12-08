@@ -20,7 +20,7 @@ const tier = {
     fontWeight: 'bold',
     letterSpacing: '.08em',
     textTransform: 'uppercase',
-    color: '#49617e',
+    color: 'swatches.grey.grey600',
 }
 const monospace = 'ui-monospace, Consolas, monospace'
 const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
@@ -67,7 +67,7 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                 />
             )}
             {supportsUnion && onUnion && (
-                <Typography variant="body2" sx={{ mb: 1, color: '#415c7b' }}>
+                <Typography variant="body2" sx={{ mb: 1, color: 'swatches.grey.grey600' }}>
                     Keep products in their original archive folders and include each unique product
                     once.
                 </Typography>
@@ -75,9 +75,10 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
             <Box
                 sx={{
                     p: 1.5,
-                    border: '1px solid #e1e8f2',
+                    border: 1,
+                    borderColor: 'swatches.grey.grey200',
                     borderRadius: '5px',
-                    bgcolor: '#f4f7fc',
+                    bgcolor: 'swatches.grey.grey100',
                 }}
             >
                 <Typography variant="caption" sx={tier}>
@@ -93,8 +94,8 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                         'fontFamily': monospace,
                         'fontSize': 11,
                         'fontWeight': 600,
-                        'color': '#233d62',
-                        '& svg': { flexShrink: 0, fontSize: 15, color: '#194f92' },
+                        'color': 'swatches.grey.grey800',
+                        '& svg': { flexShrink: 0, fontSize: 15, color: 'accent.secondary' },
                     }}
                 >
                     {zip ? <ArchiveIcon /> : <DescriptionIcon />}
@@ -108,13 +109,15 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                         gap: 0.75,
                         py: 0.75,
                         my: 1,
-                        borderBlock: '1px solid #dbe5f2',
-                        color: '#26374f',
+                        borderTop: 1,
+                        borderBottom: 1,
+                        borderColor: 'swatches.grey.grey200',
+                        color: 'swatches.grey.grey800',
                         fontSize: 12,
                         fontWeight: 600,
                     }}
                 >
-                    <ArrowDownwardIcon sx={{ fontSize: 15, color: '#194f92' }} />
+                    <ArrowDownwardIcon sx={{ fontSize: 15, color: 'accent.secondary' }} />
                     {next}
                 </Typography>
                 <Typography variant="caption" sx={tier}>
@@ -135,16 +138,17 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                                 fontFamily: monospace,
                                 fontSize: 11,
                                 lineHeight: 1.65,
-                                color: '#253c5e',
+                                color: 'swatches.grey.grey800',
                                 bgcolor: 'white',
-                                border: '1px solid #e1e8f2',
+                                border: 1,
+                                borderColor: 'swatches.grey.grey200',
                                 borderRadius: 1,
                                 p: 1,
                             }}
                         >
                             {result}
                         </Box>
-                        <Typography variant="caption" sx={{ color: '#415c7b' }}>
+                        <Typography variant="caption" sx={{ color: 'swatches.grey.grey600' }}>
                             Scroll sideways for long paths.
                         </Typography>
                     </>

@@ -25,7 +25,8 @@ test('restores history settings and switches between cart views without download
     await page.getByRole('button', { name: 'List', exact: true }).click()
     await expect(page.getByText('0 of 1 selected')).toBeVisible()
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
-    await expect(page.getByRole('heading', { name: 'Download details' })).toBeVisible()
+    const detail = page.getByRole('region', { name: 'Download details' })
+    await expect(detail.getByRole('heading', { name: 'Saved ZIP' })).toBeVisible()
     await expect(page.getByLabel('Example file tree')).toHaveCSS('white-space', 'pre')
     await expect(page.getByText('Completed', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Restore to cart' }).click()
@@ -42,9 +43,24 @@ test('restores history settings and switches between cart views without download
     const row = page.getByRole('button', { name: /Saved ZIP/ })
     await expect(row.getByText('120.6 MiB', { exact: true })).toHaveCSS('white-space', 'nowrap')
     await row.click()
-    const tree = page.getByRole('region', { name: 'Download details' }).getByLabel('Example file tree')
+    const tree = detail.getByLabel('Example file tree')
     await expect(tree).toHaveCSS('white-space', 'pre')
     expect(await tree.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+    const actions = detail.getByRole('group', { name: 'Download actions' })
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        const buttons = [
+            actions.getByRole('button', { name: 'Restore to cart' }),
+            actions.getByRole('button', { name: 'Download again' }),
+            actions.getByRole('button', { name: 'More download actions' }),
+        ]
+        await expect.poll(async () => {
+            const [bar, ...boxes] = await Promise.all([actions.boundingBox(), ...buttons.map((button) => button.boundingBox())])
+            return Boolean(bar && boxes.every((box) => box && box.y >= bar.y - 1 &&
+                box.y + box.height <= bar.y + bar.height + 1 && box.x + box.width <= bar.x + bar.width + 1) &&
+                Math.max(...boxes.map((box) => box.y)) - Math.min(...boxes.map((box) => box.y)) < 2)
+        }).toBe(true)
+    }
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
@@ -142,21 +158,26 @@ test('filters, pins, renames and removes history entries without downloading', a
     await page.getByRole('button', { name: 'CURL', exact: true }).click()
     await expect(page.getByRole('button', { name: /Mars archive/ })).toHaveCount(0)
     const detail = page.getByRole('region', { name: 'Download details' })
-    for (const section of ['Summary', 'Actions', 'Items included', 'Files']) {
+    for (const section of ['Navcam retrieval', 'Items included', 'Files']) {
         await expect(detail.getByRole('heading', { name: section, exact: true })).toBeVisible()
     }
-    await detail.getByRole('button', { name: 'Rename' }).click()
+    const more = detail.getByRole('button', { name: 'More download actions' })
+    await more.click()
+    await expect(page.getByRole('menuitem', { name: 'Copy run command' })).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Rename' }).click()
     const rename = detail.getByRole('textbox', { name: 'Download name' })
     await expect(rename).toBeFocused()
     await rename.fill('Navcam script')
     await rename.press('Enter')
-    await detail.getByRole('button', { name: 'Pin', exact: true }).click()
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Pin', exact: true }).click()
     await page.getByRole('button', { name: 'All', exact: true }).click()
     const pinned = page.getByRole('button', { name: /Pinned Navcam script/ })
     await expect(pinned).toHaveAttribute('aria-pressed', 'true')
     const other = page.getByRole('button', { name: /Mars archive/ })
     expect((await pinned.boundingBox()).y).toBeLessThan((await other.boundingBox()).y)
-    await detail.getByRole('button', { name: 'Remove from history' }).click()
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Remove from history' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
     await expect(page.getByText('Download removed from history.')).toBeVisible()
     await expect(pinned).toHaveCount(0)

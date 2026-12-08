@@ -57,21 +57,21 @@ const gridItemGap = 12
 const useStyles = makeStyles((theme) => ({
     CartView: {
         minWidth: 0, minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column',
-        background: '#fafbfd', border: '1px solid #dbe1eb', borderRadius: 8,
-        overflow: 'hidden', boxShadow: '0 2px 4px #172c4810',
+        background: theme.palette.swatches.grey.grey50, border: `1px solid ${theme.palette.swatches.grey.grey200}`, borderRadius: 8,
+        overflow: 'hidden', boxShadow: theme.shadows[1],
     },
     head: {
-        padding: '12px 14px', borderBottom: '1px solid #dbe1eb', background: 'white',
+        padding: '12px 14px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
         [theme.breakpoints.down('sm')]: { padding: '8px 10px' },
     },
     heading: { fontSize: 18, fontWeight: 'bold', margin: '0 0 8px' },
     controls: {
         'display': 'flex', 'alignItems': 'center', 'gap': 6,
-        '& output': { marginRight: 'auto', whiteSpace: 'nowrap', color: '#194f92', background: '#e6efff', borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
+        '& output': { marginRight: 'auto', whiteSpace: 'nowrap', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
         '& button': { minWidth: 0, whiteSpace: 'nowrap', padding: '4px 7px', textTransform: 'none' },
-        '& button.Mui-disabled': { color: '#5d6c82', background: '#f4f6fa' },
+        '& button.Mui-disabled': { color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100 },
         '& .MuiToggleButton-root svg': { fontSize: 17, marginRight: 4 },
-        '& .Mui-selected': { color: '#194f92 !important', background: '#e6efff !important' },
+        '& .Mui-selected': { color: `${theme.palette.accent.secondary} !important`, background: `${theme.palette.swatches.blue.blue50} !important` },
         [theme.breakpoints.down('sm')]: {
             'gap': 4, '& button': { fontSize: 11, paddingInline: 5 },
             '& output': { fontSize: 11, paddingInline: 5 },
@@ -82,19 +82,19 @@ const useStyles = makeStyles((theme) => ({
     },
     legend: {
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
-        color: '#415c7b', fontSize: 12, marginTop: 10,
+        color: theme.palette.swatches.grey.grey600, fontSize: 12, marginTop: 10,
     },
     content: { flex: 1, minHeight: 0, overflow: 'auto', padding: gridItemGap, paddingBottom: 16 },
     list: { display: 'grid', gap: 6 },
     card: {
         'display': 'grid', 'gap': 5, 'minWidth': 0, 'padding': 8, 'position': 'relative',
         'boxSizing': 'border-box',
-        'border': '1px solid #dbe1eb', 'borderTop': '3px solid var(--stripe)',
-        'borderRadius': 6, 'background': 'white', 'color': '#18243a',
-        '&[data-selected=true]': { background: '#eff6ff', boxShadow: 'inset 0 0 0 1px #86aeec' },
+        'border': `1px solid ${theme.palette.swatches.grey.grey200}`, 'borderTop': '3px solid var(--stripe)',
+        'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
+        '&[data-selected=true]': { background: theme.palette.swatches.blue.blue50, boxShadow: `inset 0 0 0 1px ${theme.palette.swatches.blue.blue300}` },
         '& .CartProductToolbar': { position: 'static', width: 'auto', opacity: 1 },
         '& .ProductToolbarInner': { display: 'grid !important', gridTemplateColumns: '28px 28px', background: 'transparent !important' },
-        '& .ProductToolbarInner > *': { color: '#254d85 !important', background: 'transparent !important' },
+        '& .ProductToolbarInner > *': { color: `${theme.palette.accent.secondary} !important`, background: 'transparent !important' },
     },
     galleryCard: {
         'display': 'flex', 'flexDirection': 'column', 'height': 234,
@@ -116,9 +116,12 @@ const useStyles = makeStyles((theme) => ({
     },
     previewStack: {
         'display': 'flex', 'alignItems': 'center', 'gridArea': '1 / 1',
-        'width': '100%', 'height': '100%', 'overflow': 'hidden', 'background': '#192028',
+        'width': '100%', 'height': '100%', 'overflow': 'hidden', 'background': theme.palette.swatches.grey.grey800,
         '& .mui-image-wrapper': {
             position: 'relative !important', flexShrink: 0, minWidth: 0, paddingTop: 'unset',
+        },
+        '& img': {
+            borderRight: `1px solid ${theme.palette.swatches.grey.grey0}`, boxShadow: theme.shadows[3],
         },
     },
     rowPreview: {
@@ -126,7 +129,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { display: 'none' },
     },
     row: {
-        'borderTop': '1px solid #dbe1eb', 'gridTemplateColumns': 'minmax(0,1fr) 104px 86px', 'alignItems': 'center',
+        'borderTop': `1px solid ${theme.palette.swatches.grey.grey200}`, 'gridTemplateColumns': 'minmax(0,1fr) 104px 86px', 'alignItems': 'center',
         'paddingLeft': 36, 'height': 60,
         '& $text': { display: 'flex', alignItems: 'center', gap: 8 },
         '& $name': { display: 'flex', alignItems: 'center' },
@@ -153,11 +156,11 @@ const useStyles = makeStyles((theme) => ({
         '& a': { color: 'inherit', textDecoration: 'none' },
         '& a::after': { content: '""', position: 'absolute', inset: 0 },
         '& a:hover': { textDecoration: 'underline' },
-        '& code': { display: 'block', color: '#415c7b', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+        '& code': { display: 'block', color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
     name: { minWidth: 0 },
-    metrics: { display: 'flex', flexWrap: 'wrap', gap: '0 8px', color: '#415c7b', fontSize: 12, fontVariantNumeric: 'tabular-nums' },
-    downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: '#194f92', background: '#e6efff', fontSize: 12 },
+    metrics: { display: 'flex', flexWrap: 'wrap', gap: '0 8px', color: theme.palette.swatches.grey.grey600, fontSize: 12, fontVariantNumeric: 'tabular-nums' },
+    downloaded: { display: 'inline-block', marginTop: 4, borderRadius: 12, padding: '1px 6px', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, fontSize: 12 },
     actions: {
         display: 'flex', justifyContent: 'end', alignItems: 'center',
         marginTop: 'auto',
@@ -375,9 +378,7 @@ const GridCard = ({ index, data, asList }) => {
                     width={`calc((100% + ${(previews.length - 1) * previewOverlap}px) / ${previews.length})`}
                     style={{
                         left: `-${idx * previewOverlap}px`,
-                        borderRight: '1px solid #fff',
                         height: `calc(100% - ${(previews.length - idx - 1) * (asList ? 2 : 6)}px)`,
-                        boxShadow: '0 1px 5px rgba(0,0,0,0.5)',
                         objectFit: 'cover',
                     }}
                 />
