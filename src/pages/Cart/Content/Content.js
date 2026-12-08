@@ -5,6 +5,8 @@ import { useSelector, useDispatch } from 'react-redux'
 import { makeStyles } from '@mui/styles'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
+import HistoryIcon from '@mui/icons-material/History'
+import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 
 import CartView from './CartView/CartView'
 import History from './History/History'
@@ -31,10 +33,23 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: { gridTemplateColumns: 'minmax(0, 1fr)', marginInline: 10 },
     },
     tabs: {
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
-        '& .MuiTab-root': { minHeight: 44, paddingInline: 12, color: theme.palette.swatches.grey.grey600 },
+        background: 'white',
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderRadius: 8,
+        '& .MuiTab-root': {
+            minHeight: 48, minWidth: 0, paddingInline: 12, gap: 6, opacity: 1,
+            textTransform: 'none', fontWeight: 700, fontSize: 15, color: theme.palette.text.primary,
+            '& .MuiTab-iconWrapper': { fontSize: 19, margin: 0 },
+        },
         '& .MuiTab-root.Mui-selected': { color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, fontWeight: 'bold' },
         '& .MuiTabs-indicator': { height: 3, backgroundColor: theme.palette.accent.main },
+        [theme.breakpoints.down('sm')]: {
+            '& .MuiTab-root': { paddingInline: 8, gap: 5, fontSize: 14 },
+        },
+    },
+    tabCount: {
+        display: 'inline-block', minWidth: 20, padding: '1px 5px', borderRadius: 10,
+        background: theme.palette.swatches.grey.grey100, fontSize: 12, textAlign: 'center',
     },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
@@ -85,8 +100,10 @@ const Content = (props) => {
         <div className={c.Content}>
             <div className={c.tabColumns}>
                 <Tabs className={c.tabs} aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
-                    <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label={`Cart (${cartCount})`} />
-                    <Tab id="history-tab" aria-controls="history-tab-panel" value="history" label={`Previously downloaded (${history.length})`} />
+                    <Tab id="cart-tab" aria-controls="cart-tab-panel" value="cart" icon={<ShoppingCartOutlinedIcon />} iconPosition="start"
+                        label={<>Cart <span className={c.tabCount}>{cartCount}</span></>} />
+                    <Tab id="history-tab" aria-controls="history-tab-panel" value="history" icon={<HistoryIcon />} iconPosition="start"
+                        label={<>Previously downloaded <span className={c.tabCount}>{history.length}</span></>} />
                 </Tabs>
             </div>
             <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>

@@ -40,29 +40,34 @@ const useStyles = makeStyles((theme) => ({
         borderRadius: 8, overflow: 'hidden', boxShadow: theme.shadows[1],
     },
     head: {
-        padding: '12px 14px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
-        [theme.breakpoints.down('sm')]: { padding: '8px 10px' },
+        padding: '10px 13px 12px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
     },
-    heading: { fontSize: 18, fontWeight: 'bold', margin: '0 0 8px' },
+    heading: { fontSize: 18, fontWeight: 'bold', margin: '0 0 6px' },
+    toolbar: {
+        display: 'grid', gridTemplateColumns: '246px minmax(0,1fr)', alignItems: 'center', gap: '6px 10px',
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: 'minmax(0,1fr)' },
+    },
     controls: {
-        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6,
+        'display': 'flex', 'alignItems': 'center', 'gap': 6, 'paddingLeft': 5,
         '& output': { whiteSpace: 'nowrap', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
-        '& button': { minWidth: 0, whiteSpace: 'nowrap', padding: '4px 7px', textTransform: 'none' },
-        '& button.Mui-disabled': { color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100 },
     },
+    masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
     filters: {
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
-        color: theme.palette.swatches.grey.grey600, fontSize: 12, marginTop: 10,
+        [theme.breakpoints.down('sm')]: { paddingLeft: 5 },
     },
     filter: {
-        'minWidth': 0, 'gap': 4, 'padding': '2px 6px', 'lineHeight': 1.5, 'textTransform': 'none',
+        'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
         'color': 'var(--type-ink)', 'background': 'var(--type-fill)', 'border': '1px solid transparent',
         '&:hover, &[aria-pressed=true]': { background: 'var(--type-fill)', borderColor: 'var(--type-ink)' },
         '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
-        '& svg': { fontSize: 14 },
+        '& svg': { fontSize: 14, flexShrink: 0 },
         '& span': { fontVariantNumeric: 'tabular-nums' },
     },
-    clearFilters: { minWidth: 0, padding: '2px 6px', textTransform: 'none', color: theme.palette.accent.secondary },
+    clearFilters: {
+        'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
+        '&:disabled': { visibility: 'hidden' },
+    },
     content: { flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16 },
     list: { display: 'grid', gap: 8 },
     card: {
@@ -78,11 +83,11 @@ const useStyles = makeStyles((theme) => ({
     },
     checkbox: {
         width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
-        '&.Mui-checked': { color: theme.palette.accent.secondary },
+        '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.secondary },
     },
     body: {
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
-        'gridTemplate': '"title metrics strip" 18px "detail detail strip" 18px / minmax(0,1fr) max-content clamp(88px,24cqw,168px)',
+        'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
     },
     strip: {
         gridArea: 'strip', height: '100%', minWidth: 0, display: 'flex', gap: 3, overflow: 'hidden', borderRadius: 4,
@@ -97,23 +102,25 @@ const useStyles = makeStyles((theme) => ({
         color: theme.palette.text.primary, borderRadius: 4, fontSize: 9, fontWeight: 'bold', textAlign: 'center', lineHeight: 1.1,
     },
     title: {
-        gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 13,
+        gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 14,
     },
     detail: {
         'gridArea': 'detail', 'display': 'flex', 'alignItems': 'center', 'gap': 6, 'minWidth': 0,
-        '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+        '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
     metrics: {
-        gridArea: 'metrics', display: 'grid', gridTemplateColumns: 'max-content 70px',
-        alignItems: 'center', justifyItems: 'end', whiteSpace: 'nowrap',
-        color: theme.palette.swatches.grey.grey600, fontSize: 11, fontVariantNumeric: 'tabular-nums',
-        '& strong': { color: theme.palette.text.primary },
+        gridArea: 'metrics', alignSelf: 'stretch', display: 'grid', gridTemplateRows: '1fr 1fr',
+        alignItems: 'center', justifyItems: 'end', gap: 2, whiteSpace: 'nowrap',
+        color: theme.palette.swatches.grey.grey600, fontSize: 12, fontVariantNumeric: 'tabular-nums',
+        '& strong': { color: theme.palette.text.primary, fontSize: 13 },
     },
     downloaded: {
         display: 'inline-flex', flex: 'none', alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
         color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100, fontSize: 12, whiteSpace: 'nowrap',
         '& svg': { fontSize: 13 },
+        [theme.breakpoints.down('sm')]: { '& $downloadDate': { display: 'none' } },
     },
+    downloadDate: {},
     actions: {
         'display': 'flex', 'alignItems': 'center',
         '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
@@ -144,36 +151,49 @@ const CartView = ({ badgeDates }) => {
     const checked = cart.filter((entry) => entry.checked).length
     const visibleChecked = visible.filter(({ entry }) => entry.checked).length
     const hiddenChecked = checked - visibleChecked
+    const allVisibleChecked = visible.length > 0 && visibleChecked === visible.length
+    const partiallyChecked = visibleChecked > 0 && !allVisibleChecked
     const selectVisible = (on) => dispatch(checkItemInCart(
         activeFilters.length ? visible.map(({ index }) => index) : 'all', on
     ))
 
     return (
         <div className={`${c.CartView} fade-in`}>
-            {cart.length > 0 && <div className={c.head}>
+            {cart.length > 0 && <div className={c.head} data-cart-header>
                 <h2 className={c.heading}>Cart items</h2>
-                <div className={c.controls}>
-                    <Button size="small" color="inherit" disabled={visibleChecked === visible.length} onClick={() => selectVisible(true)}>Select all</Button>
-                    <Button size="small" color="inherit" disabled={!visibleChecked} onClick={() => selectVisible(false)}>Deselect all</Button>
-                    <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
-                </div>
-                <div className={c.filters} role="group" aria-label="Item types">
-                    <span>Item types</span>
-                    {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
-                        const [label, Icon, color, background] = getCartEntryType(type)
-                        const pressed = activeFilters.includes(type)
-                        return <Button
-                            key={type}
-                            className={c.filter}
-                            size="small"
-                            aria-pressed={pressed}
-                            style={{ '--type-ink': color, '--type-fill': background }}
-                            onClick={() => setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])}
-                        >
-                            {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
-                        </Button>
-                    })}
-                    {activeFilters.length > 0 && <Button className={c.clearFilters} size="small" aria-label="Clear item type filters" onClick={() => setFilters([])}>Clear</Button>}
+                <div className={c.toolbar}>
+                    <div className={c.controls}>
+                        <label className={c.masterLabel} htmlFor="cart-select-visible">
+                            <Checkbox
+                                id="cart-select-visible"
+                                className={c.checkbox}
+                                size="small"
+                                checked={allVisibleChecked}
+                                indeterminate={partiallyChecked}
+                                inputProps={{ 'aria-label': 'Select all visible items', 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
+                                onChange={() => selectVisible(!allVisibleChecked)}
+                            />
+                            Select all
+                        </label>
+                        <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
+                    </div>
+                    <div className={c.filters} role="group" aria-label="Item types">
+                        {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
+                            const [label, Icon, color, background] = getCartEntryType(type)
+                            const pressed = activeFilters.includes(type)
+                            return <Button
+                                key={type}
+                                className={c.filter}
+                                size="small"
+                                aria-pressed={pressed}
+                                style={{ '--type-ink': color, '--type-fill': background }}
+                                onClick={() => setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])}
+                            >
+                                {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
+                            </Button>
+                        })}
+                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => setFilters([])}>Clear</Button>
+                    </div>
                 </div>
             </div>}
             <div className={c.content} id="CartViewContent" hidden={!cart.length}>
@@ -300,6 +320,7 @@ const CartRow = ({ index, data, downloaded }) => {
     const more = type === 'query' || type === 'regex'
         ? Math.max(0, (item.total ?? count ?? 0) - previewUrls.length)
         : 0
+    const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
     return (
         <article
@@ -331,12 +352,12 @@ const CartRow = ({ index, data, downloaded }) => {
             <div className={c.body}>
                 <h3 className={c.title} title={name}>{name}</h3>
                 <div className={c.metrics} data-cart-metrics>
-                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
                     <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
+                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
                 </div>
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}
-                    {downloaded && <span className={c.downloaded}><CheckIcon />Downloaded {new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+                    {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon />Downloaded<span className={c.downloadDate}> {downloadDate}</span></span>}
                 </div>
                 {previewUrls.length > 0 ? (
                     <div data-cart-preview className={c.strip}>

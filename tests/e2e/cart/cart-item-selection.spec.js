@@ -79,10 +79,11 @@ test.describe('Cart - per-item ProductToolbar', () => {
         const checkbox = cartItem.locator('input[type="checkbox"]').first()
         await expect(checkbox).toBeAttached()
         await expect(checkbox).toBeChecked()
-        await page.getByRole('button', { name: 'Deselect all', exact: true }).click()
+        const master = page.getByRole('checkbox', { name: 'Select all visible items' })
+        await master.uncheck()
         await expect(checkbox).not.toBeChecked()
         await expect(page.getByText('0 of 1 selected')).toBeVisible()
-        await page.getByRole('button', { name: 'Select all', exact: true }).click()
+        await master.check()
         await expect(checkbox).toBeChecked()
 
         // The per-item "remove from cart" / "add to cart" toggle

@@ -32,7 +32,7 @@ export default function CartEntryType({ type }) {
                 backgroundColor,
                 'px': '4px',
                 'py': '1px',
-                'fontSize': 12,
+                'fontSize': 13,
                 'fontWeight': 'bold',
                 '& svg': { fontSize: 13 },
             }}

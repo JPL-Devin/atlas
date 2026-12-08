@@ -21,6 +21,7 @@ import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import CloseIcon from '@mui/icons-material/Close'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import DownloadIcon from '@mui/icons-material/DownloadOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
@@ -29,7 +30,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import { humanFileSize } from '../../../../core/utils'
 import { writeHistory } from '../../../../core/downloaders/downloadHistory'
 import DownloadPreview, { downloadMethods } from '../Panel/DownloadPreview'
-import CartEntryType from '../CartEntryType'
+import CartEntryType, { getCartEntryType } from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
 
 const productNames = {
@@ -56,6 +57,7 @@ const surface = {
     borderRadius: 2,
     bgcolor: 'white',
 }
+const methodType = { zip: 'directory', wget: 'regex', curl: 'regex', csv: 'file', txt: 'file' }
 
 function SectionHeading({ children }) {
     return (
@@ -168,8 +170,8 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
             <Stack
                 component="section"
                 aria-label="Download details"
-                spacing={3}
-                sx={{ p: 3, minWidth: 0, overflowWrap: 'anywhere', scrollMarginTop: 12 }}
+                spacing={2}
+                sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0, overflowWrap: 'anywhere', scrollMarginTop: 12 }}
             >
                 <Box>
                     {renaming === entry.id ? (
@@ -458,20 +460,23 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                     ...surface,
                     flex: 1,
                     minWidth: 0,
-                    overflow: 'auto',
-                    alignSelf: 'flex-start',
-                    maxHeight: '100%',
-                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    bgcolor: 'swatches.grey.grey50',
+                    boxShadow: 1,
                 }}
             >
                 <Box
                     sx={{
-                        p: { xs: 1.5, sm: 2 },
+                        p: '10px 13px 12px',
+                        flexShrink: 0,
+                        bgcolor: 'white',
                         borderBottom: entries.length ? 1 : 0,
                         borderColor: 'swatches.grey.grey200',
                     }}
                 >
-                    <Typography component="h2" variant="h6">
+                    <Typography component="h2" sx={{ fontSize: 18, fontWeight: 'bold' }}>
                         Previously downloaded
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'swatches.grey.grey600' }}>
@@ -596,9 +601,11 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                 <Box
                     sx={{
                         display: 'grid',
-                        gap: 1,
-                        p: visible.length ? { xs: 1, sm: 1.5 } : 0,
-                        bgcolor: 'swatches.grey.grey100',
+                        alignContent: 'start',
+                        gridAutoRows: 'max-content',
+                        gap: '8px',
+                        overflow: 'auto',
+                        p: visible.length ? '12px' : 0,
                     }}
                 >
                     {visible.map((entry) => {
@@ -607,11 +614,12 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                         const highlighted = isMobile ? expanded : selectedRow
                         const meta = [
                             dateLabel(entry.date),
-                            `${entry.items.length} selected`,
-                            `${entry.count ?? 0} files`,
-                            humanFileSize(entry.size ?? 0),
+                            `${entry.items.length} ${entry.items.length === 1 ? 'item' : 'items'}`,
                             `Union: ${unionLabel(entry).toLowerCase()}`,
-                        ]
+                        ].join(' · ')
+                        const size = humanFileSize(entry.size ?? 0)
+                        const count = entry.count ?? 0
+                        const [, , methodColor, methodBackground] = getCartEntryType(methodType[entry.method])
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
@@ -623,15 +631,14 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                 key={entry.id}
                                 sx={{
                                     ...surface,
-                                    borderColor: highlighted
-                                        ? 'accent.main'
-                                        : 'swatches.grey.grey200',
+                                    borderRadius: '6px',
                                     minWidth: 0,
                                     overflow: 'hidden',
                                 }}
                             >
                                 <Button
                                     fullWidth
+                                    aria-label={`${entry.pinned ? 'Pinned ' : ''}${entry.name}, ${entry.method.toUpperCase()}, ${entry.status}`}
                                     aria-pressed={!isMobile ? selectedRow : undefined}
                                     aria-expanded={isMobile ? expanded : undefined}
                                     aria-controls={
@@ -647,23 +654,14 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                     }}
                                     sx={{
                                         'display': 'grid',
-                                        'gridTemplateColumns': {
-                                            xs: '42px minmax(0, 1fr) auto',
-                                            sm: '54px minmax(0, 1fr) auto',
-                                        },
+                                        'gridTemplateColumns': 'minmax(0, 1fr)',
                                         'textAlign': 'left',
                                         'textTransform': 'none',
-                                        'alignItems': 'start',
-                                        'gap': { xs: 0.75, sm: 1.25 },
-                                        'p': 1.5,
+                                        'p': 0,
                                         'borderRadius': 0,
                                         'color': 'text.primary',
-                                        'bgcolor': highlighted ? 'swatches.blue.blue50' : 'white',
-                                        '&:hover': {
-                                            bgcolor: highlighted
-                                                ? 'swatches.blue.blue100'
-                                                : 'swatches.grey.grey100',
-                                        },
+                                        'bgcolor': 'white',
+                                        '&:hover': { bgcolor: 'swatches.grey.grey50' },
                                         '&:focus-visible': {
                                             outline: '2px solid',
                                             outlineColor: (theme) => theme.palette.accent.secondary,
@@ -672,76 +670,32 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                     }}
                                 >
                                     <Stack
+                                        component="span"
+                                        direction="row"
                                         alignItems="center"
+                                        gap={0.5}
                                         sx={{
-                                            p: 0.5,
-                                            borderRadius: 1,
-                                            bgcolor: 'swatches.grey.grey150',
-                                            color: 'swatches.grey.grey800',
+                                            minHeight: 28, px: '9px', bgcolor: 'swatches.grey.grey50',
+                                            boxShadow: highlighted ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
                                         }}
                                     >
-                                        <Icon fontSize="small" />
-                                        <Typography variant="caption" fontWeight="bold">
+                                        <Box component="span" sx={{
+                                            display: 'inline-flex', alignItems: 'center', gap: '3px', px: '4px',
+                                            borderRadius: '4px', bgcolor: methodBackground, color: methodColor,
+                                            fontSize: 13, fontWeight: 'bold', lineHeight: '20px',
+                                        }}>
+                                            <Icon sx={{ fontSize: 14 }} />
                                             {entry.method.toUpperCase()}
-                                        </Typography>
-                                    </Stack>
-                                    <Box sx={{ minWidth: 0 }}>
-                                        <Stack direction="row" alignItems="center" gap={0.5}>
-                                            {entry.pinned && (
-                                                <PushPinIcon
-                                                    titleAccess="Pinned"
-                                                    sx={{ fontSize: 15, color: 'accent.secondary' }}
-                                                />
-                                            )}
-                                            <Typography fontWeight="bold" noWrap title={entry.name}>
-                                                {entry.name}
-                                            </Typography>
-                                        </Stack>
-                                        <Typography
-                                            variant="caption"
-                                            component="div"
-                                            title={meta.join(' · ')}
-                                            sx={{
-                                                color: 'swatches.grey.grey600',
-                                                lineHeight: 1.5,
-                                                whiteSpace: { xs: 'normal', sm: 'nowrap' },
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                            }}
-                                        >
-                                            {meta.map((part, index) => (
-                                                <React.Fragment key={index}>
-                                                    {index > 0 && ' · '}
-                                                    <Box
-                                                        component="span"
-                                                        sx={{ whiteSpace: 'nowrap' }}
-                                                    >
-                                                        {part}
-                                                    </Box>
-                                                </React.Fragment>
-                                            ))}
-                                        </Typography>
-                                    </Box>
-                                    <Stack alignItems="end" spacing={0.5}>
-                                        <Box
-                                            component="span"
-                                            sx={{
-                                                px: 0.75,
-                                                py: 0.35,
-                                                borderRadius: 5,
-                                                color: 'swatches.grey.grey800',
-                                                bgcolor:
-                                                    entry.method === 'zip'
-                                                        ? 'swatches.green.green200'
-                                                        : 'swatches.grey.grey150',
-                                                fontSize: 10,
-                                                fontWeight: 'bold',
-                                                justifySelf: 'end',
-                                            }}
-                                        >
+                                        </Box>
+                                        {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 15, color: 'accent.secondary' }} />}
+                                        <Box component="span" sx={{
+                                            ml: 'auto', px: 0.75, borderRadius: '4px',
+                                            color: 'swatches.grey.grey600', bgcolor: 'swatches.grey.grey100',
+                                            fontSize: 12, fontWeight: 'bold',
+                                        }}>
                                             {entry.status}
                                         </Box>
-                                        {isMobile && (
+                                        {isMobile ? (
                                             <ExpandMoreIcon
                                                 sx={{
                                                     fontSize: 18,
@@ -749,13 +703,29 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                                                     transform: expanded ? 'rotate(180deg)' : 'none',
                                                 }}
                                             />
-                                        )}
+                                        ) : <ChevronRightIcon sx={{ fontSize: 18, color: 'accent.secondary' }} />}
                                     </Stack>
+                                    <Box component="span" data-history-card-body sx={{
+                                        display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 84px',
+                                        gridTemplateRows: '20px 20px', alignItems: 'center',
+                                        gap: '2px 6px', p: '5px 8px', lineHeight: 1.4,
+                                    }}>
+                                        <Typography component="span" noWrap title={entry.name}
+                                            sx={{ fontSize: 14, fontWeight: 'bold' }}>{entry.name}</Typography>
+                                        <Box component="strong" sx={{ textAlign: 'right', fontSize: 13, whiteSpace: 'nowrap' }}>
+                                            {size}
+                                        </Box>
+                                        <Typography component="span" noWrap title={meta}
+                                            sx={{ fontSize: 12, color: 'swatches.grey.grey600' }}>{meta}</Typography>
+                                        <Box component="span" sx={{ textAlign: 'right', fontSize: 12, color: 'swatches.grey.grey600' }}>
+                                            {count} {count === 1 ? 'file' : 'files'}
+                                        </Box>
+                                    </Box>
                                 </Button>
                                 {isMobile && expanded && (
                                     <Box
                                         id="history-entry-details"
-                                        sx={{ borderTop: 1, borderColor: 'swatches.blue.blue200' }}
+                                        sx={{ borderTop: 1, borderColor: 'swatches.grey.grey200' }}
                                     >
                                         {renderDetails(entry)}
                                     </Box>
@@ -772,8 +742,7 @@ export default function History({ entries, isMobile, onRestore, onViewCart }) {
                         width: 'min(42%, 520px)',
                         flexShrink: 0,
                         overflow: 'auto',
-                        alignSelf: 'flex-start',
-                        maxHeight: '100%',
+                        boxShadow: 1,
                         boxSizing: 'border-box',
                     }}
                 >
