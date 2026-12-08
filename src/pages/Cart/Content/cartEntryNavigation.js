@@ -1,0 +1,53 @@
+import { ES_PATHS } from '../../../core/constants'
+
+const legacyFacets = ['mission', 'instrument', 'spacecraft', 'target', 'product_type']
+
+const clauses = (list) => (Array.isArray(list) ? list : list ? [list] : [])
+
+export function savedCartSearch(item) {
+    if (item.cartSearch) {return item.cartSearch}
+    const bool = item.query?.bool
+    if (!bool) {return null}
+    const baseExclusions = ['gather.pds_archive.bundle_id', 'gather.pds_archive.volume_id']
+    if (bool.should || clauses(bool.must_not).some((clause) =>
+        Object.keys(clause).length !== 1 || !baseExclusions.some((field) => clause.wildcard?.[field] === '*deprecated*')
+    )) {return null}
+    const filters = [...clauses(bool.must), ...clauses(bool.filter)].filter((clause) => clause.exists?.field !== 'gather.uri')
+    const advanced = filters.length === 1 &&
+        filters[0].query_string?.query?.match(/^_exists_:gather\.uri AND \((.*)\)$/s)
+    if (advanced) {return { advanced: advanced[1] }}
+    const query = {}
+    for (const filter of filters) {
+        const alternatives = filter.bool ? clauses(filter.bool.should) : [filter]
+        if (filter.bool && Object.keys(filter.bool).some((key) => key !== 'should')) {return null}
+        const values = []
+        let facet
+        for (const clause of alternatives) {
+            const entries = Object.entries(clause.term ?? clause.match ?? clause.terms ?? {})
+            if (entries.length !== 1 || Object.keys(clause).length !== 1) {return null}
+            const [[field, raw]] = entries
+            const key = legacyFacets.find((name) => field === name || field === ES_PATHS[name]?.join('.'))
+            if (!key || (facet && key !== facet) || query[ES_PATHS[key].join('.')]) {return null}
+            facet = key
+            const input = raw?.query ?? raw?.value ?? raw
+            const terms = Array.isArray(input) ? input : [input]
+            if (terms.some((value) => typeof value !== 'string' || !value || value.includes(',') || value.includes('_to_'))) {return null}
+            values.push(...terms)
+        }
+        if (!facet || !values.length) {return null}
+        query[ES_PATHS[facet].join('.')] = values.join(',')
+    }
+    return { query }
+}
+
+export function savedCartRegex(query) {
+    const must = clauses(query?.bool?.must)
+    const regexp = must.find((clause) => clause.regexp?.uri)?.regexp.uri
+    const pattern = typeof regexp === 'string' ? regexp : regexp?.value
+    if (!pattern) {return null}
+    return {
+        pattern,
+        caseSensitive: !regexp.case_insensitive,
+        includeDirectories: !must.some((clause) => clause.match?.['archive.fs_type'] === 'file'),
+    }
+}

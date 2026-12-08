@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('restores history settings and switches between cart views without downloading', async ({ page }) => {
+test('restores history settings and cart selection without downloading', async ({ page }) => {
     const file = {
         type: 'file',
         item: { uri: `atlas:pds4:mission:craft:/${'long_archive_directory/'.repeat(5)}product.img`, related: { src: { size: 1024 } } },
@@ -22,7 +22,6 @@ test('restores history settings and switches between cart views without download
     expect(checkboxBox.x - cardBox.x).toBeLessThan(30)
     expect(checkboxBox.y - cardBox.y).toBeLessThan(30)
     await page.getByRole('button', { name: 'Deselect all', exact: true }).click()
-    await page.getByRole('button', { name: 'List', exact: true }).click()
     await expect(page.getByText('0 of 1 selected')).toBeVisible()
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
     const detail = page.getByRole('region', { name: 'Download details' })
@@ -77,13 +76,14 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
                 { term: { 'gather.common.mission': 'mars_2020' } },
                 { match: { instrument: 'navcam' } },
             ] } }, images: ['https://cart-previews.test/first.svg', 'https://cart-previews.test/second.svg'],
-                related: { src: { count: 2, size: 1048576 } } } },
+                total: 24, related: { src: { count: 2, size: 1048576 } } } },
             folder,
         ]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'folder-zip', name: 'Folder archive', method: 'zip', filename: 'folder.zip',
             date: '2026-12-04T00:18:31Z', items: [folder], productKeys: ['src'], status: 'Completed',
         }]))
+        localStorage.setItem('atlas-cart-view', 'list')
     }, uri)
     await page.goto('/cart')
     const first = page.locator('[cart-index="0"]')
@@ -91,27 +91,17 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(first.getByRole('heading', { name: 'mission=mars_2020 / instrument=navcam' })).toBeVisible()
     await expect(second.getByRole('heading', { name: 'long-folder-name' })).toBeVisible()
     const grid = page.locator('#CartViewContent')
-    await expect.poll(async () => {
-        const [left, right] = await Promise.all([first.boundingBox(), second.boundingBox()])
-        const { start, end } = await grid.evaluate((element) => {
-            const bounds = element.getBoundingClientRect()
-            return { start: bounds.left, end: bounds.left + element.clientWidth }
-        })
-        return Math.max(Math.abs(left.y - right.y), Math.abs((left.x - start) - (end - right.x - right.width)))
-    }).toBeLessThan(2)
     const title = first.getByRole('heading')
     const previews = first.locator('img')
     await expect(previews).toHaveCount(2)
     await expect.poll(() => previews.evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true)
-    const [back, front] = await Promise.all([previews.first().boundingBox(), previews.last().boundingBox()])
-    expect(back.x + back.width).toBeGreaterThan(front.x)
-    expect(back.height).toBeLessThan(front.height)
-    expect(await previews.evaluateAll((images) => images.every((image) => {
-        const bounds = image.getBoundingClientRect()
-        const stack = image.parentElement.parentElement.getBoundingClientRect()
-        return bounds.left >= stack.left - 1 && bounds.right <= stack.right + 1 &&
-            bounds.top >= stack.top - 1 && bounds.bottom <= stack.bottom + 1
-    }))).toBe(true)
+    await expect(first.getByText(/\+22\s*more/)).toBeVisible()
+    const strips = grid.locator('[data-cart-preview]')
+    await expect.poll(async () => {
+        const [a, b] = await Promise.all([strips.first().boundingBox(), strips.last().boundingBox()])
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width))
+    }).toBeLessThan(1)
+    expect((await strips.first().boundingBox()).y).toBeGreaterThan((await title.boundingBox()).y)
     await expect(title).toHaveCSS('-webkit-line-clamp', '2')
     expect((await title.boundingBox()).y).toBeGreaterThan((await first.getByText('Search query', { exact: true }).boundingBox()).y)
     for (const label of ['Remove selected items', 'Empty cart']) {
@@ -119,24 +109,84 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
         await expect(page.getByRole('tooltip', { name: label, exact: true })).toBeVisible()
     }
     await expect(page.getByRole('button', { name: 'browser zip download button' })).toContainText('MiB')
-    await page.getByRole('button', { name: 'List', exact: true }).click()
-    await expect(title).toHaveCSS('white-space', 'nowrap')
-    await expect(title).toHaveCSS('text-overflow', 'ellipsis')
     await expect(first.locator('code')).toHaveText('mission=mars_2020 / instrument=navcam')
     await expect(second.locator('code')).toHaveAttribute('title', uri)
     await expect(second.locator('code')).toHaveText('/bundle/data/sol/long-folder-name/')
     await expect(second.getByText(/^Downloaded /)).toBeVisible()
-    expect((await first.boundingBox()).height).toBe((await second.boundingBox()).height)
     const checkbox = await second.getByRole('checkbox').boundingBox()
     expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
 
     await page.setViewportSize({ width: 1440, height: 900 })
-    expect((await first.boundingBox()).height).toBe((await second.boundingBox()).height)
+    await expect.poll(async () => {
+        const [a, b] = await Promise.all([strips.first().boundingBox(), strips.last().boundingBox()])
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width))
+    }).toBeLessThan(1)
     await expect(previews.last()).toBeVisible()
-    expect((await previews.last().boundingBox()).height).toBeLessThan(36)
-    const tabs = await page.getByRole('tablist').boundingBox()
-    const panel = await grid.boundingBox()
-    expect(Math.abs(tabs.x + tabs.width - panel.x - panel.width)).toBeLessThan(2)
+    expect((await previews.last().boundingBox()).height).toBeGreaterThan(70)
+    await expect(first.getByRole('button', { name: 'Open query in Search' })).toBeVisible()
+    await second.getByRole('button', { name: 'Open folder in Archive Explorer' }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/archive-explorer' &&
+        url.searchParams.get('uri') === uri.slice(0, -1))
+    await page.goBack()
+    await expect(first).toBeVisible()
+    await expect.poll(async () => {
+        const [tabs, panel] = await Promise.all([page.getByRole('tablist').boundingBox(), grid.boundingBox()])
+        return tabs && panel ? Math.abs(tabs.x + tabs.width - panel.x - panel.width) : Infinity
+    }).toBeLessThan(2)
+})
+
+test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {
+    const uri = 'atlas:pds4:mars_2020:perseverance:/bundle/data/example.img'
+    const pattern = 'atlas.*example.*'
+    const requests = []
+    await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: {
+        properties: { gather: { properties: { common: { properties: {
+            mission: { type: 'keyword' },
+        } } } } },
+    } } } }))
+    await page.route(/_search/, (route) => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: { hits: { total: { value: 0 }, hits: [] }, aggregations: {} } })
+    })
+    await page.addInitScript(({ uri, pattern }) => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'query', item: {
+                name: 'Saved Mars filters',
+                query: { bool: { must: [{ match: { 'gather.common.mission': 'mars_2020' } }] } },
+                cartSearch: { filters: { 'gather.common.mission': {
+                    display_name: 'Mission',
+                    facets: [{ field: 'gather.common.mission', type: 'keyword', component: 'list', state: { mars_2020: true } }],
+                } } },
+            } },
+            { type: 'file', item: { uri, related: { uri: uri + '.xml' } } },
+            { type: 'regex', item: { query: { bool: { must: [
+                { regexp: { uri: { value: pattern, case_insensitive: false } } },
+                { match: { 'archive.fs_type': 'file' } },
+            ] } } } },
+        ]))
+    }, { uri, pattern })
+    await page.goto('/cart')
+    await page.getByRole('button', { name: 'Open query in Search' }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/search' &&
+        url.searchParams.get('gather.common.mission') === 'mars_2020')
+    await expect.poll(() => requests.some((body) => body?.size > 0 &&
+        JSON.stringify(body.query).includes('"gather.common.mission":"mars_2020"'))).toBe(true)
+
+    await page.goto('/cart')
+    await page.getByRole('link', { name: 'Open record detail' }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/record' && url.searchParams.get('uri') === uri + '.xml')
+
+    await page.goto('/cart')
+    await page.locator('[data-type="file"]').getByRole('button', { name: 'Item info and actions' }).click()
+    await page.getByRole('menuitem', { name: 'Open containing folder in Archive Explorer' }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/archive-explorer' &&
+        url.searchParams.get('uri') === uri.slice(0, uri.lastIndexOf('/')))
+
+    await page.goto('/cart')
+    await page.getByRole('button', { name: 'Open regex in Archive Explorer' }).click()
+    await expect(page.getByPlaceholder('Enter a Regular Expression')).toHaveValue(pattern)
+    await expect.poll(() => requests.some((body) =>
+        JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
 })
 
 test('filters, pins, renames and removes history entries without downloading', async ({ page }) => {

@@ -383,6 +383,20 @@ export const resetFilters = () => {
     }
 }
 
+export const restoreCartSearch = ({ filters, advanced, query }) => {
+    return (dispatch, getState) => {
+        dispatch(clearActiveFilters())
+        dispatch(setFilterType(advanced == null ? 'basic' : 'advanced', true))
+        dispatch(setAdvancedFilters(advanced ?? null, true))
+        if (filters) {
+            const extra = getState().get('activeFilters').keySeq().filter((key) => !(key in filters))
+            dispatch(removeActiveFilters(extra.toArray()))
+            dispatch(updateActiveFilters(filters))
+        }
+        dispatch(search(0, true, true, query ? { query } : undefined))
+    }
+}
+
 /**
  * Updates active missions
  * A list of missions that have results based on the current filters
@@ -424,7 +438,7 @@ export const updateGeoGrid = (buckets) => {
 const handleSearchResponse = (
     dispatch,
     response,
-    { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+    { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
@@ -441,8 +455,9 @@ const handleSearchResponse = (
         type: ACTIONS.SET_LAST_QUERY,
         payload: {
             total: resultsTotal,
-            images: cartImages.reverse(),
+            images: cartImages,
             query: dsl.query,
+            cartSearch,
         },
     })
 
@@ -1418,7 +1433,17 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         const { signal } = resultsAbortController
         currentSearchSignature = signature
         const isSuperseded = () => currentSearchSignature !== signature
-        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+        const cartSearch = state.get('filterType') === 'advanced'
+            ? { advanced: state.get('advancedFilters') || '' }
+            : { filters: Object.fromEntries(Object.entries(activeFilters).map(([key, filter]) => [
+                key,
+                { ...filter, facets: filter.facets.map((facet) => {
+                    const snapshot = { ...facet }
+                    delete snapshot.fields
+                    return snapshot
+                }) },
+            ])) }
+        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
                 setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })

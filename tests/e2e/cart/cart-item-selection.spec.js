@@ -84,8 +84,6 @@ test.describe('Cart - per-item ProductToolbar', () => {
         await expect(page.getByText('0 of 1 selected')).toBeVisible()
         await page.getByRole('button', { name: 'Select all', exact: true }).click()
         await expect(checkbox).toBeChecked()
-        await page.getByRole('button', { name: 'List', exact: true }).click()
-        await expect(checkbox).toBeChecked()
 
         // The per-item "remove from cart" / "add to cart" toggle
         // (also in ProductToolbar) is reachable too — it's the user

@@ -478,7 +478,9 @@ function setResultsTableColumns(state, payload) {
 function setLastQuery(state, payload) {
     return state.setIn(
         ['lastQuery'],
-        fromJS({ images: payload.images, total: payload.total, query: payload.query })
+        fromJS({
+            images: payload.images, total: payload.total, query: payload.query, cartSearch: payload.cartSearch,
+        })
     )
 }
 
