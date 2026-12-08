@@ -91,15 +91,12 @@ const Content = (props) => {
             if (!previous || entry.date > previous) {badgeDates.set(identity, entry.date)}
         })
     })
-    const restore = (entry, replace, again = false) => {
-        dispatch(restoreCart(entry.items, replace, again))
+    const restore = (entry, replace) => {
+        dispatch(restoreCart(entry.items, replace))
         setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
         setUnion(Boolean(entry.union))
         setTab('cart')
-        dispatch(setSnackBarText(
-            again ? 'Review the restored settings to download again.' : 'Download restored to your cart.',
-            again ? 'info' : 'success'
-        ))
+        dispatch(setSnackBarText('Download restored to your cart.', 'success'))
         document.getElementById('cart-tab')?.focus()
     }
 

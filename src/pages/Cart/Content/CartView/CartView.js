@@ -76,11 +76,13 @@ const useStyles = makeStyles((theme) => ({
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
         '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}` },
     },
+    embedded: { border: 0 },
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
         padding: '0 5px', borderRadius: '5px 5px 0 0', background: theme.palette.swatches.grey.grey50,
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
+    embeddedBar: { background: 'transparent' },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
@@ -92,6 +94,9 @@ const useStyles = makeStyles((theme) => ({
     body: {
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
         'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
+    },
+    withoutPreview: {
+        gridTemplate: '"title metrics" 20px "detail metrics" 20px / minmax(0,1fr) 84px',
     },
     strip: {
         gridArea: 'strip', height: '100%', minWidth: 0, display: 'flex', gap: 3, overflow: 'hidden', borderRadius: 4,
@@ -225,7 +230,7 @@ const CartView = ({ badgeDates }) => {
     )
 }
 
-export const CartRow = ({ index, data, downloaded, readOnly = false }) => {
+export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false, downloadTotals }) => {
     const c = useStyles()
     const dispatch = useDispatch()
     const navigate = useNavigate()
@@ -329,16 +334,19 @@ export const CartRow = ({ index, data, downloaded, readOnly = false }) => {
         ? Math.max(0, (item.total ?? count ?? 0) - previewUrls.length)
         : 0
     const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    const displaySize = downloadTotals?.size ?? size
+    const displayCount = downloadTotals?.count ?? count
+    const Root = embedded ? 'div' : 'article'
 
     return (
-        <article
+        <Root
             cart-index={readOnly ? undefined : index}
-            className={c.card}
+            className={embedded ? `${c.card} ${c.embedded}` : c.card}
             data-type={type}
             data-selected={readOnly ? undefined : Boolean(data.checked)}
             onContextMenu={readOnly ? undefined : openContextMenu}
         >
-            <div className={readOnly ? `${c.bar} ${c.readOnlyBar}` : c.bar} data-cart-bar>
+            <div className={readOnly ? `${c.bar} ${c.readOnlyBar}${embedded ? ' ' + c.embeddedBar : ''}` : c.bar} data-cart-bar>
                 {!readOnly && <Checkbox
                     className={c.checkbox}
                     size="small"
@@ -360,11 +368,11 @@ export const CartRow = ({ index, data, downloaded, readOnly = false }) => {
                     <ProductToolbar result={data} isCart cartIndex={index} noHover />
                 </div>}
             </div>
-            <div className={c.body}>
+            <div className={embedded && !previewUrls.length ? `${c.body} ${c.withoutPreview}` : c.body}>
                 <h3 className={c.title} title={name}>{name}</h3>
                 <div className={c.metrics} data-cart-metrics>
-                    <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
-                    <span>{count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
+                    <strong>{displaySize == null ? 'Size unknown' : humanFileSize(displaySize)}</strong>
+                    <span>{displayCount == null ? 'Files unknown' : `${displayCount.toLocaleString()} ${displayCount === 1 ? 'file' : 'files'}`}</span>
                 </div>
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}
@@ -374,10 +382,10 @@ export const CartRow = ({ index, data, downloaded, readOnly = false }) => {
                         {previewUrls.map((url, previewIndex) => <img key={url} src={url} alt={type === 'image' ? getFilename(uri) : `Browse preview ${previewIndex + 1}`} loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(url))} />)}
                         {more > 0 && <span className={c.more} title={`+${more.toLocaleString()} more`}>+{more < 1000 ? more : more.toLocaleString(undefined, { notation: 'compact' })}<br />more</span>}
                     </div>
-                ) : <div data-cart-preview className={`${c.strip} ${c.placeholder}`} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}><TypeIcon /></div>}
+                ) : !embedded && <div data-cart-preview className={`${c.strip} ${c.placeholder}`} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}><TypeIcon /></div>}
             </div>
             {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
-        </article>
+        </Root>
     )
 }
 
@@ -385,6 +393,8 @@ CartView.propTypes = { badgeDates: PropTypes.instanceOf(Map).isRequired }
 CartRow.propTypes = {
     index: PropTypes.number,
     readOnly: PropTypes.bool,
+    embedded: PropTypes.bool,
+    downloadTotals: PropTypes.shape({ size: PropTypes.number, count: PropTypes.number }),
     downloaded: PropTypes.string,
     data: PropTypes.shape({
         type: PropTypes.string.isRequired,

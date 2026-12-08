@@ -1,30 +1,19 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
-import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
-import PushPinIcon from '@mui/icons-material/PushPin'
 import { humanFileSize } from '../../../../core/utils'
-import { writeHistory } from '../../../../core/downloaders/downloadHistory'
 import { CartRow } from '../CartView/CartView'
+import CartEntryType from '../CartEntryType'
+import { cartEntryDisplay } from '../cartEntryDisplay'
 
 const productNames = {
     src: 'Primary Product / File',
@@ -56,60 +45,18 @@ const surface = {
 }
 const supportsUnion = (entry) => entry.method === 'zip' || isScript(entry)
 const unionLabel = (entry) => entry.union ? 'On' : 'Off'
+const badge = {
+    px: '4px', borderRadius: '4px', bgcolor: 'swatches.grey.grey150', color: 'swatches.grey.grey800',
+    fontSize: 12, fontWeight: 'bold', lineHeight: '20px',
+}
+const historyMeta = {
+    display: 'flex', flexWrap: 'wrap', columnGap: 1, p: '0 8px 6px',
+    color: 'swatches.grey.grey600', fontSize: 12, overflowWrap: 'anywhere',
+}
 
 export default function History({ entries, onRestore, onViewCart }) {
     const [expandedId, setExpandedId] = useState(null)
-    const [dialog, setDialog] = useState(null)
-    const [name, setName] = useState('')
-    const [renaming, setRenaming] = useState(null)
-    const [anchor, setAnchor] = useState(null)
-    const pendingRename = useRef(null)
-    const [notification, setNotification] = useState('')
-    const focusName = useCallback((input) => {
-        input?.focus()
-        input?.select()
-    }, [])
     const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))
-    const menuEntry = entries.find((entry) => entry.id === anchor?.id)
-
-    const save = (next, message) => {
-        if (!writeHistory(next)) {
-            setNotification('Could not save changes to local download history.')
-            return false
-        }
-        if (message) {
-            setNotification(message)
-        }
-        return true
-    }
-    const change = (id, changes) =>
-        save(entries.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)))
-    const edit = (kind, id) => {
-        setAnchor(null)
-        setDialog({ kind, id })
-    }
-    const confirm = () => {
-        if (dialog.kind === 'remove') {
-            save(entries.filter((entry) => entry.id !== dialog.id), 'Download removed from history.')
-        }
-        if (dialog.kind === 'replace') {
-            const entry = entries.find(({ id }) => id === dialog.id)
-            if (entry) {
-                onRestore(entry, true)
-            }
-        }
-        setDialog(null)
-    }
-    const copyRunCommand = async (entry) => {
-        setAnchor(null)
-        const command = entry.filename.endsWith('.bat') ? entry.filename : 'source ' + entry.filename
-        try {
-            await navigator.clipboard.writeText(command)
-            setNotification('Run command copied.')
-        } catch {
-            setNotification(command)
-        }
-    }
     const renderDetails = (entry, id) => (
         <Stack
             component="section"
@@ -229,16 +176,26 @@ export default function History({ entries, onRestore, onViewCart }) {
                         const label = `${method} download, ${day} ${time}`
                         const size = humanFileSize(entry.size ?? 0)
                         const count = entry.count ?? 0
+                        const singleItem = entry.items.length === 1 ? entry.items[0] : null
+                        const isGroup = entry.items.length > 1
+                        const types = isGroup ? [...new Set(entry.items.map(({ type }) => type))] : []
+                        const names = isGroup ? entry.items.slice(0, 2)
+                            .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
+                        const remaining = entry.items.length - 2
+                        const metadata = (
+                            <>
+                                <Box component="span">{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</Box>
+                                {supportsUnion(entry) && <Box component="span">Union: {unionLabel(entry)}</Box>}
+                            </>
+                        )
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
                                 : isScript(entry)
                                   ? CodeIcon
                                   : DescriptionIcon
-                        const expanded = entry.id === expandedId
+                        const expanded = isGroup && entry.id === expandedId
                         const detailsId = `history-entry-details-${index}`
-                        const openMenu = (event, kind) =>
-                            setAnchor({ element: event.currentTarget, kind, id: entry.id })
                         const card = (
                             <Box component="article" aria-label={label}
                                 sx={{ ...surface, borderRadius: '6px', minWidth: 0, overflow: 'hidden' }}>
@@ -249,116 +206,65 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     boxShadow: expanded ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
                                 }}>
                                     <Box component="span" sx={{
-                                        display: 'inline-flex', alignItems: 'center', gap: '3px', px: '4px',
-                                        borderRadius: '4px', bgcolor: 'swatches.grey.grey150', color: 'swatches.grey.grey800',
-                                        fontSize: 12, fontWeight: 'bold', lineHeight: '20px', flexShrink: 0,
+                                        ...badge,
+                                        display: 'inline-flex', alignItems: 'center', gap: '3px',
+                                        flexShrink: 0,
                                     }}>
                                         <Icon sx={{ fontSize: 14 }} />
                                         {method}
                                     </Box>
-                                    {entry.pinned && <PushPinIcon titleAccess="Pinned" sx={{ fontSize: 14, color: 'swatches.grey.grey600', flexShrink: 0 }} />}
                                     <Box component="span" title={entry.status} sx={{
                                         color: 'swatches.grey.grey600', fontSize: { xs: 11, sm: 12 }, fontWeight: 'bold',
                                         lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis',
-                                        whiteSpace: { xs: 'normal', sm: 'nowrap' },
+                                        whiteSpace: 'nowrap',
                                     }}>
                                         {entry.status}
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
-                                        sx={{ 'ml': 'auto', 'flexShrink': 0, '& .MuiIconButton-root': { p: { xs: '2px', sm: '5px' } } }}>
-                                        <ButtonGroup variant="contained" size="small" aria-label="Restore options"
-                                            sx={{ '& .MuiButton-root': { px: { xs: 0.75, sm: 1.25 }, minWidth: 0, fontSize: { xs: 11, sm: 12 } } }}>
-                                            <Button onClick={() => onRestore(entry, false)}>Restore to cart</Button>
-                                            <Tooltip title="More restore options">
-                                                <Button aria-label="More restore options" aria-haspopup="menu"
-                                                    aria-expanded={anchor?.id === entry.id && anchor.kind === 'restore'}
-                                                    onClick={(event) => openMenu(event, 'restore')}>
-                                                    <ArrowDropDownIcon fontSize="small" />
-                                                </Button>
+                                        sx={{ ml: 'auto', flexShrink: 0 }}>
+                                        <Button variant="contained" size="small" onClick={() => onRestore(entry, false)}
+                                            sx={{ px: { xs: 0.75, sm: 1.25 }, fontSize: { xs: 11, sm: 12 }, whiteSpace: 'nowrap' }}>
+                                            Restore to cart
+                                        </Button>
+                                        {isGroup && (
+                                            <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
+                                                <IconButton size="small"
+                                                    aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
+                                                    aria-expanded={expanded}
+                                                    aria-controls={expanded ? detailsId : undefined}
+                                                    onClick={() => setExpandedId(expanded ? null : entry.id)}>
+                                                    <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
+                                                </IconButton>
                                             </Tooltip>
-                                        </ButtonGroup>
-                                        <Tooltip title="More download actions">
-                                            <IconButton size="small" aria-label="More download actions" aria-haspopup="menu"
-                                                aria-expanded={anchor?.id === entry.id && anchor.kind === 'more'}
-                                                onClick={(event) => openMenu(event, 'more')}>
-                                                <MoreHorizIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
-                                            <IconButton size="small"
-                                                aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
-                                                aria-expanded={expanded}
-                                                aria-controls={expanded ? detailsId : undefined}
-                                                onClick={() => setExpandedId(expanded ? null : entry.id)}>
-                                                <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
-                                            </IconButton>
-                                        </Tooltip>
+                                        )}
                                     </Stack>
                                 </Stack>
-                                {renaming === entry.id ? (
-                                    <Stack
-                                        component="form"
-                                        sx={{ p: 1 }}
-                                        gap={1}
-                                        onSubmit={(event) => {
-                                            event.preventDefault()
-                                            if (name.trim() && change(entry.id, { name: name.trim() })) {
-                                                setRenaming(null)
-                                            }
-                                        }}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Escape') {
-                                                setRenaming(null)
-                                            }
-                                        }}
-                                    >
-                                        <TextField
-                                            inputRef={focusName}
-                                            size="small"
-                                            label="Download name"
-                                            value={name}
-                                            inputProps={{ maxLength: 120 }}
-                                            onChange={(event) => setName(event.target.value)}
-                                        />
-                                        <Stack direction="row" gap={1}>
-                                            <Button
-                                                size="small"
-                                                type="submit"
-                                                variant="contained"
-                                                disabled={!name.trim()}
-                                            >
-                                                Save
-                                            </Button>
-                                            <Button
-                                                size="small"
-                                                color="inherit"
-                                                onClick={() => setRenaming(null)}
-                                            >
-                                                Cancel
-                                            </Button>
-                                        </Stack>
-                                    </Stack>
+                                {singleItem ? (
+                                    <>
+                                        <CartRow data={singleItem} readOnly embedded downloadTotals={{ size: entry.size, count: entry.count }} />
+                                        <Box sx={historyMeta}>{metadata}</Box>
+                                    </>
                                 ) : (
-                                    <Box data-history-card-body sx={{
-                                        display: 'grid', alignItems: 'start',
-                                        gridTemplateColumns: { xs: 'minmax(0,1fr) auto', sm: 'minmax(0,1fr) 1fr' },
-                                        gap: '6px', p: '6px 8px', lineHeight: 1.4, fontSize: 12,
-                                    }}>
-                                        <Stack sx={{ minWidth: 0, overflowWrap: 'anywhere', color: 'swatches.grey.grey600' }}>
-                                            <Box>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</Box>
-                                            {entry.name !== entry.filename && <Box title={entry.name}>{entry.name}</Box>}
-                                        </Stack>
-                                        <Box sx={{
-                                            display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end',
-                                            columnGap: 1, textAlign: 'right', color: 'swatches.grey.grey600',
-                                            maxWidth: { xs: '112px', sm: 'none' },
-                                        }}>
-                                            <Box component="span">
-                                                {entry.items.length} {entry.items.length === 1 ? 'item' : 'items'} ·{' '}
-                                                <Box component="span">{count} {count === 1 ? 'file' : 'files'}</Box>
+                                    <Box data-history-card-body sx={{ p: '6px 8px' }}>
+                                        <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap">
+                                            <Box component="span" sx={badge}>
+                                                {isGroup ? `Group · ${entry.items.length.toLocaleString()} items` : 'No items recorded'}
                                             </Box>
-                                            <Box component="strong" sx={{ whiteSpace: 'nowrap', color: 'text.primary' }}>{size}</Box>
-                                            {supportsUnion(entry) && <Box component="span">Union: {unionLabel(entry)}</Box>}
+                                            {types.map((type) => <CartEntryType key={type} type={type} />)}
+                                        </Stack>
+                                        {isGroup && (
+                                            <Stack direction="row" alignItems="baseline" gap={0.75} sx={{ mt: 0.5 }}>
+                                                <Typography component="h4" noWrap title={names} sx={{ fontSize: 14, fontWeight: 'bold' }}>
+                                                    {names}
+                                                </Typography>
+                                                {remaining > 0 && <Typography variant="caption" sx={{ flexShrink: 0 }}>+{remaining} more</Typography>}
+                                            </Stack>
+                                        )}
+                                        <Box sx={{ ...historyMeta, p: 0, mt: 0.5 }}>
+                                            {metadata}
+                                            <Box component="span" sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                                <strong>{size}</strong> · <span>{count.toLocaleString()} {count === 1 ? 'file' : 'files'}</span>
+                                            </Box>
                                         </Box>
                                     </Box>
                                 )}
@@ -394,75 +300,6 @@ export default function History({ entries, onRestore, onViewCart }) {
                     })}
                 </Box>
             </Box>
-            <Menu anchorEl={anchor?.element} open={Boolean(anchor && menuEntry)}
-                onClose={() => setAnchor(null)}
-                onTransitionExited={() => {
-                    if (pendingRename.current) {
-                        setRenaming(pendingRename.current)
-                        pendingRename.current = null
-                    }
-                }}>
-                {menuEntry && (anchor.kind === 'restore' ? [
-                    <MenuItem key="add" onClick={() => {
-                        setAnchor(null)
-                        onRestore(menuEntry, false)
-                    }}>Add to cart</MenuItem>,
-                    <MenuItem key="replace" onClick={() => edit('replace', menuEntry.id)}>Replace cart</MenuItem>,
-                ] : [
-                    <MenuItem key="again" onClick={() => {
-                        setAnchor(null)
-                        onRestore(menuEntry, false, true)
-                    }}>Download again</MenuItem>,
-                    <MenuItem key="rename" onClick={() => {
-                        setName(menuEntry.name)
-                        pendingRename.current = menuEntry.id
-                        setAnchor(null)
-                    }}>Rename</MenuItem>,
-                    <MenuItem key="pin" onClick={() => {
-                        setAnchor(null)
-                        change(menuEntry.id, { pinned: !menuEntry.pinned })
-                    }}>{menuEntry.pinned ? 'Unpin' : 'Pin'}</MenuItem>,
-                    <MenuItem key="remove" onClick={() => edit('remove', menuEntry.id)}>Remove from history</MenuItem>,
-                    isScript(menuEntry) && <MenuItem key="copy" onClick={() => copyRunCommand(menuEntry)}>Copy run command</MenuItem>,
-                ])}
-            </Menu>
-            <Snackbar
-                open={Boolean(notification)}
-                message={notification}
-                autoHideDuration={4500}
-                onClose={(_, reason) => {
-                    if (reason !== 'clickaway') {
-                        setNotification('')
-                    }
-                }}
-            />
-            <Dialog
-                open={Boolean(dialog)}
-                onClose={() => setDialog(null)}
-                aria-labelledby="history-dialog-title"
-            >
-                <DialogTitle id="history-dialog-title">
-                    {
-                        {
-                            remove: 'Remove from history?',
-                            replace: 'Replace cart?',
-                        }[dialog?.kind]
-                    }
-                </DialogTitle>
-                <DialogContent>
-                    <Typography>
-                        {dialog?.kind === 'replace'
-                            ? 'This replaces the items currently in your cart.'
-                            : 'This will not delete files saved on your device.'}
-                    </Typography>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDialog(null)}>Cancel</Button>
-                    <Button onClick={confirm} variant="contained">
-                        Confirm
-                    </Button>
-                </DialogActions>
-            </Dialog>
         </Box>
     )
 }

@@ -2,13 +2,21 @@ import { expect, test } from '@playwright/test'
 
 test.use({ timezoneId: 'UTC' })
 
+test('empty history links back to the cart', async ({ page }) => {
+    await page.goto('/cart')
+    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+    await expect(page.getByRole('heading', { name: 'No download history yet.' })).toBeVisible()
+    await page.getByRole('button', { name: 'Back to cart' }).click()
+    await expect(page.getByRole('tab', { name: /^Cart/ })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('restores history settings and cart selection without downloading', async ({ page }) => {
     const file = {
         type: 'file',
         item: { uri: `atlas:pds4:mission:craft:/${'long_archive_directory/'.repeat(5)}product.img`, related: { src: { size: 1024 } } },
     }
     await page.addInitScript((item) => {
-        localStorage.setItem('ATLAS_CART', JSON.stringify([item]))
+        localStorage.setItem('ATLAS_CART', JSON.stringify([item, { type: 'file', item: { uri: '/other.xml' }, checked: true }]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'zip-test', name: 'pdsimg-atlas-zip_stamp.zip', method: 'zip', filename: 'pdsimg-atlas-zip_stamp.zip',
             date: '2026-12-04T00:18:31.439Z', items: [item], productKeys: ['src'], size: 126480000,
@@ -16,7 +24,7 @@ test('restores history settings and cart selection without downloading', async (
         }]))
     }, file)
     await page.goto('/cart')
-    await expect(page.getByText('1 of 1 selected')).toBeVisible()
+    await expect(page.getByText('2 of 2 selected')).toBeVisible()
     await expect(page.getByText(/^Downloaded /)).toBeVisible()
     const card = page.locator('[cart-index="0"]')
     const cardBox = await card.boundingBox()
@@ -24,38 +32,27 @@ test('restores history settings and cart selection without downloading', async (
     expect(checkboxBox.x - cardBox.x).toBeLessThan(30)
     expect(checkboxBox.y - cardBox.y).toBeLessThan(30)
     await page.getByRole('checkbox', { name: 'Select all visible items' }).uncheck()
-    await expect(page.getByText('0 of 1 selected')).toBeVisible()
+    await expect(page.getByText('0 of 2 selected')).toBeVisible()
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
-    const detail = page.getByRole('region', { name: 'Download details' })
-    const label = 'ZIP download, Dec 4, 2026 00:18'
-    const row = page.getByRole('article', { name: label })
-    const showDetails = row.getByRole('button', { name: `Show details for ${label}` })
+    const row = page.getByRole('article', { name: 'ZIP download, Dec 4, 2026 00:18' })
     await expect(page.getByRole('heading', { name: 'Dec 4, 2026' })).toBeVisible()
-    await expect(row.getByRole('heading')).toHaveCount(0)
     await expect(row.getByText('pdsimg-atlas-zip_stamp.zip')).toHaveCount(0)
     await expect(row.getByText('ZIP', { exact: true })).toHaveCSS('background-color', 'rgb(231, 231, 231)')
-    await expect(detail).toHaveCount(0)
+    await expect(row.getByText('Completed', { exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Download Your Products' })).toBeHidden()
-    await showDetails.click()
-    await expect(detail.getByText('Method: ZIP')).toBeVisible()
-    await expect(detail.getByText('Product types: Primary Product / File')).toBeVisible()
-    await expect(detail.getByText('Union: On')).toBeVisible()
-    await expect(detail.getByText('What Atlas saved', { exact: false })).toHaveCount(0)
-    await expect(detail.getByLabel('Example file tree')).toHaveCount(0)
-    const item = detail.getByRole('article')
-    await expect(item.getByRole('heading', { name: 'product.img' })).toBeVisible()
-    await expect(item.locator('[data-cart-metrics]')).toHaveText(/1\.0 KiB\s*1 file/)
-    await expect(item.locator('[data-cart-preview] svg')).toBeVisible()
-    await expect(item.getByRole('checkbox')).toHaveCount(0)
-    await expect(item.getByRole('button')).toHaveCount(0)
-    await expect(item.getByRole('link')).toHaveCount(0)
-    await expect(page.getByText('Completed', { exact: true })).toBeVisible()
-    await row.getByRole('button', { name: `Hide details for ${label}` }).click()
-    await row.getByRole('button', { name: 'More restore options' }).click()
-    await page.getByRole('menuitem', { name: 'Replace cart' }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await expect(row.getByRole('heading', { name: 'product.img' })).toBeVisible()
+    await expect(row.getByText(/^\/long_archive_directory.*product\.img$/)).toBeVisible()
+    await expect(row.getByText('File', { exact: true })).toBeVisible()
+    await expect(row.locator('[data-cart-metrics]')).toHaveText(/120\.6 MiB\s*1 file/)
+    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
+    await expect(row.getByText('Union: On', { exact: true })).toBeVisible()
+    await expect(row.getByRole('checkbox')).toHaveCount(0)
+    await expect(row.getByRole('link')).toHaveCount(0)
+    await expect(row.getByRole('button')).toHaveCount(1)
+    await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
+    await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
     await expect(page.getByText('Download restored to your cart.')).toBeVisible()
-    await expect(page.getByText('1 of 1 selected')).toBeVisible()
+    await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
@@ -64,30 +61,9 @@ test('restores history settings and cart selection without downloading', async (
     await page.getByRole('tab', { name: /Previously downloaded/ }).click()
     await expect(page.getByRole('tab', { name: 'Previously downloaded 1' }).getByText('History', { exact: true })).toBeVisible()
     await expect(row.getByText('120.6 MiB', { exact: true })).toHaveCSS('white-space', 'nowrap')
-    await showDetails.click()
-    await item.scrollIntoViewIfNeeded()
-    await expect(item).toBeInViewport({ ratio: 1 })
-    const actions = row.getByRole('group', { name: 'Download actions' })
-    for (const width of [390, 320]) {
-        await page.setViewportSize({ width, height: 844 })
-        const buttons = [
-            actions.getByRole('button', { name: 'Restore to cart' }),
-            actions.getByRole('button', { name: 'More restore options' }),
-            actions.getByRole('button', { name: 'More download actions' }),
-            actions.getByRole('button', { name: `Hide details for ${label}` }),
-        ]
-        await expect.poll(async () => {
-            const [cardBounds, bar, ...boxes] = await Promise.all([
-                row.boundingBox(), actions.boundingBox(), ...buttons.map((button) => button.boundingBox()),
-            ])
-            return Boolean(cardBounds && bar && bar.x + bar.width <= cardBounds.x + cardBounds.width &&
-                boxes.every((box) => box && box.y >= bar.y - 1 &&
-                box.y + box.height <= bar.y + bar.height + 1 && box.x + box.width <= bar.x + bar.width + 1) &&
-                Math.max(...boxes.map((box) => box.y)) - Math.min(...boxes.map((box) => box.y)) < 2)
-        }).toBe(true)
-    }
+    await expect(row).toBeInViewport({ ratio: 1 })
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
-    await expect(page.getByRole('tab', { name: 'Cart 1' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: 'Cart 2' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
@@ -335,19 +311,29 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
 })
 
-test('groups history by day and keeps pin, rename and remove actions without downloading', async ({ page }) => {
+test('shows chronological single and grouped downloads with read-only group details', async ({ page }) => {
+    await page.route('https://cart-previews.test/**', (route) => route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="navy"/></svg>',
+    }))
     await page.addInitScript(() => {
-        const shared = { items: [], productKeys: ['src'], count: 2, size: 1048576 }
+        const file = { type: 'file', item: { uri: '/archive/product.img', related: { src: { size: 1024 } } } }
+        const folder = { type: 'directory', item: { uri: '/archive/ncam/' } }
+        const image = { type: 'image', item: { uri: '/archive/navcam.img', related: {
+            browse: { uri: 'https://cart-previews.test/image.svg' },
+        } } }
+        const items = [folder, file, image]
+        const shared = { items, productKeys: ['src'], count: 2, size: 1048576 }
         localStorage.setItem('atlas-download-history', JSON.stringify([
             { ...shared, id: 'zip', name: 'Mars archive', method: 'zip', filename: 'mars.zip',
                 date: '2026-12-04T00:18:31Z', status: 'Completed' },
-            { ...shared, id: 'curl', name: 'Navcam retrieval', method: 'curl', filename: 'navcam.sh',
+            { ...shared, id: 'curl', name: 'Navcam retrieval', method: 'curl', filename: 'navcam.sh', pinned: true,
                 date: '2026-12-03T00:18:31Z', status: 'Script saved' },
-            { ...shared, id: 'wget', name: 'wget.sh', method: 'wget', filename: 'wget.sh',
+            { ...shared, id: 'wget', name: 'wget.sh', method: 'wget', filename: 'wget.sh', items: [image],
                 date: '2026-12-03T00:12:31Z', status: 'Script saved' },
             { ...shared, id: 'csv', name: 'export.csv', method: 'csv', filename: 'export.csv',
                 date: '2026-12-02T00:18:31Z', status: 'Export saved' },
-            { ...shared, id: 'txt', name: 'export.txt', method: 'txt', filename: 'export.txt',
+            { ...shared, id: 'txt', name: 'export.txt', method: 'txt', filename: 'export.txt', items: [file],
                 date: '2026-12-02T00:12:31Z', status: 'Export saved' },
         ]))
     })
@@ -368,58 +354,65 @@ test('groups history by day and keeps pin, rename and remove actions without dow
     await expect(page.locator('time[datetime="2026-12-03T00:18:31Z"]')).toHaveText('00:18')
     expect((await archive.boundingBox()).y).toBeLessThan((await retrieval.boundingBox()).y)
     expect((await retrieval.boundingBox()).y).toBeLessThan((await wget.boundingBox()).y)
-    await retrieval.getByRole('button', { name: /^Show details for CURL download/ }).click()
-    const detail = page.getByRole('region', { name: 'Download details' })
-    await expect(retrieval.getByRole('heading', { name: 'Navcam retrieval' })).toHaveCount(0)
-    await expect(retrieval.getByText('Navcam retrieval', { exact: true })).toBeVisible()
-    await expect(detail.getByText('Method: CURL')).toBeVisible()
-    await expect(detail.getByRole('group', { name: 'Items included' }).getByRole('article')).toHaveCount(0)
-    for (const exported of [csv, txt]) {
-        await expect(exported.getByText(/Union:/)).toHaveCount(0)
-        await exported.getByRole('button', { name: /^Show details/ }).click()
-        const exportDetails = exported.getByRole('region', { name: 'Download details' })
-        await expect(exportDetails).toBeVisible()
-        await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
-    }
-    const more = retrieval.getByRole('button', { name: 'More download actions' })
-    await more.click()
-    await expect(page.getByRole('menuitem', { name: 'Copy run command' })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Download again' })).toBeVisible()
-    await page.getByRole('menuitem', { name: 'Rename' }).click()
-    const rename = retrieval.getByRole('textbox', { name: 'Download name' })
-    await expect(rename).toBeFocused()
-    await rename.fill('Navcam script')
-    await rename.press('Enter')
-    await more.click()
-    await page.getByRole('menuitem', { name: 'Pin', exact: true }).click()
-    const pinned = retrieval
     await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Dec 3, 2026' })).toHaveCount(1)
-    await expect(pinned.getByText('Navcam script', { exact: true })).toBeVisible()
-    await expect(pinned.getByRole('img', { name: 'Pinned' })).toBeVisible()
-    const card = pinned.locator('[data-history-card-body]')
+    await expect(retrieval.getByRole('img', { name: 'Pinned' })).toHaveCount(0)
+    await expect(retrieval.getByText('Navcam retrieval', { exact: true })).toHaveCount(0)
+    await expect(retrieval.getByText('Group · 3 items', { exact: true })).toBeVisible()
+    for (const label of ['Folder', 'File', 'Single image', 'ncam, product.img', '+1 more']) {
+        await expect(retrieval.getByText(label, { exact: true })).toBeVisible()
+    }
+    const card = retrieval.locator('[data-history-card-body]')
     const [size, count] = await Promise.all([
-        card.locator('strong').boundingBox(), card.getByText('2 files', { exact: true }).boundingBox(),
+        card.getByText('1.0 MiB', { exact: true }).boundingBox(), card.getByText('2 files', { exact: true }).boundingBox(),
     ])
     expect(Math.abs(size.y - count.y)).toBeLessThan(2)
-    expect(size.x).toBeGreaterThan(count.x)
-    expect((await archive.boundingBox()).y).toBeLessThan((await pinned.boundingBox()).y)
-    expect((await pinned.boundingBox()).y).toBeLessThan((await wget.boundingBox()).y)
-    await more.click()
-    await page.getByRole('menuitem', { name: 'Unpin' }).click()
-    await expect(pinned.getByRole('img', { name: 'Pinned' })).toHaveCount(0)
-    await more.click()
-    await page.getByRole('menuitem', { name: 'Remove from history' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
-    await expect(page.getByText('Download removed from history.')).toBeVisible()
-    await expect(pinned).toHaveCount(0)
-    for (const row of [archive, wget, csv, txt]) {
-        await row.getByRole('button', { name: 'More download actions' }).click()
-        await page.getByRole('menuitem', { name: 'Remove from history' }).click()
-        await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
-        await expect(row).toHaveCount(0)
+    await expect(wget.getByRole('heading', { name: 'navcam.img' })).toBeVisible()
+    await expect(wget.getByRole('img', { name: 'navcam.img' })).toBeVisible()
+    await expect(wget.getByRole('button')).toHaveCount(1)
+    for (const row of [archive, retrieval, wget, csv, txt]) {
+        await expect(row.getByRole('button', { name: 'Restore to cart' })).toHaveCount(1)
+        await expect(row.getByRole('button', { name: /More download actions|More restore options/ })).toHaveCount(0)
+        await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
     }
-    await expect(page.getByRole('heading', { name: 'No download history yet.' })).toBeVisible()
-    await page.getByRole('button', { name: 'Back to cart' }).click()
-    await expect(page.getByRole('tab', { name: /^Cart/ })).toHaveAttribute('aria-selected', 'true')
+    for (const exported of [csv, txt]) {
+        await expect(exported.getByText(/Union:/)).toHaveCount(0)
+    }
+    await csv.getByRole('button', { name: /^Show details/ }).click()
+    const exportDetails = csv.getByRole('region', { name: 'Download details' })
+    await expect(exportDetails).toBeVisible()
+    await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
+    await csv.getByRole('button', { name: /^Hide details/ }).click()
+
+    for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        const actions = retrieval.getByRole('group', { name: 'Download actions' })
+        const [cardBounds, bar, restore, expand] = await Promise.all([
+            retrieval.boundingBox(), actions.boundingBox(),
+            actions.getByRole('button', { name: 'Restore to cart' }).boundingBox(),
+            actions.getByRole('button', { name: /^Show details/ }).boundingBox(),
+        ])
+        expect(bar.x + bar.width).toBeLessThanOrEqual(cardBounds.x + cardBounds.width)
+        expect(restore.x + restore.width).toBeLessThanOrEqual(expand.x)
+        expect(Math.abs((restore.y + restore.height / 2) - (expand.y + expand.height / 2))).toBeLessThan(2)
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await retrieval.getByRole('button', { name: /^Show details/ }).click()
+    const detail = retrieval.getByRole('region', { name: 'Download details' })
+    await expect(detail.getByText('Method: CURL')).toBeVisible()
+    await expect(detail.getByText('Product types: Primary Product / File')).toBeVisible()
+    await expect(detail.getByText('Union: Off')).toBeVisible()
+    await expect(detail.getByText('What Atlas saved', { exact: false })).toHaveCount(0)
+    await expect(detail.getByLabel('Example file tree')).toHaveCount(0)
+    const items = detail.getByRole('group', { name: 'Items included' }).getByRole('article')
+    await expect(items).toHaveCount(3)
+    const item = items.filter({ has: page.getByRole('heading', { name: 'product.img' }) })
+    await item.scrollIntoViewIfNeeded()
+    await expect(item).toBeInViewport({ ratio: 1 })
+    await expect(item.locator('[data-cart-metrics]')).toHaveText(/1\.0 KiB\s*1 file/)
+    await expect(item.locator('[data-cart-preview] svg')).toBeVisible()
+    await expect(item.getByRole('checkbox')).toHaveCount(0)
+    await expect(item.getByRole('button')).toHaveCount(0)
+    await expect(item.getByRole('link')).toHaveCount(0)
+    await retrieval.getByRole('button', { name: /^Hide details/ }).click()
+    await expect(detail).toHaveCount(0)
 })
