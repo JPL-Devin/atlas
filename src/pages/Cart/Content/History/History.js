@@ -13,7 +13,9 @@ import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { humanFileSize } from '../../../../core/utils'
+import { humanFileSize, copyToClipboard } from '../../../../core/utils'
+import { useDispatch } from 'react-redux'
+import { setSnackBarText } from '../../../../core/redux/actions/actions'
 import { HASH_PATHS } from '../../../../core/constants'
 import { CartRow } from '../CartView/CartView'
 import CartEntryType from '../CartEntryType'
@@ -60,11 +62,14 @@ const historyMeta = {
 }
 
 export default function History({ entries, onRestore, onViewCart }) {
+    const dispatch = useDispatch()
     const [expandedId, setExpandedId] = useState(null)
     const [restoreNotice, setRestoreNotice] = useState(null)
     const restore = (entry) => {
         const added = onRestore(entry)
-        const message = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
+        if (added == null) { setRestoreNotice(null); return }
+        const result = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
+        const message = `${result}. Only items from this download are selected.`
         setRestoreNotice((previous) => ({ message, id: (previous?.id ?? 0) + 1 }))
     }
     const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))
@@ -86,6 +91,12 @@ export default function History({ entries, onRestore, onViewCart }) {
                 '& dt, & dd': { display: 'inline', m: 0 },
                 '& dt': { fontWeight: 'bold' },
             }}>
+                <div><dt>Filename:</dt>{' '}<dd>{entry.filename}</dd>{' '}
+                    <Button size="small" sx={{ color: 'accent.secondary' }} onClick={async () => {
+                        const copied = await copyToClipboard(entry.filename)
+                        dispatch(setSnackBarText(copied ? 'Filename copied' : 'Could not copy filename', copied ? 'success' : 'warning'))
+                    }}>Copy filename</Button>
+                </div>
                 <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
                 {supportsUnion(entry) && <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>}

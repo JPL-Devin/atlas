@@ -244,7 +244,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                                 inputProps={{ 'aria-label': 'Select all visible items', 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
                                 onChange={() => selectVisible(!allVisibleChecked)}
                             />
-                            Select all
+                            {activeFilters.length ? 'Select all visible' : 'Select all'}
                         </label>
                         <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
                     </div>
@@ -281,7 +281,8 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
             </div>
             {!cart.length && (
                 <div className={c.emptyContainer}>
-                    <Typography className={c.emptyMessage} variant="h3">Your Cart&apos;s Empty</Typography>
+                    <Typography className={c.emptyMessage} component="h3">Your Cart&apos;s Empty</Typography>
+                    <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" onClick={() => navigate(HASH_PATHS.search)}>Search Images</Button>
                         <Button className={c.button1} variant="contained" aria-label="search files button" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Search Files</Button>

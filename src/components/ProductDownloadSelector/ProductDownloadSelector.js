@@ -147,6 +147,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             Object.keys(nextListState[groupName]).forEach((productType) => {
                 let size = 0
                 let sizeComplete = true
+                let unknownSize = 0
                 let total = 0
                 checkedCart.forEach((c) => {
                     const related = c.item?.related || {}
@@ -158,6 +159,8 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                             size += productSize
                         } else {
                             sizeComplete = false
+                            unknownSize += c.type === 'image' || c.type === 'file'
+                                ? 1 : (product?.count ?? (source ? c.item?.total : 0) ?? 0)
                         }
 
                         if (c.type === 'image' || c.type === 'file') {
@@ -169,6 +172,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 })
                 nextListState[groupName][productType].size = size
                 nextListState[groupName][productType].sizeComplete = sizeComplete
+                nextListState[groupName][productType].unknownSize = unknownSize
                 nextListState[groupName][productType].total = total
             })
         })
@@ -200,7 +204,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             <div className={c.list}>{makeSelectors(listState, onCheck, selectorId)}</div>
             <div className={c.summary}>
                 <div className={c.totalTitle}>Total selected</div>
-                <div><span className={c.total}>{summary.total.toLocaleString()} items</span>{' · '}<span className={c.size}>{humanFileSize(summary.size)}</span></div>
+                <div><span className={c.total}>{summary.total.toLocaleString()} items</span>{' · '}<span className={c.size}>{formatDownloadSize(summary)}</span></div>
             </div>
             {summary.total > MAX_BULK_DOWNLOAD_COUNT && (
                 <Alert severity="warning" sx={{ mt: 3, borderRadius: '8px', alignItems: 'flex-start', overflowWrap: 'anywhere', '& a': { fontWeight: 700 } }}>
@@ -246,7 +250,7 @@ function makeSelectors(state, onCheck, selectorId) {
                         <span id={`${id}-estimate`}>
                             <span className={c.total}>{p.total.toLocaleString()} items</span>
                             <span>&nbsp;·&nbsp;</span>
-                            <span className={c.size}>{humanFileSize(p.size)}</span>
+                            <span className={c.size}>{formatDownloadSize(p)}</span>
                         </span>
                     </label>
                 )
@@ -277,14 +281,20 @@ function getSelected(listState) {
     return selected
 }
 
+export function formatDownloadSize({ size, unknownSize }) {
+    if (!unknownSize) {return humanFileSize(size)}
+    return size > 0 ? `At least ${humanFileSize(size)}` : 'Size unknown'
+}
+
 function getSummary(state) {
-    const summary = { total: 0, size: 0 }
+    const summary = { total: 0, size: 0, unknownSize: 0 }
     Object.keys(state).forEach((groupName) => {
         Object.keys(state[groupName]).forEach((productType) => {
             const p = state[groupName][productType]
             if (p.checked) {
                 summary.total += p.total
                 summary.size += p.size
+                summary.unknownSize += p.unknownSize
             }
         })
     })

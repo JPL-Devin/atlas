@@ -106,10 +106,10 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(tree).not.toContainText('a.img')
     await page.getByRole('radio', { name: /^WGET/ }).check()
     await expect(page.getByText('Atlas saves a shell script', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Copy run command' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Copy example' })).toBeVisible()
     await expect(page.getByText(/^bash pdsimg-atlas-wget_.*\.sh$/)).toBeVisible()
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    await page.getByRole('button', { name: 'Copy run command' }).click()
+    await page.getByRole('button', { name: 'Copy example' }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^bash pdsimg-atlas-wget_.*\.sh$/)
     await union.check()
     await expect(summary.getByText('Unique total')).toBeVisible()
@@ -257,6 +257,12 @@ test('empty history links back to the cart', async ({ page }) => {
     await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
 })
 
+test('History deep link back arrow falls back to the cart', async ({ page }) => {
+    await page.goto('/cart?view=history')
+    await page.getByRole('button', { name: 'return', exact: true }).click()
+    await expect(page).toHaveURL(/\/cart$/)
+})
+
 test('download history has a reloadable URL and the back arrow and cart icon navigate', async ({ page }) => {
     await page.goto('/cart')
     await historyLink(page).click()
@@ -321,6 +327,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(details).toHaveCount(0)
     await row.getByRole('button', { name: /^Show details/ }).click()
     await expect(details.getByText('Method: ZIP')).toBeVisible()
+    await expect(details.getByText('pdsimg-atlas-zip_stamp.zip', { exact: true })).toBeVisible()
     await expect(details.getByText('Product types: Primary Product / File')).toBeVisible()
     await expect(details.getByText('Union: On')).toBeVisible()
     await expect(details.getByRole('article')).toHaveCount(0)
@@ -343,11 +350,48 @@ test('restores history settings and cart selection without downloading', async (
     await page.getByRole('article', { name: 'ZIP download, Dec 3, 2026 00:18' })
         .getByRole('button', { name: 'Restore to cart', exact: true }).click()
     await expect(page.getByRole('status').getByText('Added 1 item to cart')).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('Only items from this download are selected.')
     await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
     await page.getByRole('link', { name: 'View cart' }).click()
     await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
     await expect(cartLink(page)).toHaveText('Cart 3')
+    await expect(page.getByText('1 of 3 selected')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'new.xml' })).toBeVisible()
+})
+
+test('cart restore reports storage failure without changing the cart or claiming success', async ({ page }) => {
+    await page.addInitScript(() => {
+        const file = (name) => ({ type: 'file', item: { uri: `/bundle/${name}.img` } })
+        localStorage.setItem('ATLAS_CART', JSON.stringify([file('current')]))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'zip', name: 'saved.zip', method: 'zip', filename: 'saved.zip', date: '2026-12-04T00:18:31Z',
+            items: [file('saved')], productKeys: ['src'], status: 'Completed',
+        }]))
+        const setItem = Storage.prototype.setItem
+        Storage.prototype.setItem = function (key, value) {
+            if (key === 'ATLAS_CART') { throw new DOMException('Synthetic quota exceeded', 'QuotaExceededError') }
+            return setItem.call(this, key, value)
+        }
+    })
+    await page.goto('/cart?view=history')
+    await page.getByRole('button', { name: 'Restore to cart' }).click()
+    await expect(page.getByText('Could not restore the cart.', { exact: false })).toBeVisible()
+    await expect(cartLink(page)).toHaveText('Cart 1')
+    await expect(page.getByRole('link', { name: 'View cart' })).toHaveCount(0)
+})
+
+test('review discloses partially known download size', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'file', item: { uri: '/bundle/known.img', size: 1048576 } },
+            { type: 'file', item: { uri: '/bundle/unknown.img' } },
+        ]))
+    })
+    await page.goto('/cart')
+    await page.getByRole('checkbox', { name: 'Primary Product / File' }).check()
+    await page.getByRole('radio', { name: /^ZIP/ }).check()
+    await expect(page.getByLabel('Download summary')).toContainText('At least 1.0 MiB')
+    await expect(page.getByText('No size available for 1 matched file.')).toBeVisible()
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
@@ -534,6 +578,7 @@ test('cart type filters scope selection without excluding hidden items from the 
     await expect(file).toHaveAttribute('aria-pressed', 'true')
     await expect(rows).toHaveCount(2)
     await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
+    await expect(page.getByText(/Includes 1 selected item hidden by filters/)).toBeVisible()
     await expect(clear).toBeVisible()
     expect((await header.boundingBox()).height).toBe(unfilteredHeight)
     expect(await file.boundingBox()).toEqual(initialFile)

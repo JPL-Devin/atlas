@@ -23,7 +23,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
             if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union)) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
-            finishCallback?.(downloading)
+            finishCallback?.(downloading, filename)
         }
         const startTime = Date.now()
 

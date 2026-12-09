@@ -23,7 +23,7 @@ const examples = (entry, keys) => {
         return keys.map((key) => ({
             uri: itemProductUri(item, key),
             releaseId: item.release_id,
-            size: item.related?.[key]?.size ?? (key === 'src' ? item.size : undefined),
+            size: item.related?.[key]?.value ?? item.related?.[key]?.size ?? (key === 'src' ? item.size : undefined),
             kind: type === 'image' ? 'image' : 'file',
         }))
     }

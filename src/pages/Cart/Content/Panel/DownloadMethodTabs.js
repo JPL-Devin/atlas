@@ -17,7 +17,7 @@ import TXTTab from './Tabs/TXT/TXT'
 import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
 import DownloadStepHeading from '../../../../components/ProductDownloadSelector/DownloadStepHeading'
-import { humanFileSize } from '../../../../core/utils'
+import { formatDownloadSize } from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -92,6 +92,7 @@ const DownloadMethodTabs = ({
     items,
     productKeys,
     summary,
+    hiddenChecked,
 }) => {
     const c = useStyles()
     const [script, setScript] = useState(null)
@@ -99,7 +100,7 @@ const DownloadMethodTabs = ({
     const showUniqueTotal = union && (method === 'zip' || method === 'wget' || method === 'curl')
     const metrics = [
         ['Matched files', Number.isFinite(summary.total) ? summary.total.toLocaleString('en-US') : 'Unknown'],
-        [showUniqueTotal ? 'Size before dedupe' : 'Estimated size', Number.isFinite(summary.size) ? humanFileSize(summary.size) : 'Unknown'],
+        [showUniqueTotal ? 'Size before dedupe' : 'Estimated size', formatDownloadSize(summary)],
         ...(showUniqueTotal ? [['Unique total', 'Unknown']] : []),
     ]
 
@@ -200,6 +201,12 @@ const DownloadMethodTabs = ({
                             </Box>
                         ))}
                     </Box>
+                    {summary.unknownSize > 0 && <Typography component="p" sx={{ fontSize: 13, mb: 2 }}>
+                        No size available for {summary.unknownSize.toLocaleString()} matched {summary.unknownSize === 1 ? 'file' : 'files'}.
+                    </Typography>}
+                    {hiddenChecked > 0 && <Typography component="p" sx={{ fontSize: 13, mb: 2 }}>
+                        Includes {hiddenChecked} selected {hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.
+                    </Typography>}
                     <div className={c.tabPanels}>
                         <BrowserTab
                             value={selectedDownloadMethodIndex}
@@ -249,7 +256,8 @@ DownloadMethodTabs.propTypes = {
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
     productKeys: PropTypes.arrayOf(PropTypes.string),
-    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number }).isRequired,
+    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number, unknownSize: PropTypes.number }).isRequired,
+    hiddenChecked: PropTypes.number,
     union: PropTypes.bool,
     setUnion: PropTypes.func,
     items: PropTypes.arrayOf(PropTypes.object),

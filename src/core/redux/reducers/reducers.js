@@ -682,6 +682,17 @@ function setLastFilexFilterDoc(state, payload) {
 }
 
 // ================= CART RELATED =================
+function saveCart(state, cart) {
+    try {
+        window.localStorage?.setItem(localStorageCart, JSON.stringify(cart))
+        return state.set('cart', fromJS(cart))
+    } catch {
+        return setSnackBarText(state, {
+            text: 'Could not save changes to the cart. Check your browser storage and try again.',
+            severity: 'error',
+        })
+    }
+}
 /**
  * Add an item to the cart
  *
@@ -737,10 +748,7 @@ function addToCart(state, payload) {
         currentCart[index].checked = true
     }
 
-    if (window.localStorage)
-        window.localStorage.setItem(localStorageCart, JSON.stringify(currentCart))
-
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
 }
 
 /**
@@ -774,7 +782,7 @@ function restoreCart(state, { items, replace, selectOnly }) {
         restored.delete(identity)
         return { ...entry, checked: true }
     }).concat([...restored.values()])
-    if (window.localStorage) {window.localStorage.setItem(localStorageCart, JSON.stringify(merged))}
+    window.localStorage?.setItem(localStorageCart, JSON.stringify(merged))
     return state.set('cart', fromJS(merged))
 }
 
@@ -791,10 +799,7 @@ function removeFromCart(state, payload) {
         currentCart = currentCart.filter((item) => item.checked != true)
     else currentCart = currentCart.filter((item, i) => i != payload.index)
 
-    if (window.localStorage)
-        window.localStorage.setItem(localStorageCart, JSON.stringify(currentCart))
-
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
 }
 
 // GENERAL

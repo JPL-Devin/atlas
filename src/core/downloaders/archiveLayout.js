@@ -98,7 +98,7 @@ export const createArchiveLayout = () => {
         if (destinations.has(destination)) {
             const lastDot = path.lastIndexOf('.')
             const extensionAt = lastDot > path.lastIndexOf('/') + 1 ? lastDot : path.length
-            const release = String(releaseKey ?? 'unknown').replace(/[^\w-]/g, '_')
+            const release = (String(releaseKey ?? '').trim() || 'unknown').replace(/[^\w-]/g, '_')
             const stem = path.slice(0, extensionAt) + '__release_' + release
             const extension = path.slice(extensionAt)
             destination = stem + extension

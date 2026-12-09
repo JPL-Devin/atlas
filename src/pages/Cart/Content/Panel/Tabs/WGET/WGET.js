@@ -110,7 +110,10 @@ function WGETTab(props) {
                                                 dispatch(
                                                     WGETCart(
                                                         setStatus,
-                                                        setIsDownloading,
+                                                        (downloading, filename) => {
+                                                            setIsDownloading(downloading)
+                                                            if (filename) { onScriptTimestamp(datestamp) }
+                                                        },
                                                         setOnStop,
                                                         sel,
                                                         datestamp,
@@ -118,7 +121,6 @@ function WGETTab(props) {
                                                         setError
                                                     )
                                                 )
-                                                onScriptTimestamp(datestamp)
                                             }
                                         }
                                     }}

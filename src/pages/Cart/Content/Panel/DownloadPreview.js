@@ -56,7 +56,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                         borderRadius: '8px', bgcolor: 'swatches.grey.grey700', color: 'common.white',
                     }}>
                         <Box component="code" sx={code}>{command}</Box>
-                        <Button size="small" variant="contained" color="inherit" aria-label="Copy run command"
+                        <Button size="small" variant="contained" color="inherit"
                             startIcon={<CopyIcon />} sx={{
                                 bgcolor: 'common.white', color: 'accent.secondary', flexShrink: 0, px: 2, minHeight: 32,
                                 borderRadius: '5px', textTransform: 'none', fontWeight: 700,
@@ -66,7 +66,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                                 const copied = await copyToClipboard(command)
                                 dispatch(setSnackBarText(copied ? 'Run command copied' : 'Could not copy run command', copied ? 'success' : 'warning'))
                             }}>
-                            Copy
+                            {timestamp ? 'Copy command' : 'Copy example'}
                         </Button>
                     </Box>
                 </>

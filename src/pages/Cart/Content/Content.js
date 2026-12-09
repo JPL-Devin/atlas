@@ -16,7 +16,7 @@ import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartMod
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
 import { getAppConfig } from '../../../core/appConfig'
 import { HASH_PATHS } from '../../../core/constants'
-import { restoreCart } from '../../../core/redux/actions/actions'
+import { restoreCart, setSnackBarText } from '../../../core/redux/actions/actions'
 
 const downloadColumn = 'min(42%, 520px)'
 const cartPath = HASH_PATHS.cart
@@ -82,6 +82,10 @@ const Content = (props) => {
     const [union, setUnion] = useState(false)
     const [restored, setRestored] = useState(null)
     const [filters, setFilters] = useState([])
+    const hiddenChecked = useSelector((state) => {
+        if (!filters.length || !state.get('cart').some((entry) => filters.includes(entry.get('type')))) { return 0 }
+        return state.get('cart').count((entry) => entry.get('checked') && !filters.includes(entry.get('type')))
+    })
     const headingRef = useRef(null)
     const focusCartHeading = useRef(false)
     useEffect(() => {
@@ -110,9 +114,15 @@ const Content = (props) => {
         })
     })
     const restore = (entry) => {
-        const previousCount = store.getState().get('cart').size
-        store.dispatch(restoreCart(entry.items, false))
-        const added = store.getState().get('cart').size - previousCount
+        const previousCart = store.getState().get('cart')
+        try {
+            store.dispatch(restoreCart(entry.items, false, true))
+        } catch {
+            store.dispatch(setSnackBarText('Could not restore the cart. Check your browser storage and try again.', 'error'))
+            return null
+        }
+        const nextCart = store.getState().get('cart')
+        const added = nextCart.size - previousCart.size
         setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
         setUnion(Boolean(entry.union))
         return added
@@ -129,7 +139,10 @@ const Content = (props) => {
             <header className={c.header}>
                 <div className={c.headingGroup}>
                     <Tooltip title="Back" arrow>
-                        <IconButton aria-label="return" className={c.back} onClick={() => navigate(-1)}>
+                        <IconButton aria-label="return" className={c.back} onClick={() => {
+                            if (window.history.state?.idx > 0) { navigate(-1) }
+                            else { navigate(isHistory ? cartPath : HASH_PATHS.search, { replace: true }) }
+                        }}>
                             <ChevronLeftIcon />
                         </IconButton>
                     </Tooltip>
@@ -142,8 +155,8 @@ const Content = (props) => {
             </header>
             {!isHistory && <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')}>
                 <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />
-                {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :
-                    <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
+                {cartCount > 0 && (isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} /> :
+                    <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} /></div>)}
             </div>}
             {isHistory && (
                 <div className={c.workspace}>

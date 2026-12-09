@@ -69,7 +69,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Panel = (props) => {
-    const { union, setUnion, restored, embedded } = props
+    const { union, setUnion, restored, embedded, hiddenChecked } = props
     const c = useStyles()
 
     const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(() => (
@@ -130,6 +130,7 @@ const Panel = (props) => {
                                 items={checkedCart}
                                 productKeys={productKeys}
                                 summary={summary}
+                                hiddenChecked={hiddenChecked}
                             />
                         )}
                     </div>
@@ -139,6 +140,6 @@ const Panel = (props) => {
     )
 }
 
-Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
+Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, hiddenChecked: PropTypes.number, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
 
 export default Panel

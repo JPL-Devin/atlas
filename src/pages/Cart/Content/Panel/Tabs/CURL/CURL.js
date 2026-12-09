@@ -110,7 +110,10 @@ function CURLTab(props) {
                                                 dispatch(
                                                     CURLCart(
                                                         setStatus,
-                                                        setIsDownloading,
+                                                        (downloading, filename) => {
+                                                            setIsDownloading(downloading)
+                                                            if (filename) { onScriptTimestamp(datestamp) }
+                                                        },
                                                         setOnStop,
                                                         sel,
                                                         datestamp,
@@ -118,7 +121,6 @@ function CURLTab(props) {
                                                         setError
                                                     )
                                                 )
-                                                onScriptTimestamp(datestamp)
                                             }
                                         }
                                     }}

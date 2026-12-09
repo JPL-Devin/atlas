@@ -17,9 +17,8 @@ import Switch from '@mui/material/Switch'
 
 import { ZipStreamCart } from '../../../../core/downloaders/ZipStream'
 import { setSnackBarText } from '../../../../core/redux/actions/actions.js'
-import { humanFileSize } from '../../../../core/utils'
 
-import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
+import ProductDownloadSelector, { formatDownloadSize } from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadingCard from '../../../../components/DownloadingCard/DownloadingCard'
 import Panel from '../Panel/Panel'
 
@@ -92,7 +91,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const MobileDownloadBar = (props) => {
-    const { union, setUnion, restored } = props
+    const { union, setUnion, restored, hiddenChecked } = props
     const c = useStyles()
 
     const [isDownloading, setIsDownloading] = useState(false)
@@ -139,6 +138,10 @@ const MobileDownloadBar = (props) => {
                 </div>
             ) : !isDownloading ? (
                 <div className={c.downloadButton}>
+                    <Typography component="p" sx={{ width: '100%', textAlign: 'center', fontSize: 12 }}>
+                        {restored?.productKeys?.length ? 'Quick ZIP uses the restored product types.' : 'Quick ZIP includes all available product types.'}
+                        {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
+                    </Typography>
                     <FormControlLabel label="Union all by archive path" control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
                     <Button
                         className={clsx(c.button1)}
@@ -176,7 +179,7 @@ const MobileDownloadBar = (props) => {
                             }
                         }}
                     >
-                        {`Download ZIP (${humanFileSize(summary.size)})`}
+                        {`Download ZIP (${formatDownloadSize(summary)})`}
                     </Button>
                     <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44 }} onClick={() => setReviewOpen(true)}>
                         Review download options
@@ -203,13 +206,13 @@ const MobileDownloadBar = (props) => {
                     </IconButton>
                 </Box>
                 <Box sx={{ flex: 1, minHeight: 0 }}>
-                    <Panel union={union} setUnion={setUnion} restored={restored} embedded />
+                    <Panel union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} embedded />
                 </Box>
             </Dialog>
         </div>
     );
 }
 
-MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, restored: PropTypes.shape({ productKeys: PropTypes.arrayOf(PropTypes.string) }), }
+MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, hiddenChecked: PropTypes.number, restored: PropTypes.shape({ productKeys: PropTypes.arrayOf(PropTypes.string) }), }
 
 export default MobileDownloadBar
