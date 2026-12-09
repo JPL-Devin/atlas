@@ -31,9 +31,9 @@ const useStyles = makeStyles((theme) => ({
     },
     header: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        height: 49, padding: '0 16px 0 8px', flexShrink: 0, gap: 6, background: 'white',
+        minHeight: 49, padding: '0 16px 0 8px', flexShrink: 0, gap: 6, background: 'white',
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
-        [theme.breakpoints.down('lg')]: { padding: '0 10px 0 4px' },
+        [theme.breakpoints.down('lg')]: { padding: '0 10px 0 4px', flexWrap: 'wrap' },
     },
     headingGroup: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 },
     back: { padding: 4, color: theme.palette.text.primary },
@@ -42,27 +42,30 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { fontSize: 16 },
     },
     navigation: {
-        display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
-        width: 166, height: 36, boxSizing: 'border-box', flexShrink: 0, gap: 2, padding: 2,
+        display: 'grid', gridTemplateColumns: '1fr 1fr',
+        minWidth: 166, height: 36, boxSizing: 'border-box', flexShrink: 0, gap: 2, padding: 2,
         border: `1px solid ${theme.palette.swatches.grey.grey300}`, borderRadius: 6,
         background: theme.palette.swatches.grey.grey100,
-        [theme.breakpoints.down(351)]: { width: 132 },
+        [theme.breakpoints.down(351)]: { minWidth: 132 },
     },
     segment: {
         'display': 'flex', 'justifyContent': 'center', 'alignItems': 'center', 'gap': 4,
         'minWidth': 0, 'padding': '0 4px', 'borderRadius': 3,
         'fontSize': 12, 'fontWeight': 'bold', 'whiteSpace': 'nowrap', 'textDecoration': 'none',
         'color': theme.palette.accent.secondary,
+        [theme.breakpoints.down(351)]: { padding: '0 2px', gap: 3, fontSize: 11 },
         '&:hover': { background: theme.palette.swatches.grey.grey200 },
         '&[aria-current="page"]': { background: theme.palette.accent.secondary, color: 'white' },
     },
-    count: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' },
+    count: { fontVariantNumeric: 'tabular-nums' },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
         [theme.breakpoints.down('lg')]: { padding: '8px 10px 10px', gap: 8 },
-        '&[hidden]': { display: 'none' },
     },
-    mobile: { flexDirection: 'column' },
+    mobile: {
+        'flexDirection': 'column',
+        '@media (max-height: 500px)': { overflowY: 'auto' },
+    },
     side: { width: downloadColumn, height: '100%', flexShrink: 0 },
 }))
 
@@ -78,6 +81,7 @@ const Content = (props) => {
     const [history, setHistory] = useState(() => readHistory())
     const [union, setUnion] = useState(false)
     const [restored, setRestored] = useState(null)
+    const [filters, setFilters] = useState([])
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - ${title} | PDS-IMG`
     }, [title])
@@ -128,11 +132,11 @@ const Content = (props) => {
                     {segment('History', history.length, historyPath, isHistory)}
                 </nav>
             </header>
-            <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} hidden={isHistory}>
-                <CartView badgeDates={badgeDates} />
+            {!isHistory && <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')}>
+                <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />
                 {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :
                     <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
-            </div>
+            </div>}
             {isHistory && (
                 <div className={c.workspace}>
                     <History entries={history} onRestore={restore} />

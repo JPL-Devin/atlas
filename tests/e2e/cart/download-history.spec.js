@@ -6,6 +6,45 @@ const navigation = (page) => page.getByRole('navigation', { name: 'Cart and down
 const cartLink = (page) => navigation(page).getByRole('link', { name: /^Cart/ })
 const historyLink = (page) => navigation(page).getByRole('link', { name: /^History/ })
 
+test('large carts mount rows in batches and do not mount the cart list on History', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify(Array.from({ length: 125 }, (_, i) => ({
+            type: 'file', item: { uri: `/bundle/product-${i}.img` },
+        }))))
+    })
+    await page.goto('/cart?view=history')
+    const rows = page.locator('#CartViewContent article')
+    await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('#CartViewContent')).toHaveCount(0)
+    await cartLink(page).click()
+    await expect(rows).toHaveCount(40)
+    await expect(page.getByText('125 of 125 selected')).toBeVisible()
+    await page.getByRole('button', { name: /^Show more cart items/ }).click()
+    await expect(rows).toHaveCount(80)
+    await historyLink(page).click()
+    await expect(rows).toHaveCount(0)
+})
+
+test('short mobile viewports scroll the full cart workspace', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 180 })
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify(Array.from({ length: 5 }, (_, i) => ({
+            type: 'file', item: { uri: `/bundle/product-${i}.img` },
+        }))))
+    })
+    await page.goto('/cart')
+    const selectAll = page.getByRole('checkbox', { name: 'Select all visible items' })
+    const review = page.getByRole('button', { name: 'Review download options' })
+    for (const height of [180, 256, 390]) {
+        await page.setViewportSize({ width: height === 390 ? 844 : 320, height })
+        await review.scrollIntoViewIfNeeded()
+        await expect(review).toBeInViewport({ ratio: 0.9 })
+        await review.focus()
+        await selectAll.focus()
+        await expect(selectAll).toBeInViewport({ ratio: 0.9 })
+    }
+})
+
 test('ZIP preview updates for checked entries, product types and Union without running a search', async ({ page }) => {
     const requests = []
     await page.route('**/_search*', (route) => {

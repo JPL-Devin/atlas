@@ -35,6 +35,7 @@ import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
 import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const previewLimit = 3
+const cartRenderLimit = 40
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
@@ -42,6 +43,9 @@ const useStyles = makeStyles((theme) => ({
         minWidth: 0, minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column',
         background: theme.palette.swatches.grey.grey50, border: `1px solid ${theme.palette.swatches.grey.grey200}`,
         borderRadius: 8, overflow: 'hidden', boxShadow: theme.shadows[1],
+        [theme.breakpoints.down('lg')]: {
+            '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
+        },
     },
     head: {
         padding: '10px 13px 12px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
@@ -64,16 +68,16 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     toolbar: {
-        display: 'grid', gridTemplateColumns: '246px minmax(0,1fr)', alignItems: 'center', gap: '6px 10px',
-        [theme.breakpoints.down('sm')]: { gridTemplateColumns: 'minmax(0,1fr)' },
+        display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '6px 10px',
+        [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch' },
     },
     controls: {
-        'display': 'flex', 'alignItems': 'center', 'gap': 6, 'paddingLeft': 5,
-        '& output': { whiteSpace: 'nowrap', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
+        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6, 'paddingLeft': 5,
+        '& output': { maxWidth: '100%', boxSizing: 'border-box', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
     },
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
     filters: {
-        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5,
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginLeft: 'auto',
     },
     filter: {
         'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
@@ -85,9 +89,14 @@ const useStyles = makeStyles((theme) => ({
     },
     clearFilters: {
         'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
-        '&:disabled': { visibility: 'hidden' },
+        '&:disabled': { display: 'none' },
     },
-    content: { flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16 },
+    content: {
+        flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16,
+        [theme.breakpoints.down('lg')]: {
+            '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
+        },
+    },
     list: { display: 'grid', gap: 8 },
     card: {
         'minWidth': 0, 'containerType': 'inline-size',
@@ -173,12 +182,12 @@ const useStyles = makeStyles((theme) => ({
     button1: { height: 30 },
 }))
 
-const CartView = ({ badgeDates }) => {
+const CartView = ({ badgeDates, filters, setFilters }) => {
     const c = useStyles()
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
-    const [filters, setFilters] = useState([])
+    const [renderLimit, setRenderLimit] = useState(cartRenderLimit)
     const cart = stored.toJS()
     const typeCounts = new Map()
     cart.forEach(({ type }) => typeCounts.set(type, (typeCounts.get(type) || 0) + 1))
@@ -251,15 +260,19 @@ const CartView = ({ badgeDates }) => {
             </div>}
             <div className={c.content} id="CartViewContent" hidden={!cart.length}>
                 <div className={c.list}>
-                    {visible.map(({ entry, index }) => {
+                    {visible.slice(0, renderLimit).map(({ entry, index }) => {
                         const identity = cartEntryIdentity(entry)
                         return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} />
                     })}
+                    {visible.length > renderLimit && <Button onClick={() => setRenderLimit(renderLimit + cartRenderLimit)}
+                        variant="outlined" sx={{ color: 'accent.secondary', minHeight: 44 }}>
+                        Show more cart items ({renderLimit} of {visible.length} shown)
+                    </Button>}
                 </div>
             </div>
             {!cart.length && (
                 <div className={c.emptyContainer}>
-                    <Typography className={c.emptyMessage} variant="h3">Your Cart's Empty</Typography>
+                    <Typography className={c.emptyMessage} variant="h3">Your Cart&apos;s Empty</Typography>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" onClick={() => navigate(HASH_PATHS.search)}>Search Images</Button>
                         <Button className={c.button1} variant="contained" aria-label="search files button" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Search Files</Button>
@@ -430,7 +443,11 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
     )
 }
 
-CartView.propTypes = { badgeDates: PropTypes.instanceOf(Map).isRequired }
+CartView.propTypes = {
+    badgeDates: PropTypes.instanceOf(Map).isRequired,
+    filters: PropTypes.arrayOf(PropTypes.string).isRequired,
+    setFilters: PropTypes.func.isRequired,
+}
 CartRow.propTypes = {
     index: PropTypes.number,
     readOnly: PropTypes.bool,
