@@ -41,12 +41,12 @@ export const uniqueProductCount = (items, productKeys) => {
     const layout = createArchiveLayout()
     let count = 0
     for (const entry of items) {
-        if (!entry.checked) continue
-        if (labels[entry.type]) return null
+        if (!entry.checked) {continue}
+        if (labels[entry.type]) {return null}
         for (const { uri, releaseId } of examples(entry, productKeys)) {
-            if (!getFilename(uri) || !getPDSUrl(uri, releaseId)) continue
+            if (!getFilename(uri) || !getPDSUrl(uri, releaseId)) {continue}
             const destination = layout(uri, releaseId)
-            if (destination && !destination.duplicate) count++
+            if (destination && !destination.duplicate) {count++}
         }
     }
     return count

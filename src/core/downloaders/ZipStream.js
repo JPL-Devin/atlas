@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
-import { getIn, getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
+import { getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
 import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { zipSearchPage } from './zipSearchPage'

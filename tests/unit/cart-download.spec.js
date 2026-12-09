@@ -14,11 +14,11 @@ import { WGETCart } from '../../src/core/downloaders/WGET'
 import { zipSearchPage } from '../../src/core/downloaders/zipSearchPage'
 
 test.beforeEach(() => {
-    globalThis.window = { navigator: { userAgent: 'Atlas unit test' } }
+    global.window = { navigator: { userAgent: 'Atlas unit test' } }
 })
 
 test.afterEach(() => {
-    delete globalThis.window
+    delete global.window
 })
 
 const browse = '/bundle/data/a.jpg'
@@ -48,7 +48,7 @@ test('export search stops at an empty page and keeps only the latest release of 
     const pages = [[source('/a.img', 2)], [source('/a.img', 1), source('/directory', 1)], []]
     let calls = 0
     axios.defaults.adapter = async () => {
-        if (calls >= pages.length) throw new Error('Unexpected extra scroll')
+        if (calls >= pages.length) {throw new Error('Unexpected extra scroll')}
         return { data: { _scroll_id: 'scroll', hits: { hits: pages[calls++] } } }
     }
     try {
@@ -71,7 +71,7 @@ test('all exports clear progress and show errors on rejected initial and scroll 
                 const finished = []
                 const errors = []
                 axios.defaults.adapter = async () => {
-                    if (++calls === failAt) throw new Error('Mock search failure')
+                    if (++calls === failAt) {throw new Error('Mock search failure')}
                     return { data: { _scroll_id: 'scroll', hits: { hits: [{ _source: { uri: '/a.img' } }] } } }
                 }
                 await exportCart(() => {}, (value) => finished.push(value), () => {}, ['src'], 'stamp',
@@ -102,7 +102,7 @@ test('each export part gets its header and unique filename, without empty traili
     const output = createExportFiles('csv', 'stamp', 'csv', 'header\r\n', (blob, name) => saved.push([name, blob]), 2)
     expect(output.finish()).toBeNull()
     expect(saved).toEqual([])
-    for (const row of ['a', 'b', 'c', 'd']) output.append(row + '\r\n')
+    for (const row of ['a', 'b', 'c', 'd']) {output.append(row + '\r\n')}
     expect(output.finish()).toBe('pdsimg-atlas-csv_stamp.csv')
     expect(await Promise.all(saved.map(async ([name, blob]) => [name, await blob.text()]))).toEqual([
         ['pdsimg-atlas-csv_stamp.csv', 'header\r\na\r\nb\r\n'],
@@ -275,7 +275,7 @@ test('history preserves pins and the new partial ZIP when older snapshots exceed
     const storage = {
         getItem: () => value,
         setItem: (key, serialized) => {
-            if (JSON.parse(serialized).length > 2) throw new DOMException('Storage full', 'QuotaExceededError')
+            if (JSON.parse(serialized).length > 2) {throw new DOMException('Storage full', 'QuotaExceededError')}
             value = serialized
         },
     }

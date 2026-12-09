@@ -7,14 +7,14 @@ export async function scrollExportPages(firstPage, nextPage, onPage, signal) {
         let page = await firstPage()
         while (!signal.aborted) {
             const hits = page?.data?.hits?.hits
-            if (!Array.isArray(hits)) throw new Error('Unexpected search response')
-            if (!hits.length) return
+            if (!Array.isArray(hits)) {throw new Error('Unexpected search response')}
+            if (!hits.length) {return}
             onPage(hits, page.data.hits.total)
-            if (signal.aborted || !page.data._scroll_id) return
+            if (signal.aborted || !page.data._scroll_id) {return}
             page = await nextPage(page.data._scroll_id)
         }
     } catch (error) {
-        if (!signal.aborted) throw error
+        if (!signal.aborted) {throw error}
     }
 }
 
@@ -36,13 +36,13 @@ export const searchExport = (item, productKeys, signal, timeout, dedupe, onProdu
             received += hits.length
             for (const { _source: source } of hits) {
                 const fsType = getIn(source, ES_PATHS.archive.fs_type)
-                if (fsType === 'directory') continue
+                if (fsType === 'directory') {continue}
                 for (const key of productKeys) {
                     const path = getIn(source, key === 'src' ? ES_PATHS.source : ES_PATHS.related.concat([key, 'uri']))
-                    if (typeof path !== 'string') continue
+                    if (typeof path !== 'string') {continue}
                     const filename = getFilename(path)
-                    if (!filename || (!fsType && !filename.includes('.')) || (dedupe && seen.has(path))) continue
-                    if (dedupe) seen.add(path)
+                    if (!filename || (!fsType && !filename.includes('.')) || (dedupe && seen.has(path))) {continue}
+                    if (dedupe) {seen.add(path)}
                     onProduct(path, filename, getIn(source, ES_PATHS.release_id), getIn(source, ES_PATHS.related.concat([key, 'size'])))
                 }
             }

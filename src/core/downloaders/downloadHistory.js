@@ -45,9 +45,9 @@ export function writeHistory(entries, storage) {
                 break
             } catch (error) {
                 let oldest = bounded.length - 1
-                while (oldest >= 0 && bounded[oldest].pinned) oldest--
+                while (oldest >= 0 && bounded[oldest].pinned) {oldest--}
                 const newest = bounded.findIndex((entry) => !entry.pinned)
-                if (error?.name !== 'QuotaExceededError' || oldest === newest) return false
+                if (error?.name !== 'QuotaExceededError' || oldest === newest) {return false}
                 bounded.splice(oldest, 1)
             }
         }
@@ -105,7 +105,7 @@ export function recordDownload(method, filename, items, productKeys, union, { fa
                   ? 'Script saved'
                   : 'Export saved',
     }
-    if (failures) entry.failures = failures
+    if (failures) {entry.failures = failures}
     const previous = readHistory()
     const pinned = previous.filter((item) => item.pinned)
     return writeHistory([

@@ -6,24 +6,24 @@ const number = (value) => Number.isFinite(value) && value >= 0
 const retain = (value, checks) => {
     const result = { ...value }
     for (const [key, check] of Object.entries(checks)) {
-        if (!check(result[key])) delete result[key]
+        if (!check(result[key])) {delete result[key]}
     }
     return result
 }
 
 export function normalizeCartEntry(entry) {
-    if (!object(entry) || !types.has(entry.type) || !object(entry.item)) return null
+    if (!object(entry) || !types.has(entry.type) || !object(entry.item)) {return null}
     const { type, item } = entry
     if (type === 'query' || type === 'regex') {
-        if (!object(item.query)) return null
-    } else if (!string(item.uri)) return null
+        if (!object(item.query)) {return null}
+    } else if (!string(item.uri)) {return null}
 
     const normalized = retain(item, { uri: string, name: string, total: number, size: number, images: Array.isArray, related: object })
-    if (normalized.images) normalized.images = normalized.images.filter(string)
+    if (normalized.images) {normalized.images = normalized.images.filter(string)}
     if (normalized.related) {
         normalized.related = Object.fromEntries(Object.entries(normalized.related).flatMap(([key, value]) => {
-            if (key === 'uri') return string(value) ? [[key, value]] : []
-            if (!object(value)) return []
+            if (key === 'uri') {return string(value) ? [[key, value]] : []}
+            if (!object(value)) {return []}
             return [[key, retain(value, { uri: string, count: number, size: number, value: number })]]
         }))
     }

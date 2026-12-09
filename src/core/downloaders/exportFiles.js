@@ -6,7 +6,7 @@ export const createExportFiles = (method, timestamp, extension, header = '', sav
     let parts = 0
     const filename = downloadFilename(method, timestamp, extension)
     const flush = () => {
-        if (!rows.length) return
+        if (!rows.length) {return}
         parts++
         const name = parts === 1 ? filename : downloadFilename(method, `${timestamp}_part${parts}`, extension)
         save(new Blob([header, rows.join('')], { type: 'text/plain;charset=utf-8' }), name, { autoBom: false })
@@ -15,7 +15,7 @@ export const createExportFiles = (method, timestamp, extension, header = '', sav
     return {
         append(row) {
             rows.push(row)
-            if (rows.length === limit) flush()
+            if (rows.length === limit) {flush()}
         },
         finish() {
             flush()

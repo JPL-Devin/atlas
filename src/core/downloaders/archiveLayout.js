@@ -19,8 +19,8 @@ export const zipItemDirectory = (entry, index) =>
 const relativeToDirectory = (directoryUri, uri) => {
     const directory = directoryPath(directoryUri)
     const path = archiveRelativePath(uri)
-    if (!path) return null
-    if (directory && path.startsWith(directory + '/')) return path.slice(directory.length + 1)
+    if (!path) {return null}
+    if (directory && path.startsWith(directory + '/')) {return path.slice(directory.length + 1)}
     return path.split('/').pop()
 }
 
@@ -32,9 +32,9 @@ export const zipItemPath = (entry, index, name, uri) => {
 export const scriptItemDirectory = (uri) => directoryName(uri) || ''
 
 export const scriptItemPath = (directoryUri, uri, name) => {
-    if (!directoryUri) return name
+    if (!directoryUri) {return name}
     const path = relativeToDirectory(directoryUri, uri)
-    if (!path) return null
+    if (!path) {return null}
     const directory = scriptItemDirectory(directoryUri)
     return directory ? `${directory}/${path}` : path
 }
@@ -117,12 +117,12 @@ const controlCharacter = (value) => [...value].some(char => char.charCodeAt(0) <
 const batchQuote = (value) => '"' + value.replace(/%/g, '%%') + '"'
 
 export const archiveScriptLine = (method, timestamp, destination, url, { batch = false, noClobber = false } = {}) => {
-    if (!destination || !/^https?:\/\//i.test(url) || controlCharacter(url)) return null
+    if (!destination || !/^https?:\/\//i.test(url) || controlCharacter(url)) {return null}
     const parts = destination.split('/')
-    if (parts.some(part => !part || part === '.' || part === '..' || /[\\:]/.test(part) || controlCharacter(part))) return null
+    if (parts.some(part => !part || part === '.' || part === '..' || /[\\:]/.test(part) || controlCharacter(part))) {return null}
     if (batch && (/["\\]/.test(url) || parts.some(part =>
         /[<>"|?*]|[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)
-    ))) return null
+    ))) {return null}
     const path = './' + scriptOutputDirectory(method, timestamp) + '/' + destination
     const encodeArgument = batch ? batchQuote : quote
     const address = encodeArgument(url.replace(/ /g, '%20'))
