@@ -115,7 +115,8 @@ function TXTTab(props) {
                                                         setIsDownloading,
                                                         setOnStop,
                                                         sel,
-                                                        datestamp
+                                                        datestamp,
+                                                        setError
                                                     )
                                                 )
                                             }

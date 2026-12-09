@@ -1,9 +1,23 @@
 import { expect, test } from '@playwright/test'
+import axios from 'axios'
 import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
+import { searchExport } from '../../src/core/downloaders/exportSearch'
+import { CSVCart } from '../../src/core/downloaders/CSV'
+import { CURLCart } from '../../src/core/downloaders/CURL'
+import { TXTCart } from '../../src/core/downloaders/TXT'
+import { WGETCart } from '../../src/core/downloaders/WGET'
+
+test.beforeEach(() => {
+    globalThis.window = { navigator: { userAgent: 'Atlas unit test' } }
+})
+
+test.afterEach(() => {
+    delete globalThis.window
+})
 
 const browse = '/bundle/data/a.jpg'
 const previewItem = (type, item, checked = true) => ({ type, item, checked })
@@ -24,6 +38,51 @@ const preview = (items, options) => downloadPreviewTree({
 const paths = (rows, prefix = '') => rows.flatMap(({ kind, name, children }) => kind === 'folder'
     ? [prefix + name + '/', ...paths(children, prefix + name + '/')]
     : kind === 'pending' ? [] : [prefix + name])
+
+test('export search stops at an empty page and keeps only the latest release of each path', async () => {
+    const originalAdapter = axios.defaults.adapter
+    const paths = []
+    const source = (uri, release_id_num) => ({ _source: { uri, release_id_num } })
+    const pages = [[source('/a.img', 2)], [source('/a.img', 1), source('/directory', 1)], []]
+    let calls = 0
+    axios.defaults.adapter = async () => {
+        if (calls >= pages.length) throw new Error('Unexpected extra scroll')
+        return { data: { _scroll_id: 'scroll', hits: { hits: pages[calls++] } } }
+    }
+    try {
+        await searchExport({ total: 99 }, ['src'], new AbortController().signal, '1m', true,
+            (uri, name, release) => paths.push([uri, release]), () => {})
+        expect(calls).toBe(3)
+        expect(paths).toEqual([['/a.img', 2]])
+    } finally {
+        axios.defaults.adapter = originalAdapter
+    }
+})
+
+test('all exports clear progress and show errors on rejected initial and scroll requests', async () => {
+    const originalAdapter = axios.defaults.adapter
+    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { total: 4 })] }) })
+    try {
+        for (const [exportCart, extras] of [[CSVCart, []], [TXTCart, []], [CURLCart, [false]], [WGETCart, [false]]]) {
+            for (const failAt of [1, 2]) {
+                let calls = 0
+                const finished = []
+                const errors = []
+                axios.defaults.adapter = async () => {
+                    if (++calls === failAt) throw new Error('Mock search failure')
+                    return { data: { _scroll_id: 'scroll', hits: { hits: [{ _source: { uri: '/a.img' } }] } } }
+                }
+                await exportCart(() => {}, (value) => finished.push(value), () => {}, ['src'], 'stamp',
+                    ...extras, (error) => errors.push(error))(null, getState)
+                expect(calls).toBe(failAt)
+                expect(finished).toEqual([false])
+                expect(errors).toEqual(['Could not prepare the download. Please try again.'])
+            }
+        }
+    } finally {
+        axios.defaults.adapter = originalAdapter
+    }
+})
 
 test('ZIP preview follows checked cart order, product selection and union deduplication', () => {
     const items = [search, previewItem('file', { uri: '/unchecked.img' }, false), image, regex]

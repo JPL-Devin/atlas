@@ -116,7 +116,8 @@ function WGETTab(props) {
                                                         setOnStop,
                                                         sel,
                                                         datestamp,
-                                                        union
+                                                        union,
+                                                        setError
                                                     )
                                                 )
                                                 onScriptTimestamp(datestamp)
