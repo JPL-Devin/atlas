@@ -1,22 +1,15 @@
 // dispatch() these
 import { getPDSUrl, getFilename } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
+import { createExportFiles } from './exportFiles'
 
-import fileSaver from 'file-saver'
-
-// ======================= CURL =======================
-const CURL_FILE_MAX_ROWS = 500000
-
-let CURLRows = []
-
-const addRow = (stamp, path, url, layout, releaseId, destination) => {
+const addRow = (append, stamp, path, url, layout, releaseId, destination, batch) => {
     const result = layout ? layout(path, releaseId) : { path: destination }
     if (!result || result.duplicate) return
-    const batch = scriptExtension('curl', Boolean(layout), window.navigator.userAgent) === 'bat'
     const line = archiveScriptLine('curl', stamp, result.path, url, { batch })
-    if (line) CURLRows.push(line)
+    if (line) append(line)
 }
 
 export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false, errorCallback) => {
@@ -39,7 +32,9 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         let stopped = false
         const layout = union ? createArchiveLayout() : null
 
-        CURLRows = []
+        const extension = scriptExtension('curl', union, window.navigator.userAgent)
+        const batch = extension === 'bat'
+        const output = createExportFiles('curl', datestamp, extension, batch ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\n' : '')
 
         checkedCart.forEach((d) => {
             tasks.push(async () => {
@@ -49,12 +44,14 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                           productKeys,
                           d.type === 'directory',
                           datestamp,
+                          output.append,
+                          batch,
                           statusCallback,
                           startTime,
                           abortController,
                           layout
                       )
-                    : CURLImage(d.item, productKeys, datestamp, statusCallback, layout)
+                    : CURLImage(d.item, productKeys, datestamp, output.append, statusCallback, layout, batch)
             })
         })
 
@@ -68,8 +65,13 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 if (stopped) break
                 await task()
             }
-            if (!stopped) {createCURLFile(datestamp, onFinish, union)}
-            else if (typeof finishCallback === 'function') finishCallback(false)
+            if (stopped) {
+                finishCallback?.(false)
+                return
+            }
+            const filename = output.finish()
+            if (!filename) errorCallback?.('No matching products to download.')
+            onFinish(false, filename)
         }
 
         return callTasks().catch(() => {
@@ -84,6 +86,8 @@ const CURLQuery = (
     productKeys,
     keepFolderStructure,
     datestamp,
+    append,
+    batch,
     statusCallback,
     startTime,
     abortController,
@@ -94,22 +98,21 @@ const CURLQuery = (
         const url = getPDSUrl(path, releaseId)
         if (!url) return
         const destination = scriptItemPath(keepFolderStructure ? item.uri : null, path, filename)
-        addRow(datestamp, path, url, layout, releaseId, destination)
+        addRow(append, datestamp, path, url, layout, releaseId, destination, batch)
     },
     (received, total) => {
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
             received, total, total, 0, elapsed, elapsed * (total / received - 1), 0)
-        if (CURLRows.length >= CURL_FILE_MAX_ROWS) createCURLFile(datestamp, undefined, Boolean(layout))
     }
 )
-const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
+const CURLImage = (item, productKeys, datestamp, append, statusCallback, layout, batch) => {
     productKeys.forEach((key, idx) => {
         const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, item.release_id, filename)
+            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, filename, batch)
         }
 
         sendStatus(
@@ -125,27 +128,6 @@ const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
         )
     })
     return
-}
-
-const createCURLFile = (datestamp, finishCallback, union) => {
-    if (CURLRows.length == 0) {
-        alert('Please select products to download.')
-        finishCallback?.(false)
-        return
-    }
-
-    const fileExtension = scriptExtension('curl', union, window.navigator.userAgent)
-    const header = fileExtension === 'bat' ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\n' : ''
-    const CURLStr = header + CURLRows.join('')
-    CURLRows = []
-
-    const blob = new Blob([CURLStr], { type: 'text/plain;charset=utf-8' })
-    const filename = downloadFilename('curl', datestamp, fileExtension)
-    fileSaver.saveAs(blob, filename, { autoBom: false })
-
-    if (typeof finishCallback === 'function') {
-        finishCallback(false, filename)
-    }
 }
 
 const sendStatus = (cb, ccii, cp, cc, ct, op, oc, ot, otp, ob, oet, oetr, of1) => {

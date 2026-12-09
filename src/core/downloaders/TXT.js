@@ -1,15 +1,9 @@
 // dispatch() these
 import { getPDSUrl, getFilename, getIn } from '../utils'
 
-import fileSaver from 'file-saver'
-import { downloadFilename } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
-
-// ======================= TXT =======================
-const TXT_FILE_MAX_ROWS = 500000
-
-let TXTRows = []
+import { createExportFiles } from './exportFiles'
 
 export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, errorCallback) => {
     return (dispatch, getState) => {
@@ -30,7 +24,7 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const abortController = new AbortController()
         let stopped = false
 
-        TXTRows = []
+        const output = createExportFiles('txt', datestamp)
 
         checkedCart.forEach((d) => {
             tasks.push(async () => {
@@ -38,12 +32,12 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                     ? await TXTQuery(
                           d.item,
                           productKeys,
-                          datestamp,
+                          output.append,
                           statusCallback,
                           startTime,
                           abortController
                       )
-                    : TXTImage(d.item, productKeys, datestamp, statusCallback)
+                    : TXTImage(d.item, productKeys, output.append, statusCallback)
             })
         })
 
@@ -57,8 +51,13 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) {createTXTFile(datestamp, onFinish)}
-            else if (typeof finishCallback === 'function') finishCallback(false)
+            if (stopped) {
+                finishCallback?.(false)
+                return
+            }
+            const filename = output.finish()
+            if (!filename) errorCallback?.('No matching products to download.')
+            onFinish(false, filename)
         }
 
         return callTasks().catch(() => {
@@ -71,7 +70,7 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
 const TXTQuery = (
     item,
     productKeys,
-    datestamp,
+    append,
     statusCallback,
     startTime,
     abortController
@@ -80,16 +79,15 @@ const TXTQuery = (
     (path, filename, releaseId) => {
         const url = getPDSUrl(path, releaseId)
         if (!url) return
-        TXTRows.push(url + '\n')
+        append(url + '\n')
     },
     (received, total) => {
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
             received, total, total, 0, elapsed, elapsed * (total / received - 1), 0)
-        if (TXTRows.length >= TXT_FILE_MAX_ROWS) createTXTFile(datestamp)
     }
 )
-const TXTImage = (item, productKeys, datestamp, statusCallback) => {
+const TXTImage = (item, productKeys, append, statusCallback) => {
     productKeys.forEach((key, idx) => {
         let path
         if (key === 'src') path = item.uri
@@ -97,7 +95,7 @@ const TXTImage = (item, productKeys, datestamp, statusCallback) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) TXTRows.push(`${pdsUri}\n`)
+            if (filename && pdsUri) append(`${pdsUri}\n`)
         }
 
         sendStatus(
@@ -113,24 +111,6 @@ const TXTImage = (item, productKeys, datestamp, statusCallback) => {
         )
     })
     return
-}
-
-const createTXTFile = (datestamp, finishCallback) => {
-    if (TXTRows.length == 0) {
-        alert('Please select products to download.')
-        return
-    }
-
-    const TXTStr = TXTRows.join('')
-    TXTRows = []
-
-    const blob = new Blob([TXTStr], { type: 'text/plain;charset=utf-8' })
-    const filename = downloadFilename('txt', datestamp)
-    fileSaver.saveAs(blob, filename, { autoBom: false })
-
-    if (typeof finishCallback === 'function') {
-        finishCallback(false, filename)
-    }
 }
 
 const sendStatus = (cb, ccii, cp, cc, ct, op, oc, ot, otp, ob, oet, oetr, of1) => {

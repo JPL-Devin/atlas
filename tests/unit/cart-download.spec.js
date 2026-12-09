@@ -6,6 +6,7 @@ import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
 import { searchExport } from '../../src/core/downloaders/exportSearch'
+import { createExportFiles } from '../../src/core/downloaders/exportFiles'
 import { CSVCart } from '../../src/core/downloaders/CSV'
 import { CURLCart } from '../../src/core/downloaders/CURL'
 import { TXTCart } from '../../src/core/downloaders/TXT'
@@ -94,6 +95,40 @@ test('ZIP keeps a query’s newest release across pages and terminates only at s
     expect(page([hit('/b.img', 1)])).toMatchObject({ files: [{ path: '/b.img' }], done: false })
     expect(page([])).toMatchObject({ files: [], done: true })
     expect(zipSearchPage({ error: 'mock timeout' }, ['src'], seen)).toMatchObject({ files: [], done: true, failed: true })
+})
+
+test('each export part gets its header and unique filename, without empty trailing files', async () => {
+    const saved = []
+    const output = createExportFiles('csv', 'stamp', 'csv', 'header\r\n', (blob, name) => saved.push([name, blob]), 2)
+    expect(output.finish()).toBeNull()
+    expect(saved).toEqual([])
+    for (const row of ['a', 'b', 'c', 'd']) output.append(row + '\r\n')
+    expect(output.finish()).toBe('pdsimg-atlas-csv_stamp.csv')
+    expect(await Promise.all(saved.map(async ([name, blob]) => [name, await blob.text()]))).toEqual([
+        ['pdsimg-atlas-csv_stamp.csv', 'header\r\na\r\nb\r\n'],
+        ['pdsimg-atlas-csv_stamp_part2.csv', 'header\r\nc\r\nd\r\n'],
+    ])
+})
+
+test('zero-match CSV and TXT finish without saving an artifact or writing history', async () => {
+    const originalAdapter = axios.defaults.adapter
+    axios.defaults.adapter = async () => ({ data: { hits: { hits: [] } } })
+    const historyWrites = []
+    window.localStorage = { setItem: (...args) => historyWrites.push(args) }
+    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { total: 4 })] }) })
+    try {
+        for (const exportCart of [CSVCart, TXTCart]) {
+            const finished = []
+            const errors = []
+            await exportCart(() => {}, (value) => finished.push(value), () => {}, ['src'], 'stamp',
+                (error) => errors.push(error))(null, getState)
+            expect(finished).toEqual([false])
+            expect(errors).toEqual(['No matching products to download.'])
+        }
+        expect(historyWrites).toEqual([])
+    } finally {
+        axios.defaults.adapter = originalAdapter
+    }
 })
 
 test('ZIP preview follows checked cart order, product selection and union deduplication', () => {

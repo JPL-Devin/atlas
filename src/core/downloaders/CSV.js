@@ -1,16 +1,10 @@
 // dispatch() these
 import { getPDSUrl, getFilename, getIn } from '../utils'
 
-import fileSaver from 'file-saver'
-import { downloadFilename } from './archiveLayout'
 import { csvRow } from './csvFormat'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
-
-// ======================= CSV =======================
-const CSV_FILE_MAX_ROWS = 500000
-
-let CSVRows = []
+import { createExportFiles } from './exportFiles'
 
 export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, errorCallback) => {
     return (dispatch, getState) => {
@@ -31,7 +25,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const abortController = new AbortController()
         let stopped = false
 
-        CSVRows = [csvRow('filename', 'size', 'uri', 'download_url')]
+        const output = createExportFiles('csv', datestamp, 'csv', csvRow('filename', 'size', 'uri', 'download_url'))
 
         checkedCart.forEach((d) => {
             tasks.push(async () => {
@@ -39,12 +33,12 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                     ? await CSVQuery(
                           d.item,
                           productKeys,
-                          datestamp,
+                          output.append,
                           statusCallback,
                           startTime,
                           abortController
                       )
-                    : CSVImage(d.item, productKeys, datestamp, statusCallback)
+                    : CSVImage(d.item, productKeys, output.append, statusCallback)
             })
         })
 
@@ -58,8 +52,13 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 if (stopped) break
                 await task()
             }
-            if (!stopped) {createCSVFile(datestamp, onFinish)}
-            else if (typeof finishCallback === 'function') finishCallback(false)
+            if (stopped) {
+                finishCallback?.(false)
+                return
+            }
+            const filename = output.finish()
+            if (!filename) errorCallback?.('No matching products to download.')
+            onFinish(false, filename)
         }
 
         return callTasks().catch(() => {
@@ -72,7 +71,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
 const CSVQuery = (
     item,
     productKeys,
-    datestamp,
+    append,
     statusCallback,
     startTime,
     abortController
@@ -81,16 +80,15 @@ const CSVQuery = (
     (path, filename, releaseId, size) => {
         const url = getPDSUrl(path, releaseId)
         if (!url) return
-        CSVRows.push(csvRow(filename, size, path, url))
+        append(csvRow(filename, size, path, url))
     },
     (received, total) => {
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
             received, total, total, 0, elapsed, elapsed * (total / received - 1), 0)
-        if (CSVRows.length >= CSV_FILE_MAX_ROWS) createCSVFile(datestamp)
     }
 )
-const CSVImage = (item, productKeys, datestamp, statusCallback) => {
+const CSVImage = (item, productKeys, append, statusCallback) => {
     productKeys.forEach((key, idx) => {
         let path
         if (key === 'src') path = item.uri
@@ -100,7 +98,7 @@ const CSVImage = (item, productKeys, datestamp, statusCallback) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) CSVRows.push(csvRow(filename, size, path, pdsUri))
+            if (filename && pdsUri) append(csvRow(filename, size, path, pdsUri))
         }
 
         sendStatus(
@@ -116,24 +114,6 @@ const CSVImage = (item, productKeys, datestamp, statusCallback) => {
         )
     })
     return
-}
-
-const createCSVFile = (datestamp, finishCallback) => {
-    if (CSVRows.length == 0) {
-        alert('Please select products to download.')
-        return
-    }
-
-    const CSVStr = CSVRows.join('')
-    CSVRows = []
-
-    const blob = new Blob([CSVStr], { type: 'text/plain;charset=utf-8' })
-    const filename = downloadFilename('csv', datestamp)
-    fileSaver.saveAs(blob, filename, { autoBom: false })
-
-    if (typeof finishCallback === 'function') {
-        finishCallback(false, filename)
-    }
 }
 
 const sendStatus = (cb, ccii, cp, cc, ct, op, oc, ot, otp, ob, oet, oetr, of1) => {
