@@ -147,6 +147,7 @@ const MobileDownloadBar = (props) => {
                         className={clsx(c.button1)}
                         variant="contained"
                         sx={{ textTransform: 'none' }}
+                        disabled={!summary.total}
                         onClick={() => {
                             if (selectorRef && selectorRef.current) {
                                 const sel = selectorRef.current.getSelected() || []
@@ -179,7 +180,7 @@ const MobileDownloadBar = (props) => {
                             }
                         }}
                     >
-                        {`Download ZIP (${formatDownloadSize(summary)})`}
+                        {`Download ZIP (${formatDownloadSize(summary)}${union && summary.total ? ' before dedupe' : ''})`}
                     </Button>
                     <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44 }} onClick={() => setReviewOpen(true)}>
                         Review download options

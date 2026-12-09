@@ -28,7 +28,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const artifact = downloadFilename(method, stamp, extension)
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
     const output = union
-        ? 'Keep original archive paths and store identical products once.'
+        ? 'Keep original archive folders. If entries include the same file and release, save it once.'
         : zip ? 'Use separate folders for cart entries.' : 'Use one output folder and keep relative subfolders for folder items.'
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'

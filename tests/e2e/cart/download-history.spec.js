@@ -82,10 +82,10 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(tree.getByText('bundle', { exact: true })).toBeVisible()
     await expect(tree.getByText('a.img', { exact: true })).toBeVisible()
     await expect(tree.getByText('Paths resolved at download')).toBeVisible()
-    await expect(page.getByText('Unique total', { exact: true })).toBeVisible()
-    await expect(summary.locator('dt')).toHaveText(['Matched files', 'Size before dedupe', 'Unique total'])
+    await expect(page.getByText('Unique files', { exact: true })).toBeVisible()
+    await expect(summary.locator('dt')).toHaveText(['Matched files', 'Size before dedupe', 'Unique files'])
     await expect(summary.locator('dd').first()).toHaveText('24')
-    await expect(summary.locator('dd').last()).toHaveText('Unknown')
+    await expect(summary.locator('dd').last()).toHaveText('Calculated at download')
     await union.uncheck()
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
@@ -112,9 +112,9 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await page.getByRole('button', { name: 'Copy example' }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^bash pdsimg-atlas-wget_.*\.sh$/)
     await union.check()
-    await expect(summary.getByText('Unique total')).toBeVisible()
+    await expect(summary.getByText('Unique files')).toBeVisible()
     await page.getByRole('radio', { name: /^CURL/ }).check()
-    await expect(summary.getByText('Unique total')).toBeVisible()
+    await expect(summary.getByText('Unique files')).toBeVisible()
     await page.getByRole('radio', { name: /^CSV/ }).check()
     await expect(page.getByText('Atlas saves a URL list', { exact: true })).toBeVisible()
     await expect(union).toHaveCount(0)
@@ -334,12 +334,14 @@ test('restores history settings and cart selection without downloading', async (
     await row.getByRole('button', { name: /^Hide details/ }).click()
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
     await expect(page.getByRole('status').getByText('Items already in cart')).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('Matching cart items keep their current details.')
     await expect(page).toHaveURL(/\/cart\?view=history$/)
     await page.getByRole('link', { name: 'View cart' }).click()
     await expect(page.getByRole('main').getByRole('heading', { name: 'Cart', exact: true })).toBeFocused()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
+    await expect(page.getByLabel('Download summary').locator('dd').last()).toHaveText('1')
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -392,6 +394,22 @@ test('review discloses partially known download size', async ({ page }) => {
     await page.getByRole('radio', { name: /^ZIP/ }).check()
     await expect(page.getByLabel('Download summary')).toContainText('At least 1.0 MiB')
     await expect(page.getByText('No size available for 1 matched file.')).toBeVisible()
+})
+
+test('a selected product type with no available files cannot enable export', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'image', item: { uri: '/image.img', related: { browse: { uri: '/image.jpg', size: 100 } } } },
+            { type: 'file', item: { uri: '/source.img' } },
+        ]))
+    })
+    await page.goto('/cart')
+    await page.getByRole('checkbox', { name: 'Browse Image' }).check()
+    await page.getByRole('radio', { name: /^ZIP/ }).check()
+    await expect(page.getByRole('button', { name: 'Download ZIP', exact: true })).toBeEnabled()
+    await page.locator('[data-type="image"]').getByRole('checkbox').uncheck()
+    await expect(page.getByRole('checkbox', { name: 'Browse Image' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Download ZIP', exact: true })).toHaveCount(0)
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {

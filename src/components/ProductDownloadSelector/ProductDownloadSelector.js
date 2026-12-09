@@ -195,7 +195,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             !getIn(selection, [group, name, 'checked'], false)
         )
         setSelection(nextListState)
-        onSelection?.(getSelected(nextListState))
+        onSelection?.(getSelected(nextListState, false))
     }
 
     return (
@@ -268,12 +268,12 @@ function makeSelectors(state, onCheck, selectorId) {
     return list
 }
 
-function getSelected(listState) {
+function getSelected(listState, availableOnly = true) {
     const selected = []
     Object.keys(listState).forEach((groupName) => {
         Object.keys(listState[groupName]).forEach((productType) => {
             const p = listState[groupName][productType]
-            if (p.checked) {
+            if (p.checked && (!availableOnly || p.total > 0)) {
                 selected.push(productType)
             }
         })
@@ -287,11 +287,11 @@ export function formatDownloadSize({ size, unknownSize }) {
 }
 
 function getSummary(state) {
-    const summary = { total: 0, size: 0, unknownSize: 0 }
+    const summary = { total: 0, size: 0, unknownSize: 0, productKeys: getSelected(state) }
     Object.keys(state).forEach((groupName) => {
         Object.keys(state[groupName]).forEach((productType) => {
             const p = state[groupName][productType]
-            if (p.checked) {
+            if (p.checked && p.total > 0) {
                 summary.total += p.total
                 summary.size += p.size
                 summary.unknownSize += p.unknownSize

@@ -18,6 +18,7 @@ import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
 import DownloadStepHeading from '../../../../components/ProductDownloadSelector/DownloadStepHeading'
 import { formatDownloadSize } from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
+import { uniqueProductCount } from '../../../../core/downloaders/downloadPreviewTree'
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -98,10 +99,11 @@ const DownloadMethodTabs = ({
     const [script, setScript] = useState(null)
     const method = downloadMethods[selectedDownloadMethodIndex]
     const showUniqueTotal = union && (method === 'zip' || method === 'wget' || method === 'curl')
+    const unique = showUniqueTotal ? uniqueProductCount(items, productKeys) : null
     const metrics = [
         ['Matched files', Number.isFinite(summary.total) ? summary.total.toLocaleString('en-US') : 'Unknown'],
         [showUniqueTotal ? 'Size before dedupe' : 'Estimated size', formatDownloadSize(summary)],
-        ...(showUniqueTotal ? [['Unique total', 'Unknown']] : []),
+        ...(showUniqueTotal ? [['Unique files', unique?.toLocaleString('en-US') ?? 'Calculated at download']] : []),
     ]
 
     const methods = [

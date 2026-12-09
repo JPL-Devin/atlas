@@ -4,7 +4,7 @@ import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFi
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
-import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
+import { downloadPreviewTree, uniqueProductCount } from '../../src/core/downloaders/downloadPreviewTree'
 import { searchExport } from '../../src/core/downloaders/exportSearch'
 import { createExportFiles } from '../../src/core/downloaders/exportFiles'
 import { CSVCart } from '../../src/core/downloaders/CSV'
@@ -154,8 +154,22 @@ test('browse-only and query-only ZIP previews do not invent source paths', () =>
     expect(queryOnly.pending).toMatchObject([{ name: 'Search query', count: 20 }])
 })
 
+test('unique file count reflects selected products, duplicates and unresolved entries', () => {
+    const sameBrowse = previewItem('image', {
+        release_id: 2,
+        related: { browse: { uri: 'https://example.test/archive/bundle/data/a.jpg' } },
+    })
+    const otherRelease = previewItem('image', { ...sameBrowse.item, release_id: 3 })
+    expect(uniqueProductCount([image, sameBrowse, otherRelease], ['browse'])).toBe(2)
+    expect(uniqueProductCount([image, sameBrowse], ['src'])).toBe(1)
+    expect(uniqueProductCount([image, { ...search, checked: false }], ['browse'])).toBe(1)
+    expect(uniqueProductCount([image, search], ['browse'])).toBeNull()
+})
+
 test('folder-only ZIP and scripts reflect their output layouts', () => {
     expect(preview([folder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
+    const sameName = previewItem('directory', { uri: '/other/data', total: 3 })
+    expect(preview([folder, sameName]).rows[0]).toMatchObject({ name: 'data', count: 8, children: [{ count: 5 }, { count: 3 }] })
     expect(paths(preview([folder], { union: true }).rows)).toEqual(['metadata.json'])
     const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
     expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })

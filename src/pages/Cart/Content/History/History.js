@@ -69,7 +69,8 @@ export default function History({ entries, onRestore, onViewCart }) {
         const added = onRestore(entry)
         if (added == null) { setRestoreNotice(null); return }
         const result = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
-        const message = `${result}. Only items from this download are selected.`
+        const reused = added < entry.items.length ? ' Matching cart items keep their current details.' : ''
+        const message = `${result}. Only items from this download are selected.${reused}`
         setRestoreNotice((previous) => ({ message, id: (previous?.id ?? 0) + 1 }))
     }
     const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))

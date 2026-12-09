@@ -77,7 +77,8 @@ const Panel = (props) => {
     ))
     const [productKeys, setProductKeys] = useState(() => restored?.productKeys || [])
     const [summary, setSummary] = useState({ total: 0, size: 0 })
-    const selectionCount = productKeys.length
+    const activeProductKeys = summary.productKeys || []
+    const selectionCount = activeProductKeys.length
     const selectorRef = useRef()
 
     const handleProductSelection = (keys) => {
@@ -128,7 +129,7 @@ const Panel = (props) => {
                                 union={union}
                                 setUnion={setUnion}
                                 items={checkedCart}
-                                productKeys={productKeys}
+                                productKeys={activeProductKeys}
                                 summary={summary}
                                 hiddenChecked={hiddenChecked}
                             />

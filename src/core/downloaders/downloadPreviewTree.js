@@ -1,4 +1,4 @@
-import { getFilename } from '../utils'
+import { getFilename, getPDSUrl } from '../utils'
 import {
     createArchiveLayout,
     itemProductUri,
@@ -35,6 +35,21 @@ const examples = (entry, keys) => {
             const [uri, releaseId] = value.split('::')
             return { uri, releaseId, kind: 'image' }
         })
+}
+
+export const uniqueProductCount = (items, productKeys) => {
+    const layout = createArchiveLayout()
+    let count = 0
+    for (const entry of items) {
+        if (!entry.checked) continue
+        if (labels[entry.type]) return null
+        for (const { uri, releaseId } of examples(entry, productKeys)) {
+            if (!getFilename(uri) || !getPDSUrl(uri, releaseId)) continue
+            const destination = layout(uri, releaseId)
+            if (destination && !destination.duplicate) count++
+        }
+    }
+    return count
 }
 
 const addFolder = (rows, name) => {
@@ -88,7 +103,9 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
             if (folder && parent === rows) {
                 if (!reserve(2)) {return false}
                 const node = addFolder(rows, folder)
-                node.count = label ? count : products.filter(({ uri }) => getFilename(uri)).length
+                const entryCount = label ? count : products.filter(({ uri }) => getFilename(uri)).length
+                node.count = node.count === undefined ? entryCount
+                    : node.count == null || entryCount == null ? null : node.count + entryCount
                 parent = node.children
                 return true
             }
