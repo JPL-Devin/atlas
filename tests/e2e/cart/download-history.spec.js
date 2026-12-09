@@ -392,8 +392,10 @@ test('restores history settings and cart selection without downloading', async (
     await expect(page.getByText(/^Downloaded /)).toBeVisible()
     const card = page.locator('[cart-index="0"]')
     const cardBox = await card.boundingBox()
+    const railBox = await card.locator('[data-cart-preview]').boundingBox()
     const checkboxBox = await card.getByRole('checkbox').boundingBox()
-    expect(checkboxBox.x - cardBox.x).toBeLessThan(30)
+    expect(checkboxBox.x - (railBox.x + railBox.width)).toBeLessThan(30)
+    expect(checkboxBox.x).toBeGreaterThanOrEqual(railBox.x + railBox.width)
     expect(checkboxBox.y - cardBox.y).toBeLessThan(30)
     await page.getByRole('checkbox', { name: 'Select all items' }).uncheck()
     await expect(page.getByText('0 of 2 selected')).toBeVisible()
@@ -575,10 +577,12 @@ test('a selected product type with no available files cannot enable export', asy
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const uri = 'atlas:pds4:mission:craft:/bundle/data/sol/long-folder-name/'
-    await page.route('https://cart-previews.test/**', (route) => route.fulfill({
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="navy"/></svg>',
-    }))
+    await page.route('https://cart-previews.test/**', (route) => /(?:first|missing)\.svg/.test(route.request().url())
+        ? route.fulfill({ status: 404 })
+        : route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="navy"/></svg>',
+        }))
     await page.addInitScript((folderUri) => {
         const folder = { type: 'directory', item: { uri: folderUri } }
         const image = { type: 'image', item: { uri: folderUri + 'example.img', related: {
@@ -592,6 +596,10 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
                 total: 24, related: { src: { count: 2, size: 1048576 } } } },
             folder,
             image,
+            { type: 'file', item: { uri: folderUri + 'with-preview.jpg', related: {
+                browse: { uri: 'https://cart-previews.test/file.svg' },
+            } } },
+            { type: 'file', item: { uri: folderUri + 'failed.xml', images: ['https://cart-previews.test/missing.svg'] } },
         ]))
         localStorage.setItem('atlas-download-history', JSON.stringify([{
             id: 'folder-zip', name: 'Folder archive', method: 'zip', filename: 'folder.zip',
@@ -608,11 +616,20 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     const grid = page.locator('#CartViewContent')
     const title = first.getByRole('heading')
     const previews = first.locator('img')
-    await expect(previews).toHaveCount(2)
+    await expect(previews).toHaveCount(1)
+    await expect(previews).toHaveAttribute('src', /second\.svg/)
+    await expect(previews).toHaveAttribute('alt', '')
+    await expect(previews).toHaveAttribute('loading', 'lazy')
     await expect.poll(() => previews.evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true)
-    await expect(first.getByText(/\+22\s*more/)).toBeVisible()
     const strips = grid.locator('[data-cart-preview]')
     await expect(image.locator('[data-cart-preview] img')).toBeVisible()
+    const filePreview = grid.locator('[cart-index="3"] [data-cart-preview] img')
+    await expect.poll(() => filePreview.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+    const failedFile = grid.locator('[cart-index="4"] [data-cart-preview]')
+    await failedFile.scrollIntoViewIfNeeded()
+    await expect(failedFile.locator('img')).toHaveCount(0)
+    await expect(failedFile.locator('svg')).toBeVisible()
+    await first.scrollIntoViewIfNeeded()
     const placeholder = second.locator('[data-cart-preview]')
     await expect(placeholder.locator('img')).toHaveCount(0)
     await expect(placeholder.locator('svg')).toBeVisible()
@@ -620,7 +637,7 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(image.locator('[data-cart-bar]').getByRole('button', { name: 'download product' })).toBeVisible()
     const checkRegister = async () => {
         const [strip, folderStrip, imageStrip, name, metrics, folderMetrics, imageMetrics, path, a, b, c] = await Promise.all([
-            strips.first().boundingBox(), placeholder.boundingBox(), strips.last().boundingBox(), title.boundingBox(),
+            strips.first().boundingBox(), placeholder.boundingBox(), image.locator('[data-cart-preview]').boundingBox(), title.boundingBox(),
             first.locator('[data-cart-metrics]').boundingBox(), second.locator('[data-cart-metrics]').boundingBox(),
             image.locator('[data-cart-metrics]').boundingBox(), first.locator('code').boundingBox(),
             first.boundingBox(), second.boundingBox(), image.boundingBox(),
@@ -641,7 +658,11 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
         expect(Math.abs(name.y - size.y)).toBeLessThan(3)
         expect(Math.abs(path.y - count.y)).toBeLessThan(3)
         expect(size.x + size.width).toBeCloseTo(count.x + count.width)
-        expect(metrics.x + metrics.width).toBeLessThan(strip.x)
+        expect(strip.x).toBeCloseTo(a.x + 1)
+        expect(strip.y).toBeCloseTo(a.y + 1)
+        expect(strip.height).toBeCloseTo(a.height - 2)
+        expect(strip.x + strip.width).toBeLessThan(name.x)
+        expect(metrics.x + metrics.width).toBeLessThan(a.x + a.width)
         expect(strip.y).toBeLessThan(name.y)
         expect(strip.y + strip.height).toBeGreaterThan(path.y + path.height)
         expect(a.height).toBeCloseTo(b.height)
@@ -667,7 +688,9 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     const badge = await badgeLabel.boundingBox()
     expect(badge.y + badge.height).toBeLessThan(path.y)
     const checkbox = await second.getByRole('checkbox').boundingBox()
-    expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
+    const rail = await placeholder.boundingBox()
+    expect(checkbox.x - (rail.x + rail.width)).toBeLessThan(20)
+    expect(checkbox.x).toBeGreaterThanOrEqual(rail.x + rail.width)
     await second.getByRole('checkbox', { name: 'Select long-folder-name' }).uncheck()
     await expect(second).toHaveAttribute('data-selected', 'false')
     await second.getByRole('checkbox').check()
@@ -712,6 +735,10 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     const [placeholderBox, browseBox] = await Promise.all([historyPreviews.first().boundingBox(), historyPreviews.last().boundingBox()])
     expect(placeholderBox.x).toBeCloseTo(browseBox.x)
     expect(placeholderBox.width).toBeCloseTo(browseBox.width)
+    const [folderCard, imageCard] = await Promise.all((await included.getByRole('article').all())
+        .map((card) => card.boundingBox()))
+    expect(placeholderBox.height).toBeCloseTo(folderCard.height - 2)
+    expect(browseBox.height).toBeCloseTo(imageCard.height - 2)
 })
 
 test('cart type filters scope selection without excluding hidden items from the download', async ({ page }) => {
@@ -895,7 +922,9 @@ test('shows chronological single and grouped downloads with read-only group deta
     ])
     expect(Math.abs(size.y - count.y)).toBeLessThan(2)
     await expect(wget.getByRole('heading', { name: 'navcam.img' })).toBeVisible()
-    await expect(wget.getByRole('img', { name: 'navcam.img' })).toBeVisible()
+    const wgetPreview = wget.locator('[data-cart-preview] img')
+    await expect(wgetPreview).toBeVisible()
+    await expect(wgetPreview).toHaveAttribute('alt', '')
     await expect(wget.getByRole('button')).toHaveCount(2)
     for (const row of [archive, retrieval, wget, csv, txt]) {
         await expect(row.getByRole('button', { name: 'Restore to cart' })).toHaveCount(1)

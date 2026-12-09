@@ -19,7 +19,7 @@ import { getAppConfig } from '../../../../core/appConfig'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
 import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
-import { getPDSUrl, getFilename, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
+import { getPDSUrl, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
 
 import ProductToolbar from '../../../../components/ProductToolbar/ProductToolbar'
 import ContextMenu, {
@@ -34,7 +34,6 @@ import { cartEntryDisplay } from '../cartEntryDisplay'
 import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
 import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
-const previewLimit = 3
 const cartRenderLimit = 40
 const cartPagingThreshold = 200
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
@@ -105,15 +104,24 @@ const useStyles = makeStyles((theme) => ({
     },
     list: { display: 'grid', gap: 8 },
     card: {
-        'minWidth': 0, 'containerType': 'inline-size',
+        'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': '80px minmax(0,1fr)', 'minHeight': 80,
         'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: '72px minmax(0,1fr)', minHeight: 72 },
+        '@media (max-width: 360px)': { gridTemplateColumns: '56px minmax(0,1fr)' },
         '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
     },
     embedded: { border: 0 },
+    rowContent: { minWidth: 0, containerType: 'inline-size', display: 'flex', flexDirection: 'column' },
+    rail: {
+        'position': 'relative', 'display': 'grid', 'placeItems': 'center',
+        'borderRadius': '5px 0 0 5px', 'overflow': 'hidden',
+        '& svg': { fontSize: 24 },
+        '& img': { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+    },
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
-        padding: '0 5px', borderRadius: '5px 5px 0 0', background: cardBarBackground(theme),
+        padding: '0 5px', borderRadius: '0 5px 0 0', background: cardBarBackground(theme),
         boxShadow: barDividerShadow(theme),
         '@container (max-width: 350px)': { minHeight: 40 },
     },
@@ -130,29 +138,14 @@ const useStyles = makeStyles((theme) => ({
         '@media (pointer: coarse)': { width: 44, height: 44 },
     },
     body: {
-        'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
-        'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
-        '@container (max-width: 330px)': {
-            'gridTemplate': '"title title" 20px "detail detail" 20px "metrics strip" 36px / minmax(0,1fr) minmax(88px,40%)',
+        'display': 'grid', 'flex': 1, 'alignItems': 'center', 'alignContent': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
+        'gridTemplate': '"title metrics" 20px "detail metrics" 20px / minmax(0,1fr) auto',
+        '@container (max-width: 230px)': {
+            'gridTemplate': '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)',
         },
     },
     embeddedBody: {
-        gridTemplate: '"title strip" 20px "detail strip" 20px / minmax(0,1fr) clamp(88px,24cqw,168px)',
-    },
-    withoutPreview: {
         gridTemplate: '"title" 20px "detail" 20px / minmax(0,1fr)',
-    },
-    strip: {
-        gridArea: 'strip', height: '100%', minWidth: 0, display: 'flex', gap: 3, overflow: 'hidden', borderRadius: 4,
-        '& img': { flex: '1 1 0', width: 0, minWidth: 0, height: '100%', objectFit: 'cover', borderRadius: 3 },
-    },
-    placeholder: {
-        display: 'grid', placeItems: 'center',
-        '& svg': { fontSize: 21 },
-    },
-    more: {
-        display: 'grid', placeContent: 'center', flex: '0 0 clamp(26px,8cqw,38px)', background: theme.palette.swatches.grey.grey150,
-        color: theme.palette.text.primary, borderRadius: 4, fontSize: 9, fontWeight: 'bold', textAlign: 'center', lineHeight: 1.1,
     },
     title: {
         gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 14,
@@ -186,6 +179,10 @@ const useStyles = makeStyles((theme) => ({
         '& .ProductToolbarInner': { background: 'transparent !important' },
         '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
         '@media (pointer: coarse)': { '& button, & a': { width: 44, height: 44 } },
+        '@container (max-width: 245px)': { gridColumn: '1 / -1', justifySelf: 'end' },
+        '@container (max-width: 300px)': {
+            '@media (pointer: coarse)': { gridColumn: '1 / -1', justifySelf: 'end' },
+        },
         '& svg': { fontSize: 17 },
         '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
         '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },
@@ -433,21 +430,15 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
     const fileCount = count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`
     const compactCount = count >= 1000000 ? `${count.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })} files` : fileCount
     const browse = related?.browse?.uri
-    const previewUrls = [...new Set((item.images || [])
+    const storedPreviews = (item.images || [])
         .filter((value) => value && !value.startsWith('null') && !value.startsWith('undefined'))
         .map((value) => getPDSUrl(value, null, AVAILABLE_URI_SIZES.sm))
-        .filter(Boolean))].filter((url) => !failedPreviews.includes(url)).slice(0, previewLimit)
-    if (type === 'image' && browse) {
-        const url = [getPDSUrl(browse, releaseId, AVAILABLE_URI_SIZES.sm), getPDSUrl(browse, releaseId)]
-            .find((candidate) => !failedPreviews.includes(candidate))
-        if (url) {previewUrls.push(url)}
-    }
-    const more = type === 'query' || type === 'regex'
-        ? Math.max(0, (item.total ?? count ?? 0) - previewUrls.length)
-        : 0
+    const browsePreviews = isProduct && browse
+        ? [getPDSUrl(browse, releaseId, AVAILABLE_URI_SIZES.sm), getPDSUrl(browse, releaseId)]
+        : []
+    const preview = [...browsePreviews, ...storedPreviews].find((url) => url && !failedPreviews.includes(url))
     const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
     const Root = embedded ? 'div' : 'article'
-    const bodyClass = embedded ? (previewUrls.length ? c.embeddedBody : c.withoutPreview) : ''
 
     return (
         <Root
@@ -457,56 +448,56 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
             data-selected={readOnly ? undefined : Boolean(data.checked)}
             onContextMenu={readOnly ? undefined : openContextMenu}
         >
-            <div className={readOnly ? `${c.bar} ${c.readOnlyBar}${embedded ? ' ' + c.embeddedBar : ''}` : c.bar} data-cart-bar>
-                {!readOnly && <Checkbox
-                    className={c.checkbox}
-                    size="small"
-                    checked={Boolean(data.checked)}
-                    inputProps={{ 'aria-label': `Select ${name}` }}
-                    onChange={() => dispatch(checkItemInCart(index))}
-                />}
-                <div className={c.itemBadges}>
-                    <CartEntryType type={type} />
-                    {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
-                </div>
-                {!readOnly && <div className={c.actions}>
-                    {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
-                    <Tooltip title="Item info and actions" arrow>
-                        <IconButton aria-label="Item info and actions" size="small" onClick={openContextMenu}>
-                            <InfoOutlinedIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
-                    <ProductToolbar result={data} isCart cartIndex={index} noHover />
-                </div>}
+            <div data-cart-preview className={c.rail} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}>
+                <TypeIcon />
+                {preview && <img key={preview} src={preview} alt="" loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(preview))} />}
             </div>
-            <div className={[c.body, bodyClass].filter(Boolean).join(' ')}>
-                <Heading className={c.title} title={name}>{name}</Heading>
-                {!embedded && <div className={c.metrics} data-cart-metrics>
-                    <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
-                    <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
-                    {!readOnly && type === 'directory' && (count == null || size == null) && (
-                        <Button size="small" disabled={estimating} sx={{ color: 'accent.secondary', textTransform: 'none', p: 0 }}
-                            onClick={async () => {
-                                setEstimating(true)
-                                try {
-                                    await dispatch(retryFolderEstimate(index, uri))
-                                } finally {
-                                    setEstimating(false)
-                                }
-                            }}>
-                            {estimating ? 'Estimating…' : 'Retry estimate'}
-                        </Button>
-                    )}
-                </div>}
-                <div className={c.detail}>
-                    {detail && <code title={full}>{detail}</code>}
-                </div>
-                {previewUrls.length > 0 ? (
-                    <div data-cart-preview className={c.strip}>
-                        {previewUrls.map((url, previewIndex) => <img key={url} src={url} alt={type === 'image' ? getFilename(uri) : `Browse preview ${previewIndex + 1}`} loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(url))} />)}
-                        {more > 0 && <span className={c.more} title={`+${more.toLocaleString()} more`}>+{more < 1000 ? more : more.toLocaleString(undefined, { notation: 'compact' })}<br />more</span>}
+            <div className={c.rowContent}>
+                <div className={readOnly ? `${c.bar} ${c.readOnlyBar}${embedded ? ' ' + c.embeddedBar : ''}` : c.bar} data-cart-bar>
+                    {!readOnly && <Checkbox
+                        className={c.checkbox}
+                        size="small"
+                        checked={Boolean(data.checked)}
+                        inputProps={{ 'aria-label': `Select ${name}` }}
+                        onChange={() => dispatch(checkItemInCart(index))}
+                    />}
+                    <div className={c.itemBadges}>
+                        <CartEntryType type={type} />
+                        {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
                     </div>
-                ) : !embedded && <div data-cart-preview className={`${c.strip} ${c.placeholder}`} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}><TypeIcon /></div>}
+                    {!readOnly && <div className={c.actions}>
+                        {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
+                        <Tooltip title="Item info and actions" arrow>
+                            <IconButton aria-label="Item info and actions" size="small" onClick={openContextMenu}>
+                                <InfoOutlinedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        <ProductToolbar result={data} isCart cartIndex={index} noHover />
+                    </div>}
+                </div>
+                <div className={embedded ? `${c.body} ${c.embeddedBody}` : c.body}>
+                    <Heading className={c.title} title={name}>{name}</Heading>
+                    {!embedded && <div className={c.metrics} data-cart-metrics>
+                        <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
+                        <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
+                        {!readOnly && type === 'directory' && (count == null || size == null) && (
+                            <Button size="small" disabled={estimating} sx={{ color: 'accent.secondary', textTransform: 'none', p: 0 }}
+                                onClick={async () => {
+                                    setEstimating(true)
+                                    try {
+                                        await dispatch(retryFolderEstimate(index, uri))
+                                    } finally {
+                                        setEstimating(false)
+                                    }
+                                }}>
+                                {estimating ? 'Estimating…' : 'Retry estimate'}
+                            </Button>
+                        )}
+                    </div>}
+                    <div className={c.detail}>
+                        {detail && <code title={full}>{detail}</code>}
+                    </div>
+                </div>
             </div>
             {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
         </Root>
