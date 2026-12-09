@@ -143,6 +143,7 @@ const MobileDownloadBar = (props) => {
                     <Button
                         className={clsx(c.button1)}
                         variant="contained"
+                        sx={{ textTransform: 'none' }}
                         aria-label="browser zip download button"
                         onClick={() => {
                             if (selectorRef && selectorRef.current) {

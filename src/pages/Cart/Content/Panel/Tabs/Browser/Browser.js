@@ -97,6 +97,7 @@ function BrowserTab(props) {
                                         [c.downloadingButton]: isDownloading,
                                     })}
                                     variant="contained"
+                                    sx={{ textTransform: 'none' }}
                                     startIcon={<FileDownloadIcon />}
                                     aria-label="browser zip download button"
                                     disabled={selectionCount === 0}
