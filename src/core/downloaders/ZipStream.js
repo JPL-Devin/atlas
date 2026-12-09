@@ -2,7 +2,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getIn, getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
-import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemPath } from './archiveLayout'
+import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 // '@vendor/*' alias — see vite.config.js optimizeDeps
@@ -189,9 +189,9 @@ const ZipStreamDownload = (
                     // Main Queueing of next file
                     // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
                     try {
-                        const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, url)
+                        const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, files[filesIdx].path)
                         // Make sure we're not trying to add folders as files
-                        if (destination || getExtension(filepath).length > 0) {
+                        if (filepath && (destination || getExtension(filepath).length > 0)) {
                             // Write file
                             ctrl.enqueue({ name: filepath, stream })
                             written++
@@ -523,7 +523,7 @@ const getMetadataFile = (items, status, productKeys, itemPaths) => {
                 const formattedItem = JSON.parse(JSON.stringify(item))
                 formattedItem.index = idx
                 if (itemPaths) {formattedItem.paths = [...itemPaths[idx]]}
-                else {formattedItem.directory = `${idx}_${formattedItem.type}`}
+                else {formattedItem.directory = zipItemDirectory(item, idx)}
                 if (formattedItem.item.images) {
                     formattedItem.item.previewImages = formattedItem.item.images
                     delete formattedItem.item.images
@@ -536,7 +536,7 @@ const getMetadataFile = (items, status, productKeys, itemPaths) => {
                 }
                 delete formattedItem.checked
                 delete formattedItem.time
-                formattedItems[formattedItem.directory ?? `${idx}_${formattedItem.type}`] = formattedItem
+                formattedItems[`${idx}_${formattedItem.type}`] = formattedItem
             })
 
             const formattedStatus = {

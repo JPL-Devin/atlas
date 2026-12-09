@@ -149,19 +149,20 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 let total = 0
                 checkedCart.forEach((c) => {
                     const related = c.item?.related || {}
-                    if (related[productType]) {
-                        if (related[productType].value != null) {
-                            size += related[productType].value
-                        } else if (related[productType].size != null) {
-                            size += related[productType].size
+                    const product = related[productType]
+                    const source = productType === 'src'
+                    if (product || (source && (c.item?.uri || c.item?.total))) {
+                        const productSize = product?.value ?? product?.size ?? (source ? c.item?.size : undefined)
+                        if (productSize != null) {
+                            size += productSize
                         } else {
                             sizeComplete = false
                         }
 
                         if (c.type === 'image' || c.type === 'file') {
                             total++
-                        } else if (related[productType].count != null) {
-                            total += related[productType].count
+                        } else {
+                            total += product?.count ?? (source ? c.item?.total : 0) ?? 0
                         }
                     }
                 })

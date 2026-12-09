@@ -1,9 +1,9 @@
-import { getFilename, getPDSUrl } from '../utils'
+import { getFilename } from '../utils'
 import {
     createArchiveLayout,
     itemProductUri,
     scriptItemDirectory,
-    scriptProductKeys,
+    scriptItemPath,
     zipItemDirectory,
     zipItemPath,
 } from './archiveLayout'
@@ -12,7 +12,8 @@ const labels = { query: 'Search query', regex: 'Regex', directory: 'Folder' }
 const maxRows = 8
 
 const productCount = (item, keys) => {
-    const counts = keys.map((key) => item.related?.[key]?.count ?? (key === 'src' ? item.total : null))
+    const counts = keys.map((key) => item.related?.[key]?.count
+        ?? (key === 'src' ? item.total : item.related?.[key] ? null : 0))
     return counts.every(Number.isFinite) ? counts.reduce((total, count) => total + count, 0) : null
 }
 
@@ -77,7 +78,7 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
         }
         const { item, type } = entry
         const label = labels[type]
-        const keys = zip ? productKeys : scriptProductKeys(productKeys, type === 'directory')
+        const keys = productKeys
         if (!keys.length) {continue}
         const folder = union ? '' : zip ? zipItemDirectory(entry, index) : scriptItemDirectory(type === 'directory' ? item.uri : null)
         let parent = rows
@@ -109,11 +110,10 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
                     shown++
                 }
             } else {
-                const url = getPDSUrl(uri, releaseId)
                 const path = zip
-                    ? zipItemPath(entry, index, name, url)
-                    : scriptItemDirectory(type === 'directory' ? item.uri : null, uri, name) + name
-                if (pickFolder()) {
+                    ? zipItemPath(entry, index, name, uri)
+                    : scriptItemPath(type === 'directory' ? item.uri : null, uri, name)
+                if (path && pickFolder()) {
                     addPath(parent, folder && path.startsWith(folder + '/') ? path.slice(folder.length + 1) : path, { kind, size })
                     shown++
                 }

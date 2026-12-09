@@ -1,5 +1,3 @@
-import { getFilename } from '../utils'
-
 export const downloadTimestamp = (date = new Date()) =>
     date.toISOString().replace(/[:.]/g, '_').replace(/Z$/, '')
 
@@ -12,24 +10,34 @@ export const scriptExtension = (method, union, userAgent) =>
 export const scriptOutputDirectory = (method, timestamp) =>
     downloadFilename(method, timestamp, 'sh').slice(0, -3)
 
-export const zipItemDirectory = (entry, index) =>
-    entry.type === 'directory' ? getFilename(entry.item.uri) || '' : `${index}_${entry.type}`
+const directoryPath = (uri) => archiveRelativePath(uri?.replace(/\/+$/, ''))
+const directoryName = (uri) => directoryPath(uri)?.split('/').pop()
 
-export const zipItemPath = (entry, index, name, url) => {
-    if (entry.type === 'directory' && url) {
-        const relativeUrl = url.split(entry.item.uri)[1]
-        return (zipItemDirectory(entry, index) + relativeUrl).split('::')[0]
-    }
-    return `${index}_${entry.type}/${name}`
+export const zipItemDirectory = (entry, index) =>
+    (entry.type === 'directory' && directoryName(entry.item.uri)) || `${index}_${entry.type}`
+
+const relativeToDirectory = (directoryUri, uri) => {
+    const directory = directoryPath(directoryUri)
+    const path = archiveRelativePath(uri)
+    if (!path) return null
+    if (directory && path.startsWith(directory + '/')) return path.slice(directory.length + 1)
+    return path.split('/').pop()
 }
 
-export const scriptItemDirectory = (directoryUri, path, filename) =>
-    directoryUri
-        ? directoryUri.split('/').pop() + (path ? path.replace(directoryUri, '').replace(filename, '') : '')
-        : ''
+export const zipItemPath = (entry, index, name, uri) => {
+    const path = entry.type === 'directory' ? relativeToDirectory(entry.item.uri, uri) : name
+    return path ? `${zipItemDirectory(entry, index)}/${path}` : null
+}
 
-export const scriptProductKeys = (productKeys, keepFolderStructure) =>
-    keepFolderStructure ? ['src'] : productKeys
+export const scriptItemDirectory = (uri) => directoryName(uri) || ''
+
+export const scriptItemPath = (directoryUri, uri, name) => {
+    if (!directoryUri) return name
+    const path = relativeToDirectory(directoryUri, uri)
+    if (!path) return null
+    const directory = scriptItemDirectory(directoryUri)
+    return directory ? `${directory}/${path}` : path
+}
 
 export const itemProductUri = (item, key) => key === 'src' ? item.uri : item.related?.[key]?.uri
 
@@ -40,7 +48,7 @@ export const archiveRelativePath = (uri) => {
     let path
     if (/^https?:\/\//i.test(uri)) {
         try {
-            path = new URL(uri).pathname.replace(/^\/archive\//, '')
+            path = new URL(uri).pathname.replace(/^\/archive\//, '').split('::')[0]
         } catch {
             return null
         }
@@ -82,7 +90,7 @@ export const createArchiveLayout = () => {
             return null
         }
         const releaseKey = releaseId ?? uri.split('::')[1]
-        const identity = JSON.stringify([uri.split('::')[0], String(releaseKey ?? '')])
+        const identity = JSON.stringify([path, String(releaseKey ?? '')])
         if (products.has(identity)) {
             return { path: products.get(identity), duplicate: true }
         }

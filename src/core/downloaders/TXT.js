@@ -38,7 +38,6 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                     ? await TXTQuery(
                           d.item,
                           productKeys,
-                          d.type === 'directory',
                           datestamp,
                           statusCallback,
                           finishCallback,
@@ -71,7 +70,6 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
 const TXTQuery = (
     item,
     productKeys,
-    keepFolderStructure,
     datestamp,
     statusCallback,
     finishCallback,
@@ -109,8 +107,6 @@ const TXTQuery = (
             ((Date.now() - startTime) * item.total) / totalReceived - (Date.now() - startTime),
             0
         )
-
-        if (keepFolderStructure === true) productKeys = ['src']
 
         const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
 
@@ -173,14 +169,6 @@ const TXTQuery = (
 
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         let filename = getFilename(path)
-
-                        let filepath = ''
-                        if (keepFolderStructure) {
-                            const splitUri = item.uri.split('/')
-                            filepath =
-                                splitUri[splitUri.length - 1] +
-                                path.replace(item.uri, '').replace(filename, '')
-                        }
 
                         const pdsUri = getPDSUrl(path, release_id)
                         if (filename && pdsUri) TXTRows.push(`${pdsUri}\n`)

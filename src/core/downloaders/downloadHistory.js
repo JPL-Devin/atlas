@@ -68,11 +68,11 @@ export function recordDownload(method, filename, items, productKeys, union) {
     items.forEach(({ type, item }) =>
         productKeys.forEach((key) => {
             const product = item.related?.[key]
-            if (!product) {
+            if (!product && key !== 'src') {
                 return
             }
-            count += product.count ?? (type === 'image' || type === 'file' ? 1 : 0)
-            size += product.value ?? product.size ?? 0
+            count += product?.count ?? (type === 'image' || type === 'file' ? Number(Boolean(product?.uri || (key === 'src' && item.uri))) : key === 'src' ? item.total ?? 0 : 0)
+            size += product?.value ?? product?.size ?? (key === 'src' ? item.size : 0) ?? 0
         })
     )
     const date = new Date().toISOString()

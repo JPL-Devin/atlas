@@ -39,7 +39,6 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                     ? await CSVQuery(
                           d.item,
                           productKeys,
-                          d.type === 'directory',
                           datestamp,
                           statusCallback,
                           finishCallback,
@@ -72,7 +71,6 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
 const CSVQuery = (
     item,
     productKeys,
-    keepFolderStructure,
     datestamp,
     statusCallback,
     finishCallback,
@@ -110,8 +108,6 @@ const CSVQuery = (
             ((Date.now() - startTime) * item.total) / totalReceived - (Date.now() - startTime),
             0
         )
-
-        if (keepFolderStructure === true) productKeys = ['src']
 
         const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
 
@@ -175,14 +171,6 @@ const CSVQuery = (
 
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         let filename = getFilename(path)
-
-                        let filepath = ''
-                        if (keepFolderStructure) {
-                            const splitUri = item.uri.split('/')
-                            filepath =
-                                splitUri[splitUri.length - 1] +
-                                path.replace(item.uri, '').replace(filename, '')
-                        }
 
                         const pdsUri = getPDSUrl(path, release_id)
                         if (filename && pdsUri)

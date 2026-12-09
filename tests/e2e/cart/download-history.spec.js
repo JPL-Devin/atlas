@@ -80,6 +80,36 @@ test('ZIP preview updates for checked entries, product types and Union without r
     expect(requests).toHaveLength(0)
 })
 
+test('script previews honor Browse Image selection for folder entries', async ({ page }) => {
+    const searches = []
+    await page.route('**/_search*', (route) => {
+        searches.push(route.request().url())
+        return route.abort()
+    })
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([{
+            type: 'directory',
+            item: {
+                uri: 'atlas:pds4:mars_2020:*:/bundle/data/',
+                total: 73,
+                related: { src: { count: 73 }, browse: { count: 3 } },
+            },
+        }]))
+    })
+    await page.goto('/cart')
+    await page.getByRole('checkbox', { name: 'Browse Image', exact: true }).check()
+    await page.getByRole('checkbox', { name: 'Primary Product / File' }).uncheck()
+    const tree = page.getByLabel('Example file tree')
+    const summary = page.getByLabel('Download summary')
+    for (const method of [/^WGET/, /^CURL/]) {
+        await page.getByRole('radio', { name: method }).check()
+        await expect(tree.getByText('data', { exact: true })).toBeVisible()
+        await expect(tree.getByText('3 matching files', { exact: true })).toBeVisible()
+        await expect(summary.locator('dd').first()).toHaveText('3')
+    }
+    expect(searches).toHaveLength(0)
+})
+
 test('mobile can open and dismiss the full download review without overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => {

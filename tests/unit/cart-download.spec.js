@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemDirectory, zipItemPath } from '../../src/core/downloaders/archiveLayout'
+import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
@@ -52,11 +52,18 @@ test('folder-only ZIP and scripts reflect their output layouts', () => {
     expect(preview([folder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
     expect(paths(preview([folder], { union: true }).rows)).toEqual(['metadata.json'])
     const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
-    expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ kind: 'pending', name: 'Folder', count: 5 })
-    expect(zipItemPath(trailingSlashFolder, 0, 'a.img', 'https://example.test/bundle/data/sol/a.img::2')).toBe('sol/a.img')
-    expect(scriptItemDirectory('/bundle/data/', '/bundle/data/sol/a.img', 'a.img')).toBe('sol/')
-    expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows[0].children[0])
-        .toMatchObject({ name: 'Folder', count: 5 })
+    expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
+    expect(zipItemPath(trailingSlashFolder, 0, 'a.img', 'https://example.test/archive/bundle/data/sol/a.img::2')).toBe('data/sol/a.img')
+    expect(scriptItemPath('/bundle/data/', '/bundle/data/sol/a.img', 'a.img')).toBe('data/sol/a.img')
+    const browseFolder = previewItem('directory', {
+        uri: 'atlas:pds4:mars_2020:*:/bundle/data/', related: { src: { count: 5 }, browse: { count: 2 } },
+    })
+    expect(preview([browseFolder], { method: 'wget', productKeys: ['browse'] }).rows[0].children[0])
+        .toMatchObject({ name: 'Folder', count: 2 })
+    expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows).toEqual([])
+    const nested = 'atlas:pds4:mars_2020:perseverance:/bundle/data/a.jpg/a.jpg::2'
+    expect(zipItemPath(browseFolder, 0, 'a.jpg', nested)).toBe('data/a.jpg/a.jpg')
+    expect(scriptItemPath(browseFolder.item.uri, nested, 'a.jpg')).toBe('data/a.jpg/a.jpg')
     const script = preview([search, image, folder], { method: 'curl' })
     expect(paths(script.rows)).toEqual(['a.img', 'data/'])
     expect(script.pending).toMatchObject([{ name: 'Search query', count: 20 }])
@@ -86,6 +93,8 @@ test('union deduplicates matching products and keeps conflicting releases', () =
     const uri = 'atlas:pds4:mission:craft:/bundle/product.img'
     expect(add(uri, 2)).toEqual({ path: 'bundle/product.img', duplicate: false })
     expect(add(uri + '::2')).toEqual({ path: 'bundle/product.img', duplicate: true })
+    expect(add('https://pds-imaging.jpl.nasa.gov/archive/bundle/product.img::2')).toEqual({ path: 'bundle/product.img', duplicate: true })
+    expect(add('/bundle/product.img', 2)).toEqual({ path: 'bundle/product.img', duplicate: true })
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: false })
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: true })
     expect(add('/metadata.json', 1)).toEqual({ path: 'metadata__release_1.json', duplicate: false })

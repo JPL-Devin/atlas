@@ -3,7 +3,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemDirectory, scriptProductKeys } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
@@ -121,8 +121,6 @@ const CURLQuery = (
             0
         )
 
-        productKeys = scriptProductKeys(productKeys, keepFolderStructure)
-
         const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
 
         axios
@@ -185,10 +183,10 @@ const CURLQuery = (
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         let filename = getFilename(path)
 
-                        const filepath = scriptItemDirectory(keepFolderStructure ? item.uri : null, path, filename)
+                        const destination = scriptItemPath(keepFolderStructure ? item.uri : null, path, filename)
 
                         const pdsUri = getPDSUrl(path, release_id)
-                        if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, release_id, filepath + filename)
+                        if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, release_id, destination)
                     }
                 })
             })
