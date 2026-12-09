@@ -37,12 +37,26 @@ test('large search and regex counts keep metrics aligned in the cart and history
         await page.setViewportSize({ width, height: 900 })
         await cartLink(page).click()
         await checkAlignment(cart)
+        const cartBars = cart.locator('[data-cart-bar]')
+        const barStyle = (bars) => bars.evaluateAll((nodes) => nodes.map((node) => {
+            const style = getComputedStyle(node)
+            return [style.backgroundColor, style.boxShadow, node.getBoundingClientRect().height]
+        }))
+        const cartStyles = await barStyle(cartBars)
         await historyLink(page).click()
         await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
         if (!await included.isVisible()) {
             await page.getByRole('button', { name: /^Show details/ }).click()
         }
         await checkAlignment(included)
+        const historyBar = page.locator('[data-history-bar]')
+        const background = await historyBar.evaluate((node) => getComputedStyle(node).backgroundColor)
+        const divider = await historyBar.evaluate((node) => getComputedStyle(node).borderBottomColor)
+        for (const [fill, shadow, height] of [...cartStyles, ...await barStyle(included.locator('[data-cart-bar]'))]) {
+            expect(fill).toBe(background)
+            expect(shadow).toContain(`${divider} 0px -1px 0px 0px inset`)
+            expect(height).toBe(28)
+        }
     }
 })
 

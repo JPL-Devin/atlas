@@ -17,6 +17,7 @@ import { HASH_PATHS } from '../../../../core/constants'
 import { CartRow } from '../CartView/CartView'
 import CartEntryType from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
+import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const productNames = {
     src: 'Primary Product / File',
@@ -202,10 +203,10 @@ export default function History({ entries, onRestore }) {
                         const card = (
                             <Box component="article" aria-label={label}
                                 sx={{ ...surface, borderRadius: '6px', minWidth: 0, overflow: 'hidden' }}>
-                                <Stack direction="row" alignItems="center" gap={0.5} sx={{
+                                <Stack direction="row" alignItems="center" gap={0.5} data-history-bar sx={{
                                     minHeight: 42, px: { xs: '5px', sm: '8px' },
-                                    bgcolor: 'swatches.grey.grey100',
-                                    borderBottom: 1, borderColor: 'swatches.grey.grey150',
+                                    bgcolor: cardBarBackground,
+                                    borderBottom: 1, borderColor: cardBarDivider,
                                     boxShadow: expanded ? (theme) => `inset 3px 0 ${theme.palette.accent.main}` : 'none',
                                 }}>
                                     <Box component="span" sx={{

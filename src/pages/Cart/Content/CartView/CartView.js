@@ -32,8 +32,10 @@ import ContextMenu, {
 import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
 import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
+import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const previewLimit = 3
+const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
     CartView: {
@@ -92,15 +94,16 @@ const useStyles = makeStyles((theme) => ({
         'minWidth': 0, 'containerType': 'inline-size',
         'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
-        '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}` },
+        '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
     },
     embedded: { border: 0 },
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
-        padding: '0 5px', borderRadius: '5px 5px 0 0', background: theme.palette.swatches.grey.grey50,
+        padding: '0 5px', borderRadius: '5px 5px 0 0', background: cardBarBackground(theme),
+        boxShadow: barDividerShadow(theme),
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
-    embeddedBar: { background: 'transparent' },
+    embeddedBar: { background: 'transparent', boxShadow: 'none' },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
@@ -147,7 +150,7 @@ const useStyles = makeStyles((theme) => ({
     },
     downloaded: {
         display: 'inline-flex', minWidth: 0, alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
-        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey100, fontSize: 12, whiteSpace: 'nowrap',
+        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey150, fontSize: 12, whiteSpace: 'nowrap',
         '& svg': { fontSize: 13, flexShrink: 0 },
         [theme.breakpoints.down('sm')]: {
             fontSize: 11, gap: 2, padding: '1px 3px',
