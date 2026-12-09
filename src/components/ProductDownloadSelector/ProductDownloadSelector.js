@@ -20,39 +20,44 @@ import DownloadStepHeading from './DownloadStepHeading'
 
 const useStyles = makeStyles((theme) => ({
     root: {
-        padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
+        padding: theme.spacing(4),
         background: 'white',
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey150}`,
     },
     header: {
-        fontWeight: 'bold',
-        marginTop: 8,
+        fontSize: 12,
+        fontWeight: 700,
+        marginTop: 12,
+        color: theme.palette.swatches.grey.grey600,
     },
     item: {
         'display': 'flex',
         'justifyContent': 'space-between',
         'alignItems': 'center',
         'gap': 8,
-        'marginTop': 4,
-        'padding': '2px 8px 2px 2px',
+        'marginTop': 6,
+        'padding': '0 12px 0 2px',
+        'minHeight': 44,
         'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
-        'borderRadius': 5,
+        'borderRadius': 8,
         'cursor': 'pointer',
         '&:has(input:checked)': { background: theme.palette.swatches.blue.blue50, borderColor: theme.palette.swatches.blue.blue200 },
+        '&:hover': { borderColor: theme.palette.accent.main },
         '&:focus-within': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '& > span': {
             display: 'flex',
             alignItems: 'center',
         },
-        '& > span:last-child': { flexShrink: 0, fontSize: 12 },
+        '& > span:last-child': { flexShrink: 0, fontSize: 12, fontVariantNumeric: 'tabular-nums' },
         'lineHeight': '1.4',
     },
     checkbox: {},
     label: {
-        lineHeight: '27px',
+        fontSize: 14,
+        fontWeight: 600,
     },
     total: {
-        fontStyle: 'italic',
+        color: theme.palette.swatches.grey.grey600,
     },
     totalTitle: {
         fontWeight: 'bold',
@@ -62,8 +67,16 @@ const useStyles = makeStyles((theme) => ({
     },
     summary: {
         display: 'flex',
-        justifyContent: 'flex-end',
-        marginTop: '21px',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginTop: 12,
+        borderRadius: 8,
+        padding: '8px 12px',
+        background: theme.palette.swatches.grey.grey100,
+        fontSize: 13,
+        fontVariantNumeric: 'tabular-nums',
     },
     hidden: {
         display: 'none',
@@ -182,13 +195,11 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             <DownloadStepHeading number={1}>Select the products to include in your download:</DownloadStepHeading>
             <div className={c.list}>{makeSelectors(listState, onCheck, selectorId)}</div>
             <div className={c.summary}>
-                <div className={c.totalTitle}>Total:&nbsp;</div>
-                <div className={c.total}>{summary.total} items</div>
-                <div>&nbsp;|&nbsp;</div>
-                <div className={c.size}>{humanFileSize(summary.size)}</div>
+                <div className={c.totalTitle}>Total selected</div>
+                <div><span className={c.total}>{summary.total.toLocaleString()} items</span>{' · '}<span className={c.size}>{humanFileSize(summary.size)}</span></div>
             </div>
             {summary.total > MAX_BULK_DOWNLOAD_COUNT && (
-                <Alert severity="warning" sx={{ mt: 1.5, alignItems: 'flex-start', overflowWrap: 'anywhere', '& a': { fontWeight: 700 } }}>
+                <Alert severity="warning" sx={{ mt: 3, borderRadius: '8px', alignItems: 'flex-start', overflowWrap: 'anywhere', '& a': { fontWeight: 700 } }}>
                     Your download exceeds {MAX_BULK_DOWNLOAD_COUNT} items and may be throttled.
                     If you need to perform a large download within a reasonable time, please
                     reach out to the PDS-IMG node at{' '}
@@ -228,8 +239,8 @@ function makeSelectors(state, onCheck, selectorId) {
                             <span className={c.label}>{p.name}</span>
                         </span>
                         <span aria-hidden="true">
-                            <span className={c.total}>{p.total} items</span>
-                            <span>&nbsp;|&nbsp;</span>
+                            <span className={c.total}>{p.total.toLocaleString()} items</span>
+                            <span>&nbsp;·&nbsp;</span>
                             <span className={c.size}>{humanFileSize(p.size)}</span>
                         </span>
                     </label>

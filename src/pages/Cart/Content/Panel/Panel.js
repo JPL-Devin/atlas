@@ -24,12 +24,15 @@ const useStyles = makeStyles((theme) => ({
         boxShadow: theme.shadows[1],
     },
     header: {
-        height: theme.headHeights[2],
+        minHeight: 48,
         width: '100%',
-        padding: `0px ${theme.spacing(2)}`,
+        padding: `0px ${theme.spacing(4)}`,
+        display: 'flex',
+        alignItems: 'center',
         boxSizing: 'border-box',
         flexShrink: 0,
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        background: theme.palette.swatches.grey.grey100,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey150}`,
     },
     scrollableContent: {
         flex: 1,
@@ -39,12 +42,7 @@ const useStyles = makeStyles((theme) => ({
     panelTitle: {
         fontSize: '18px',
         fontWeight: 'bold',
-        lineHeight: `${theme.headHeights[2]}px`,
-    },
-    panelBody: {
-        padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
-        background: 'white',
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        lineHeight: 1.3,
     },
     introMessage: {
         'maxWidth': '380px',
@@ -114,11 +112,6 @@ const Panel = (props) => {
                         </Typography>
                     </div>
                     <div className={c.scrollableContent}>
-                        <div className={c.panelBody}>
-                            <Typography className={c.panelBodyText}>
-                                Select the products to include in your download, choose your download method, then click the download button to start.
-                            </Typography>
-                        </div>
                         <ProductDownloadSelector
                             ref={selectorRef}
                             onSelection={handleProductSelection}

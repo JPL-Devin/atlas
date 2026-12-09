@@ -197,7 +197,7 @@ const MobileDownloadBar = (props) => {
                 </div>
             )}
             <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pl: 2, pr: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, pl: 4, pr: 2 }}>
                     <Typography id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
                     <IconButton aria-label="Close download review" onClick={() => setReviewOpen(false)}>
                         <CloseIcon />

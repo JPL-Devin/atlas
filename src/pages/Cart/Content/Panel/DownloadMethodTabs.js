@@ -20,37 +20,39 @@ import DownloadStepHeading from '../../../../components/ProductDownloadSelector/
 
 const useStyles = makeStyles((theme) => ({
     root: {
-        padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
-        background: theme.palette.swatches.grey.grey100,
+        padding: theme.spacing(4),
     },
     radioGroupContainer: {
         width: '100%',
         boxSizing: 'border-box',
     },
     radioGroup: {
-        gap: theme.spacing(1),
+        gap: theme.spacing(2),
     },
     radioOption: {
-        'border': `1px solid ${theme.palette.swatches.grey.grey300}`,
-        'borderRadius': '4px',
-        'padding': theme.spacing(1.5),
+        'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
+        'borderRadius': 8,
+        'padding': '6px 12px 6px 4px',
+        'minHeight': 48,
+        'boxSizing': 'border-box',
         'margin': 0,
-        'marginBottom': theme.spacing(1),
-        'transition': 'all 0.2s',
+        'transition': 'border-color 0.2s, background-color 0.2s',
         '&:hover:not(.selected)': {
-            'borderColor': theme.palette.swatches.grey.grey500,
-            '& .MuiRadio-root': {
-                color: theme.palette.swatches.grey.grey500,
-            },
+            borderColor: theme.palette.accent.main,
+            backgroundColor: theme.palette.swatches.grey.grey100,
+        },
+        '&:has(input:focus-visible)': {
+            outline: `2px solid ${theme.palette.accent.secondary}`,
+            outlineOffset: 1,
         },
         '&.selected': {
             border: `1px solid ${theme.palette.accent.main}`,
+            backgroundColor: theme.palette.swatches.blue.blue50,
         },
     },
     radioLabelContent: {
         display: 'flex',
         flexDirection: 'column',
-        gap: theme.spacing(0.5),
     },
     radioTitle: {
         fontSize: '14px',
@@ -59,7 +61,7 @@ const useStyles = makeStyles((theme) => ({
     },
     radioDescription: {
         fontSize: '12px',
-        color: theme.palette.swatches.grey.grey800,
+        color: theme.palette.swatches.grey.grey600,
         lineHeight: '1.4',
     },
     tabPanels: {
@@ -67,10 +69,11 @@ const useStyles = makeStyles((theme) => ({
         padding: 0,
     },
     borderBottom: {
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey150}`,
     },
     radio: {
-        'color': theme.palette.swatches.grey.grey300,
+        'color': theme.palette.swatches.grey.grey500,
+        'padding': 8,
         'transition': 'color 0.2s',
         '&.Mui-checked': {
             color: theme.palette.accent.main,

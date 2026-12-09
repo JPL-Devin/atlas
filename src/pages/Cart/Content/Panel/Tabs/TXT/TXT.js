@@ -4,11 +4,11 @@ import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
-import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 import clsx from 'clsx'
 
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
+import PanelDownloadButton from '../../PanelDownloadButton'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 import { TXTCart } from '../../../../../../core/downloaders/TXT'
 import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLayout'
@@ -16,10 +16,6 @@ import { downloadTimestamp } from '../../../../../../core/downloaders/archiveLay
 import Box from '@mui/material/Box'
 
 const useStyles = makeStyles((theme) => ({
-    button1: {
-        minHeight: 40,
-        width: '100%',
-    },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
         color: theme.palette.text.primary,
@@ -92,10 +88,8 @@ function TXTTab(props) {
                             arrow
                         >
                             <span>
-                                <Button
-                                    className={clsx(c.button1, {
-                                        [c.downloadingButton]: isDownloading,
-                                    })}
+                                <PanelDownloadButton
+                                    className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
                                     startIcon={<FileDownloadIcon />}
                                     aria-label="txt download button"
@@ -129,7 +123,7 @@ function TXTTab(props) {
                                     }}
                                 >
                                     {isDownloading ? 'Download in Progress' : 'Download TXT'}
-                                </Button>
+                                </PanelDownloadButton>
                             </span>
                         </Tooltip>
                         <div className={c.downloading}>

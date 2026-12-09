@@ -5,9 +5,9 @@ import Typography from '@mui/material/Typography'
 
 export default function DownloadStepHeading({ number, children }) {
     return (
-        <Typography component="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, fontSize: 16, fontWeight: 700 }}>
+        <Typography component="h5" sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, fontSize: 16, lineHeight: 1.35, fontWeight: 700 }}>
             <Box component="span" aria-hidden="true" sx={{
-                display: 'grid', placeItems: 'center', flex: '0 0 23px', height: 23, borderRadius: '50%',
+                display: 'grid', placeItems: 'center', flex: '0 0 24px', height: 24, borderRadius: '50%',
                 bgcolor: 'swatches.grey.grey700', color: 'common.white', fontSize: 12,
             }}>
                 {number}

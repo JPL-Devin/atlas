@@ -78,6 +78,8 @@ test('mobile can open and dismiss the full download review without overflow', as
     const reviewZip = review.getByRole('button', { name: 'browser zip download button' })
     await expect(reviewZip).toHaveText('Download ZIP')
     await expect(reviewZip).toHaveCSS('text-transform', 'none')
+    await expect(reviewZip).toHaveCSS('min-height', '48px')
+    await expect(reviewZip).toHaveCSS('font-weight', '700')
     expect(await review.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     await review.getByRole('button', { name: 'Close download review' }).click()
     await expect(review).toBeHidden()

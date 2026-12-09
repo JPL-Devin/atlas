@@ -6,7 +6,6 @@ import { makeStyles, withStyles } from '@mui/styles'
 import clsx from 'clsx'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
-import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 
@@ -14,12 +13,9 @@ import { ZipStreamCart } from '../../../../../../core/downloaders/ZipStream'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
+import PanelDownloadButton from '../../PanelDownloadButton'
 
 const useStyles = makeStyles((theme) => ({
-    button1: {
-        minHeight: 40,
-        width: '100%',
-    },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
         color: theme.palette.text.primary,
@@ -92,12 +88,9 @@ function BrowserTab(props) {
                             arrow
                         >
                             <span>
-                                <Button
-                                    className={clsx(c.button1, {
-                                        [c.downloadingButton]: isDownloading,
-                                    })}
+                                <PanelDownloadButton
+                                    className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
-                                    sx={{ textTransform: 'none' }}
                                     startIcon={<FileDownloadIcon />}
                                     aria-label="browser zip download button"
                                     disabled={selectionCount === 0}
@@ -134,7 +127,7 @@ function BrowserTab(props) {
                                     }}
                                 >
                                     {isDownloading ? 'Download in Progress' : 'Download ZIP'}
-                                </Button>
+                                </PanelDownloadButton>
                             </span>
                         </Tooltip>
                     </Box>
