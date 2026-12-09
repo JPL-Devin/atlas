@@ -11,6 +11,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import CartView from './CartView/CartView'
 import History from './History/History'
 import Panel from './Panel/Panel'
+import { downloadMethods } from './Panel/DownloadPreview'
 import MobileDownloadBar from './MobileDownloadBar/MobileDownloadBar'
 import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartModal'
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
@@ -36,7 +37,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: { padding: '0 10px 0 4px', flexWrap: 'wrap' },
     },
     headingGroup: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 },
-    back: { padding: 4, color: theme.palette.text.primary },
+    back: { padding: 4, color: theme.palette.text.primary, '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 } },
     heading: {
         margin: 0, fontSize: 18, fontWeight: 'bold', whiteSpace: 'nowrap',
         [theme.breakpoints.down('sm')]: { fontSize: 16 },
@@ -46,6 +47,7 @@ const useStyles = makeStyles((theme) => ({
         minWidth: 166, height: 36, boxSizing: 'border-box', flexShrink: 0, gap: 2, padding: 2,
         border: `1px solid ${theme.palette.swatches.grey.grey300}`, borderRadius: 6,
         background: theme.palette.swatches.grey.grey100,
+        '@media (pointer: coarse)': { height: 50 },
         [theme.breakpoints.down(351)]: { minWidth: 132 },
     },
     segment: {
@@ -80,7 +82,8 @@ const Content = (props) => {
     const cartCount = useSelector((state) => state.get('cart').size)
     const [history, setHistory] = useState(() => readHistory())
     const [union, setUnion] = useState(false)
-    const [restored, setRestored] = useState(null)
+    const [methodIndex, setMethodIndex] = useState(null)
+    const [productKeys, setProductKeys] = useState(null)
     const [filters, setFilters] = useState([])
     const hiddenChecked = useSelector((state) => {
         if (!filters.length || !state.get('cart').some((entry) => filters.includes(entry.get('type')))) { return 0 }
@@ -114,6 +117,7 @@ const Content = (props) => {
         })
     })
     const restore = (entry) => {
+        if (!entry.items.length) {return null}
         const previousCart = store.getState().get('cart')
         try {
             store.dispatch(restoreCart(entry.items, false, true))
@@ -123,8 +127,11 @@ const Content = (props) => {
         }
         const nextCart = store.getState().get('cart')
         const added = nextCart.size - previousCart.size
-        setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
+        const index = downloadMethods.indexOf(entry.method)
+        setMethodIndex(index < 0 ? null : index)
+        setProductKeys(entry.productKeys)
         setUnion(Boolean(entry.union))
+        setFilters([])
         return added
     }
     const segment = (label, count, to, active) => (
@@ -134,6 +141,7 @@ const Content = (props) => {
         </Link>
     )
 
+    const review = { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked }
     return (
         <div className={c.Content}>
             <header className={c.header}>
@@ -155,8 +163,8 @@ const Content = (props) => {
             </header>
             {!isHistory && <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')}>
                 <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />
-                {cartCount > 0 && (isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} /> :
-                    <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} /></div>)}
+                {cartCount > 0 && (isMobile ? <MobileDownloadBar {...review} /> :
+                    <div className={c.side}><Panel {...review} /></div>)}
             </div>}
             {isHistory && (
                 <div className={c.workspace}>

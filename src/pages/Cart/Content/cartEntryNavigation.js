@@ -10,19 +10,22 @@ export function savedCartSearch(item) {
     if (!bool) {return null}
     const baseExclusions = ['gather.pds_archive.bundle_id', 'gather.pds_archive.volume_id']
     if (bool.should || clauses(bool.must_not).some((clause) =>
-        Object.keys(clause).length !== 1 || !baseExclusions.some((field) => clause.wildcard?.[field] === '*deprecated*')
+        !clause || Object.keys(clause).length !== 1 || !baseExclusions.some((field) => clause.wildcard?.[field] === '*deprecated*')
     )) {return null}
-    const filters = [...clauses(bool.must), ...clauses(bool.filter)].filter((clause) => clause.exists?.field !== 'gather.uri')
+    const filters = [...clauses(bool.must), ...clauses(bool.filter)].filter((clause) => clause?.exists?.field !== 'gather.uri')
     const advanced = filters.length === 1 &&
-        filters[0].query_string?.query?.match(/^_exists_:gather\.uri AND \((.*)\)$/s)
+        typeof filters[0]?.query_string?.query === 'string' &&
+        filters[0].query_string.query.match(/^_exists_:gather\.uri AND \((.*)\)$/s)
     if (advanced) {return { advanced: advanced[1] }}
     const query = {}
     for (const filter of filters) {
+        if (!filter) {return null}
         const alternatives = filter.bool ? clauses(filter.bool.should) : [filter]
         if (filter.bool && Object.keys(filter.bool).some((key) => key !== 'should')) {return null}
         const values = []
         let facet
         for (const clause of alternatives) {
+            if (!clause) {return null}
             const entries = Object.entries(clause.term ?? clause.match ?? clause.terms ?? {})
             if (entries.length !== 1 || Object.keys(clause).length !== 1) {return null}
             const [[field, raw]] = entries
@@ -42,12 +45,12 @@ export function savedCartSearch(item) {
 
 export function savedCartRegex(query) {
     const must = clauses(query?.bool?.must)
-    const regexp = must.find((clause) => clause.regexp?.uri)?.regexp.uri
+    const regexp = must.find((clause) => clause?.regexp?.uri)?.regexp.uri
     const pattern = typeof regexp === 'string' ? regexp : regexp?.value
-    if (!pattern) {return null}
+    if (typeof pattern !== 'string' || !pattern) {return null}
     return {
         pattern,
         caseSensitive: !regexp.case_insensitive,
-        includeDirectories: !must.some((clause) => clause.match?.['archive.fs_type'] === 'file'),
+        includeDirectories: !must.some((clause) => clause?.match?.['archive.fs_type'] === 'file'),
     }
 }

@@ -1,6 +1,20 @@
 import axios from 'axios'
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getFilename, getHeader, getIn } from '../utils'
+import { folderDownloadQuery, inArchiveDirectory } from './archiveLayout'
+
+export const isSearchFile = (source, filename) => {
+    const fsType = getIn(source, ES_PATHS.archive.fs_type)
+    return Boolean(filename && (fsType ? fsType !== 'directory' : filename.includes('.')))
+}
+
+export const downloadSearchScope = (item, type) => {
+    const query = type === 'directory' ? folderDownloadQuery(item.uri) : item.query
+    if (!query || typeof query !== 'object' || Array.isArray(query) || !Object.keys(query).length) {
+        throw new Error('Missing download search scope')
+    }
+    return query
+}
 
 export async function scrollExportPages(firstPage, nextPage, onPage, signal) {
     try {
@@ -18,12 +32,12 @@ export async function scrollExportPages(firstPage, nextPage, onPage, signal) {
     }
 }
 
-export const searchExport = (item, productKeys, signal, timeout, dedupe, onProduct, onProgress) => {
+export const searchExport = async (item, productKeys, signal, timeout, dedupe, onProduct, onProgress, type) => {
     const query = {
-        query: item.query,
+        query: downloadSearchScope(item, type),
         size: 5000,
         sort: [{ uri: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
-        _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.'), ES_PATHS.archive.fs_type.join('.')],
+        _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.'), ES_PATHS.archive.fs_type.join('.'), ES_PATHS.archive.size.join('.')],
     }
     const filter = 'filter_path=hits.hits._source,hits.total,_scroll_id'
     const options = { ...getHeader(), signal, validateStatus: (status) => status >= 200 && status < 300 }
@@ -35,15 +49,17 @@ export const searchExport = (item, productKeys, signal, timeout, dedupe, onProdu
         (hits, reportedTotal) => {
             received += hits.length
             for (const { _source: source } of hits) {
-                const fsType = getIn(source, ES_PATHS.archive.fs_type)
-                if (fsType === 'directory') {continue}
                 for (const key of productKeys) {
                     const path = getIn(source, key === 'src' ? ES_PATHS.source : ES_PATHS.related.concat([key, 'uri']))
                     if (typeof path !== 'string') {continue}
                     const filename = getFilename(path)
-                    if (!filename || (!fsType && !filename.includes('.')) || (dedupe && seen.has(path))) {continue}
+                    if (!isSearchFile(source, filename) ||
+                        (type === 'directory' && !inArchiveDirectory(item.uri, path)) ||
+                        (dedupe && seen.has(path))) {continue}
                     if (dedupe) {seen.add(path)}
-                    onProduct(path, filename, getIn(source, ES_PATHS.release_id), getIn(source, ES_PATHS.related.concat([key, 'size'])))
+                    const size = getIn(source, ES_PATHS.related.concat([key, 'size'])) ??
+                        (key === 'src' ? getIn(source, ES_PATHS.archive.size) : undefined)
+                    onProduct(path, filename, getIn(source, ES_PATHS.release_id), size)
                 }
             }
             onProgress(received, Math.max(received, reportedTotal?.value ?? reportedTotal ?? item.total ?? 0))

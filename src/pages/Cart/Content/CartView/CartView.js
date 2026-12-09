@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
@@ -78,6 +78,7 @@ const useStyles = makeStyles((theme) => ({
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
     filters: {
         display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginLeft: 'auto',
+        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start', marginLeft: 0 },
     },
     filter: {
         'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
@@ -91,6 +92,7 @@ const useStyles = makeStyles((theme) => ({
     clearFilters: {
         'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
         '&:disabled': { display: 'none' },
+        [theme.breakpoints.down('sm')]: { order: 1 },
         '@media (pointer: coarse)': { minHeight: 36, minWidth: 36 },
     },
     content: {
@@ -111,11 +113,13 @@ const useStyles = makeStyles((theme) => ({
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
         padding: '0 5px', borderRadius: '5px 5px 0 0', background: cardBarBackground(theme),
         boxShadow: barDividerShadow(theme),
+        '@container (max-width: 350px)': { minHeight: 40 },
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
     embeddedBar: { background: 'transparent', boxShadow: 'none' },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
+        '@container (max-width: 350px)': { flexWrap: 'wrap' },
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
     },
     checkbox: {
@@ -126,7 +130,7 @@ const useStyles = makeStyles((theme) => ({
     body: {
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
         'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
-        '@container (max-width: 300px)': {
+        '@container (max-width: 330px)': {
             'gridTemplate': '"title title" 20px "detail detail" 20px "metrics strip" 36px / minmax(0,1fr) minmax(88px,40%)',
         },
     },
@@ -196,6 +200,15 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
     const [renderLimit, setRenderLimit] = useState(cartRenderLimit)
+    const nextFocus = useRef(null)
+    const list = useRef(null)
+    const master = useRef(null)
+    useLayoutEffect(() => {
+        if (nextFocus.current != null) {
+            list.current?.querySelector(`[cart-index="${nextFocus.current}"] input[type="checkbox"]`)?.focus()
+            nextFocus.current = null
+        }
+    }, [renderLimit])
     const cart = stored.toJS()
     const typeCounts = new Map()
     cart.forEach(({ type }) => typeCounts.set(type, (typeCounts.get(type) || 0) + 1))
@@ -240,16 +253,23 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                                 size="small"
                                 checked={allVisibleChecked}
                                 indeterminate={partiallyChecked}
-                                inputRef={(input) => { if (input) { input.indeterminate = partiallyChecked } }}
-                                inputProps={{ 'aria-label': 'Select all visible items', 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
+                                inputRef={(input) => {
+                                    master.current = input
+                                    if (input) { input.indeterminate = partiallyChecked }
+                                }}
+                                inputProps={{ 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
                                 onChange={() => selectVisible(!allVisibleChecked)}
                             />
-                            {activeFilters.length ? 'Select all visible' : 'Select all'}
+                            {activeFilters.length ? 'Select all matching items' : 'Select all items'}
                         </label>
                         <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
                     </div>
                     <div className={c.filters} role="group" aria-label="Item types">
-                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => setFilters([])}>Clear</Button>
+                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
+                            master.current?.focus()
+                            setFilters([])
+                            setRenderLimit(cartRenderLimit)
+                        }}>Clear</Button>
                         {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
                             const [label, Icon, color, background] = getCartEntryType(type)
                             const pressed = activeFilters.includes(type)
@@ -259,7 +279,10 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                                 size="small"
                                 aria-pressed={pressed}
                                 style={{ '--type-ink': color, '--type-fill': background }}
-                                onClick={() => setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])}
+                                onClick={() => {
+                                    setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
+                                    setRenderLimit(cartRenderLimit)
+                                }}
                             >
                                 {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
                             </Button>
@@ -268,12 +291,18 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                 </div>
             </div>}
             <div className={c.content} id="CartViewContent" hidden={!cart.length}>
-                <div className={c.list}>
+                <div ref={list} className={c.list}>
                     {visible.slice(0, renderLimit).map(({ entry, index }) => {
                         const identity = cartEntryIdentity(entry)
                         return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} />
                     })}
-                    {visible.length > renderLimit && <Button onClick={() => setRenderLimit(renderLimit + cartRenderLimit)}
+                    {visible.length > cartRenderLimit && <Typography role="status" variant="caption">
+                        Showing {Math.min(visible.length, renderLimit)} of {visible.length} items
+                    </Typography>}
+                    {visible.length > renderLimit && <Button onClick={() => {
+                        nextFocus.current = visible[renderLimit].index
+                        setRenderLimit(renderLimit + cartRenderLimit)
+                    }}
                         variant="outlined" sx={{ color: 'accent.secondary', minHeight: 44 }}>
                         Show more cart items ({renderLimit} of {visible.length} shown)
                     </Button>}
@@ -285,7 +314,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                     <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" onClick={() => navigate(HASH_PATHS.search)}>Search Images</Button>
-                        <Button className={c.button1} variant="contained" aria-label="search files button" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Search Files</Button>
+                        <Button className={c.button1} variant="outlined" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Archive Explorer</Button>
                     </div>
                 </div>
             )}
@@ -293,7 +322,8 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     )
 }
 
-export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false }) => {
+export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false, heading = 'h4' }) => {
+    const Heading = heading
     const c = useStyles()
     const dispatch = useDispatch()
     const navigate = useNavigate()
@@ -433,9 +463,9 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                 </div>}
             </div>
             <div className={[c.body, bodyClass].filter(Boolean).join(' ')}>
-                {readOnly ? <h3 className={c.title} title={name}>{name}</h3> : <h4 className={c.title} title={name}>{name}</h4>}
+                <Heading className={c.title} title={name}>{name}</Heading>
                 {!embedded && <div className={c.metrics} data-cart-metrics>
-                    <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
+                    <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
                     <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
                 </div>}
                 <div className={c.detail}>
@@ -459,6 +489,7 @@ CartView.propTypes = {
     setFilters: PropTypes.func.isRequired,
 }
 CartRow.propTypes = {
+    heading: PropTypes.oneOf(['h4', 'h5']),
     index: PropTypes.number,
     readOnly: PropTypes.bool,
     embedded: PropTypes.bool,

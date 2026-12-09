@@ -100,11 +100,12 @@ const DownloadMethodTabs = ({
     const method = downloadMethods[selectedDownloadMethodIndex]
     const showUniqueTotal = union && (method === 'zip' || method === 'wget' || method === 'curl')
     const unique = showUniqueTotal ? uniqueProductCount(items, productKeys) : null
-    const sizeIncomplete = summary.unknownSize > 0
+    const sizeIncomplete = summary.unknownSize > 0 || summary.unknownFolders > 0
     const sizeEstimate = sizeIncomplete && !summary.size ? 'Unknown'
         : `${sizeIncomplete ? '≥ ' : ''}${humanFileSize(summary.size)}`
     const metrics = [
-        ['Matched files', Number.isFinite(summary.total) ? summary.total.toLocaleString('en-US') : 'Unknown'],
+        ['Matched files', !Number.isFinite(summary.total) || (summary.unknownFolders && !summary.total)
+            ? 'Unknown' : `${summary.unknownFolders ? '≥ ' : ''}${summary.total.toLocaleString('en-US')}`],
         [showUniqueTotal ? 'Pre-dedupe size' : 'Estimated size', sizeEstimate],
         ...(showUniqueTotal ? [['Unique files', unique?.toLocaleString('en-US') ?? 'At download', unique == null ? 'Calculated at download' : undefined]] : []),
     ]
@@ -228,7 +229,8 @@ const DownloadMethodTabs = ({
                             px: 3, py: 1.5, fontSize: 12, color: 'swatches.grey.grey600',
                         }}>
                             {summary.size > 0 && 'Size is a minimum. '}
-                            No size available for {summary.unknownSize.toLocaleString()} matched {summary.unknownSize === 1 ? 'file' : 'files'}.
+                            {summary.unknownSize > 0 && `No size available for ${summary.unknownSize.toLocaleString()} matched ${summary.unknownSize === 1 ? 'file' : 'files'}. `}
+                            {summary.unknownFolders > 0 && 'Some selected folders have not been measured.'}
                         </Typography>}
                     </Box>
                     <div className={c.tabPanels}>
@@ -280,7 +282,7 @@ DownloadMethodTabs.propTypes = {
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
     productKeys: PropTypes.arrayOf(PropTypes.string),
-    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number, unknownSize: PropTypes.number }).isRequired,
+    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number, unknownSize: PropTypes.number, unknownFolders: PropTypes.number }).isRequired,
     hiddenChecked: PropTypes.number,
     union: PropTypes.bool,
     setUnion: PropTypes.func,

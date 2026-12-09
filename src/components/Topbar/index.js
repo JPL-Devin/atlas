@@ -288,7 +288,7 @@ const Topbar = () => {
                             <>
                                 <div className={c.titleDivider}>/</div>
                                 <div className={c.appPageDiv}>
-                                    <h2 className={c.appPage}>{pageName}</h2>
+                                    {pageName === 'Cart' ? <div className={c.appPage}>{pageName}</div> : <h2 className={c.appPage}>{pageName}</h2>}
                                 </div>
                             </>
                         )}

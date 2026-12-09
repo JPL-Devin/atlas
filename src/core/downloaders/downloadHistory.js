@@ -3,6 +3,7 @@ import { normalizeCartEntry } from '../cartStorage'
 export const historyStorageKey = 'atlas-download-history'
 export const historyLimit = 30
 const methods = ['zip', 'wget', 'curl', 'csv', 'txt']
+const statuses = ['Completed', 'Partial download', 'Script saved', 'Export saved', 'Partial export']
 const listeners = new Set()
 
 const defaultStorage = () => (typeof window === 'undefined' ? undefined : window.localStorage)
@@ -23,8 +24,16 @@ export function readHistory(storage) {
                           Array.isArray(entry.productKeys) &&
                           Number.isFinite(Date.parse(entry.date))
                   )
-                  .map((entry) => ({ ...entry, items: entry.items.map(normalizeCartEntry) }))
-                  .filter((entry) => entry.items.every(Boolean))
+                  .map((entry) => {
+                      const normalized = { ...entry, items: entry.items.map(normalizeCartEntry) }
+                      normalized.productKeys = entry.productKeys.filter((key) => typeof key === 'string' && key.length > 0)
+                      for (const key of ['count', 'size', 'failures', 'written']) {
+                          if (!Number.isFinite(normalized[key]) || normalized[key] < 0) {delete normalized[key]}
+                      }
+                      if (!statuses.includes(normalized.status)) {delete normalized.status}
+                      return normalized
+                  })
+                  .filter((entry) => entry.items.length > 0 && entry.items.every(Boolean))
                   .slice(0, historyLimit)
             : []
     } catch {
@@ -70,7 +79,7 @@ export function cartEntryIdentity({ type, item }) {
     return JSON.stringify([type, item?.query])
 }
 
-export function recordDownload(method, filename, items, productKeys, union, { failures = 0 } = {}) {
+export function recordDownload(method, filename, items, productKeys, union, { failures = 0, written, partial = false } = {}) {
     if (!filename || !items.length) {
         return false
     }
@@ -101,11 +110,12 @@ export function recordDownload(method, filename, items, productKeys, union, { fa
         status:
             method === 'zip'
                 ? failures ? 'Partial download' : 'Completed'
-                : ['wget', 'curl'].includes(method)
+                : partial ? 'Partial export' : ['wget', 'curl'].includes(method)
                   ? 'Script saved'
                   : 'Export saved',
     }
     if (failures) {entry.failures = failures}
+    if (written != null) {entry.written = written}
     const previous = readHistory()
     const pinned = previous.filter((item) => item.pinned)
     return writeHistory([

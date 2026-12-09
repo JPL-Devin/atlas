@@ -1,16 +1,10 @@
-import React, { useState, useEffect, useId, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import React, { useEffect, useId, useMemo, forwardRef, useImperativeHandle } from 'react'
+import { useSelector } from 'react-redux'
 import PropTypes from 'prop-types'
-import { makeStyles, withStyles } from '@mui/styles'
+import { makeStyles } from '@mui/styles'
 
-import {
-    domain,
-    endpoints,
-    ES_PATHS,
-    MAX_BULK_DOWNLOAD_COUNT,
-    EMAIL_CONTACT,
-} from '../../core/constants'
-import { getIn, getHeader, getFilename, humanFileSize, setIn } from '../../core/utils'
+import { MAX_BULK_DOWNLOAD_COUNT, EMAIL_CONTACT } from '../../core/constants'
+import { humanFileSize } from '../../core/utils'
 
 import clsx from 'clsx'
 import Alert from '@mui/material/Alert'
@@ -86,74 +80,47 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const ProductDownloadSelector = forwardRef((props, ref) => {
-    const { hidden, forceAllSelected, onSummaryReady, onSelection, initialProductKeys } = props
-    const selectorId = useId()
+const productGroups = {
+    'Source Products': { src: 'Primary Product / File' },
+    'Metadata Products': { label: 'PDS Label' },
+    'Browse Products': {
+        browse: 'Browse Image', full: 'Full-sized Image', lg: 'Large Image',
+        md: 'Medium Image', sm: 'Small Image', xs: 'Tiny Image', tile: 'DZI Tileset',
+    },
+}
+const defaultQuickProducts = ['src', 'label', 'browse', 'full']
 
-    const dispatch = useDispatch()
+const ProductDownloadSelector = forwardRef((props, ref) => {
+    const { hidden, forceAllSelected, onSummaryReady, onSelection, productKeys } = props
+    const selectorId = useId()
 
     const c = useStyles()
 
     const cart = useSelector((state) => state.get('cart'))
 
-    const checked = (key, defaultOn = false) => Boolean(initialProductKeys?.includes(key) || (forceAllSelected && defaultOn))
-    const [selection, setSelection] = useState({
-        'Source Products': {
-            src: {
-                name: 'Primary Product / File',
-                size: 0,
-                sizeComplete: false,
-                total: 0,
-                checked: checked('src', true),
-            },
-        },
-        'Metadata Products': {
-            label: {
-                name: 'PDS Label',
-                size: 0,
-                sizeComplete: false,
-                total: 0,
-                checked: checked('label', true),
-            },
-        },
-        'Browse Products': {
-            browse: {
-                name: 'Browse Image',
-                size: 0,
-                sizeComplete: false,
-                total: 0,
-                checked: checked('browse', true),
-            },
-            full: {
-                name: 'Full-sized Image',
-                size: 0,
-                sizeComplete: false,
-                total: 0,
-                checked: checked('full', true),
-            },
-            lg: { name: 'Large Image', size: 0, sizeComplete: false, total: 0, checked: checked('lg') },
-            md: { name: 'Medium Image', size: 0, sizeComplete: false, total: 0, checked: checked('md') },
-            sm: { name: 'Small Image', size: 0, sizeComplete: false, total: 0, checked: checked('sm') },
-            xs: { name: 'Tiny Image', size: 0, sizeComplete: false, total: 0, checked: checked('xs') },
-            tile: { name: 'DZI Tileset', size: 0, sizeComplete: false, total: 0, checked: checked('tile') },
-        },
-    })
-
     const listState = useMemo(() => {
-        const nextListState = JSON.parse(JSON.stringify(selection))
+        const selected = productKeys ?? (forceAllSelected ? defaultQuickProducts : [])
+        const nextListState = {}
         const checkedCart = cart.toJS().filter((entry) => entry.checked)
 
-        Object.keys(nextListState).forEach((groupName) => {
-            Object.keys(nextListState[groupName]).forEach((productType) => {
+        Object.entries(productGroups).forEach(([groupName, products]) => {
+            nextListState[groupName] = {}
+            Object.entries(products).forEach(([productType, name]) => {
                 let size = 0
                 let sizeComplete = true
                 let unknownSize = 0
+                let unknownFolders = 0
                 let total = 0
                 checkedCart.forEach((c) => {
                     const related = c.item?.related || {}
                     const product = related[productType]
                     const source = productType === 'src'
                     if (product || (source && (c.item?.uri || c.item?.total))) {
+                        const count = product?.count ?? (source ? c.item?.total : undefined)
+                        if (c.type === 'directory' && count == null) {
+                            unknownFolders++
+                            return
+                        }
                         const productSize = product?.value ?? product?.size ?? (source ? c.item?.size : undefined)
                         if (productSize != null) {
                             size += productSize
@@ -170,14 +137,11 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                         }
                     }
                 })
-                nextListState[groupName][productType].size = size
-                nextListState[groupName][productType].sizeComplete = sizeComplete
-                nextListState[groupName][productType].unknownSize = unknownSize
-                nextListState[groupName][productType].total = total
+                nextListState[groupName][productType] = { name, size, sizeComplete, unknownSize, unknownFolders, total, checked: selected.includes(productType) }
             })
         })
         return nextListState
-    }, [cart, selection])
+    }, [cart, forceAllSelected, productKeys])
     const summary = useMemo(() => getSummary(listState), [listState])
     useEffect(() => {
         onSummaryReady?.(summary)
@@ -187,15 +151,9 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
         getSummary: () => summary,
     }))
 
-    const onCheck = (group, name) => {
-        const nextListState = JSON.parse(JSON.stringify(selection))
-        setIn(
-            nextListState,
-            [group, name, 'checked'],
-            !getIn(selection, [group, name, 'checked'], false)
-        )
-        setSelection(nextListState)
-        onSelection?.(getSelected(nextListState, false))
+    const onCheck = (name) => {
+        const selected = productKeys || []
+        onSelection?.(selected.includes(name) ? selected.filter((key) => key !== name) : [...selected, name])
     }
 
     return (
@@ -229,7 +187,7 @@ function makeSelectors(state, onCheck, selectorId) {
         Object.keys(state[groupName]).forEach((productType, idx2) => {
             const p = state[groupName][productType]
             const id = `${selectorId}-${productType}`
-            if (p.total > 0)
+            if (p.total > 0 || p.unknownFolders > 0)
                 sublist.push(
                     <label
                         className={c.item}
@@ -243,12 +201,12 @@ function makeSelectors(state, onCheck, selectorId) {
                                 checked={p.checked}
                                 size="small"
                                 inputProps={{ 'aria-labelledby': `${id}-name`, 'aria-describedby': `${id}-estimate` }}
-                                onChange={() => onCheck(groupName, productType)}
+                                onChange={() => onCheck(productType)}
                             />
                             <span id={`${id}-name`} className={c.label}>{p.name}</span>
                         </span>
                         <span id={`${id}-estimate`}>
-                            <span className={c.total}>{p.total.toLocaleString()} items</span>
+                            <span className={c.total}>{p.unknownFolders ? (p.total ? `≥ ${p.total.toLocaleString()} items` : 'Count unknown') : `${p.total.toLocaleString()} items`}</span>
                             <span>&nbsp;·&nbsp;</span>
                             <span className={c.size}>{formatDownloadSize(p)}</span>
                         </span>
@@ -268,12 +226,12 @@ function makeSelectors(state, onCheck, selectorId) {
     return list
 }
 
-function getSelected(listState, availableOnly = true) {
+function getSelected(listState) {
     const selected = []
     Object.keys(listState).forEach((groupName) => {
         Object.keys(listState[groupName]).forEach((productType) => {
             const p = listState[groupName][productType]
-            if (p.checked && (!availableOnly || p.total > 0)) {
+            if (p.checked && (p.total > 0 || p.unknownFolders > 0)) {
                 selected.push(productType)
             }
         })
@@ -281,26 +239,27 @@ function getSelected(listState, availableOnly = true) {
     return selected
 }
 
-export function formatDownloadSize({ size, unknownSize }) {
-    if (!unknownSize) {return humanFileSize(size)}
+export function formatDownloadSize({ size, unknownSize, unknownFolders }) {
+    if (!unknownSize && !unknownFolders) {return humanFileSize(size)}
     return size > 0 ? `At least ${humanFileSize(size)}` : 'Size unknown'
 }
 
 function getSummary(state) {
-    const summary = { total: 0, size: 0, unknownSize: 0, productKeys: getSelected(state) }
+    const summary = { total: 0, size: 0, unknownSize: 0, unknownFolders: 0, productKeys: getSelected(state) }
     Object.keys(state).forEach((groupName) => {
         Object.keys(state[groupName]).forEach((productType) => {
             const p = state[groupName][productType]
-            if (p.checked && p.total > 0) {
+            if (p.checked && (p.total > 0 || p.unknownFolders > 0)) {
                 summary.total += p.total
                 summary.size += p.size
                 summary.unknownSize += p.unknownSize
+                summary.unknownFolders += p.unknownFolders
             }
         })
     })
     return summary
 }
 
-ProductDownloadSelector.propTypes = { initialProductKeys: PropTypes.arrayOf(PropTypes.string), }
+ProductDownloadSelector.propTypes = { productKeys: PropTypes.arrayOf(PropTypes.string), }
 
 export default ProductDownloadSelector

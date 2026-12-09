@@ -1,7 +1,9 @@
 import { ES_PATHS } from '../constants'
 import { getFilename, getIn, getPDSUrl } from '../utils'
+import { isSearchFile } from './exportSearch'
+import { inArchiveDirectory } from './archiveLayout'
 
-export const zipSearchPage = (data, productKeys, seen) => {
+export const zipSearchPage = (data, productKeys, seen, directoryUri) => {
     const hits = data?.hits?.hits
     if (!Array.isArray(hits)) {return { files: [], done: true, failed: true }}
     const files = []
@@ -12,7 +14,7 @@ export const zipSearchPage = (data, productKeys, seen) => {
             const releaseId = getIn(source, ES_PATHS.release_id)
             const name = getFilename(path)
             const url = getPDSUrl(path, releaseId)
-            if (!name || !url) {continue}
+            if (!isSearchFile(source, name) || !url || (directoryUri && !inArchiveDirectory(directoryUri, path))) {continue}
             seen?.add(path)
             files.push({ name, url, path, releaseId })
         }

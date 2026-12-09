@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography'
 
 import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadMethodTabs from './DownloadMethodTabs'
-import { downloadMethods } from './DownloadPreview'
 
 const useStyles = makeStyles((theme) => ({
     Panel: {
@@ -69,27 +68,16 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Panel = (props) => {
-    const { union, setUnion, restored, embedded, hiddenChecked } = props
+    const { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, embedded, hiddenChecked } = props
     const c = useStyles()
 
-    const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(() => (
-        downloadMethods.includes(restored?.method) ? downloadMethods.indexOf(restored.method) : null
-    ))
-    const [productKeys, setProductKeys] = useState(() => restored?.productKeys || [])
     const [summary, setSummary] = useState({ total: 0, size: 0 })
     const activeProductKeys = summary.productKeys || []
     const selectionCount = activeProductKeys.length
     const selectorRef = useRef()
 
-    const handleProductSelection = (keys) => {
-        setProductKeys(keys)
-        if (!keys.length) {
-            setSelectedDownloadMethodIndex(null)
-        }
-    }
-
     const handleChange = (event, newDownloadMethodIndex) => {
-        setSelectedDownloadMethodIndex(newDownloadMethodIndex)
+        setMethodIndex(newDownloadMethodIndex)
     }
 
     const cart = useSelector((state) => {
@@ -116,13 +104,13 @@ const Panel = (props) => {
                     <div className={c.scrollableContent}>
                         <ProductDownloadSelector
                             ref={selectorRef}
-                            onSelection={handleProductSelection}
+                            onSelection={setProductKeys}
                             onSummaryReady={setSummary}
-                            initialProductKeys={productKeys}
+                            productKeys={productKeys}
                         />
                         {selectionCount > 0 && (
                             <DownloadMethodTabs
-                                selectedDownloadMethodIndex={selectedDownloadMethodIndex}
+                                selectedDownloadMethodIndex={methodIndex}
                                 onChange={handleChange}
                                 selectorRef={selectorRef}
                                 selectionCount={selectionCount}
@@ -141,6 +129,6 @@ const Panel = (props) => {
     )
 }
 
-Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, hiddenChecked: PropTypes.number, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
+Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, hiddenChecked: PropTypes.number, methodIndex: PropTypes.number, setMethodIndex: PropTypes.func, productKeys: PropTypes.arrayOf(PropTypes.string), setProductKeys: PropTypes.func, }
 
 export default Panel

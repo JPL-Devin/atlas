@@ -13,6 +13,28 @@ export const scriptOutputDirectory = (method, timestamp) =>
 const directoryPath = (uri) => archiveRelativePath(uri?.replace(/\/+$/, ''))
 const directoryName = (uri) => directoryPath(uri)?.split('/').pop()
 
+export const inArchiveDirectory = (directoryUri, productUri) => {
+    const directory = directoryPath(directoryUri)
+    const path = archiveRelativePath(productUri)
+    return Boolean(directory && path?.startsWith(directory + '/'))
+}
+
+export const folderDownloadQuery = (uri) => {
+    if (!directoryPath(uri) || /^https?:/i.test(uri) || [...uri].some((character) => character.charCodeAt(0) < 32)) {return null}
+    const pathStart = uri.indexOf(':/')
+    const prefix = uri.replace(/\/+$/, '') + '/'
+    const scope = [...prefix].map((character, index) =>
+        character === '*' && index < pathStart ? character :
+            '+-=&|><!(){}[]^"~*?:\\/'.includes(character) || /\s/.test(character) ? '\\' + character : character
+    ).join('')
+    return {
+        bool: { must: [
+            { query_string: { query: scope + '*', default_field: 'uri' } },
+            { match: { 'archive.fs_type': 'file' } },
+        ] },
+    }
+}
+
 export const zipItemDirectory = (entry, index) =>
     (entry.type === 'directory' && directoryName(entry.item.uri)) || `${index}_${entry.type}`
 
@@ -21,7 +43,7 @@ const relativeToDirectory = (directoryUri, uri) => {
     const path = archiveRelativePath(uri)
     if (!path) {return null}
     if (directory && path.startsWith(directory + '/')) {return path.slice(directory.length + 1)}
-    return path.split('/').pop()
+    return null
 }
 
 export const zipItemPath = (entry, index, name, uri) => {

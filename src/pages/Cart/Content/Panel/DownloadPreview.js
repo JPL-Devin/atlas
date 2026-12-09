@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import Box from '@mui/material/Box'
@@ -20,6 +20,7 @@ const supporting = { fontSize: 13, lineHeight: 1.45, color: 'swatches.grey.grey6
 const code = { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12, overflowWrap: 'anywhere', minWidth: 0 }
 export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys }) {
     const dispatch = useDispatch()
+    const unionDescription = useId()
     const zip = method === 'zip'
     const script = method === 'wget' || method === 'curl'
     const supportsUnion = zip || script
@@ -29,7 +30,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
     const output = union
         ? 'Keep original archive folders. If entries include the same file and release, save it once.'
-        : zip ? 'Use separate folders for cart entries.' : 'Use one output folder and keep relative subfolders for folder items.'
+        : `${zip ? 'Use separate folders for cart entries.' : 'Use one output folder and keep relative subfolders for folder items.'} Turn on to keep archive paths and save overlapping files once per release.`
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'
             : 'Give the URL list to your download tool.'
@@ -53,6 +54,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                     </Typography>
                     <Box sx={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, p: 2, mt: 2,
+                        '@container (max-width: 360px)': { flexDirection: 'column', alignItems: 'flex-start' },
                         borderRadius: '8px', bgcolor: 'swatches.grey.grey700', color: 'common.white',
                     }}>
                         <Box component="code" sx={code}>{command}</Box>
@@ -90,9 +92,13 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                 }} label={
                     <Box component="span">
                         <Typography component="span" display="block" fontSize={15} fontWeight={700}>Union all by archive path</Typography>
-                        <Typography component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
+                        <Typography id={unionDescription} component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
                     </Box>
-                } control={<Switch sx={{ flexShrink: 0 }} inputProps={{ role: 'switch', 'aria-label': 'Union all by archive path' }}
+                } control={<Switch sx={{
+                    flexShrink: 0,
+                    '& .MuiSwitch-switchBase:not(.Mui-checked)': { color: 'swatches.grey.grey600' },
+                    '& .MuiSwitch-track, & .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { opacity: 1, bgcolor: 'swatches.grey.grey600' },
+                }} inputProps={{ role: 'switch', 'aria-label': 'Union all by archive path', 'aria-describedby': unionDescription }}
                     checked={union} onChange={(event) => onUnion(event.target.checked)} />} />
             )}
             <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, my: 1 }}>

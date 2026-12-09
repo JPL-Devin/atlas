@@ -1,7 +1,8 @@
 import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
-import { getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
+import { getHeader, getPDSUrl, getRedirectedUrl, getFilename } from '../utils'
+import { downloadSearchScope } from './exportSearch'
 import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { zipSearchPage } from './zipSearchPage'
@@ -40,8 +41,8 @@ export const ZipStreamCart = (
             downloadFilename('zip', downloadTimestamp()),
             checkedCart,
             statusCallback,
-            (downloading, filename, failures) => {
-                if (filename && !recordDownload('zip', filename, checkedCart, productKeys, union, { failures })) {
+            (downloading, filename, failures, written) => {
+                if (filename && !recordDownload('zip', filename, checkedCart, productKeys, union, { failures, written })) {
                     errorCallback?.('Download saved, but it could not be added to history.')
                 }
                 finishCallback?.(downloading)
@@ -126,7 +127,8 @@ const ZipStreamDownload = (
                                 null,
                                 productKeys,
                                 abortController.signal,
-                                seen
+                                seen,
+                                currentItem.type
                             )
                             files = lastQueryResult.files
                             filesAreFrom = lastQueryResult
@@ -141,7 +143,8 @@ const ZipStreamDownload = (
                             lastQueryResult,
                             productKeys,
                             abortController.signal,
-                            seen
+                            seen,
+                            currentItem.type
                         )
                         files = lastQueryResult.files
                         filesAreFrom = lastQueryResult
@@ -190,7 +193,7 @@ const ZipStreamDownload = (
                         try {
                             const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, files[filesIdx].path)
                             // Make sure we're not trying to add folders as files
-                            if (filepath && (destination || getExtension(filepath).length > 0)) {
+                            if (filepath) {
                                 // Write file
                                 ctrl.enqueue({ name: filepath, stream })
                                 written++
@@ -299,17 +302,19 @@ const ZipStreamDownload = (
         pull: pull,
     })
 
+    const finish = () => {
+        if (completed && !written) {errorCallback?.('No products were saved in the ZIP.')}
+        finishCallback?.(false, completed && written > 0 ? filename : null, failures, written)
+    }
     if (window.WritableStream && readableZipStream.pipeTo) {
         // more optimized
         return readableZipStream
             .pipeTo(fileStream)
             .then(() => {
-                if (typeof finishCallback === 'function') {
-                    try {
-                        finishCallback(false, completed && written > 0 ? filename : null, failures)
-                    } catch (err) {
-                        console.error('Error in finish callback:', err)
-                    }
+                try {
+                    finish()
+                } catch (err) {
+                    console.error('Error in finish callback:', err)
                 }
             })
             .catch((err) => {
@@ -346,7 +351,7 @@ const ZipStreamDownload = (
             reader
                 .read()
                 .then((res) => (res.done ? writer.close() : writer.write(res.value).then(pump)))
-        return pump().then(() => finishCallback?.(false, completed && written > 0 ? filename : null, failures))
+        return pump().then(finish)
                 .catch((err) => {
                     // Check if this is a user cancellation (AbortError or no error message)
                     const isUserCancellation = err?.name === 'AbortError' || !err || !err.message
@@ -376,21 +381,20 @@ const ZipStreamDownload = (
     }
 }
 
-const getQuery = async (item, previousResult, productKeys, signal, seen) => {
+const getQuery = async (item, previousResult, productKeys, signal, seen, type) => {
     const total = productKeys.reduce((sum, key) => sum + (item.related?.[key]?.count ?? (key === 'src' ? item.total ?? 0 : 0)), 0)
     const query = {
-        query: item.query,
         size: querySize,
         sort: [{ uri: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
-        _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.')],
+        _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.'), ES_PATHS.archive.fs_type.join('.')],
     }
     const filter = 'filter_path=hits.hits._source,hits.total,_scroll_id'
     const options = { ...getHeader(), signal, validateStatus: (status) => status >= 200 && status < 300 }
     try {
         const response = previousResult
             ? await axios.post(`${domain}${endpoints.scroll}?${filter}`, { scroll: scrollTimeout, scroll_id: previousResult.scrollId }, options)
-            : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter}`, query, options)
-        const page = zipSearchPage(response.data, productKeys, seen)
+            : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter}`, { ...query, query: downloadSearchScope(item, type) }, options)
+        const page = zipSearchPage(response.data, productKeys, seen, type === 'directory' ? item.uri : null)
         const previousCompleted = previousResult?.completed ?? 0
         return { ...page, previousCompleted, completed: previousCompleted + page.files.length, total }
     } catch {

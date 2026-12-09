@@ -13,8 +13,8 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
-        const onFinish = (downloading, filename) => {
-            if (filename && !recordDownload('csv', filename, checkedCart, productKeys, false)) {
+        const onFinish = (downloading, filename, partial = false) => {
+            if (filename && !recordDownload('csv', filename, checkedCart, productKeys, false, { partial })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading)
@@ -36,7 +36,8 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                           output.append,
                           statusCallback,
                           startTime,
-                          abortController
+                          abortController,
+                          d.type
                       )
                     : CSVImage(d.item, productKeys, output.append, statusCallback)
             })
@@ -53,7 +54,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                 await task()
             }
             if (stopped) {
-                finishCallback?.(false)
+                onFinish(false, output.savedFilename(), true)
                 return
             }
             const filename = output.finish()
@@ -62,7 +63,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         }
 
         return callTasks().catch(() => {
-            finishCallback?.(false)
+            onFinish(false, output.savedFilename(), true)
             errorCallback?.('Could not prepare the download. Please try again.')
         })
     }
@@ -74,7 +75,8 @@ const CSVQuery = (
     append,
     statusCallback,
     startTime,
-    abortController
+    abortController,
+    type
 ) => searchExport(
     item, productKeys, abortController.signal, '1m', true,
     (path, filename, releaseId, size) => {
@@ -86,14 +88,15 @@ const CSVQuery = (
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
             received, total, total, 0, elapsed, elapsed * (total / received - 1), 0)
-    }
+    },
+    type
 )
 const CSVImage = (item, productKeys, append, statusCallback) => {
     productKeys.forEach((key, idx) => {
         let path
         if (key === 'src') path = item.uri
         else path = getIn(item.related, [key, 'uri'])
-        const size = getIn(item.related, [key, 'size'], null)
+        const size = getIn(item.related, [key, 'size']) ?? (key === 'src' ? item.size : undefined)
 
         if (path) {
             const filename = getFilename(path)

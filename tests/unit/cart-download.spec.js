@@ -52,7 +52,7 @@ test('export search stops at an empty page and keeps only the latest release of 
         return { data: { _scroll_id: 'scroll', hits: { hits: pages[calls++] } } }
     }
     try {
-        await searchExport({ total: 99 }, ['src'], new AbortController().signal, '1m', true,
+        await searchExport({ query: { match_all: {} }, total: 99 }, ['src'], new AbortController().signal, '1m', true,
             (uri, name, release) => paths.push([uri, release]), () => {})
         expect(calls).toBe(3)
         expect(paths).toEqual([['/a.img', 2]])
@@ -63,7 +63,7 @@ test('export search stops at an empty page and keeps only the latest release of 
 
 test('all exports clear progress and show errors on rejected initial and scroll requests', async () => {
     const originalAdapter = axios.defaults.adapter
-    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { total: 4 })] }) })
+    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { query: { match_all: {} }, total: 4 })] }) })
     try {
         for (const [exportCart, extras] of [[CSVCart, []], [TXTCart, []], [CURLCart, [false]], [WGETCart, [false]]]) {
             for (const failAt of [1, 2]) {
@@ -95,6 +95,35 @@ test('ZIP keeps a query’s newest release across pages and terminates only at s
     expect(page([hit('/b.img', 1)])).toMatchObject({ files: [{ path: '/b.img' }], done: false })
     expect(page([])).toMatchObject({ files: [], done: true })
     expect(zipSearchPage({ error: 'mock timeout' }, ['src'], seen)).toMatchObject({ files: [], done: true, failed: true })
+    expect(page([
+        { _source: { uri: '/dotted.dir', archive: { fs_type: 'directory' } } },
+        { _source: { uri: '/LICENSE', archive: { fs_type: 'file' } } },
+    ]).files).toMatchObject([{ path: '/LICENSE' }])
+})
+
+test('folder export rebuilds URI scope and ignores products outside that folder', async () => {
+    const originalAdapter = axios.defaults.adapter
+    const requests = []
+    axios.defaults.adapter = async ({ data }) => {
+        requests.push(JSON.parse(data))
+        return { data: { hits: { hits: [
+            { _source: { uri: '/bundle/data/a.img', archive: { size: 123 } } },
+            { _source: { uri: '/bundle/data-other/a.img' } },
+        ] } } }
+    }
+    const products = []
+    const run = (uri) => searchExport({ uri }, ['src'], new AbortController().signal, '1m', true,
+        (...args) => products.push(args), () => {}, 'directory')
+    try {
+        await expect(run('/../')).rejects.toThrow('Missing download search scope')
+        expect(requests).toHaveLength(0)
+        await run('/bundle/data')
+        expect(requests).toHaveLength(1)
+        expect(requests[0].query.bool.must[0].query_string.query).toBe('\\/bundle\\/data\\/*')
+        expect(products.map(([path, , , size]) => [path, size])).toEqual([['/bundle/data/a.img', 123]])
+    } finally {
+        axios.defaults.adapter = originalAdapter
+    }
 })
 
 test('each export part gets its header and unique filename, without empty trailing files', async () => {
@@ -115,7 +144,7 @@ test('zero-match CSV and TXT finish without saving an artifact or writing histor
     axios.defaults.adapter = async () => ({ data: { hits: { hits: [] } } })
     const historyWrites = []
     window.localStorage = { setItem: (...args) => historyWrites.push(args) }
-    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { total: 4 })] }) })
+    const getState = () => ({ get: () => ({ toJS: () => [previewItem('query', { query: { match_all: {} }, total: 4 })] }) })
     try {
         for (const exportCart of [CSVCart, TXTCart]) {
             const finished = []

@@ -12,7 +12,7 @@ window.atlasGlobal = {
 }
 
 const storageCart = readCart(() => window.localStorage, localStorageCart)
-    .map((entry) => ({ ...entry, checked: true }))
+    .map((entry) => ({ ...entry, checked: entry.checked !== false }))
 
 export const INITIAL = (() => {
     return fromJS({

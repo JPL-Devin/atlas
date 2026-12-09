@@ -19,8 +19,8 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const state = getState()
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
-        const onFinish = (downloading, filename) => {
-            if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union)) {
+        const onFinish = (downloading, filename, partial = false) => {
+            if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union, { partial })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading, filename)
@@ -42,7 +42,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                     ? await CURLQuery(
                           d.item,
                           productKeys,
-                          d.type === 'directory',
+                          d.type,
                           datestamp,
                           output.append,
                           batch,
@@ -66,7 +66,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                 await task()
             }
             if (stopped) {
-                finishCallback?.(false)
+                onFinish(false, output.savedFilename(), true)
                 return
             }
             const filename = output.finish()
@@ -75,7 +75,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         }
 
         return callTasks().catch(() => {
-            finishCallback?.(false)
+            onFinish(false, output.savedFilename(), true)
             errorCallback?.('Could not prepare the download. Please try again.')
         })
     }
@@ -84,7 +84,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
 const CURLQuery = (
     item,
     productKeys,
-    keepFolderStructure,
+    type,
     datestamp,
     append,
     batch,
@@ -97,14 +97,15 @@ const CURLQuery = (
     (path, filename, releaseId) => {
         const url = getPDSUrl(path, releaseId)
         if (!url) return
-        const destination = scriptItemPath(keepFolderStructure ? item.uri : null, path, filename)
+        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path, filename)
         addRow(append, datestamp, path, url, layout, releaseId, destination, batch)
     },
     (received, total) => {
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
             received, total, total, 0, elapsed, elapsed * (total / received - 1), 0)
-    }
+    },
+    type
 )
 const CURLImage = (item, productKeys, datestamp, append, statusCallback, layout, batch) => {
     productKeys.forEach((key, idx) => {

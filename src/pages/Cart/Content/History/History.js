@@ -64,6 +64,7 @@ const historyMeta = {
 export default function History({ entries, onRestore, onViewCart }) {
     const dispatch = useDispatch()
     const [expandedId, setExpandedId] = useState(null)
+    const [detailLimit, setDetailLimit] = useState(40)
     const [restoreNotice, setRestoreNotice] = useState(null)
     const restore = (entry) => {
         const added = onRestore(entry)
@@ -92,20 +93,28 @@ export default function History({ entries, onRestore, onViewCart }) {
                 '& dt, & dd': { display: 'inline', m: 0 },
                 '& dt': { fontWeight: 'bold' },
             }}>
-                <div><dt>Filename:</dt>{' '}<dd>{entry.filename}</dd>{' '}
+                <div><dt>Filename:</dt>{' '}<dd><span>{entry.filename}</span>{' '}
                     <Button size="small" sx={{ color: 'accent.secondary' }} onClick={async () => {
                         const copied = await copyToClipboard(entry.filename)
                         dispatch(setSnackBarText(copied ? 'Filename copied' : 'Could not copy filename', copied ? 'success' : 'warning'))
-                    }}>Copy filename</Button>
+                    }}>Copy filename</Button></dd>
                 </div>
                 <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
                 {supportsUnion(entry) && <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>}
             </Box>
+            {entry.status?.startsWith('Partial') && <Typography variant="body2">
+                {entry.written != null && `Saved ${entry.written.toLocaleString()} ${entry.written === 1 ? 'file' : 'files'}. `}
+                {entry.failures != null && `${entry.failures.toLocaleString()} ${entry.failures === 1 ? 'failure' : 'failures'}. `}
+                Restore selects the original request, not just the missing files.
+            </Typography>}
             {entry.items.length > 1 && <Stack role="group" aria-label="Items included" spacing={1}>
-                {entry.items.map((data, index) => (
-                    <CartRow key={index} data={data} readOnly />
+                {entry.items.slice(0, detailLimit).map((data, index) => (
+                    <CartRow key={index} data={data} readOnly heading="h5" />
                 ))}
+                {entry.items.length > detailLimit && <Button onClick={() => setDetailLimit(detailLimit + 40)} sx={{ color: 'accent.secondary' }}>
+                    Show more history items ({detailLimit} of {entry.items.length} shown)
+                </Button>}
             </Stack>}
         </Stack>
     )
@@ -195,8 +204,9 @@ export default function History({ entries, onRestore, onViewCart }) {
                         const continuesDay = next && dateLabel(next.date) === day
                         const method = entry.method.toUpperCase()
                         const label = `${method} download, ${day} ${time}`
-                        const size = humanFileSize(entry.size ?? 0)
-                        const count = entry.count ?? 0
+                        const size = humanFileSize(entry.size) ?? 'Size unknown'
+                        const count = entry.count
+                        const partial = entry.status?.startsWith('Partial')
                         const singleItem = entry.items.length === 1 ? entry.items[0] : null
                         const isGroup = entry.items.length > 1
                         const types = isGroup ? [...new Set(entry.items.map(({ type }) => type))] : []
@@ -234,11 +244,12 @@ export default function History({ entries, onRestore, onViewCart }) {
                                         color: 'swatches.grey.grey600', fontSize: { xs: 11, sm: 12 }, fontWeight: 'bold',
                                         lineHeight: 1.15,
                                     }}>
-                                        {entry.status}
+                                        {entry.status ?? 'Status unknown'}{entry.failures > 0 && ` · ${entry.failures} ${entry.failures === 1 ? 'failure' : 'failures'}`}
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
                                         sx={{ ml: 'auto', flexShrink: 0, alignItems: 'center' }}>
                                         <Button variant="outlined" size="small" onClick={() => restore(entry)}
+                                            title="Select the items from this download without removing other cart items"
                                             aria-label="Restore to cart" startIcon={<AddShoppingCartIcon />}
                                             sx={{
                                                 'px': { xs: 1, sm: 3 }, 'minHeight': { xs: 44, sm: 36 }, 'whiteSpace': 'nowrap',
@@ -254,7 +265,10 @@ export default function History({ entries, onRestore, onViewCart }) {
                                                 aria-label={`${expanded ? 'Hide' : 'Show'} details for ${label}`}
                                                 aria-expanded={expanded}
                                                 aria-controls={expanded ? detailsId : undefined}
-                                                onClick={() => setExpandedId(expanded ? null : entry.id)}>
+                                                onClick={() => {
+                                                    setDetailLimit(40)
+                                                    setExpandedId(expanded ? null : entry.id)
+                                                }}>
                                                 <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
                                             </IconButton>
                                         </Tooltip>
@@ -283,7 +297,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                 <Box sx={historyMeta}>
                                     <Box component="span">{metadata}</Box>
                                     <Box component="span" data-history-totals sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                        <strong>{size}</strong> · <span>{count.toLocaleString()} {count === 1 ? 'file' : 'files'}</span>
+                                        {partial && 'Requested: '}<strong>{size}</strong> · <span>{count == null ? 'File count unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
                                     </Box>
                                 </Box>
                                 {expanded && renderDetails(entry, detailsId)}
@@ -318,11 +332,14 @@ export default function History({ entries, onRestore, onViewCart }) {
                     })}
                 </Box>
             </Box>
-            <Snackbar key={restoreNotice?.id} open={restoreNotice !== null} autoHideDuration={6000}
+            <Snackbar key={restoreNotice?.id} open={restoreNotice !== null}
                 onClose={(_, reason) => {if (reason !== 'clickaway') {setRestoreNotice(null)}}}
                 ContentProps={{ role: 'status' }}
                 message={restoreNotice?.message}
-                action={<Button component={Link} to={HASH_PATHS.cart} onClick={onViewCart} color="inherit" size="small">View cart</Button>} />
+                action={<>
+                    <Button component={Link} to={HASH_PATHS.cart} onClick={onViewCart} color="inherit" size="small">View cart</Button>
+                    <Button onClick={() => setRestoreNotice(null)} color="inherit" size="small">Dismiss</Button>
+                </>} />
         </Box>
     )
 }

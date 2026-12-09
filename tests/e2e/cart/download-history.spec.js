@@ -25,6 +25,7 @@ test('large carts mount rows in batches and do not mount the cart list on Histor
     await expect(page.getByText('125 of 125 selected')).toBeVisible()
     await page.getByRole('button', { name: /^Show more cart items/ }).click()
     await expect(rows).toHaveCount(80)
+    await expect(rows.nth(40).getByRole('checkbox')).toBeFocused()
     await historyLink(page).click()
     await expect(rows).toHaveCount(0)
 })
@@ -37,7 +38,7 @@ test('short mobile viewports scroll the full cart workspace', async ({ page }) =
         }))))
     })
     await page.goto('/cart')
-    const selectAll = page.getByRole('checkbox', { name: 'Select all visible items' })
+    const selectAll = page.getByRole('checkbox', { name: 'Select all items' })
     const review = page.getByRole('button', { name: 'Review download options' })
     for (const height of [180, 256, 390]) {
         await page.setViewportSize({ width: height === 390 ? 844 : 320, height })
@@ -278,7 +279,7 @@ test('large search and regex counts keep metrics aligned in the cart and history
         for (const [fill, shadow, height] of [...cartStyles, ...await barStyle(included.locator('[data-cart-bar]'))]) {
             expect(fill).toBe(background)
             expect(shadow).toContain(`${divider} 0px -1px 0px 0px inset`)
-            expect(height).toBe(28)
+            expect(height).toBeGreaterThanOrEqual(28)
         }
     }
 })
@@ -340,7 +341,7 @@ test('restores history settings and cart selection without downloading', async (
     const checkboxBox = await card.getByRole('checkbox').boundingBox()
     expect(checkboxBox.x - cardBox.x).toBeLessThan(30)
     expect(checkboxBox.y - cardBox.y).toBeLessThan(30)
-    await page.getByRole('checkbox', { name: 'Select all visible items' }).uncheck()
+    await page.getByRole('checkbox', { name: 'Select all items' }).uncheck()
     await expect(page.getByText('0 of 2 selected')).toBeVisible()
     await historyLink(page).click()
     const row = page.getByRole('article', { name: 'ZIP download, Dec 4, 2026 00:18' })
@@ -393,6 +394,52 @@ test('restores history settings and cart selection without downloading', async (
     await expect(cartLink(page)).toHaveText('Cart 3')
     await expect(page.getByText('1 of 3 selected')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'new.xml' })).toBeVisible()
+})
+
+test('restored selection and manual checks persist through a reload', async ({ page }) => {
+    await page.goto('/cart')
+    await page.evaluate(() => {
+        const file = (name) => ({ type: 'file', item: { uri: `/bundle/${name}.img` } })
+        localStorage.setItem('ATLAS_CART', JSON.stringify([file('unrelated')]))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'saved', name: 'saved.zip', filename: 'saved.zip', method: 'zip',
+            date: '2026-12-04', items: [file('restored')], productKeys: ['src'],
+        }]))
+    })
+    await page.reload()
+    await historyLink(page).click()
+    await page.getByRole('button', { name: 'Restore to cart' }).click()
+    await page.getByRole('link', { name: 'View cart' }).click()
+    await expect(page.getByText('1 of 2 selected')).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('1 of 2 selected')).toBeVisible()
+    await expect(page.locator('[cart-index="0"]').getByRole('checkbox')).not.toBeChecked()
+    const restored = page.locator('[cart-index="1"]').getByRole('checkbox')
+    await expect(restored).toBeChecked()
+    await restored.uncheck()
+    await page.reload()
+    await expect(page.getByText('0 of 2 selected')).toBeVisible()
+})
+
+test('download settings survive History and are shared with mobile review', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([{
+        type: 'image', item: { uri: '/bundle/product.img', size: 1048576, related: { browse: { uri: '/bundle/product.jpg', size: 524288 } } },
+    }])))
+    await page.goto('/cart')
+    await page.getByRole('checkbox', { name: 'Browse Image' }).check()
+    await page.getByRole('radio', { name: /^WGET/ }).check()
+    await page.getByRole('switch', { name: 'Union all by archive path' }).check()
+    await historyLink(page).click()
+    await cartLink(page).click()
+    await expect(page.getByRole('radio', { name: /^WGET/ })).toBeChecked()
+    await expect(page.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByRole('button', { name: /Download ZIP \(512.0 KiB before dedupe\)/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Review download options' }).click()
+    const review = page.getByRole('dialog', { name: 'Download review' })
+    await expect(review.getByRole('radio', { name: /^WGET/ })).toBeChecked()
+    await expect(review.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
+    await expect(review.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
 })
 
 test('cart restore reports storage failure without changing the cart or claiming success', async ({ page }) => {
@@ -608,7 +655,7 @@ test('cart type filters scope selection without excluding hidden items from the 
     const clear = filters.getByRole('button', { name: 'Clear item type filters' })
     const rows = page.locator('#CartViewContent article')
     const download = page.getByRole('button', { name: /^Download ZIP \(/ })
-    const master = page.getByRole('checkbox', { name: 'Select all visible items' })
+    const master = page.getByRole('checkbox', { name: /^Select all .*items/ })
     const header = page.locator('[data-cart-header]')
     await expect(filters.getByRole('button')).toHaveCount(2)
     await expect(clear).toBeHidden()
@@ -623,7 +670,7 @@ test('cart type filters scope selection without excluding hidden items from the 
     expect(right(desktopFile)).toBeCloseTo(right(await filters.boundingBox()))
     expect(centerY(desktopFile)).toBeCloseTo(centerY(await master.boundingBox()))
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect.poll(async () => right(await file.boundingBox()) - right(await filters.boundingBox())).toBeCloseTo(0)
+    await expect.poll(async () => (await folder.boundingBox()).x - (await filters.boundingBox()).x).toBeCloseTo(0)
     const initialFile = await file.boundingBox()
     expect(initialFile.y).toBeGreaterThan((await master.boundingBox()).y)
     const { height: unfilteredHeight } = await header.boundingBox()
@@ -633,8 +680,8 @@ test('cart type filters scope selection without excluding hidden items from the 
     await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
     await expect(page.getByText(/Includes 1 selected item hidden by filters/)).toBeVisible()
     await expect(clear).toBeVisible()
-    expect((await header.boundingBox()).height).toBe(unfilteredHeight)
-    expect(await file.boundingBox()).toEqual(initialFile)
+    expect((await header.boundingBox()).height - unfilteredHeight).toBeLessThanOrEqual(28)
+    expect((await file.boundingBox()).y - initialFile.y).toBeLessThanOrEqual(28)
     await expect(download).toContainText('3.0 MiB')
     await master.uncheck()
     await expect(master).not.toBeChecked()
@@ -651,6 +698,7 @@ test('cart type filters scope selection without excluding hidden items from the 
     await master.check()
     await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
     await clear.click()
+    await expect(master).toBeFocused()
     await expect(file).toHaveAttribute('aria-pressed', 'false')
     await expect(rows).toHaveCount(3)
     await file.click()

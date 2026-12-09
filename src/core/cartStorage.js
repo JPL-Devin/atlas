@@ -1,3 +1,5 @@
+import { folderDownloadQuery } from './downloaders/archiveLayout'
+
 const types = new Set(['image', 'file', 'query', 'regex', 'directory'])
 const object = (value) => value != null && typeof value === 'object' && !Array.isArray(value)
 const string = (value) => typeof value === 'string' && Boolean(value.trim())
@@ -19,6 +21,10 @@ export function normalizeCartEntry(entry) {
     } else if (!string(item.uri)) {return null}
 
     const normalized = retain(item, { uri: string, name: string, total: number, size: number, images: Array.isArray, related: object })
+    if (type === 'directory') {
+        normalized.query = folderDownloadQuery(normalized.uri)
+        if (!normalized.query) {return null}
+    }
     if (normalized.images) {normalized.images = normalized.images.filter(string)}
     if (normalized.related) {
         normalized.related = Object.fromEntries(Object.entries(normalized.related).flatMap(([key, value]) => {

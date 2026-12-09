@@ -91,7 +91,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const MobileDownloadBar = (props) => {
-    const { union, setUnion, restored, hiddenChecked } = props
+    const { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked } = props
     const c = useStyles()
 
     const [isDownloading, setIsDownloading] = useState(false)
@@ -115,8 +115,8 @@ const MobileDownloadBar = (props) => {
             <ProductDownloadSelector
                 ref={selectorRef}
                 hidden={true}
-                forceAllSelected={!restored?.productKeys?.length}
-                initialProductKeys={restored?.productKeys}
+                forceAllSelected={productKeys == null}
+                productKeys={productKeys}
                 onSummaryReady={setSummary}
             />
             <div className={clsx(c.error, { [c.errorOn]: error != null })}>
@@ -139,7 +139,7 @@ const MobileDownloadBar = (props) => {
             ) : !isDownloading ? (
                 <div className={c.downloadButton}>
                     <Typography component="p" sx={{ width: '100%', textAlign: 'center', fontSize: 12 }}>
-                        {restored?.productKeys?.length ? 'Quick ZIP uses the restored product types.' : 'Quick ZIP includes all available product types.'}
+                        {productKeys == null ? 'Quick ZIP uses the default product types.' : 'Quick ZIP uses the product types selected in review.'}
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
                     </Typography>
                     <FormControlLabel label="Union all by archive path" control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
@@ -147,7 +147,7 @@ const MobileDownloadBar = (props) => {
                         className={clsx(c.button1)}
                         variant="contained"
                         sx={{ textTransform: 'none' }}
-                        disabled={!summary.total}
+                        disabled={!summary.productKeys?.length}
                         onClick={() => {
                             if (selectorRef && selectorRef.current) {
                                 const sel = selectorRef.current.getSelected() || []
@@ -182,7 +182,7 @@ const MobileDownloadBar = (props) => {
                     >
                         {`Download ZIP (${formatDownloadSize(summary)}${union && summary.total ? ' before dedupe' : ''})`}
                     </Button>
-                    <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44 }} onClick={() => setReviewOpen(true)}>
+                    <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44, '@media (max-height: 500px)': { display: 'none' } }} onClick={() => setReviewOpen(true)}>
                         Review download options
                     </Button>
                 </div>
@@ -199,6 +199,10 @@ const MobileDownloadBar = (props) => {
                     />
                 </div>
             )}
+            <Button size="small" variant="outlined" sx={{
+                display: 'none', color: 'accent.secondary', bgcolor: 'common.white', minHeight: 44,
+                '@media (max-height: 500px)': { display: checkedCart.length ? 'inline-flex' : 'none', position: 'fixed', right: 12, bottom: 12, zIndex: 1 },
+            }} onClick={() => setReviewOpen(true)}>Review download options</Button>
             <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, pl: 4, pr: 2 }}>
                     <Typography component="h3" id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
@@ -207,13 +211,13 @@ const MobileDownloadBar = (props) => {
                     </IconButton>
                 </Box>
                 <Box sx={{ flex: 1, minHeight: 0 }}>
-                    <Panel union={union} setUnion={setUnion} restored={restored} hiddenChecked={hiddenChecked} embedded />
+                    <Panel {...{ union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked }} embedded />
                 </Box>
             </Dialog>
         </div>
     );
 }
 
-MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, hiddenChecked: PropTypes.number, restored: PropTypes.shape({ productKeys: PropTypes.arrayOf(PropTypes.string) }), }
+MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, hiddenChecked: PropTypes.number, methodIndex: PropTypes.number, setMethodIndex: PropTypes.func, productKeys: PropTypes.arrayOf(PropTypes.string), setProductKeys: PropTypes.func, }
 
 export default MobileDownloadBar

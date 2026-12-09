@@ -757,31 +757,43 @@ function addToCart(state, payload) {
  * @return {Object} new state
  */
 function checkItemInCart(state, payload) {
+    const currentCart = state.get('cart').toJS()
     if (payload.index === 'all') {
-        return state.update('cart', (cart) => cart.map((entry) => entry.set('checked', payload.on)))
+        return saveCart(state, currentCart.map((entry) => ({ ...entry, checked: payload.on })))
     }
     if (Array.isArray(payload.index)) {
         const indices = new Set(payload.index)
-        return state.update('cart', (cart) => cart.map((entry, index) =>
-            indices.has(index) ? entry.set('checked', payload.on) : entry))
+        return saveCart(state, currentCart.map((entry, index) =>
+            indices.has(index) ? { ...entry, checked: payload.on } : entry))
     }
-    let currentCart = state.getIn(['cart']).toJS()
 
     currentCart[payload.index].checked =
         payload.on == null ? !currentCart[payload.index].checked : payload.on
 
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
 }
 
 function restoreCart(state, { items, replace, selectOnly }) {
-    const restored = new Map(items.map((entry) => [cartEntryIdentity(entry), { ...entry, checked: true }]))
+    if (!items.length) {return state}
+    const remaining = new Map()
+    const restored = items.map((entry) => {
+        const identity = cartEntryIdentity(entry)
+        remaining.set(identity, (remaining.get(identity) || 0) + 1)
+        return { ...entry, checked: true }
+    })
     const cart = replace ? [] : state.get('cart').toJS()
     const merged = cart.map((entry) => {
         const identity = cartEntryIdentity(entry)
-        if (!restored.has(identity)) {return selectOnly ? { ...entry, checked: false } : entry}
-        restored.delete(identity)
+        if (!remaining.get(identity)) {return selectOnly ? { ...entry, checked: false } : entry}
+        remaining.set(identity, remaining.get(identity) - 1)
         return { ...entry, checked: true }
-    }).concat([...restored.values()])
+    }).concat(restored.filter((entry) => {
+        const identity = cartEntryIdentity(entry)
+        const count = remaining.get(identity)
+        if (!count) {return false}
+        remaining.set(identity, count - 1)
+        return true
+    }))
     window.localStorage?.setItem(localStorageCart, JSON.stringify(merged))
     return state.set('cart', fromJS(merged))
 }
