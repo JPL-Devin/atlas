@@ -75,7 +75,6 @@ function CSVTab(props) {
 
     return (
         <div
-            role="csv-tab"
             hidden={value !== index}
             id={`scrollable-auto-csvtabpanel-${index}`}
             {...other}
@@ -92,8 +91,7 @@ function CSVTab(props) {
                                     className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
                                     startIcon={<FileDownloadIcon />}
-                                    aria-label="csv download button"
-                                    disabled={selectionCount === 0}
+                                    disabled={selectionCount === 0 || isDownloading}
                                     onClick={() => {
                                         if (selectorRef && selectorRef.current) {
                                             const sel = selectorRef.current.getSelected() || {}

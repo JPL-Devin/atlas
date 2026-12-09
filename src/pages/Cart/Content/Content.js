@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector, useStore } from 'react-redux'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -82,6 +82,14 @@ const Content = (props) => {
     const [union, setUnion] = useState(false)
     const [restored, setRestored] = useState(null)
     const [filters, setFilters] = useState([])
+    const headingRef = useRef(null)
+    const focusCartHeading = useRef(false)
+    useEffect(() => {
+        if (!isHistory && focusCartHeading.current) {
+            focusCartHeading.current = false
+            headingRef.current?.focus()
+        }
+    }, [isHistory])
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - ${title} | PDS-IMG`
     }, [title])
@@ -125,7 +133,7 @@ const Content = (props) => {
                             <ChevronLeftIcon />
                         </IconButton>
                     </Tooltip>
-                    <h2 className={c.heading}>{title}</h2>
+                    <h2 className={c.heading} ref={headingRef} tabIndex={-1}>{title}</h2>
                 </div>
                 <nav className={c.navigation} aria-label="Cart and download history">
                     {segment('Cart', cartCount, cartPath, !isHistory)}
@@ -139,7 +147,7 @@ const Content = (props) => {
             </div>}
             {isHistory && (
                 <div className={c.workspace}>
-                    <History entries={history} onRestore={restore} />
+                    <History entries={history} onRestore={restore} onViewCart={() => { focusCartHeading.current = true }} />
                 </div>
             )}
             <RemoveFromCartModal />

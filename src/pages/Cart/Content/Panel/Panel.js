@@ -108,7 +108,7 @@ const Panel = (props) => {
             ) : (
                 <>
                     {!embedded && <div className={c.header}>
-                        <Typography className={c.panelTitle} variant="h4">
+                        <Typography className={c.panelTitle} component="h3">
                             Download Your Products
                         </Typography>
                     </div>}

@@ -215,7 +215,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
         <div className={`${c.CartView} fade-in`}>
             {cart.length > 0 && <div className={c.head} data-cart-header>
                 <div className={c.headingRow}>
-                    <h2 className={c.heading}>Cart items</h2>
+                    <h3 className={c.heading}>Cart items</h3>
                     <div className={c.headerActions} role="group" aria-label="Cart actions">
                         <Tooltip title="Remove selected items" arrow>
                             <Button className={c.headerAction} variant="outlined" size="small" aria-label="Remove selected items"
@@ -240,6 +240,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                                 size="small"
                                 checked={allVisibleChecked}
                                 indeterminate={partiallyChecked}
+                                inputRef={(input) => { if (input) { input.indeterminate = partiallyChecked } }}
                                 inputProps={{ 'aria-label': 'Select all visible items', 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
                                 onChange={() => selectVisible(!allVisibleChecked)}
                             />
@@ -431,7 +432,7 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                 </div>}
             </div>
             <div className={[c.body, bodyClass].filter(Boolean).join(' ')}>
-                <h3 className={c.title} title={name}>{name}</h3>
+                {readOnly ? <h3 className={c.title} title={name}>{name}</h3> : <h4 className={c.title} title={name}>{name}</h4>}
                 {!embedded && <div className={c.metrics} data-cart-metrics>
                     <strong>{size == null ? 'Size unknown' : humanFileSize(size)}</strong>
                     <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>

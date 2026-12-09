@@ -75,7 +75,6 @@ function WGETTab(props) {
 
     return (
         <div
-            role="wget-tab"
             hidden={value !== index}
             id={`scrollable-auto-wgettabpanel-${index}`}
             {...other}
@@ -92,8 +91,7 @@ function WGETTab(props) {
                                     className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
                                     startIcon={<FileDownloadIcon />}
-                                    aria-label="wget download button"
-                                    disabled={selectionCount === 0}
+                                    disabled={selectionCount === 0 || isDownloading}
                                     onClick={() => {
                                         if (selectorRef && selectorRef.current) {
                                             const sel = selectorRef.current.getSelected() || {}

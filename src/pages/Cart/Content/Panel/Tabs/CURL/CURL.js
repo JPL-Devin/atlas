@@ -75,7 +75,6 @@ function CURLTab(props) {
 
     return (
         <div
-            role="curl-tab"
             hidden={value !== index}
             id={`scrollable-auto-CURLTabpanel-${index}`}
             {...other}
@@ -92,8 +91,7 @@ function CURLTab(props) {
                                     className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
                                     startIcon={<FileDownloadIcon />}
-                                    aria-label="curl download button"
-                                    disabled={selectionCount === 0}
+                                    disabled={selectionCount === 0 || isDownloading}
                                     onClick={() => {
                                         if (selectorRef && selectorRef.current) {
                                             const sel = selectorRef.current.getSelected() || {}

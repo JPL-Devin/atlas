@@ -144,7 +144,6 @@ const MobileDownloadBar = (props) => {
                         className={clsx(c.button1)}
                         variant="contained"
                         sx={{ textTransform: 'none' }}
-                        aria-label="browser zip download button"
                         onClick={() => {
                             if (selectorRef && selectorRef.current) {
                                 const sel = selectorRef.current.getSelected() || []
@@ -198,7 +197,7 @@ const MobileDownloadBar = (props) => {
             )}
             <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, pl: 4, pr: 2 }}>
-                    <Typography id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
+                    <Typography component="h3" id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
                     <IconButton aria-label="Close download review" onClick={() => setReviewOpen(false)}>
                         <CloseIcon />
                     </IconButton>

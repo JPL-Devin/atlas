@@ -189,7 +189,7 @@ const DownloadMethodTabs = ({
                         productKeys={productKeys}
                         timestamp={script?.method === selectedDownloadMethodIndex && script.union === union ? script.timestamp : undefined}
                     />
-                    <Box component="dl" aria-label="Download summary" sx={{
+                    <Box component="dl" aria-label="Download summary" aria-live="polite" aria-atomic="true" sx={{
                         display: 'grid', gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))`, gap: 2,
                         m: 0, mb: 2, p: '8px 12px', borderRadius: '8px', bgcolor: 'swatches.grey.grey100',
                     }}>

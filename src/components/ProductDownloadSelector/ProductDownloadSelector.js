@@ -52,6 +52,7 @@ const useStyles = makeStyles((theme) => ({
         'lineHeight': '1.4',
     },
     checkbox: {
+        color: theme.palette.swatches.grey.grey600,
         '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.main },
     },
     label: {
@@ -237,11 +238,12 @@ function makeSelectors(state, onCheck, selectorId) {
                                 className={c.checkbox}
                                 checked={p.checked}
                                 size="small"
+                                inputProps={{ 'aria-labelledby': `${id}-name`, 'aria-describedby': `${id}-estimate` }}
                                 onChange={() => onCheck(groupName, productType)}
                             />
-                            <span className={c.label}>{p.name}</span>
+                            <span id={`${id}-name`} className={c.label}>{p.name}</span>
                         </span>
-                        <span aria-hidden="true">
+                        <span id={`${id}-estimate`}>
                             <span className={c.total}>{p.total.toLocaleString()} items</span>
                             <span>&nbsp;·&nbsp;</span>
                             <span className={c.size}>{humanFileSize(p.size)}</span>

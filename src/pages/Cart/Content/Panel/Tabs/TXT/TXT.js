@@ -75,7 +75,6 @@ function TXTTab(props) {
 
     return (
         <div
-            role="txt-tab"
             hidden={value !== index}
             id={`scrollable-auto-txttabpanel-${index}`}
             {...other}
@@ -92,8 +91,7 @@ function TXTTab(props) {
                                     className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
                                     startIcon={<FileDownloadIcon />}
-                                    aria-label="txt download button"
-                                    disabled={selectionCount === 0}
+                                    disabled={selectionCount === 0 || isDownloading}
                                     onClick={() => {
                                         if (selectorRef && selectorRef.current) {
                                             const sel = selectorRef.current.getSelected() || {}

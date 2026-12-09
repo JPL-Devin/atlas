@@ -59,7 +59,7 @@ const historyMeta = {
     color: 'swatches.grey.grey600', fontSize: 12, overflowWrap: 'anywhere',
 }
 
-export default function History({ entries, onRestore }) {
+export default function History({ entries, onRestore, onViewCart }) {
     const [expandedId, setExpandedId] = useState(null)
     const [restoreNotice, setRestoreNotice] = useState(null)
     const restore = (entry) => {
@@ -310,7 +310,7 @@ export default function History({ entries, onRestore }) {
                 onClose={(_, reason) => {if (reason !== 'clickaway') {setRestoreNotice(null)}}}
                 ContentProps={{ role: 'status' }}
                 message={restoreNotice?.message}
-                action={<Button component={Link} to={HASH_PATHS.cart} color="inherit" size="small">View cart</Button>} />
+                action={<Button component={Link} to={HASH_PATHS.cart} onClick={onViewCart} color="inherit" size="small">View cart</Button>} />
         </Box>
     )
 }
@@ -318,4 +318,5 @@ export default function History({ entries, onRestore }) {
 History.propTypes = {
     entries: PropTypes.arrayOf(PropTypes.object).isRequired,
     onRestore: PropTypes.func.isRequired,
+    onViewCart: PropTypes.func.isRequired,
 }
