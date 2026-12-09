@@ -90,6 +90,7 @@ test('mobile can open and dismiss the full download review without overflow', as
     await page.goto('/cart')
     const quickZip = page.getByRole('button', { name: 'browser zip download button' })
     await expect(quickZip).toHaveCSS('text-transform', 'none')
+    await expect(page.getByRole('button', { name: 'Review download options' })).toHaveCSS('color', 'rgb(11, 61, 145)')
     await page.getByRole('button', { name: 'Review download options' }).click()
     const review = page.getByRole('dialog', { name: 'Download review' })
     await review.getByRole('checkbox', { name: 'Primary Product / File' }).check()

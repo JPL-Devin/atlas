@@ -24,7 +24,7 @@ function describeQuery(query) {
             if (clause.nested) {
                 return [describeQuery(clause.nested.query)]
             }
-            if (clause.query_string?.query) {
+            if (typeof clause.query_string?.query === 'string') {
                 return [
                     clause.query_string.query.replace(/^_exists_:gather\.uri AND \((.*)\)$/s, '$1'),
                 ]

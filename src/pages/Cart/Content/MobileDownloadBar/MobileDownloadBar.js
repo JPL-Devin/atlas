@@ -179,7 +179,7 @@ const MobileDownloadBar = (props) => {
                     >
                         {`Download ZIP (${humanFileSize(summary.size)})`}
                     </Button>
-                    <Button size="small" variant="text" onClick={() => setReviewOpen(true)}>
+                    <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44 }} onClick={() => setReviewOpen(true)}>
                         Review download options
                     </Button>
                 </div>

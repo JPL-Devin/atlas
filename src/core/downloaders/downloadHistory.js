@@ -1,3 +1,5 @@
+import { normalizeCartEntry } from '../cartStorage'
+
 export const historyStorageKey = 'atlas-download-history'
 export const historyLimit = 30
 const methods = ['zip', 'wget', 'curl', 'csv', 'txt']
@@ -18,10 +20,11 @@ export function readHistory(storage) {
                           typeof entry.filename === 'string' &&
                           methods.includes(entry.method) &&
                           Array.isArray(entry.items) &&
-                          entry.items.every((item) => item?.type && item?.item) &&
                           Array.isArray(entry.productKeys) &&
                           Number.isFinite(Date.parse(entry.date))
                   )
+                  .map((entry) => ({ ...entry, items: entry.items.map(normalizeCartEntry) }))
+                  .filter((entry) => entry.items.every(Boolean))
                   .slice(0, historyLimit)
             : []
     } catch {

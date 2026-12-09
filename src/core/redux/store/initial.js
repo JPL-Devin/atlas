@@ -1,6 +1,7 @@
 import { fromJS } from 'immutable'
 import { localStorageCart } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { readCart } from '../../cartStorage'
 
 /* Globals */
 /* These are general variables that DO NOT trigger component updates
@@ -10,17 +11,7 @@ window.atlasGlobal = {
     imageRotation: 0,
 }
 
-let storageCart = []
-if (window.localStorage) storageCart = window.localStorage.getItem(localStorageCart) || []
-if (typeof storageCart === 'string')
-    try {
-        storageCart = JSON.parse(storageCart)
-    } catch (err) {
-        storageCart = []
-    }
-if (!Array.isArray(storageCart)) storageCart = []
-
-storageCart = storageCart.filter((entry) => entry?.item && entry.type)
+const storageCart = readCart(() => window.localStorage, localStorageCart)
     .map((entry) => ({ ...entry, checked: true }))
 
 export const INITIAL = (() => {

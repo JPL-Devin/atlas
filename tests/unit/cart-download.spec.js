@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemDirectory, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
+import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
 
@@ -138,4 +139,19 @@ test('history round-trips bounded snapshots and tolerates corrupt storage', () =
     }))
     values.set(historyStorageKey, '{')
     expect(readHistory(storage)).toEqual([])
+})
+
+test('saved cart and history reject malformed entries without losing valid snapshots', () => {
+    const file = { type: 'file', item: { uri: '/bundle/product.img' } }
+    const invalid = { type: 'file', item: { uri: 12345 } }
+    const query = { type: 'query', item: { query: { match_all: {} }, images: 'not an array' } }
+    const read = (entries) => ({ getItem: () => JSON.stringify(entries) })
+    expect(readCart(() => read([file, invalid, query]), 'cart')).toEqual([
+        file, { type: 'query', item: { query: { match_all: {} } } },
+    ])
+    expect(readCart(() => ({ getItem: () => { throw new Error('Blocked storage') } }), 'cart')).toEqual([])
+    const snapshot = { id: 'id', name: 'name', method: 'zip', filename: 'archive.zip', date: '2026-12-04', productKeys: ['src'] }
+    expect(readHistory(read([{ ...snapshot, id: 'broken', items: [invalid] }, { ...snapshot, items: [file] }]))).toEqual([
+        { ...snapshot, items: [file] },
+    ])
 })

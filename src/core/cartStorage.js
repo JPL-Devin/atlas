@@ -1,0 +1,40 @@
+const types = new Set(['image', 'file', 'query', 'regex', 'directory'])
+const object = (value) => value != null && typeof value === 'object' && !Array.isArray(value)
+const string = (value) => typeof value === 'string' && Boolean(value.trim())
+const number = (value) => Number.isFinite(value) && value >= 0
+
+const retain = (value, checks) => {
+    const result = { ...value }
+    for (const [key, check] of Object.entries(checks)) {
+        if (!check(result[key])) delete result[key]
+    }
+    return result
+}
+
+export function normalizeCartEntry(entry) {
+    if (!object(entry) || !types.has(entry.type) || !object(entry.item)) return null
+    const { type, item } = entry
+    if (type === 'query' || type === 'regex') {
+        if (!object(item.query)) return null
+    } else if (!string(item.uri)) return null
+
+    const normalized = retain(item, { uri: string, name: string, total: number, size: number, images: Array.isArray, related: object })
+    if (normalized.images) normalized.images = normalized.images.filter(string)
+    if (normalized.related) {
+        normalized.related = Object.fromEntries(Object.entries(normalized.related).flatMap(([key, value]) => {
+            if (key === 'uri') return string(value) ? [[key, value]] : []
+            if (!object(value)) return []
+            return [[key, retain(value, { uri: string, count: number, size: number, value: number })]]
+        }))
+    }
+    return { ...entry, item: normalized }
+}
+
+export function readCart(getStorage, key) {
+    try {
+        const entries = JSON.parse(getStorage()?.getItem(key))
+        return Array.isArray(entries) ? entries.map(normalizeCartEntry).filter(Boolean) : []
+    } catch {
+        return []
+    }
+}

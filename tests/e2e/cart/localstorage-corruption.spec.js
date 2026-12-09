@@ -60,4 +60,25 @@ test.describe('Cart - localStorage corruption recovery', () => {
             expect(filterCriticalJsErrors(errors)).toEqual([])
         })
     }
+
+    test('malformed entries do not crash cart or history and valid entries are kept', async ({ page }) => {
+        const errors = []
+        page.on('pageerror', (error) => errors.push(error.message))
+        await page.addInitScript(() => {
+            localStorage.setItem('ATLAS_CART', JSON.stringify([
+                { type: 'file', item: { uri: '/bundle/valid.img' } },
+                { type: 'query', item: { images: 'wrong' } },
+            ]))
+            localStorage.setItem('atlas-download-history', JSON.stringify([{
+                id: 'invalid', name: 'Invalid saved download', method: 'zip', filename: 'archive.zip', date: '2026-12-04',
+                productKeys: ['src'], items: [{ type: 'file', item: { uri: 12345 } }],
+            }]))
+        })
+        await page.goto('/cart?view=history')
+        await expect(page.getByRole('heading', { name: 'Download history', exact: true })).toBeVisible()
+        await expect(page.getByText('Invalid saved download')).toHaveCount(0)
+        await page.getByRole('link', { name: 'Cart 1', exact: true }).click()
+        await expect(page.getByRole('checkbox', { name: 'Select valid.img' })).toBeChecked()
+        expect(filterCriticalJsErrors(errors)).toEqual([])
+    })
 })
