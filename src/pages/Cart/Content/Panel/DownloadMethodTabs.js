@@ -17,8 +17,8 @@ import TXTTab from './Tabs/TXT/TXT'
 import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
 import DownloadStepHeading from '../../../../components/ProductDownloadSelector/DownloadStepHeading'
-import { formatDownloadSize } from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import { uniqueProductCount } from '../../../../core/downloaders/downloadPreviewTree'
+import { humanFileSize } from '../../../../core/utils'
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -100,11 +100,15 @@ const DownloadMethodTabs = ({
     const method = downloadMethods[selectedDownloadMethodIndex]
     const showUniqueTotal = union && (method === 'zip' || method === 'wget' || method === 'curl')
     const unique = showUniqueTotal ? uniqueProductCount(items, productKeys) : null
+    const sizeIncomplete = summary.unknownSize > 0
+    const sizeEstimate = sizeIncomplete && !summary.size ? 'Unknown'
+        : `${sizeIncomplete ? '≥ ' : ''}${humanFileSize(summary.size)}`
     const metrics = [
         ['Matched files', Number.isFinite(summary.total) ? summary.total.toLocaleString('en-US') : 'Unknown'],
-        [showUniqueTotal ? 'Size before dedupe' : 'Estimated size', formatDownloadSize(summary)],
-        ...(showUniqueTotal ? [['Unique files', unique?.toLocaleString('en-US') ?? 'Calculated at download']] : []),
+        [showUniqueTotal ? 'Pre-dedupe size' : 'Estimated size', sizeEstimate],
+        ...(showUniqueTotal ? [['Unique files', unique?.toLocaleString('en-US') ?? 'At download', unique == null ? 'Calculated at download' : undefined]] : []),
     ]
+    const compactSummary = `@container (max-width: ${showUniqueTotal ? 400 : 315}px)`
 
     const methods = [
         {
@@ -192,23 +196,41 @@ const DownloadMethodTabs = ({
                         productKeys={productKeys}
                         timestamp={script?.method === selectedDownloadMethodIndex && script.union === union ? script.timestamp : undefined}
                     />
-                    <Box component="dl" aria-label="Download summary" aria-live="polite" aria-atomic="true" sx={{
-                        display: 'grid', gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))`, gap: 2,
-                        m: 0, mb: 2, p: '8px 12px', borderRadius: '8px', bgcolor: 'swatches.grey.grey100',
-                    }}>
-                        {metrics.map(([label, value]) => (
-                            <Box key={label} sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflowWrap: 'anywhere' }}>
-                                <Typography component="dt" sx={{ fontSize: 12, color: 'swatches.grey.grey600' }}>{label}</Typography>
-                                <Typography component="dd" sx={{ m: 0, fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-                            </Box>
-                        ))}
-                    </Box>
-                    {summary.unknownSize > 0 && <Typography component="p" sx={{ fontSize: 13, mb: 2 }}>
-                        No size available for {summary.unknownSize.toLocaleString()} matched {summary.unknownSize === 1 ? 'file' : 'files'}.
-                    </Typography>}
                     {hiddenChecked > 0 && <Typography component="p" sx={{ fontSize: 13, mb: 2 }}>
                         Includes {hiddenChecked} selected {hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.
                     </Typography>}
+                    <Box role="group" aria-label="Download summary" aria-live="polite" aria-atomic="true" sx={{
+                        containerType: 'inline-size', mb: 2, border: 1, borderColor: 'swatches.grey.grey200',
+                        borderRadius: 2, bgcolor: 'swatches.grey.grey100',
+                    }}>
+                        <Box component="dl" sx={{
+                            display: 'grid', gridTemplateColumns: `repeat(${metrics.length}, minmax(max-content, 1fr))`,
+                            m: 0, [compactSummary]: { gridTemplateColumns: '1fr' },
+                        }}>
+                            {metrics.map(([label, value, detail]) => (
+                                <Box key={label} sx={{
+                                    display: 'flex', flexDirection: 'column', gap: 0.5, px: 3, py: 2, whiteSpace: 'nowrap',
+                                    '& + &': { borderInlineStart: 1, borderColor: 'swatches.grey.grey200' },
+                                    [compactSummary]: {
+                                        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
+                                        '& + &': { borderInlineStart: 0, borderTop: 1, borderColor: 'swatches.grey.grey200' },
+                                    },
+                                }}>
+                                    <Typography component="dt" sx={{ fontSize: 13, color: 'swatches.grey.grey600' }}>{label}</Typography>
+                                    <Typography component="dd" title={detail} sx={{
+                                        m: 0, fontSize: 20, lineHeight: 1.25, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+                                    }}>{value}</Typography>
+                                </Box>
+                            ))}
+                        </Box>
+                        {sizeIncomplete && <Typography component="p" sx={{
+                            borderTop: 1, borderColor: 'swatches.grey.grey200',
+                            px: 3, py: 1.5, fontSize: 12, color: 'swatches.grey.grey600',
+                        }}>
+                            {summary.size > 0 && 'Size is a minimum. '}
+                            No size available for {summary.unknownSize.toLocaleString()} matched {summary.unknownSize === 1 ? 'file' : 'files'}.
+                        </Typography>}
+                    </Box>
                     <div className={c.tabPanels}>
                         <BrowserTab
                             value={selectedDownloadMethodIndex}

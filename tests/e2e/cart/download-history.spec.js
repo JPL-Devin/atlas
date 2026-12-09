@@ -83,9 +83,10 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(tree.getByText('a.img', { exact: true })).toBeVisible()
     await expect(tree.getByText('Paths resolved at download')).toBeVisible()
     await expect(page.getByText('Unique files', { exact: true })).toBeVisible()
-    await expect(summary.locator('dt')).toHaveText(['Matched files', 'Size before dedupe', 'Unique files'])
+    await expect(summary.locator('dt')).toHaveText(['Matched files', 'Pre-dedupe size', 'Unique files'])
     await expect(summary.locator('dd').first()).toHaveText('24')
-    await expect(summary.locator('dd').last()).toHaveText('Calculated at download')
+    await expect(summary.locator('dd').last()).toHaveText('At download')
+    await expect(summary.locator('dd').last()).toHaveAttribute('title', 'Calculated at download')
     await union.uncheck()
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
@@ -193,6 +194,39 @@ test('mobile can open and dismiss the full download review without overflow', as
     expect(await review.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     await review.getByRole('button', { name: 'Close download review' }).click()
     await expect(review).toBeHidden()
+})
+
+test('download summary keeps labels and large values on one line at narrow widths', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'query', item: { query: { match_all: {} }, total: 1111111111, related: { src: { size: 45900000000 } } } },
+            { type: 'file', item: { uri: '/bundle/unknown.img' } },
+        ]))
+    })
+    await page.goto('/cart')
+    await page.getByRole('button', { name: 'Review download options' }).click()
+    const review = page.getByRole('dialog', { name: 'Download review' })
+    await review.getByRole('checkbox', { name: 'Primary Product / File' }).check()
+    await review.getByRole('radio', { name: /^ZIP/ }).check()
+    const summary = review.getByLabel('Download summary')
+    const union = review.getByRole('switch', { name: 'Union all by archive path' })
+    for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        for (const enabled of [false, true]) {
+            await union.setChecked(enabled)
+            await expect(summary.locator('dd')).toHaveText(enabled
+                ? ['1,111,111,112', '≥ 42.7 GiB', 'At download'] : ['1,111,111,112', '≥ 42.7 GiB'])
+            const metricsFit = await summary.evaluate((card) => [...card.querySelectorAll('dt, dd')].every((element) => {
+                const range = document.createRange()
+                range.selectNodeContents(element)
+                const text = range.getBoundingClientRect()
+                const bounds = card.getBoundingClientRect()
+                return range.getClientRects().length === 1 && text.left >= bounds.left && text.right <= bounds.right
+            }))
+            expect(metricsFit, `${width}px, Union ${enabled ? 'on' : 'off'}`).toBe(true)
+        }
+    }
 })
 
 test('large search and regex counts keep metrics aligned in the cart and history', async ({ page }) => {
@@ -392,8 +426,9 @@ test('review discloses partially known download size', async ({ page }) => {
     await page.goto('/cart')
     await page.getByRole('checkbox', { name: 'Primary Product / File' }).check()
     await page.getByRole('radio', { name: /^ZIP/ }).check()
-    await expect(page.getByLabel('Download summary')).toContainText('At least 1.0 MiB')
-    await expect(page.getByText('No size available for 1 matched file.')).toBeVisible()
+    const summary = page.getByLabel('Download summary')
+    await expect(summary).toContainText('≥ 1.0 MiB')
+    await expect(summary).toContainText('Size is a minimum. No size available for 1 matched file.')
 })
 
 test('a selected product type with no available files cannot enable export', async ({ page }) => {
