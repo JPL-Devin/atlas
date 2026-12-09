@@ -51,7 +51,9 @@ const useStyles = makeStyles((theme) => ({
         '& > span:last-child': { flexShrink: 0, fontSize: 12, fontVariantNumeric: 'tabular-nums' },
         'lineHeight': '1.4',
     },
-    checkbox: {},
+    checkbox: {
+        '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.main },
+    },
     label: {
         fontSize: 14,
         fontWeight: 600,
