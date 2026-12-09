@@ -220,8 +220,7 @@ export default function History({ entries, onRestore }) {
                                     </Box>
                                     <Box component="span" title={entry.status} sx={{
                                         color: 'swatches.grey.grey600', fontSize: { xs: 11, sm: 12 }, fontWeight: 'bold',
-                                        lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
+                                        lineHeight: 1.15,
                                     }}>
                                         {entry.status}
                                     </Box>
@@ -230,7 +229,7 @@ export default function History({ entries, onRestore }) {
                                         <Button variant="outlined" size="small" onClick={() => restore(entry)}
                                             aria-label="Restore to cart" startIcon={<AddShoppingCartIcon />}
                                             sx={{
-                                                'px': { xs: 2.5, sm: 3 }, 'minHeight': 36, 'whiteSpace': 'nowrap',
+                                                'px': { xs: 1, sm: 3 }, 'minHeight': { xs: 44, sm: 36 }, 'whiteSpace': 'nowrap',
                                                 'color': 'accent.secondary', 'borderColor': 'swatches.grey.grey300',
                                                 'bgcolor': 'background.paper',
                                                 '&:hover': { bgcolor: 'swatches.blue.blue50', borderColor: 'accent.secondary' },
@@ -286,7 +285,7 @@ export default function History({ entries, onRestore }) {
                                     }}>{day}</Typography>
                                 )}
                                 <Box sx={{
-                                    display: 'grid', gridTemplateColumns: { xs: '34px minmax(0,1fr)', sm: '57px minmax(0,1fr)' },
+                                    display: 'grid', gridTemplateColumns: { xs: '40px minmax(0,1fr)', sm: '57px minmax(0,1fr)' },
                                     gap: { xs: '6px', sm: '10px' },
                                 }}>
                                     <Typography component="time" dateTime={entry.date} aria-hidden="true" sx={{

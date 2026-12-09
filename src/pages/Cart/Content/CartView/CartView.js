@@ -86,10 +86,12 @@ const useStyles = makeStyles((theme) => ({
         '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '& svg': { fontSize: 14, flexShrink: 0 },
         '& span': { fontVariantNumeric: 'tabular-nums' },
+        '@media (pointer: coarse)': { minHeight: 36, minWidth: 36 },
     },
     clearFilters: {
         'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
         '&:disabled': { display: 'none' },
+        '@media (pointer: coarse)': { minHeight: 36, minWidth: 36 },
     },
     content: {
         flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16,
@@ -119,10 +121,14 @@ const useStyles = makeStyles((theme) => ({
     checkbox: {
         width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
         '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.secondary },
+        '@media (pointer: coarse)': { width: 36, height: 36 },
     },
     body: {
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
         'gridTemplate': '"title metrics strip" 20px "detail metrics strip" 20px / minmax(0,1fr) 84px clamp(88px,24cqw,168px)',
+        '@container (max-width: 300px)': {
+            'gridTemplate': '"title title" 20px "detail detail" 20px "metrics strip" 36px / minmax(0,1fr) minmax(88px,40%)',
+        },
     },
     embeddedBody: {
         gridTemplate: '"title strip" 20px "detail strip" 20px / minmax(0,1fr) clamp(88px,24cqw,168px)',
@@ -160,6 +166,7 @@ const useStyles = makeStyles((theme) => ({
         display: 'inline-flex', minWidth: 0, alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
         color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey150, fontSize: 12, whiteSpace: 'nowrap',
         '& svg': { fontSize: 13, flexShrink: 0 },
+        '@container (max-width: 300px)': { '& $downloadedText': { display: 'none' } },
         [theme.breakpoints.down('sm')]: {
             fontSize: 11, gap: 2, padding: '1px 3px',
             '& $downloadDate': { display: 'none' },
@@ -172,6 +179,7 @@ const useStyles = makeStyles((theme) => ({
         '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
         '& .ProductToolbarInner': { background: 'transparent !important' },
         '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
+        '@media (pointer: coarse)': { '& button, & a': { width: 36, height: 36 } },
         '& svg': { fontSize: 17 },
         '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
         '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },

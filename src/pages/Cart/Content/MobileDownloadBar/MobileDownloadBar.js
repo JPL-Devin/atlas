@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 
-import { makeStyles, withStyles } from '@mui/styles'
+import { makeStyles } from '@mui/styles'
 
-import clsx from 'clsx'
+import { clsx } from 'clsx'
 
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
@@ -46,7 +46,7 @@ const useStyles = makeStyles((theme) => ({
         textAlign: 'center',
     },
     button1: {
-        height: 26,
+        minHeight: 44,
         margin: '7px auto',
         fontSize: '14px',
         background: theme.palette.accent.main,
@@ -204,7 +204,7 @@ const MobileDownloadBar = (props) => {
                     </IconButton>
                 </Box>
                 <Box sx={{ flex: 1, minHeight: 0 }}>
-                    <Panel union={union} setUnion={setUnion} restored={restored} />
+                    <Panel union={union} setUnion={setUnion} restored={restored} embedded />
                 </Box>
             </Dialog>
         </div>

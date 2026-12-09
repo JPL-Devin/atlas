@@ -14,7 +14,7 @@ const icons = { folder: FolderIcon, image: ImageIcon, metadata: MetadataIcon, fi
 const format = (n) => n.toLocaleString('en-US')
 const row = {
     display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center',
-    gap: 2, minHeight: 28, px: 2, py: 1, boxSizing: 'border-box', fontSize: 12, lineHeight: 1.4,
+    gap: { xs: 1, sm: 2 }, minHeight: 28, px: { xs: 1, sm: 2 }, py: 1, boxSizing: 'border-box', fontSize: 12, lineHeight: 1.4,
 }
 const fileRowStyle = { ...row, '&:hover': { bgcolor: 'swatches.grey.grey100' } }
 
@@ -52,7 +52,7 @@ function fileRow(node) {
             }}>
                 {contents}
             </Box>
-            <Box sx={{ ml: 3, pl: 0.5, borderLeft: 1, borderColor: 'swatches.grey.grey200' }}>
+            <Box sx={{ ml: { xs: 1, sm: 3 }, pl: 0.5, borderLeft: 1, borderColor: 'swatches.grey.grey200' }}>
                 {children.map((child, index) => <React.Fragment key={`${child.kind}:${child.name}:${index}`}>{fileRow(child)}</React.Fragment>)}
             </Box>
         </Box>

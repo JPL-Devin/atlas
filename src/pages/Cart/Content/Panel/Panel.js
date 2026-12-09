@@ -23,6 +23,7 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
         boxShadow: theme.shadows[1],
     },
+    embedded: { border: 0, borderRadius: 0, boxShadow: 'none' },
     header: {
         minHeight: 48,
         width: '100%',
@@ -68,7 +69,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Panel = (props) => {
-    const { union, setUnion, restored } = props
+    const { union, setUnion, restored, embedded } = props
     const c = useStyles()
 
     const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(() => (
@@ -96,7 +97,7 @@ const Panel = (props) => {
     const checkedCart = cart.filter((v) => v.checked === true)
 
     return (
-        <div className={c.Panel}>
+        <div className={embedded ? `${c.Panel} ${c.embedded}` : c.Panel}>
             {checkedCart.length === 0 ? (
                 <div className={c.introMessage}>
                     <span></span>
@@ -106,11 +107,11 @@ const Panel = (props) => {
                 </div>
             ) : (
                 <>
-                    <div className={c.header}>
+                    {!embedded && <div className={c.header}>
                         <Typography className={c.panelTitle} variant="h4">
                             Download Your Products
                         </Typography>
-                    </div>
+                    </div>}
                     <div className={c.scrollableContent}>
                         <ProductDownloadSelector
                             ref={selectorRef}
@@ -138,6 +139,6 @@ const Panel = (props) => {
     )
 }
 
-Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
+Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, restored: PropTypes.shape({ method: PropTypes.string, productKeys: PropTypes.arrayOf(PropTypes.string) }), }
 
 export default Panel
