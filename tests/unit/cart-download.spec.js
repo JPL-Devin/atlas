@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemDirectory, zipItemPath } from '../../src/core/downloaders/archiveLayout'
+import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
 
@@ -56,7 +57,7 @@ test('folder-only ZIP and scripts reflect their output layouts', () => {
     expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows[0].children[0])
         .toMatchObject({ name: 'Folder', count: 5 })
     const script = preview([search, image, folder], { method: 'curl' })
-    expect(paths(script.rows)).toEqual(['a.img::2', 'data/'])
+    expect(paths(script.rows)).toEqual(['a.img', 'data/'])
     expect(script.pending).toMatchObject([{ name: 'Search query', count: 20 }])
 })
 
@@ -100,7 +101,24 @@ test('download names and shell destinations share the timestamp format', () => {
         "mkdir -p './pdsimg-atlas-wget_stamp/bundle' && wget -q --show-progress -O './pdsimg-atlas-wget_stamp/bundle/a b.img' -- 'https://example.test/1'\n"
     )
     expect(archiveScriptLine('curl', 'stamp', 'bundle/a b.img', 'https://example.test/1')).toBe(
-        "curl -sSL# --create-dirs -o './pdsimg-atlas-curl_stamp/bundle/a b.img' -- 'https://example.test/1'\n"
+        "curl -sSL# --globoff --create-dirs -o './pdsimg-atlas-curl_stamp/bundle/a b.img' -- 'https://example.test/1'\n"
+    )
+})
+
+test('script arguments preserve ordinary punctuation and use explicit Windows filenames', () => {
+    expect(archiveScriptLine('wget', 'stamp', "bundle/Mars' image.img", 'https://example.test/a b.img::2', { noClobber: true })).toBe(
+        "mkdir -p './pdsimg-atlas-wget_stamp/bundle' && wget -q --show-progress -nc -O './pdsimg-atlas-wget_stamp/bundle/Mars'\"'\"' image.img' -- 'https://example.test/a%20b.img::2'\n"
+    )
+    expect(archiveScriptLine('curl', 'stamp', 'a & b.img', 'https://example.test/a%20b.img::2', { batch: true })).toBe(
+        'curl -sSL# --globoff --create-dirs -o "./pdsimg-atlas-curl_stamp/a & b.img" -- "https://example.test/a%%20b.img::2"\r\n'
+    )
+    expect(archiveScriptLine('curl', 'stamp', 'bundle/../a.img', 'https://example.test/a.img')).toBeNull()
+    expect(archiveScriptLine('curl', 'stamp', 'a".img', 'https://example.test/a.img', { batch: true })).toBeNull()
+})
+
+test('CSV preserves percent escapes and quotes punctuation and line breaks', () => {
+    expect(csvRow('Mars, "A".img', 12, '/bundle/a\nb.img', 'https://example.test/a%20b.img')).toBe(
+        '"Mars, ""A"".img",12,"/bundle/a\nb.img",https://example.test/a%20b.img\r\n'
     )
 })
 

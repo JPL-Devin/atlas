@@ -249,11 +249,8 @@ const createTXTFile = (datestamp, finishCallback) => {
         return
     }
 
-    let TXTStr = TXTRows.join('')
+    const TXTStr = TXTRows.join('')
     TXTRows = []
-
-    // Windows treats the % character as EOL in batch files, so need to escape it
-    if (window.navigator.userAgent.indexOf('Windows') !== -1) TXTStr = TXTStr.replace(/%/g, '%%')
 
     const blob = new Blob([TXTStr], { type: 'text/plain;charset=utf-8' })
     const filename = downloadFilename('txt', datestamp)

@@ -105,10 +105,20 @@ export const createArchiveLayout = () => {
 }
 
 const quote = (value) => "'" + String(value).replace(/'/g, "'\"'\"'") + "'"
+const controlCharacter = (value) => [...value].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
+const batchQuote = (value) => '"' + value.replace(/%/g, '%%') + '"'
 
-export const archiveScriptLine = (method, timestamp, destination, url) => {
+export const archiveScriptLine = (method, timestamp, destination, url, { batch = false, noClobber = false } = {}) => {
+    if (!destination || !/^https?:\/\//i.test(url) || controlCharacter(url)) return null
+    const parts = destination.split('/')
+    if (parts.some(part => !part || part === '.' || part === '..' || /[\\:]/.test(part) || controlCharacter(part))) return null
+    if (batch && (/["\\]/.test(url) || parts.some(part =>
+        /[<>"|?*]|[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)
+    ))) return null
     const path = './' + scriptOutputDirectory(method, timestamp) + '/' + destination
+    const encodeArgument = batch ? batchQuote : quote
+    const address = encodeArgument(url.replace(/ /g, '%20'))
     return method === 'wget'
-        ? `mkdir -p ${quote(path.slice(0, path.lastIndexOf('/')))} && wget -q --show-progress -O ${quote(path)} -- ${quote(url)}\n`
-        : `curl -sSL# --create-dirs -o ${quote(path)} -- ${quote(url)}\n`
+        ? `mkdir -p ${quote(path.slice(0, path.lastIndexOf('/')))} && wget -q --show-progress${noClobber ? ' -nc' : ''} -O ${quote(path)} -- ${address}\n`
+        : `curl -sSL# --globoff --create-dirs -o ${encodeArgument(path)} -- ${address}${batch ? '\r\n' : '\n'}`
 }

@@ -6,6 +6,7 @@ import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
 
 import fileSaver from 'file-saver'
 import { downloadFilename } from './archiveLayout'
+import { csvRow } from './csvFormat'
 import { recordDownload } from './downloadHistory'
 
 // ======================= CSV =======================
@@ -30,7 +31,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const abortController = new AbortController()
         let stopped = false
 
-        CSVRows = ['filename,size,uri,download_url\n']
+        CSVRows = [csvRow('filename', 'size', 'uri', 'download_url')]
 
         checkedCart.forEach((d) => {
             tasks.push(async () => {
@@ -185,7 +186,7 @@ const CSVQuery = (
 
                         const pdsUri = getPDSUrl(path, release_id)
                         if (filename && pdsUri)
-                            CSVRows.push(`${filename},${size},${path},${pdsUri}\n`)
+                            CSVRows.push(csvRow(filename, size, path, pdsUri))
                     }
                 })
             })
@@ -229,7 +230,7 @@ const CSVImage = (item, productKeys, datestamp, statusCallback) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) CSVRows.push(`${filename},${size},${path},${pdsUri}\n`)
+            if (filename && pdsUri) CSVRows.push(csvRow(filename, size, path, pdsUri))
         }
 
         sendStatus(
@@ -253,11 +254,8 @@ const createCSVFile = (datestamp, finishCallback) => {
         return
     }
 
-    let CSVStr = CSVRows.join('')
+    const CSVStr = CSVRows.join('')
     CSVRows = []
-
-    // Windows treats the % character as EOL in batch files, so need to escape it
-    if (window.navigator.userAgent.indexOf('Windows') !== -1) CSVStr = CSVStr.replace(/%/g, '%%')
 
     const blob = new Blob([CSVStr], { type: 'text/plain;charset=utf-8' })
     const filename = downloadFilename('csv', datestamp)

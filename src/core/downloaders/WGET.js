@@ -3,7 +3,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptItemDirectory, scriptOutputDirectory, scriptProductKeys } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptItemDirectory, scriptProductKeys } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
@@ -12,6 +12,13 @@ import fileSaver from 'file-saver'
 const WGET_FILE_MAX_ROWS = 500000
 
 let WGETRows = []
+
+const addRow = (stamp, path, url, layout, releaseId, destination) => {
+    const result = layout ? layout(path, releaseId) : { path: destination }
+    if (!result || result.duplicate) return
+    const line = archiveScriptLine('wget', stamp, result.path, url, { noClobber: !layout })
+    if (line) WGETRows.push(line)
+}
 
 export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false) => {
     return (dispatch, getState) => {
@@ -181,14 +188,7 @@ const WGETQuery = (
                         const filepath = scriptItemDirectory(keepFolderStructure ? item.uri : null, path, filename)
 
                         const pdsUri = getPDSUrl(path, release_id)
-                        if (filename && pdsUri && layout) {
-                            const destination = layout(path, release_id)
-                            if (destination && !destination.duplicate)
-                                {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
-                        } else if (filename && pdsUri)
-                            WGETRows.push(
-                                `mkdir -p ./${scriptOutputDirectory('wget', datestamp)}/${filepath} && wget -q --show-progress -nc -O ./${scriptOutputDirectory('wget', datestamp)}/${filepath}${filename} ${pdsUri}\n`
-                            )
+                        if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, release_id, filepath + filename)
                     }
                 })
             })
@@ -228,14 +228,7 @@ const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri && layout) {
-                const destination = layout(path, item.release_id)
-                if (destination && !destination.duplicate)
-                    {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
-            } else if (filename && pdsUri)
-                WGETRows.push(
-                    `wget -q --show-progress -nc -P ./${scriptOutputDirectory('wget', datestamp)}/ ${pdsUri}\n`
-                )
+            if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, item.release_id, filename)
         }
 
         sendStatus(
@@ -260,19 +253,11 @@ const createWGETFile = (datestamp, finishCallback) => {
         return
     }
 
-    let WGETStr = WGETRows.join('')
+    const WGETStr = WGETRows.join('')
     WGETRows = []
 
-    // Detect operating system
-    // Force Windows false, Windows users should just use WSL
-    const isWindows = false
-    const fileExtension = isWindows ? 'bat' : 'sh'
-
-    // Windows treats the % character as EOL in batch files, so need to escape it
-    if (isWindows) WGETStr = WGETStr.replace(/%/g, '%%')
-
     const blob = new Blob([WGETStr], { type: 'text/plain;charset=utf-8' })
-    const filename = downloadFilename('wget', datestamp, fileExtension)
+    const filename = downloadFilename('wget', datestamp, 'sh')
     fileSaver.saveAs(blob, filename, { autoBom: false })
 
     if (typeof finishCallback === 'function') {

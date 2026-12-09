@@ -112,8 +112,7 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
                 const url = getPDSUrl(uri, releaseId)
                 const path = zip
                     ? zipItemPath(entry, index, name, url)
-                    : label ? scriptItemDirectory(type === 'directory' ? item.uri : null, uri, name) + name
-                      : url.split('?')[0].split('/').pop()
+                    : scriptItemDirectory(type === 'directory' ? item.uri : null, uri, name) + name
                 if (pickFolder()) {
                     addPath(parent, folder && path.startsWith(folder + '/') ? path.slice(folder.length + 1) : path, { kind, size })
                     shown++

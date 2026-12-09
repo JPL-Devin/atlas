@@ -3,7 +3,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemDirectory, scriptOutputDirectory, scriptProductKeys } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemDirectory, scriptProductKeys } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
@@ -12,6 +12,14 @@ import fileSaver from 'file-saver'
 const CURL_FILE_MAX_ROWS = 500000
 
 let CURLRows = []
+
+const addRow = (stamp, path, url, layout, releaseId, destination) => {
+    const result = layout ? layout(path, releaseId) : { path: destination }
+    if (!result || result.duplicate) return
+    const batch = scriptExtension('curl', Boolean(layout), window.navigator.userAgent) === 'bat'
+    const line = archiveScriptLine('curl', stamp, result.path, url, { batch })
+    if (line) CURLRows.push(line)
+}
 
 export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false) => {
     return (dispatch, getState) => {
@@ -180,14 +188,7 @@ const CURLQuery = (
                         const filepath = scriptItemDirectory(keepFolderStructure ? item.uri : null, path, filename)
 
                         const pdsUri = getPDSUrl(path, release_id)
-                        if (filename && pdsUri && layout) {
-                            const destination = layout(path, release_id)
-                            if (destination && !destination.duplicate)
-                                {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
-                        } else if (filename && pdsUri)
-                            CURLRows.push(
-                                `curl -sSL# --create-dirs --output-dir ./${scriptOutputDirectory('curl', datestamp)}/${filepath} -o ${filename}  ${pdsUri}\n`
-                            )
+                        if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, release_id, filepath + filename)
                     }
                 })
             })
@@ -227,14 +228,7 @@ const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri && layout) {
-                const destination = layout(path, item.release_id)
-                if (destination && !destination.duplicate)
-                    {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
-            } else if (filename && pdsUri)
-                CURLRows.push(
-                    `curl -sSLO# --create-dirs --output-dir ./${scriptOutputDirectory('curl', datestamp)}/ ${pdsUri}\n`
-                )
+            if (filename && pdsUri) addRow(datestamp, path, pdsUri, layout, item.release_id, filename)
         }
 
         sendStatus(
@@ -259,14 +253,10 @@ const createCURLFile = (datestamp, finishCallback, union) => {
         return
     }
 
-    let CURLStr = CURLRows.join('')
-    CURLRows = []
-
-    // Detect operating system
     const fileExtension = scriptExtension('curl', union, window.navigator.userAgent)
-
-    // Windows treats the % character as EOL in batch files, so need to escape it
-    if (fileExtension === 'bat') CURLStr = CURLStr.replace(/%/g, '%%')
+    const header = fileExtension === 'bat' ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\n' : ''
+    const CURLStr = header + CURLRows.join('')
+    CURLRows = []
 
     const blob = new Blob([CURLStr], { type: 'text/plain;charset=utf-8' })
     const filename = downloadFilename('curl', datestamp, fileExtension)
