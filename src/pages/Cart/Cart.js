@@ -4,7 +4,6 @@ import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
 import { getAppConfig } from '../../core/appConfig'
-import Title from './Title/Title'
 import Content from './Content/Content'
 
 const useStyles = makeStyles((theme) => ({
@@ -31,7 +30,6 @@ const Cart = (props) => {
 
     return (
         <div className={c.Cart}>
-            <Title historyActive={tab === 'history'} />
             <Content isMobile={isMobile} tab={tab} setTab={setTab} />
         </div>
     )

@@ -18,7 +18,7 @@ const downloadColumn = 'min(42%, 520px)'
 const useStyles = makeStyles((theme) => ({
     Content: {
         width: '100%',
-        height: `calc(100% - ${theme.headHeights[1]}px)`,
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
     },

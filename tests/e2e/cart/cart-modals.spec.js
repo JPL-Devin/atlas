@@ -4,26 +4,25 @@ import { navigateToCart } from '../../helpers/atlas-helpers.js'
 /**
  * Cart modal-lifecycle tests.
  *
- * The cart Title bar exposes two destructive actions that confirm via
+ * The Cart items header exposes two destructive actions that confirm via
  * `RemoveFromCartModal`:
  *   - "Remove selected items"
  *   - "Empty cart"
- *
- * The modal renders unconditionally once dispatched, so we don't need
- * the cart to actually contain items in order to exercise the
- * confirmation flow.
  */
 
 test.describe('Cart - Modals', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.addInitScript(() => {
+            localStorage.setItem('ATLAS_CART', JSON.stringify([
+                { type: 'file', item: { uri: '/archive/test.xml' }, checked: true },
+            ]))
+        })
+    })
+
     test('"empty cart" opens RemoveFromCart modal which can be cancelled', async ({ page }) => {
         await navigateToCart(page)
 
-        const trigger = page.getByRole('button', { name: 'Empty cart' })
-        // Some empty-cart UIs hide the trigger when the cart is empty.
-        // Skip the test (rather than fail) if that's the case here.
-        if (!(await trigger.isVisible().catch(() => false))) {
-            test.skip(true, '"empty cart" trigger not rendered (cart empty)')
-        }
+        const trigger = page.locator('[data-cart-header]').getByRole('button', { name: 'Empty cart' })
 
         await trigger.click()
 
@@ -40,10 +39,7 @@ test.describe('Cart - Modals', () => {
     test('"remove selected items" modal shows yes/no actions', async ({ page }) => {
         await navigateToCart(page)
 
-        const trigger = page.getByRole('button', { name: 'Remove selected items' })
-        if (!(await trigger.isVisible().catch(() => false))) {
-            test.skip(true, '"remove selected" trigger not rendered (cart empty)')
-        }
+        const trigger = page.locator('[data-cart-header]').getByRole('button', { name: 'Remove selected items' })
 
         await trigger.click()
         const dialog = page.getByRole('dialog')
@@ -54,5 +50,23 @@ test.describe('Cart - Modals', () => {
         await expect(dialog.getByRole('button', { name: 'no button' })).toBeVisible()
 
         await page.keyboard.press('Escape')
+    })
+
+    test('actions share the Cart items title row on desktop and mobile and stay off History', async ({ page }) => {
+        await navigateToCart(page)
+        await expect(page.getByRole('heading', { name: 'Bulk Download Cart', exact: true })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'return', exact: true })).toHaveCount(0)
+        const heading = page.getByRole('heading', { name: 'Cart items' })
+        const actions = page.getByRole('group', { name: 'Cart actions' })
+        for (const width of [1440, 390]) {
+            await page.setViewportSize({ width, height: 850 })
+            const [title, buttons] = await Promise.all([heading.boundingBox(), actions.boundingBox()])
+            expect(title.x + title.width).toBeLessThan(buttons.x)
+            expect(Math.abs(title.y + title.height / 2 - buttons.y - buttons.height / 2)).toBeLessThan(1)
+            expect(buttons.x + buttons.width).toBeLessThan(width)
+        }
+        await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+        await expect(actions).toBeHidden()
+        await expect(page.getByRole('heading', { name: 'Previously downloaded' })).toBeVisible()
     })
 })

@@ -10,8 +10,10 @@ import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 
 import CheckIcon from '@mui/icons-material/Check'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCartOutlined'
 
 import { getAppConfig } from '../../../../core/appConfig'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
@@ -42,7 +44,23 @@ const useStyles = makeStyles((theme) => ({
     head: {
         padding: '10px 13px 12px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
     },
-    heading: { fontSize: 18, fontWeight: 'bold', margin: '0 0 6px' },
+    headingRow: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6,
+    },
+    heading: { fontSize: 18, fontWeight: 'bold', margin: 0 },
+    headerActions: { display: 'flex', gap: 6, flexShrink: 0 },
+    headerAction: {
+        'color': theme.palette.accent.secondary,
+        'border': `1px solid ${theme.palette.swatches.grey.grey300}`,
+        'borderRadius': 5,
+        'whiteSpace': 'nowrap',
+        '& svg': { display: 'none' },
+        [theme.breakpoints.down('sm')]: {
+            'minWidth': 36, 'height': 32, 'padding': 4,
+            '& span': { display: 'none' },
+            '& svg': { display: 'block' },
+        },
+    },
     toolbar: {
         display: 'grid', gridTemplateColumns: '246px minmax(0,1fr)', alignItems: 'center', gap: '6px 10px',
         [theme.breakpoints.down('sm')]: { gridTemplateColumns: 'minmax(0,1fr)' },
@@ -177,7 +195,23 @@ const CartView = ({ badgeDates }) => {
     return (
         <div className={`${c.CartView} fade-in`}>
             {cart.length > 0 && <div className={c.head} data-cart-header>
-                <h2 className={c.heading}>Cart items</h2>
+                <div className={c.headingRow}>
+                    <h2 className={c.heading}>Cart items</h2>
+                    <div className={c.headerActions} role="group" aria-label="Cart actions">
+                        <Tooltip title="Remove selected items" arrow>
+                            <Button className={c.headerAction} variant="outlined" size="small" aria-label="Remove selected items"
+                                onClick={() => dispatch(setModal('removeFromCart', { type: 'selected', index: 'checked' }))}>
+                                <DeleteOutlineIcon fontSize="small" /><span>Remove selected items</span>
+                            </Button>
+                        </Tooltip>
+                        <Tooltip title="Empty cart" arrow>
+                            <Button className={c.headerAction} variant="outlined" size="small" aria-label="Empty cart"
+                                onClick={() => dispatch(setModal('removeFromCart', { type: 'all', index: 'all' }))}>
+                                <RemoveShoppingCartOutlinedIcon fontSize="small" /><span>Empty cart</span>
+                            </Button>
+                        </Tooltip>
+                    </div>
+                </div>
                 <div className={c.toolbar}>
                     <div className={c.controls}>
                         <label className={c.masterLabel} htmlFor="cart-select-visible">
