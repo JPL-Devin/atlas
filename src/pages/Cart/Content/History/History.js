@@ -8,6 +8,7 @@ import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCartOutlined'
 import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
@@ -225,10 +226,17 @@ export default function History({ entries, onRestore }) {
                                         {entry.status}
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
-                                        sx={{ ml: 'auto', flexShrink: 0 }}>
-                                        <Button variant="contained" size="small" onClick={() => restore(entry)}
-                                            sx={{ px: 1.5, py: 0.75, minHeight: 32, whiteSpace: 'nowrap' }}>
-                                            Restore to cart
+                                        sx={{ ml: 'auto', flexShrink: 0, alignItems: 'center' }}>
+                                        <Button variant="outlined" size="small" onClick={() => restore(entry)}
+                                            aria-label="Restore to cart" startIcon={<AddShoppingCartIcon />}
+                                            sx={{
+                                                'px': { xs: 2.5, sm: 3 }, 'minHeight': 36, 'whiteSpace': 'nowrap',
+                                                'color': 'accent.secondary', 'borderColor': 'swatches.grey.grey300',
+                                                'bgcolor': 'background.paper',
+                                                '&:hover': { bgcolor: 'swatches.blue.blue50', borderColor: 'accent.secondary' },
+                                                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: 1 },
+                                            }}>
+                                            Restore<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, ml: '0.25em' }}>to cart</Box>
                                         </Button>
                                         <Tooltip title={expanded ? 'Hide details' : 'Show details'}>
                                             <IconButton size="small"

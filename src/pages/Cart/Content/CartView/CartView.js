@@ -73,8 +73,7 @@ const useStyles = makeStyles((theme) => ({
     },
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
     filters: {
-        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
-        [theme.breakpoints.down('sm')]: { paddingLeft: 5 },
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5,
     },
     filter: {
         'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
@@ -232,6 +231,7 @@ const CartView = ({ badgeDates }) => {
                         <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
                     </div>
                     <div className={c.filters} role="group" aria-label="Item types">
+                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => setFilters([])}>Clear</Button>
                         {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
                             const [label, Icon, color, background] = getCartEntryType(type)
                             const pressed = activeFilters.includes(type)
@@ -246,7 +246,6 @@ const CartView = ({ badgeDates }) => {
                                 {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
                             </Button>
                         })}
-                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => setFilters([])}>Clear</Button>
                     </div>
                 </div>
             </div>}

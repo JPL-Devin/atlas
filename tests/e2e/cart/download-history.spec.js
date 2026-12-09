@@ -321,6 +321,16 @@ test('cart type filters scope selection without excluding hidden items from the 
     await expect(file).toHaveAttribute('aria-pressed', 'false')
     await expect(download).toContainText('3.0 MiB')
     await page.evaluate(() => document.fonts.ready)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const right = ({ x, width }) => x + width
+    const centerY = ({ y, height }) => y + height / 2
+    const desktopFile = await file.boundingBox()
+    expect(right(desktopFile)).toBeCloseTo(right(await filters.boundingBox()))
+    expect(centerY(desktopFile)).toBeCloseTo(centerY(await master.boundingBox()))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(async () => right(await file.boundingBox()) - right(await filters.boundingBox())).toBeCloseTo(0)
+    const initialFile = await file.boundingBox()
+    expect(initialFile.y).toBeGreaterThan((await master.boundingBox()).y)
     const { height: unfilteredHeight } = await header.boundingBox()
     await file.click()
     await expect(file).toHaveAttribute('aria-pressed', 'true')
@@ -328,6 +338,7 @@ test('cart type filters scope selection without excluding hidden items from the 
     await expect(page.getByText('3 of 3 selected · 1 hidden')).toBeVisible()
     await expect(clear).toBeVisible()
     expect((await header.boundingBox()).height).toBe(unfilteredHeight)
+    expect(await file.boundingBox()).toEqual(initialFile)
     await expect(download).toContainText('3.0 MiB')
     await master.uncheck()
     await expect(master).not.toBeChecked()
@@ -496,17 +507,27 @@ test('shows chronological single and grouped downloads with read-only group deta
         await historyLink(page).click()
         await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
         const actions = retrieval.getByRole('group', { name: 'Download actions' })
+        const restoreButton = actions.getByRole('button', { name: 'Restore to cart' })
+        await expect(restoreButton.locator('svg')).toBeVisible()
+        const fullLabelSuffix = restoreButton.getByText('to cart', { exact: true })
+        if (width >= 600) {
+            await expect(fullLabelSuffix).toBeVisible()
+        } else {
+            await expect(fullLabelSuffix).toBeHidden()
+        }
+        await expect(restoreButton).toHaveCSS('border-top-style', 'solid')
         const [cardBounds, bar, restore, expand] = await Promise.all([
             retrieval.boundingBox(), actions.boundingBox(),
-            actions.getByRole('button', { name: 'Restore to cart' }).boundingBox(),
+            restoreButton.boundingBox(),
             actions.getByRole('button', { name: /^Show details/ }).boundingBox(),
         ])
         expect(bar.x + bar.width).toBeLessThanOrEqual(cardBounds.x + cardBounds.width)
         expect(restore.x + restore.width).toBeLessThanOrEqual(expand.x)
         expect(Math.abs((restore.y + restore.height / 2) - (expand.y + expand.height / 2))).toBeLessThan(2)
-        expect(restore.height).toBeGreaterThanOrEqual(32)
+        expect(restore.height).toBe(36)
         const singleRestore = await wget.getByRole('button', { name: 'Restore to cart' }).boundingBox()
         expect(singleRestore.x).toBe(restore.x)
+        expect(singleRestore.width).toBe(restore.width)
         const [groupTotals, singleTotals] = await Promise.all([
             card.boundingBox(), wget.locator('[data-history-totals]').boundingBox(),
         ])
