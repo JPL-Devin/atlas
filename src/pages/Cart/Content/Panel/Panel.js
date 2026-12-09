@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux'
 import { makeStyles } from '@mui/styles'
 
 import Typography from '@mui/material/Typography'
+import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined'
 
 import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadMethodTabs from './DownloadMethodTabs'
@@ -44,27 +45,15 @@ const useStyles = makeStyles((theme) => ({
         fontWeight: 'bold',
         lineHeight: 1.3,
     },
-    introMessage: {
-        'maxWidth': '380px',
-        'lineHeight': '20px',
-        'fontSize': '16px',
-        'color': theme.palette.text.main,
-        'background': theme.palette.swatches.yellow.yellow700,
-        'margin': theme.spacing(4),
-        'padding': theme.spacing(4),
-        'boxShadow': '0px 2px 4px 0px rgba(0, 0, 0, 0.2)',
-        '& > span': {
-            position: 'absolute',
-            top: '50%',
-            left: '-8px',
-            transform: 'translateY(-50%)',
-            width: 0,
-            height: 0,
-            borderTop: '8px solid transparent',
-            borderBottom: '8px solid transparent',
-            borderRight: `8px solid ${theme.palette.swatches.yellow.yellow800}`,
-        },
+    emptySelection: {
+        display: 'flex', alignItems: 'flex-start', gap: 12, margin: 16, padding: 16, borderRadius: 8,
+        background: theme.palette.swatches.grey.grey50, border: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
+    emptyIcon: {
+        display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 8,
+        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey150,
+    },
+    emptyDescription: { color: theme.palette.swatches.grey.grey600 },
 }))
 
 const Panel = (props) => {
@@ -87,43 +76,44 @@ const Panel = (props) => {
 
     return (
         <div className={embedded ? `${c.Panel} ${c.embedded}` : c.Panel}>
+            {!embedded && <div className={c.header}>
+                <Typography className={c.panelTitle} component="h3">
+                    Download Your Products
+                </Typography>
+            </div>}
             {checkedCart.length === 0 ? (
-                <div className={c.introMessage}>
-                    <span></span>
+                <div className={c.emptySelection}>
+                    <div className={c.emptyIcon}><CheckBoxOutlinedIcon /></div>
                     <div>
-                        Select one or more items in your cart to begin the bulk download process.
+                        <Typography component="h4" sx={{ fontSize: 16, fontWeight: 700 }}>No items selected</Typography>
+                        <Typography className={c.emptyDescription} component="p" sx={{ fontSize: 13, mt: 0.25 }}>
+                            Select items in your cart to choose what to download.
+                        </Typography>
                     </div>
                 </div>
             ) : (
-                <>
-                    {!embedded && <div className={c.header}>
-                        <Typography className={c.panelTitle} component="h3">
-                            Download Your Products
-                        </Typography>
-                    </div>}
-                    <div className={c.scrollableContent}>
-                        <ProductDownloadSelector
-                            ref={selectorRef}
-                            onSelection={setProductKeys}
-                            onSummaryReady={setSummary}
-                            productKeys={productKeys}
+                <div className={c.scrollableContent}>
+                    <ProductDownloadSelector
+                        ref={selectorRef}
+                        onSelection={setProductKeys}
+                        onSummaryReady={setSummary}
+                        productKeys={productKeys}
+                    />
+                    {selectionCount > 0 && (
+                        <DownloadMethodTabs
+                            selectedDownloadMethodIndex={methodIndex}
+                            onChange={handleChange}
+                            selectorRef={selectorRef}
+                            selectionCount={selectionCount}
+                            union={union}
+                            setUnion={setUnion}
+                            items={checkedCart}
+                            productKeys={activeProductKeys}
+                            summary={summary}
+                            hiddenChecked={hiddenChecked}
                         />
-                        {selectionCount > 0 && (
-                            <DownloadMethodTabs
-                                selectedDownloadMethodIndex={methodIndex}
-                                onChange={handleChange}
-                                selectorRef={selectorRef}
-                                selectionCount={selectionCount}
-                                union={union}
-                                setUnion={setUnion}
-                                items={checkedCart}
-                                productKeys={activeProductKeys}
-                                summary={summary}
-                                hiddenChecked={hiddenChecked}
-                            />
-                        )}
-                    </div>
-                </>
+                    )}
+                </div>
             )}
         </div>
     )

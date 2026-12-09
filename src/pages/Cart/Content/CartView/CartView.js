@@ -107,23 +107,29 @@ const useStyles = makeStyles((theme) => ({
         'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': '80px minmax(0,1fr)', 'minHeight': 80,
         'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
-        [theme.breakpoints.down('sm')]: { gridTemplateColumns: '72px minmax(0,1fr)', minHeight: 72 },
-        '@media (max-width: 360px)': { gridTemplateColumns: '56px minmax(0,1fr)' },
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: '64px minmax(0,1fr)', minHeight: 0, containerType: 'inline-size' },
         '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
     },
     embedded: { border: 0 },
-    rowContent: { minWidth: 0, containerType: 'inline-size', display: 'flex', flexDirection: 'column' },
+    rowContent: {
+        minWidth: 0, containerType: 'inline-size', display: 'flex', flexDirection: 'column',
+        [theme.breakpoints.down('sm')]: { display: 'contents', containerType: 'normal' },
+    },
     rail: {
         'position': 'relative', 'display': 'grid', 'placeItems': 'center',
         'borderRadius': '5px 0 0 5px', 'overflow': 'hidden',
         '& svg': { fontSize: 24 },
         '& img': { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+        [theme.breakpoints.down('sm')]: {
+            gridArea: '2 / 1', width: 56, height: 56, alignSelf: 'start', margin: '4px 0 4px 5px', borderRadius: 4,
+        },
     },
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
         padding: '0 5px', borderRadius: '0 5px 0 0', background: cardBarBackground(theme),
         boxShadow: barDividerShadow(theme),
         '@container (max-width: 350px)': { minHeight: 40 },
+        [theme.breakpoints.down('sm')]: { gridArea: '1 / 1 / 2 / -1', borderRadius: '5px 5px 0 0' },
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
     embeddedBar: { background: 'transparent', boxShadow: 'none' },
@@ -143,6 +149,8 @@ const useStyles = makeStyles((theme) => ({
         '@container (max-width: 230px)': {
             'gridTemplate': '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)',
         },
+        [theme.breakpoints.down('sm')]: { gridArea: '2 / 2', minWidth: 0, padding: '4px 8px 4px 3px' },
+        '@media (max-width: 360px)': { gridTemplate: '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)' },
     },
     embeddedBody: {
         gridTemplate: '"title" 20px "detail" 20px / minmax(0,1fr)',

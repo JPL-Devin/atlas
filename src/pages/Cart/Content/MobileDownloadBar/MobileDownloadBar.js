@@ -12,6 +12,7 @@ import IconButton from '@mui/material/IconButton'
 import Box from '@mui/material/Box'
 import Dialog from '@mui/material/Dialog'
 import CloseIcon from '@mui/icons-material/Close'
+import GetAppIcon from '@mui/icons-material/GetApp'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Switch from '@mui/material/Switch'
 
@@ -30,46 +31,31 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         flexFlow: 'column',
         background: 'white',
-        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
         borderRadius: 8,
         boxSizing: 'border-box',
-        padding: '4px 6px',
+        boxShadow: theme.shadows[1],
+        padding: '8px 10px calc(8px + env(safe-area-inset-bottom, 0px))',
         zIndex: 1,
     },
     introMessage: {
-        lineHeight: '20px',
-        color: theme.palette.text.main,
-        background: theme.palette.swatches.yellow.yellow800,
-        padding: '10px',
-        fontWeight: 'bold',
-        textAlign: 'center',
+        color: theme.palette.text.primary, padding: '5px 2px', fontSize: 13,
     },
-    button1: {
-        minHeight: 44,
-        margin: '7px auto',
-        fontSize: '14px',
-        background: theme.palette.accent.main,
+    quickSummary: {
+        'display': 'flex', 'alignItems': 'center', 'justifyContent': 'space-between', 'gap': 8, 'minHeight': 36,
+        '& strong': { display: 'block', color: theme.palette.text.primary, fontSize: 14, fontWeight: 700, lineHeight: 1.25 },
     },
-    p: {
-        padding: `${theme.spacing(1.5)} 0px`,
+    union: {
+        'margin': 0, 'flexShrink': 0, 'minHeight': 44,
+        '& .MuiFormControlLabel-label': { maxWidth: 84, fontSize: 12, lineHeight: 1.2 },
     },
-    downloadButton: {
-        display: 'flex',
-        justifyContent: 'center',
-        flexWrap: 'wrap',
+    note: { fontSize: 12, lineHeight: 1.35, color: theme.palette.swatches.grey.grey600 },
+    downloadActions: {
+        'display': 'grid', 'gridTemplateColumns': 'minmax(0,1fr) minmax(0,1.2fr)', 'gap': 8, 'marginTop': 8,
+        '& .MuiButton-root': { minHeight: 44, minWidth: 0, padding: '4px 6px', textTransform: 'none', fontSize: 13, fontWeight: 700, lineHeight: 1.2 },
+        '@media (max-height: 500px)': { gridTemplateColumns: 'minmax(0,1fr)' },
     },
-    downloadingButton: {
-        background: theme.palette.swatches.grey.grey300,
-        color: theme.palette.text.primary,
-        pointerEvents: 'none',
-    },
-    downloading: {
-        bottom: '0px',
-        position: 'absolute',
-        width: '100%',
-        padding: '12px',
-        boxSizing: 'border-box',
-    },
+    downloading: { width: '100%' },
     error: {
         display: 'none',
         fontSize: '16px',
@@ -109,6 +95,9 @@ const MobileDownloadBar = (props) => {
         return state.get('cart').toJS() || []
     })
     const checkedCart = cart.filter((v) => v.checked === true)
+    const fileEstimate = summary.total > 0
+        ? `${summary.unknownFolders ? 'At least ' : ''}${summary.total.toLocaleString()} ${summary.total === 1 ? 'file' : 'files'}`
+        : summary.unknownFolders ? 'File count unknown' : '0 files'
 
     return (
         <div className={c.MobileDownloadBar}>
@@ -133,59 +122,69 @@ const MobileDownloadBar = (props) => {
             </div>
             {checkedCart.length === 0 ? (
                 <div className={c.introMessage}>
-                    <span></span>
-                    <div>Select items to download.</div>
+                    <strong>No items selected.</strong> Select items in your cart to download.
                 </div>
             ) : !isDownloading ? (
-                <div className={c.downloadButton}>
-                    <Typography component="p" sx={{ width: '100%', textAlign: 'center', fontSize: 12 }}>
-                        {productKeys == null ? 'Quick ZIP uses the default product types.' : 'Quick ZIP uses the product types selected in review.'}
+                <>
+                    <div className={c.quickSummary}>
+                        <div id="cart-quick-zip-estimate" aria-live="polite">
+                            <div className={c.note}>Quick ZIP · {fileEstimate}</div>
+                            <strong>{formatDownloadSize(summary)}{union && summary.total > 0 ? ' before dedupe' : ''}</strong>
+                        </div>
+                        <FormControlLabel className={c.union} label="Union all by archive path"
+                            control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
+                    </div>
+                    <div className={c.note} id="cart-quick-zip-scope">
+                        {productKeys == null ? 'Default product types.' : 'Product types from review.'}
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
-                    </Typography>
-                    <FormControlLabel label="Union all by archive path" control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
-                    <Button
-                        className={clsx(c.button1)}
-                        variant="contained"
-                        sx={{ textTransform: 'none' }}
-                        disabled={!summary.productKeys?.length}
-                        onClick={() => {
-                            if (selectorRef && selectorRef.current) {
-                                const sel = selectorRef.current.getSelected() || []
-                                if (sel.length == 0) {
-                                    dispatch(
-                                        setSnackBarText(
-                                            'Please select products to download',
-                                            'warning'
+                    </div>
+                    <div className={c.downloadActions}>
+                        <Button
+                            variant="contained"
+                            disableElevation
+                            startIcon={<GetAppIcon />}
+                            aria-describedby="cart-quick-zip-estimate cart-quick-zip-scope"
+                            sx={{ bgcolor: 'accent.main' }}
+                            disabled={!summary.productKeys?.length}
+                            onClick={() => {
+                                if (selectorRef && selectorRef.current) {
+                                    const sel = selectorRef.current.getSelected() || []
+                                    if (sel.length == 0) {
+                                        dispatch(
+                                            setSnackBarText(
+                                                'Please select products to download',
+                                                'warning'
+                                            )
                                         )
-                                    )
-                                } else {
-                                    setIsDownloading(true)
-                                    setDownloadId(downloadId + 1)
-                                    setStatus(null)
-                                    setError(null)
-                                    dispatch(
-                                        ZipStreamCart(
-                                            setStatus,
-                                            setIsDownloading,
-                                            setZipController,
-                                            sel,
-                                            (err) => {
-                                                setError(err)
-                                                setIsDownloading(false)
-                                            },
-                                            union
+                                    } else {
+                                        setIsDownloading(true)
+                                        setDownloadId(downloadId + 1)
+                                        setStatus(null)
+                                        setError(null)
+                                        dispatch(
+                                            ZipStreamCart(
+                                                setStatus,
+                                                setIsDownloading,
+                                                setZipController,
+                                                sel,
+                                                (err) => {
+                                                    setError(err)
+                                                    setIsDownloading(false)
+                                                },
+                                                union
+                                            )
                                         )
-                                    )
+                                    }
                                 }
-                            }
-                        }}
-                    >
-                        {`Download ZIP (${formatDownloadSize(summary)}${union && summary.total ? ' before dedupe' : ''})`}
-                    </Button>
-                    <Button size="small" variant="text" sx={{ color: 'accent.secondary', minHeight: 44, '@media (max-height: 500px)': { display: 'none' } }} onClick={() => setReviewOpen(true)}>
-                        Review download options
-                    </Button>
-                </div>
+                            }}
+                        >
+                            Download ZIP
+                        </Button>
+                        <Button size="small" variant="outlined" sx={{ color: 'accent.secondary', borderColor: 'grey.300', '@media (max-height: 500px)': { display: 'none' } }} onClick={() => setReviewOpen(true)}>
+                            Review download options
+                        </Button>
+                    </div>
+                </>
             ) : (
                 <div className={c.downloading}>
                     <DownloadingCard
@@ -201,7 +200,7 @@ const MobileDownloadBar = (props) => {
             )}
             <Button size="small" variant="outlined" sx={{
                 display: 'none', color: 'accent.secondary', bgcolor: 'common.white', minHeight: 44,
-                '@media (max-height: 500px)': { display: checkedCart.length ? 'inline-flex' : 'none', position: 'fixed', right: 12, bottom: 12, zIndex: 1 },
+                '@media (max-height: 500px)': { display: checkedCart.length ? 'inline-flex' : 'none', position: 'fixed', right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 1 },
             }} onClick={() => setReviewOpen(true)}>Review download options</Button>
             <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, pl: 4, pr: 2 }}>
