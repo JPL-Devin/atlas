@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector, useStore } from 'react-redux'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { makeStyles } from '@mui/styles'
-import { StyledTabs, StyledTab } from '../../../components/ViewTabs'
+import IconButton from '@mui/material/IconButton'
+import Tooltip from '@mui/material/Tooltip'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 
 import CartView from './CartView/CartView'
 import History from './History/History'
@@ -11,9 +14,13 @@ import Panel from './Panel/Panel'
 import MobileDownloadBar from './MobileDownloadBar/MobileDownloadBar'
 import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartModal'
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
-import { restoreCart, setSnackBarText } from '../../../core/redux/actions/actions'
+import { getAppConfig } from '../../../core/appConfig'
+import { HASH_PATHS } from '../../../core/constants'
+import { restoreCart } from '../../../core/redux/actions/actions'
 
 const downloadColumn = 'min(42%, 520px)'
+const cartPath = HASH_PATHS.cart
+const historyPath = `${cartPath}?view=history`
 
 const useStyles = makeStyles((theme) => ({
     Content: {
@@ -22,29 +29,34 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         flexDirection: 'column',
     },
-    tabs: {
-        width: '100%',
-        minHeight: theme.headHeights[2],
-        height: theme.headHeights[2],
-        flexShrink: 0,
+    header: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        height: 49, padding: '0 16px 0 8px', flexShrink: 0, gap: 6, background: 'white',
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        [theme.breakpoints.down('lg')]: { padding: '0 10px 0 4px' },
+    },
+    headingGroup: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 },
+    back: { padding: 4, color: theme.palette.text.primary },
+    heading: {
+        margin: 0, fontSize: 18, fontWeight: 'bold', whiteSpace: 'nowrap',
+        [theme.breakpoints.down('sm')]: { fontSize: 16 },
+    },
+    navigation: {
+        display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
+        width: 166, height: 36, boxSizing: 'border-box', flexShrink: 0, gap: 2, padding: 2,
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`, borderRadius: 6,
         background: theme.palette.swatches.grey.grey100,
-        boxShadow: `inset 0 -1px ${theme.palette.swatches.grey.grey200}`,
-        '& .MuiTabs-scroller, & .MuiTabs-flexContainer': {
-            height: '100%',
-            alignItems: 'stretch',
-        },
-        '& .MuiTab-root': {
-            flex: 1,
-            maxWidth: 'none',
-        },
+        [theme.breakpoints.down(351)]: { width: 132 },
     },
-    historyLabel: {
-        [theme.breakpoints.down('sm')]: { display: 'none' },
+    segment: {
+        'display': 'flex', 'justifyContent': 'center', 'alignItems': 'center', 'gap': 4,
+        'minWidth': 0, 'padding': '0 4px', 'borderRadius': 3,
+        'fontSize': 12, 'fontWeight': 'bold', 'whiteSpace': 'nowrap', 'textDecoration': 'none',
+        'color': theme.palette.accent.secondary,
+        '&:hover': { background: theme.palette.swatches.grey.grey200 },
+        '&[aria-current="page"]': { background: theme.palette.accent.secondary, color: 'white' },
     },
-    shortHistoryLabel: {
-        display: 'none',
-        [theme.breakpoints.down('sm')]: { display: 'inline' },
-    },
+    count: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' },
     workspace: {
         flex: 1, display: 'flex', minHeight: 0, padding: '12px 16px 16px', gap: 16,
         [theme.breakpoints.down('lg')]: { padding: '8px 10px 10px', gap: 8 },
@@ -55,13 +67,20 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { isMobile, tab, setTab } = props
+    const { isMobile } = props
     const c = useStyles()
-    const dispatch = useDispatch()
+    const navigate = useNavigate()
+    const [params] = useSearchParams()
+    const isHistory = params.get('view') === 'history'
+    const title = isHistory ? 'Download history' : 'Cart'
+    const store = useStore()
     const cartCount = useSelector((state) => state.get('cart').size)
     const [history, setHistory] = useState(() => readHistory())
     const [union, setUnion] = useState(false)
     const [restored, setRestored] = useState(null)
+    useEffect(() => {
+        document.title = `${getAppConfig().appTitle} - ${title} | PDS-IMG`
+    }, [title])
     useEffect(() => {
         const handleStorage = (event) => {
             if (!event.key || event.key === historyStorageKey) {setHistory(readHistory())}
@@ -78,36 +97,52 @@ const Content = (props) => {
             if (!previous || entry.date > previous) {badgeDates.set(identity, entry.date)}
         })
     })
-    const restore = (entry, replace) => {
-        dispatch(restoreCart(entry.items, replace))
+    const restore = (entry) => {
+        const previousCount = store.getState().get('cart').size
+        store.dispatch(restoreCart(entry.items, false))
+        const added = store.getState().get('cart').size - previousCount
         setRestored((previous) => ({ ...entry, restoreId: (previous?.restoreId || 0) + 1 }))
         setUnion(Boolean(entry.union))
-        setTab('cart')
-        dispatch(setSnackBarText('Download restored to your cart.', 'success'))
-        document.getElementById('cart-tab')?.focus()
+        return added
     }
+    const segment = (label, count, to, active) => (
+        <Link className={c.segment} to={to} aria-current={active ? 'page' : undefined}
+            onClick={active ? (event) => event.preventDefault() : undefined}>
+            {label} <span className={c.count}>{count}</span>
+        </Link>
+    )
 
     return (
         <div className={c.Content}>
-            <StyledTabs className={c.tabs} variant="fullWidth" aria-label="Cart and download history" value={tab} onChange={(_, value) => setTab(value)}>
-                <StyledTab id="cart-tab" aria-controls="cart-tab-panel" value="cart" label="Cart" aria-label={`Cart ${cartCount}`} />
-                <StyledTab id="history-tab" aria-controls="history-tab-panel" value="history"
-                    aria-label={`Previously downloaded ${history.length}`}
-                    label={<><span className={c.historyLabel}>Previously downloaded</span><span className={c.shortHistoryLabel}>History</span></>} />
-            </StyledTabs>
-            <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} id="cart-tab-panel" role="tabpanel" aria-labelledby="cart-tab" hidden={tab !== 'cart'}>
+            <header className={c.header}>
+                <div className={c.headingGroup}>
+                    <Tooltip title="Back" arrow>
+                        <IconButton aria-label="return" className={c.back} onClick={() => navigate(-1)}>
+                            <ChevronLeftIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <h2 className={c.heading}>{title}</h2>
+                </div>
+                <nav className={c.navigation} aria-label="Cart and download history">
+                    {segment('Cart', cartCount, cartPath, !isHistory)}
+                    {segment('History', history.length, historyPath, isHistory)}
+                </nav>
+            </header>
+            <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} hidden={isHistory}>
                 <CartView badgeDates={badgeDates} />
                 {isMobile ? <MobileDownloadBar key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /> :
                     <div className={c.side}><Panel key={restored?.restoreId} union={union} setUnion={setUnion} restored={restored} /></div>}
             </div>
-            <div className={c.workspace} id="history-tab-panel" role="tabpanel" aria-labelledby="history-tab" hidden={tab !== 'history'}>
-                <History entries={history} onRestore={restore} onViewCart={() => setTab('cart')} />
-            </div>
+            {isHistory && (
+                <div className={c.workspace}>
+                    <History entries={history} onRestore={restore} />
+                </div>
+            )}
             <RemoveFromCartModal />
         </div>
     )
 }
 
-Content.propTypes = { isMobile: PropTypes.bool, tab: PropTypes.string.isRequired, setTab: PropTypes.func.isRequired, }
+Content.propTypes = { isMobile: PropTypes.bool }
 
 export default Content

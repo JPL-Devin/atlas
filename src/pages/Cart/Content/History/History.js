@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import PropTypes from 'prop-types'
+import { Link } from 'react-router-dom'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
+import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -11,6 +13,7 @@ import CodeIcon from '@mui/icons-material/Code'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { humanFileSize } from '../../../../core/utils'
+import { HASH_PATHS } from '../../../../core/constants'
 import { CartRow } from '../CartView/CartView'
 import CartEntryType from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
@@ -54,8 +57,14 @@ const historyMeta = {
     color: 'swatches.grey.grey600', fontSize: 12, overflowWrap: 'anywhere',
 }
 
-export default function History({ entries, onRestore, onViewCart }) {
+export default function History({ entries, onRestore }) {
     const [expandedId, setExpandedId] = useState(null)
+    const [restoreNotice, setRestoreNotice] = useState(null)
+    const restore = (entry) => {
+        const added = onRestore(entry)
+        const message = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
+        setRestoreNotice((previous) => ({ message, id: (previous?.id ?? 0) + 1 }))
+    }
     const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))
     const renderDetails = (entry, id) => (
         <Stack
@@ -110,9 +119,6 @@ export default function History({ entries, onRestore, onViewCart }) {
                         borderColor: 'swatches.grey.grey200',
                     }}
                 >
-                    <Typography component="h2" sx={{ fontSize: 18, fontWeight: 'bold' }}>
-                        Previously downloaded
-                    </Typography>
                     <Typography variant="body2" sx={{ color: 'swatches.grey.grey600' }}>
                         Review saved downloads and restore the items and settings to your cart.
                     </Typography>
@@ -149,7 +155,8 @@ export default function History({ entries, onRestore, onViewCart }) {
                             variant="outlined"
                             color="inherit"
                             size="small"
-                            onClick={onViewCart}
+                            component={Link}
+                            to={HASH_PATHS.cart}
                         >
                             Back to cart
                         </Button>
@@ -218,7 +225,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
                                         sx={{ ml: 'auto', flexShrink: 0 }}>
-                                        <Button variant="contained" size="small" onClick={() => onRestore(entry, false)}
+                                        <Button variant="contained" size="small" onClick={() => restore(entry)}
                                             sx={{ px: 1.5, py: 0.75, minHeight: 32, whiteSpace: 'nowrap' }}>
                                             Restore to cart
                                         </Button>
@@ -291,6 +298,11 @@ export default function History({ entries, onRestore, onViewCart }) {
                     })}
                 </Box>
             </Box>
+            <Snackbar key={restoreNotice?.id} open={restoreNotice !== null} autoHideDuration={6000}
+                onClose={(_, reason) => {if (reason !== 'clickaway') {setRestoreNotice(null)}}}
+                ContentProps={{ role: 'status' }}
+                message={restoreNotice?.message}
+                action={<Button component={Link} to={HASH_PATHS.cart} color="inherit" size="small">View cart</Button>} />
         </Box>
     )
 }
@@ -298,5 +310,4 @@ export default function History({ entries, onRestore, onViewCart }) {
 History.propTypes = {
     entries: PropTypes.arrayOf(PropTypes.object).isRequired,
     onRestore: PropTypes.func.isRequired,
-    onViewCart: PropTypes.func.isRequired,
 }

@@ -55,7 +55,7 @@ test.describe('Cart - Modals', () => {
     test('actions share the Cart items title row on desktop and mobile and stay off History', async ({ page }) => {
         await navigateToCart(page)
         await expect(page.getByRole('heading', { name: 'Bulk Download Cart', exact: true })).toHaveCount(0)
-        await expect(page.getByRole('button', { name: 'return', exact: true })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'return', exact: true })).toBeVisible()
         const heading = page.getByRole('heading', { name: 'Cart items' })
         const actions = page.getByRole('group', { name: 'Cart actions' })
         for (const width of [1440, 390]) {
@@ -65,8 +65,8 @@ test.describe('Cart - Modals', () => {
             expect(Math.abs(title.y + title.height / 2 - buttons.y - buttons.height / 2)).toBeLessThan(1)
             expect(buttons.x + buttons.width).toBeLessThan(width)
         }
-        await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+        await page.getByRole('navigation', { name: 'Cart and download history' }).getByRole('link', { name: /^History/ }).click()
         await expect(actions).toBeHidden()
-        await expect(page.getByRole('heading', { name: 'Previously downloaded' })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Download history', exact: true })).toBeVisible()
     })
 })

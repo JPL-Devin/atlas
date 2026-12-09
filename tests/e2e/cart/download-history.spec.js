@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 
 test.use({ timezoneId: 'UTC' })
 
+const navigation = (page) => page.getByRole('navigation', { name: 'Cart and download history' })
+const cartLink = (page) => navigation(page).getByRole('link', { name: /^Cart/ })
+const historyLink = (page) => navigation(page).getByRole('link', { name: /^History/ })
+
 test('large search and regex counts keep metrics aligned in the cart and history', async ({ page }) => {
     await page.addInitScript(() => {
         const items = [
@@ -31,9 +35,10 @@ test('large search and regex counts keep metrics aligned in the cart and history
     }
     for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 })
-        await page.getByRole('tab', { name: /^Cart/ }).click()
+        await cartLink(page).click()
         await checkAlignment(cart)
-        await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+        await historyLink(page).click()
+        await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
         if (!await included.isVisible()) {
             await page.getByRole('button', { name: /^Show details/ }).click()
         }
@@ -43,10 +48,28 @@ test('large search and regex counts keep metrics aligned in the cart and history
 
 test('empty history links back to the cart', async ({ page }) => {
     await page.goto('/cart')
-    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+    await historyLink(page).click()
     await expect(page.getByRole('heading', { name: 'No download history yet.' })).toBeVisible()
-    await page.getByRole('button', { name: 'Back to cart' }).click()
-    await expect(page.getByRole('tab', { name: /^Cart/ })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('link', { name: 'Back to cart' }).click()
+    await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
+})
+
+test('download history has a reloadable URL and the back arrow and cart icon navigate', async ({ page }) => {
+    await page.goto('/cart')
+    await historyLink(page).click()
+    await expect(page).toHaveURL(/\/cart\?view=history$/)
+    await page.reload()
+    await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
+    await expect(page).toHaveTitle(/Download history/)
+    await page.getByRole('button', { name: 'return', exact: true }).click()
+    await expect(page).toHaveURL(/\/cart$/)
+    await page.goForward()
+    await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
+    await page.goBack()
+    await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
+    await historyLink(page).click()
+    await page.getByRole('button', { name: 'go to cart', exact: true }).click()
+    await expect(page).toHaveURL(/\/cart$/)
 })
 
 test('restores history settings and cart selection without downloading', async ({ page }) => {
@@ -56,10 +79,14 @@ test('restores history settings and cart selection without downloading', async (
     }
     await page.addInitScript((item) => {
         localStorage.setItem('ATLAS_CART', JSON.stringify([item, { type: 'file', item: { uri: '/other.xml' }, checked: true }]))
-        localStorage.setItem('atlas-download-history', JSON.stringify([{
+        const entry = {
             id: 'zip-test', name: 'pdsimg-atlas-zip_stamp.zip', method: 'zip', filename: 'pdsimg-atlas-zip_stamp.zip',
             date: '2026-12-04T00:18:31.439Z', items: [item], productKeys: ['src'], size: 126480000,
             count: 1, union: true, status: 'Completed',
+        }
+        localStorage.setItem('atlas-download-history', JSON.stringify([entry, {
+            ...entry, id: 'new-file', date: '2026-12-03T00:18:31Z',
+            items: [{ type: 'file', item: { uri: '/new.xml' } }],
         }]))
     }, file)
     await page.goto('/cart')
@@ -72,7 +99,7 @@ test('restores history settings and cart selection without downloading', async (
     expect(checkboxBox.y - cardBox.y).toBeLessThan(30)
     await page.getByRole('checkbox', { name: 'Select all visible items' }).uncheck()
     await expect(page.getByText('0 of 2 selected')).toBeVisible()
-    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+    await historyLink(page).click()
     const row = page.getByRole('article', { name: 'ZIP download, Dec 4, 2026 00:18' })
     await expect(page.getByRole('heading', { name: 'Dec 4, 2026' })).toBeVisible()
     await expect(row.getByText('pdsimg-atlas-zip_stamp.zip')).toHaveCount(0)
@@ -96,19 +123,27 @@ test('restores history settings and cart selection without downloading', async (
     await expect(details.getByRole('article')).toHaveCount(0)
     await row.getByRole('button', { name: /^Hide details/ }).click()
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
-    await expect(page.getByText('Download restored to your cart.')).toBeVisible()
+    await expect(page.getByRole('status').getByText('Items already in cart')).toBeVisible()
+    await expect(page).toHaveURL(/\/cart\?view=history$/)
+    await page.getByRole('link', { name: 'View cart' }).click()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
-    await expect(page.getByRole('tab', { name: 'Previously downloaded 1' }).getByText('History', { exact: true })).toBeVisible()
+    await historyLink(page).click()
+    await expect(historyLink(page)).toHaveText('History 2')
     await expect(row.getByText('120.6 MiB', { exact: true })).toHaveCSS('white-space', 'nowrap')
     await expect(row).toBeInViewport({ ratio: 1 })
-    await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
-    await expect(page.getByRole('tab', { name: 'Cart 2' })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('article', { name: 'ZIP download, Dec 3, 2026 00:18' })
+        .getByRole('button', { name: 'Restore to cart', exact: true }).click()
+    await expect(page.getByRole('status').getByText('Added 1 item to cart')).toBeVisible()
+    await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
+    await page.getByRole('link', { name: 'View cart' }).click()
+    await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
+    await expect(cartLink(page)).toHaveText('Cart 3')
+    await expect(page.getByRole('heading', { name: 'new.xml' })).toBeVisible()
 })
 
 test('cart names, shortened paths and responsive layouts keep items readable', async ({ page }) => {
@@ -221,9 +256,8 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await page.goBack()
     await expect(first).toBeVisible()
     await expect.poll(async () => {
-        const [tabs, panel] = await Promise.all([page.getByRole('tablist').boundingBox(), grid.boundingBox()])
-        return tabs && panel && tabs.x <= panel.x && tabs.x + tabs.width >= panel.x + panel.width &&
-            tabs.y + tabs.height <= panel.y
+        const [controls, panel] = await Promise.all([navigation(page).boundingBox(), grid.boundingBox()])
+        return controls && panel && controls.y + controls.height <= panel.y
     }).toBe(true)
     await second.getByRole('button', { name: 'remove from cart' }).click()
     const confirmation = page.getByRole('dialog')
@@ -234,7 +268,7 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await expect(grid.getByRole('heading', { name: 'long-folder-name' })).toHaveCount(0)
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('tab', { name: /Previously downloaded/ }).click()
+    await historyLink(page).click()
     await page.getByRole('button', { name: /^Show details for ZIP download/ }).click()
     const included = page.getByRole('group', { name: 'Items included' })
     await expect(included.getByRole('article')).toHaveCount(2)
@@ -384,9 +418,9 @@ test('shows chronological single and grouped downloads with read-only group deta
         ]))
     })
     await page.goto('/cart')
-    const historyTab = page.getByRole('tab', { name: 'Previously downloaded 5' })
-    await historyTab.click()
-    await expect(historyTab).toHaveAttribute('aria-selected', 'true')
+    await historyLink(page).click()
+    await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
+    await expect(historyLink(page)).toHaveText('History 5')
     const archive = page.getByRole('article', { name: /^ZIP download/ })
     const retrieval = page.getByRole('article', { name: /^CURL download/ })
     const wget = page.getByRole('article', { name: /^WGET download/ })
@@ -432,13 +466,21 @@ test('shows chronological single and grouped downloads with read-only group deta
 
     for (const width of [1280, 390, 320]) {
         await page.setViewportSize({ width, height: 844 })
-        const tabs = page.getByRole('tablist', { name: 'Cart and download history' })
-        const [tabBar, cartTab, historyTabBox] = await Promise.all([
-            tabs.boundingBox(), tabs.getByRole('tab', { name: /^Cart/ }).boundingBox(), historyTab.boundingBox(),
+        const [controls, cartSegment, historySegment, title, back] = await Promise.all([
+            navigation(page).boundingBox(), cartLink(page).boundingBox(), historyLink(page).boundingBox(),
+            page.getByRole('heading', { name: 'Download history', exact: true }).boundingBox(),
+            page.getByRole('button', { name: 'return', exact: true }).boundingBox(),
         ])
-        expect(tabBar.x).toBe(0)
-        expect(tabBar.width).toBe(width)
-        expect(Math.abs(cartTab.width - historyTabBox.width)).toBeLessThan(1)
+        expect(controls.x + controls.width).toBeLessThan(width)
+        expect(Math.abs(cartSegment.width - historySegment.width)).toBeLessThan(1)
+        expect(back.x + back.width).toBeLessThan(title.x)
+        expect(title.x + title.width).toBeLessThan(controls.x)
+        expect(Math.abs(title.y + title.height / 2 - controls.y - controls.height / 2)).toBeLessThan(2)
+        await cartLink(page).click()
+        await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
+        expect(await navigation(page).boundingBox()).toEqual(controls)
+        await historyLink(page).click()
+        await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
         const actions = retrieval.getByRole('group', { name: 'Download actions' })
         const [cardBounds, bar, restore, expand] = await Promise.all([
             retrieval.boundingBox(), actions.boundingBox(),

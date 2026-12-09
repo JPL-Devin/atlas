@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
-import { getAppConfig } from '../../core/appConfig'
 import Content from './Content/Content'
 
 const useStyles = makeStyles((theme) => ({
@@ -13,24 +12,19 @@ const useStyles = makeStyles((theme) => ({
         'color': theme.palette.text.primary,
         'background': theme.palette.swatches.grey.grey100,
         'overflow': 'hidden',
-        '& .MuiButton-root, & .MuiTab-root, & .MuiToggleButton-root': { textTransform: 'none' },
+        '& .MuiButton-root, & .MuiToggleButton-root': { textTransform: 'none' },
     },
 }))
 
-const Cart = (props) => {
-    useEffect(() => {
-        document.title = `${getAppConfig().appTitle} - Cart | PDS-IMG`
-    }, [])
-
+const Cart = () => {
     const c = useStyles()
-    const [tab, setTab] = useState('cart')
 
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('lg'))
 
     return (
         <div className={c.Cart}>
-            <Content isMobile={isMobile} tab={tab} setTab={setTab} />
+            <Content isMobile={isMobile} />
         </div>
     )
 }
