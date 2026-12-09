@@ -7,10 +7,9 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import CopyIcon from '@mui/icons-material/ContentCopy'
-import MergeIcon from '@mui/icons-material/CallMerge'
 import { downloadFilename, downloadTimestamp, scriptExtension, scriptOutputDirectory } from '../../../../core/downloaders/archiveLayout'
 import { downloadPreviewTree } from '../../../../core/downloaders/downloadPreviewTree'
-import { copyToClipboard, humanFileSize } from '../../../../core/utils'
+import { copyToClipboard } from '../../../../core/utils'
 import { setSnackBarText } from '../../../../core/redux/actions/actions'
 import DownloadFileExplorer from './DownloadFileExplorer'
 
@@ -19,9 +18,7 @@ const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
 const bordered = { border: 1, borderColor: 'swatches.grey.grey200', borderRadius: '8px' }
 const supporting = { fontSize: 13, lineHeight: 1.45, color: 'swatches.grey.grey600', letterSpacing: 0 }
 const code = { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12, overflowWrap: 'anywhere', minWidth: 0 }
-const format = (number) => Number.isFinite(number) ? number.toLocaleString('en-US') : 'Unknown'
-
-export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys, summary }) {
+export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys }) {
     const dispatch = useDispatch()
     const zip = method === 'zip'
     const script = method === 'wget' || method === 'curl'
@@ -86,39 +83,17 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     return (
         <Box sx={{ display: 'grid', gap: 3, mb: 4, minWidth: 0 }}>
             {supportsUnion && (
-                <>
-                    <FormControlLabel labelPlacement="start" sx={{
-                        ...bordered, m: 0, p: '8px 6px 8px 12px', gap: 2, justifyContent: 'space-between', minHeight: 60,
-                        bgcolor: union ? 'swatches.blue.blue50' : 'common.white',
-                        '&:has(input:focus-visible)': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: 1 },
-                    }} label={
-                        <Box component="span">
-                            <Typography component="span" display="block" fontSize={15} fontWeight={700}>Union all by archive path</Typography>
-                            <Typography component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
-                        </Box>
-                    } control={<Switch sx={{ flexShrink: 0 }} inputProps={{ role: 'switch', 'aria-label': 'Union all by archive path' }}
-                        checked={union} onChange={(event) => onUnion(event.target.checked)} />} />
-                    <Box sx={{ ...bordered, p: 3, borderColor: 'swatches.blue.blue200', bgcolor: 'swatches.blue.blue50' }}>
-                        <Typography sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 14, fontWeight: 700, color: 'accent.secondary' }}>
-                            <MergeIcon sx={{ fontSize: 18, flexShrink: 0 }} /> {union ? 'Union removes overlapping products' : 'Union is off'}
-                        </Typography>
-                        <Typography component="p" sx={{ ...supporting, mt: 1 }}>
-                            {union ? 'Exact savings aren’t known until Atlas resolves the matches.' : 'Overlapping results can appear more than once.'}
-                        </Typography>
-                        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, m: 0, mt: 2 }}>
-                            {[
-                                ['Matched files', format(summary.total)],
-                                ['Size before dedupe', Number.isFinite(summary.size) ? humanFileSize(summary.size) : 'Unknown'],
-                                union ? ['Unique total', 'Unknown'] : ['Overlap handling', 'Not merged'],
-                            ].map(([label, value]) => (
-                                <Box key={label} sx={{ display: 'grid', alignContent: 'start', borderTop: 1, borderColor: 'swatches.blue.blue200', pt: 2, overflowWrap: 'anywhere' }}>
-                                    <Typography component="dt" sx={{ ...supporting, fontSize: 12, gridRow: 2 }}>{label}</Typography>
-                                    <Typography component="dd" sx={{ m: 0, fontSize: 16, lineHeight: 1.25, fontWeight: 700, fontVariantNumeric: 'tabular-nums', gridRow: 1 }}>{value}</Typography>
-                                </Box>
-                            ))}
-                        </Box>
+                <FormControlLabel labelPlacement="start" sx={{
+                    ...bordered, m: 0, p: '8px 6px 8px 12px', gap: 2, justifyContent: 'space-between', minHeight: 60,
+                    bgcolor: union ? 'swatches.blue.blue50' : 'common.white',
+                    '&:has(input:focus-visible)': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: 1 },
+                }} label={
+                    <Box component="span">
+                        <Typography component="span" display="block" fontSize={15} fontWeight={700}>Union all by archive path</Typography>
+                        <Typography component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
                     </Box>
-                </>
+                } control={<Switch sx={{ flexShrink: 0 }} inputProps={{ role: 'switch', 'aria-label': 'Union all by archive path' }}
+                    checked={union} onChange={(event) => onUnion(event.target.checked)} />} />
             )}
             <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, my: 1 }}>
                 {steps.map(([title, body], index) => (
@@ -154,5 +129,4 @@ DownloadPreview.propTypes = {
     timestamp: PropTypes.string,
     items: PropTypes.array.isRequired,
     productKeys: PropTypes.arrayOf(PropTypes.string).isRequired,
-    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number }).isRequired,
 }

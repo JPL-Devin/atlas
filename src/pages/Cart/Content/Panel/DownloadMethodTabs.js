@@ -17,6 +17,7 @@ import TXTTab from './Tabs/TXT/TXT'
 import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
 import DownloadStepHeading from '../../../../components/ProductDownloadSelector/DownloadStepHeading'
+import { humanFileSize } from '../../../../core/utils'
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -94,6 +95,13 @@ const DownloadMethodTabs = ({
 }) => {
     const c = useStyles()
     const [script, setScript] = useState(null)
+    const method = downloadMethods[selectedDownloadMethodIndex]
+    const showUniqueTotal = union && (method === 'zip' || method === 'wget' || method === 'curl')
+    const metrics = [
+        ['Matched files', Number.isFinite(summary.total) ? summary.total.toLocaleString('en-US') : 'Unknown'],
+        [showUniqueTotal ? 'Size before dedupe' : 'Estimated size', Number.isFinite(summary.size) ? humanFileSize(summary.size) : 'Unknown'],
+        ...(showUniqueTotal ? [['Unique total', 'Unknown']] : []),
+    ]
 
     const methods = [
         {
@@ -174,14 +182,24 @@ const DownloadMethodTabs = ({
                 <div className={clsx(c.root)}>
                     <DownloadStepHeading number={3}>Review and download</DownloadStepHeading>
                     <DownloadPreview
-                        method={downloadMethods[selectedDownloadMethodIndex]}
+                        method={method}
                         union={union}
                         onUnion={setUnion}
                         items={items}
                         productKeys={productKeys}
-                        summary={summary}
                         timestamp={script?.method === selectedDownloadMethodIndex && script.union === union ? script.timestamp : undefined}
                     />
+                    <Box component="dl" aria-label="Download summary" sx={{
+                        display: 'grid', gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))`, gap: 2,
+                        m: 0, mb: 2, p: '8px 12px', borderRadius: '8px', bgcolor: 'swatches.grey.grey100',
+                    }}>
+                        {metrics.map(([label, value]) => (
+                            <Box key={label} sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflowWrap: 'anywhere' }}>
+                                <Typography component="dt" sx={{ fontSize: 12, color: 'swatches.grey.grey600' }}>{label}</Typography>
+                                <Typography component="dd" sx={{ m: 0, fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+                            </Box>
+                        ))}
+                    </Box>
                     <div className={c.tabPanels}>
                         <BrowserTab
                             value={selectedDownloadMethodIndex}
@@ -231,7 +249,7 @@ DownloadMethodTabs.propTypes = {
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
     productKeys: PropTypes.arrayOf(PropTypes.string),
-    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number }),
+    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number }).isRequired,
     union: PropTypes.bool,
     setUnion: PropTypes.func,
     items: PropTypes.arrayOf(PropTypes.object),
