@@ -60,7 +60,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                             startIcon={<CopyIcon />} sx={{
                                 bgcolor: 'common.white', color: 'accent.secondary', flexShrink: 0, px: 2, minHeight: 32,
                                 borderRadius: '5px', textTransform: 'none', fontWeight: 700,
-                                '&:hover': { bgcolor: 'swatches.blue.blue100' },
+                                '&:hover': { bgcolor: 'swatches.grey.grey150' },
                             }}
                             onClick={async () => {
                                 const copied = await copyToClipboard(command)
@@ -102,12 +102,12 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                         position: 'relative', pb: index === steps.length - 1 ? 0 : 3,
                         '&:not(:last-child)::before': {
                             content: '""', position: 'absolute', top: 24, bottom: 0, left: 11,
-                            borderLeft: 2, borderColor: 'swatches.blue.blue200',
+                            borderLeft: 2, borderColor: 'swatches.grey.grey200',
                         },
                     }}>
                         <Box aria-hidden="true" sx={{
                             display: 'grid', placeItems: 'center', height: 24, borderRadius: '50%',
-                            bgcolor: 'swatches.blue.blue100', color: 'accent.secondary', fontSize: 13, fontWeight: 700,
+                            bgcolor: 'swatches.grey.grey150', color: 'swatches.grey.grey700', fontSize: 13, fontWeight: 700,
                         }}>{index + 1}</Box>
                         <Box><Typography fontSize={14} lineHeight="24px" fontWeight={700}>{title}</Typography>{body}</Box>
                     </Box>

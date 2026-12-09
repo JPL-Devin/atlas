@@ -8,14 +8,15 @@ import ImageIcon from '@mui/icons-material/ImageOutlined'
 import MetadataIcon from '@mui/icons-material/DataObjectOutlined'
 import AccountTreeIcon from '@mui/icons-material/AccountTreeOutlined'
 import { humanFileSize } from '../../../../core/utils'
+import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const icons = { folder: FolderIcon, image: ImageIcon, metadata: MetadataIcon, file: FileIcon }
 const format = (n) => n.toLocaleString('en-US')
 const row = {
     display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center',
     gap: 2, minHeight: 28, px: 2, py: 1, boxSizing: 'border-box', fontSize: 12, lineHeight: 1.4,
-    '&:hover': { bgcolor: 'swatches.blue.blue50' },
 }
+const fileRowStyle = { ...row, '&:hover': { bgcolor: 'swatches.grey.grey100' } }
 
 function fileRow(node) {
     const { kind, name, count, size, children, more } = node
@@ -25,7 +26,7 @@ function fileRow(node) {
         <>
             <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                 {!pending && <Box component="span" data-disclosure={children ? '' : undefined} aria-hidden="true" sx={{ flex: '0 0 8px', fontSize: 12, color: 'swatches.grey.grey600' }} />}
-                {Icon && <Icon sx={{ color: 'accent.secondary', fontSize: 16, flexShrink: 0 }} />}
+                {Icon && <Icon sx={{ color: 'swatches.grey.grey600', fontSize: 16, flexShrink: 0 }} />}
                 {pending ? (
                     <Box component="span" sx={{ color: 'swatches.grey.grey600', fontStyle: 'italic' }}>
                         {count == null ? 'Matching files' : `${format(count)} ${more ? 'more ' : 'matching '}${count === 1 ? 'file' : 'files'}`}
@@ -39,19 +40,19 @@ function fileRow(node) {
             </Box>
         </>
     )
-    if (!children) {return <Box sx={row}>{contents}</Box>}
+    if (!children) {return <Box sx={fileRowStyle}>{contents}</Box>}
     return (
         <Box component="details" open sx={{
             '& > summary [data-disclosure]::before': { content: '"▸"' },
             '&[open] > summary [data-disclosure]::before': { content: '"▾"' },
         }}>
             <Box component="summary" sx={{
-                ...row, cursor: 'pointer', listStyle: 'none', '&::-webkit-details-marker': { display: 'none' },
+                ...fileRowStyle, cursor: 'pointer', listStyle: 'none', '&::-webkit-details-marker': { display: 'none' },
                 '&:focus-visible': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: -2 },
             }}>
                 {contents}
             </Box>
-            <Box sx={{ ml: 3, pl: 0.5, borderLeft: 1, borderColor: 'swatches.blue.blue200' }}>
+            <Box sx={{ ml: 3, pl: 0.5, borderLeft: 1, borderColor: 'swatches.grey.grey200' }}>
                 {children.map((child, index) => <React.Fragment key={`${child.kind}:${child.name}:${index}`}>{fileRow(child)}</React.Fragment>)}
             </Box>
         </Box>
@@ -64,7 +65,10 @@ export default function DownloadFileExplorer({ preview, zip }) {
             <Box role="group" aria-label="Example file tree" sx={{
                 border: 1, borderColor: 'swatches.grey.grey200', borderRadius: '8px', overflow: 'hidden', bgcolor: 'common.white',
             }}>
-                <Box sx={{ ...row, bgcolor: 'swatches.blue.blue50', color: 'accent.secondary', fontWeight: 700, minHeight: 36, fontSize: 13 }}>
+                <Box sx={{
+                    ...row, bgcolor: cardBarBackground, borderBottom: 1, borderColor: cardBarDivider,
+                    color: 'swatches.grey.grey700', fontWeight: 700, minHeight: 36, fontSize: 13,
+                }}>
                     <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <AccountTreeIcon sx={{ fontSize: 17 }} /> Example files
                     </Box>
