@@ -13,21 +13,16 @@ import {
 import { getIn, getHeader, getFilename, humanFileSize, setIn } from '../../core/utils'
 
 import clsx from 'clsx'
-import { Typography } from '@mui/material'
+import Alert from '@mui/material/Alert'
 import Checkbox from '@mui/material/Checkbox'
-
-import WarningIcon from '@mui/icons-material/Warning'
+import Typography from '@mui/material/Typography'
+import DownloadStepHeading from './DownloadStepHeading'
 
 const useStyles = makeStyles((theme) => ({
     root: {
         padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
         background: 'white',
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
-    },
-    title: {
-        fontSize: '16px',
-        fontWeight: 'bold',
-        marginBottom: theme.spacing(3),
     },
     header: {
         fontWeight: 'bold',
@@ -72,33 +67,6 @@ const useStyles = makeStyles((theme) => ({
     },
     hidden: {
         display: 'none',
-    },
-    sizeWarning: {
-        display: 'flex',
-        width: '100%',
-        background: theme.palette.swatches.yellow.yellow700,
-        padding: '16px 16px 16px 0px',
-        boxSizing: 'border-box',
-        marginTop: '16px',
-        marginBottom: '8px',
-        borderRadius: '3px',
-        boxShadow: '0px 2px 2px 0px rgba(0, 0, 0, 0.1)',
-    },
-    sizeWarningIcon: {
-        'width': '80px',
-        'margin': 'auto',
-        'textAlign': 'center',
-        '& svg': {
-            fontSize: '42px',
-        },
-    },
-    sizeWarningMessage: {
-        'flex': 1,
-        'fontSize': '15px',
-        'letterSpacing': '0.25px',
-        '& a': {
-            fontWeight: 'bold',
-        },
     },
 }))
 
@@ -211,9 +179,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
 
     return (
         <div className={clsx(c.root, { [c.hidden]: hidden })}>
-            <Typography className={c.title}>
-                1. Select the products to include in your download:
-            </Typography>
+            <DownloadStepHeading number={1}>Select the products to include in your download:</DownloadStepHeading>
             <div className={c.list}>{makeSelectors(listState, onCheck, selectorId)}</div>
             <div className={c.summary}>
                 <div className={c.totalTitle}>Total:&nbsp;</div>
@@ -222,19 +188,14 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
                 <div className={c.size}>{humanFileSize(summary.size)}</div>
             </div>
             {summary.total > MAX_BULK_DOWNLOAD_COUNT && (
-                <div className={c.sizeWarning}>
-                    <div className={c.sizeWarningIcon}>
-                        <WarningIcon />
-                    </div>
-                    <div className={c.sizeWarningMessage}>
-                        Your download exceeds {MAX_BULK_DOWNLOAD_COUNT} items and may be throttled.
-                        If you need to perform a large download within a reasonable time, please
-                        reach out to the PDS-IMG node at{' '}
-                        <a href={`mailto:${EMAIL_CONTACT}?subject=Bulk%20Download%20Request`}>
-                            {EMAIL_CONTACT}
-                        </a>
-                    </div>
-                </div>
+                <Alert severity="warning" sx={{ mt: 1.5, alignItems: 'flex-start', overflowWrap: 'anywhere', '& a': { fontWeight: 700 } }}>
+                    Your download exceeds {MAX_BULK_DOWNLOAD_COUNT} items and may be throttled.
+                    If you need to perform a large download within a reasonable time, please
+                    reach out to the PDS-IMG node at{' '}
+                    <a href={`mailto:${EMAIL_CONTACT}?subject=Bulk%20Download%20Request`}>
+                        {EMAIL_CONTACT}
+                    </a>
+                </Alert>
             )}
         </div>
     )

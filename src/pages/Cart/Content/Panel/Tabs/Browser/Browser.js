@@ -5,7 +5,7 @@ import { makeStyles, withStyles } from '@mui/styles'
 
 import clsx from 'clsx'
 
-import Typography from '@mui/material/Typography'
+import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
@@ -17,13 +17,8 @@ import DownloadingCard from '../../../../../../components/DownloadingCard/Downlo
 
 const useStyles = makeStyles((theme) => ({
     button1: {
-        height: 30,
+        minHeight: 40,
         width: '100%',
-        margin: '7px 0px',
-        background: theme.palette.primary.light,
-    },
-    p: {
-        padding: `${theme.spacing(1.5)} 0px`,
     },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
@@ -91,8 +86,7 @@ function BrowserTab(props) {
         >
             {value === index && (
                 <>
-                    <Box p={3}>
-                        <Typography variant="h5">Browser ZIP</Typography>
+                    <Box>
                         <Tooltip
                             title={selectionCount === 0 ? 'Select products above to download.' : ''}
                             arrow
@@ -103,6 +97,7 @@ function BrowserTab(props) {
                                         [c.downloadingButton]: isDownloading,
                                     })}
                                     variant="contained"
+                                    startIcon={<FileDownloadIcon />}
                                     aria-label="browser zip download button"
                                     disabled={selectionCount === 0}
                                     onClick={() => {

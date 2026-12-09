@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
 
-import Typography from '@mui/material/Typography'
+import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 import clsx from 'clsx'
@@ -17,29 +17,8 @@ import Box from '@mui/material/Box'
 
 const useStyles = makeStyles((theme) => ({
     button1: {
-        height: 30,
+        minHeight: 40,
         width: '100%',
-        margin: '7px 0px',
-        background: theme.palette.primary.light,
-    },
-    p: {
-        padding: `${theme.spacing(1.5)} 0px`,
-    },
-    p2: {
-        fontWeight: 'bold',
-        padding: `${theme.spacing(1.5)} 0px`,
-    },
-    p3: {
-        color: theme.palette.swatches.blue.blue900,
-        padding: `${theme.spacing(1.5)} 0px`,
-        fontWeight: 'bold',
-        fontSize: '13px',
-    },
-    pCode: {
-        background: theme.palette.swatches.grey.grey200,
-        padding: theme.spacing(3),
-        fontFamily: 'monospace',
-        marginBottom: '5px',
     },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
@@ -79,7 +58,6 @@ function TXTTab(props) {
     const [status, setStatus] = useState(null)
     const [error, setError] = useState(null)
 
-    const [datestamp, setDatestamp] = useState()
 
     const prevIsDownloadingRef = useRef(isDownloading)
 
@@ -108,8 +86,7 @@ function TXTTab(props) {
         >
             {value === index && (
                 <>
-                    <Box p={3}>
-                        <Typography variant="h5">TXT</Typography>
+                    <Box>
                         <Tooltip
                             title={selectionCount === 0 ? 'Select products above to download.' : ''}
                             arrow
@@ -120,6 +97,7 @@ function TXTTab(props) {
                                         [c.downloadingButton]: isDownloading,
                                     })}
                                     variant="contained"
+                                    startIcon={<FileDownloadIcon />}
                                     aria-label="txt download button"
                                     disabled={selectionCount === 0}
                                     onClick={() => {
@@ -146,7 +124,6 @@ function TXTTab(props) {
                                                         datestamp
                                                     )
                                                 )
-                                                setDatestamp(datestamp)
                                             }
                                         }
                                     }}
@@ -155,14 +132,6 @@ function TXTTab(props) {
                                 </Button>
                             </span>
                         </Tooltip>
-                        <Typography className={c.p}>
-                            Downloads a .txt file named `./pdsimg-atlas-txt_{datestamp}.txt` that simply
-                            lists out all download urls.
-                        </Typography>
-                        <Typography className={c.p}>
-                            The downloaded script files max out at 500k lines. Multiple script files
-                            may be downloaded to support to entire payload.
-                        </Typography>
                         <div className={c.downloading}>
                             <div className={clsx(c.error, { [c.errorOn]: error != null })}>
                                 {error}

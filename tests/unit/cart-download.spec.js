@@ -19,62 +19,56 @@ const folder = previewItem('directory', { uri: '/bundle/data', total: 5 })
 const preview = (items, options) => downloadPreviewTree({
     method: 'zip', union: false, root: 'example', items, productKeys: ['src'], ...options,
 })
+const paths = (rows, prefix = '') => rows.flatMap(({ kind, name, children }) => kind === 'folder'
+    ? [prefix + name + '/', ...paths(children, prefix + name + '/')]
+    : kind === 'pending' ? [] : [prefix + name])
 
 test('ZIP preview follows checked cart order, product selection and union deduplication', () => {
     const items = [search, previewItem('file', { uri: '/unchecked.img' }, false), image, regex]
-    expect(preview(items)).toBe([
-        'example/',
-        '├── 0_query/',
-        '│   └── … matching products from Search query (20 files)',
-        '├── 1_image/',
-        '│   └── a.img',
-        '├── 2_regex/',
-        '│   └── … matching products from Regex (3 files)',
-        '└── metadata.json',
-    ].join('\n'))
-    expect(preview(items, { union: true, productKeys: ['browse'] })).toBe([
-        'example/',
-        '├── bundle/data/a.jpg',
-        '├── … +9 more files from Search query',
-        '├── … matching products from Regex (2 files)',
-        '└── metadata.json',
-    ].join('\n'))
+    const separate = preview(items)
+    expect(separate.root).toBe('example')
+    expect(paths(separate.rows)).toEqual(['0_query/', '1_image/', '1_image/a.img', '2_regex/', 'metadata.json'])
+    expect(separate.rows[0].children).toEqual([{ kind: 'pending', name: 'Search query', count: 20, more: false }])
+    expect(separate.rows[2].children).toEqual([{ kind: 'pending', name: 'Regex', count: 3, more: false }])
+    const merged = preview(items, { union: true, productKeys: ['browse'] })
+    expect(paths(merged.rows)).toEqual(['bundle/', 'bundle/data/', 'bundle/data/a.jpg', 'metadata.json'])
+    expect(merged.pending).toEqual([
+        { kind: 'pending', name: 'Search query', count: 9, more: true },
+        { kind: 'pending', name: 'Regex', count: 2, more: false },
+    ])
 })
 
 test('browse-only and query-only ZIP previews do not invent source paths', () => {
-    expect(preview([image], { productKeys: ['browse'] })).toContain('│   └── a.jpg')
-    expect(preview([image], { productKeys: ['browse'] })).not.toContain('.img')
-    expect(preview([search], { union: true })).toBe([
-        'example/',
-        '├── … matching products from Search query (20 files)',
-        '└── metadata.json',
-    ].join('\n'))
+    const browseOnly = preview([image], { productKeys: ['browse'] })
+    expect(paths(browseOnly.rows)).toEqual(['0_image/', '0_image/a.jpg', 'metadata.json'])
+    const queryOnly = preview([search], { union: true })
+    expect(paths(queryOnly.rows)).toEqual(['metadata.json'])
+    expect(queryOnly.pending).toMatchObject([{ name: 'Search query', count: 20 }])
 })
 
 test('folder-only ZIP and scripts reflect their output layouts', () => {
-    expect(preview([folder])).toContain('├── data/\n│   └── … matching products from Folder (5 files)')
-    expect(preview([folder], { union: true })).not.toContain('data/')
+    expect(preview([folder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
+    expect(paths(preview([folder], { union: true }).rows)).toEqual(['metadata.json'])
     const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
-    expect(preview([trailingSlashFolder])).toContain('├── … matching products from Folder (5 files)')
+    expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ kind: 'pending', name: 'Folder', count: 5 })
     expect(zipItemPath(trailingSlashFolder, 0, 'a.img', 'https://example.test/bundle/data/sol/a.img::2')).toBe('sol/a.img')
     expect(scriptItemDirectory('/bundle/data/', '/bundle/data/sol/a.img', 'a.img')).toBe('sol/')
-    expect(preview([folder], { method: 'wget', productKeys: ['browse'] })).toContain('Folder (5 files)')
-    expect(preview([search, image, folder], { method: 'curl' })).toBe([
-        'example/',
-        '├── … matching products from Search query (20 files)',
-        '├── a.img::2',
-        '└── data/',
-        '    └── … matching products from Folder (5 files)',
-    ].join('\n'))
+    expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows[0].children[0])
+        .toMatchObject({ name: 'Folder', count: 5 })
+    const script = preview([search, image, folder], { method: 'curl' })
+    expect(paths(script.rows)).toEqual(['a.img::2', 'data/'])
+    expect(script.pending).toMatchObject([{ name: 'Search query', count: 20 }])
 })
 
 test('preview keeps the metadata row visible when the tree is capped', () => {
     const items = Array.from({ length: 20 }, (_, index) => previewItem('file', { uri: `/file${index}.img` }))
     const tree = preview(items)
-    expect(tree).toContain('3_file/')
-    expect(tree).not.toContain('4_file/')
-    expect(tree.endsWith('├── … more results not shown\n└── metadata.json')).toBe(true)
-    expect(tree.split('\n')).toHaveLength(11)
+    const names = paths(tree.rows)
+    expect(names).toContain('3_file/')
+    expect(names).not.toContain('4_file/')
+    expect(tree.truncated).toBe(true)
+    expect(names.at(-1)).toBe('metadata.json')
+    expect(names).toHaveLength(9)
 })
 
 test('union uses archive paths and rejects traversal and directories', () => {

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
@@ -16,16 +16,12 @@ import CSVTab from './Tabs/CSV/CSV'
 import TXTTab from './Tabs/TXT/TXT'
 import DownloadPreview, { downloadMethods } from './DownloadPreview'
 import clsx from 'clsx'
+import DownloadStepHeading from '../../../../components/ProductDownloadSelector/DownloadStepHeading'
 
 const useStyles = makeStyles((theme) => ({
     root: {
         padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
         background: theme.palette.swatches.grey.grey100,
-    },
-    title: {
-        fontSize: '16px',
-        fontWeight: 'bold',
-        marginBottom: theme.spacing(3),
     },
     radioGroupContainer: {
         width: '100%',
@@ -91,8 +87,10 @@ const DownloadMethodTabs = ({
     setUnion,
     items,
     productKeys,
+    summary,
 }) => {
     const c = useStyles()
+    const [script, setScript] = useState(null)
 
     const methods = [
         {
@@ -130,7 +128,7 @@ const DownloadMethodTabs = ({
     return (
         <>
             <div className={clsx(c.root, c.borderBottom)}>
-                <Typography className={c.title}>2. Select a download method:</Typography>
+                <DownloadStepHeading number={2}>Select a download method:</DownloadStepHeading>
                 <div className={c.radioGroupContainer}>
                     <FormControl component="fieldset" fullWidth>
                         <RadioGroup
@@ -171,13 +169,15 @@ const DownloadMethodTabs = ({
             </div>
             {selectedDownloadMethodIndex !== null && (
                 <div className={clsx(c.root)}>
-                    <Typography className={c.title}>3. Download your products:</Typography>
+                    <DownloadStepHeading number={3}>Review and download</DownloadStepHeading>
                     <DownloadPreview
                         method={downloadMethods[selectedDownloadMethodIndex]}
                         union={union}
                         onUnion={setUnion}
                         items={items}
                         productKeys={productKeys}
+                        summary={summary}
+                        timestamp={script?.method === selectedDownloadMethodIndex && script.union === union ? script.timestamp : undefined}
                     />
                     <div className={c.tabPanels}>
                         <BrowserTab
@@ -193,6 +193,7 @@ const DownloadMethodTabs = ({
                             union={union}
                             selectorRef={selectorRef}
                             selectionCount={selectionCount}
+                            onScriptTimestamp={(timestamp) => setScript({ method: 1, union, timestamp })}
                         />
                         <CURLTab
                             value={selectedDownloadMethodIndex}
@@ -200,6 +201,7 @@ const DownloadMethodTabs = ({
                             union={union}
                             selectorRef={selectorRef}
                             selectionCount={selectionCount}
+                            onScriptTimestamp={(timestamp) => setScript({ method: 2, union, timestamp })}
                         />
                         <CSVTab
                             value={selectedDownloadMethodIndex}
@@ -226,6 +228,7 @@ DownloadMethodTabs.propTypes = {
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
     productKeys: PropTypes.arrayOf(PropTypes.string),
+    summary: PropTypes.shape({ total: PropTypes.number, size: PropTypes.number }),
     union: PropTypes.bool,
     setUnion: PropTypes.func,
     items: PropTypes.arrayOf(PropTypes.object),

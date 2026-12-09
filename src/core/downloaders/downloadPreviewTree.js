@@ -19,7 +19,12 @@ const productCount = (item, keys) => {
 const examples = (entry, keys) => {
     const { type, item } = entry
     if (!labels[type]) {
-        return keys.map((key) => ({ uri: itemProductUri(item, key), releaseId: item.release_id }))
+        return keys.map((key) => ({
+            uri: itemProductUri(item, key),
+            releaseId: item.release_id,
+            size: item.related?.[key]?.size ?? (key === 'src' ? item.size : undefined),
+            kind: type === 'image' ? 'image' : 'file',
+        }))
     }
     if (!keys.includes('browse')) {return []}
     // Saved thumbnails are browse URIs, not examples of the source products.
@@ -27,80 +32,103 @@ const examples = (entry, keys) => {
         .filter((uri) => typeof uri === 'string' && !/^(null|undefined)(::|$)/.test(uri))
         .map((value) => {
             const [uri, releaseId] = value.split('::')
-            return { uri, releaseId }
+            return { uri, releaseId, kind: 'image' }
         })
 }
 
-const matchingProducts = (label, count, shown) => {
-    if (count == null) {return shown ? '… more from ' + label : '… matching products from ' + label}
-    if (count <= shown) {return null}
-    const remaining = (count - shown).toLocaleString('en-US')
-    return shown ? `… +${remaining} more files from ${label}` : `… matching products from ${label} (${remaining} files)`
+const addFolder = (rows, name) => {
+    const existing = rows.find((row) => row.kind === 'folder' && row.name === name)
+    if (existing) {return existing}
+    const folder = { kind: 'folder', name, children: [] }
+    rows.push(folder)
+    return folder
+}
+
+const addPath = (rows, path, file) => {
+    const parts = path.split('/').filter(Boolean)
+    const name = parts.pop()
+    const parent = parts.reduce((children, part) => addFolder(children, part).children, rows)
+    const row = { ...file, name }
+    parent.push(row)
+    return row
 }
 
 export const downloadPreviewTree = ({ method, union, root, items, productKeys }) => {
     const zip = method === 'zip'
     const layout = union ? createArchiveLayout() : null
     const rows = []
-    for (const [index, entry] of items.filter(({ checked }) => checked === true).entries()) {
-        if (rows.length > maxRows) {break}
+    const pending = []
+    const known = new Map()
+    let remaining = maxRows
+    let truncated = false
+    const reserve = (size) => {
+        if (size > remaining) {
+            truncated = true
+            return false
+        }
+        remaining -= size
+        return true
+    }
+    const checked = items.filter(({ checked }) => checked === true)
+    for (const [index, entry] of checked.entries()) {
+        if (!remaining) {
+            truncated = true
+            break
+        }
         const { item, type } = entry
         const label = labels[type]
         const keys = zip ? productKeys : scriptProductKeys(productKeys, type === 'directory')
         if (!keys.length) {continue}
         const folder = union ? '' : zip ? zipItemDirectory(entry, index) : scriptItemDirectory(type === 'directory' ? item.uri : null)
-        const children = []
+        let parent = rows
+        const count = label ? productCount(item, keys) : null
+        const products = examples(entry, keys)
+        const pickFolder = () => {
+            if (folder && parent === rows) {
+                if (!reserve(2)) {return false}
+                const node = addFolder(rows, folder)
+                node.count = label ? count : products.filter(({ uri }) => getFilename(uri)).length
+                parent = node.children
+                return true
+            }
+            return reserve(1)
+        }
         let shown = 0
-        for (const { uri, releaseId } of examples(entry, keys)) {
+        for (const { uri, releaseId, size, kind } of products) {
             const name = getFilename(uri)
             if (!name) {continue}
             if (layout) {
                 const destination = layout(uri, releaseId)
                 if (!destination) {continue}
-                shown++
-                if (!destination.duplicate) {children.push(destination.path)}
+                if (destination.duplicate) {
+                    const row = known.get(destination.path)
+                    if (row && row.size == null) {row.size = size}
+                    shown++
+                } else if (reserve(1)) {
+                    known.set(destination.path, addPath(rows, destination.path, { kind, size }))
+                    shown++
+                }
             } else {
                 const url = getPDSUrl(uri, releaseId)
                 const path = zip
                     ? zipItemPath(entry, index, name, url)
                     : label ? scriptItemDirectory(type === 'directory' ? item.uri : null, uri, name) + name
                       : url.split('?')[0].split('/').pop()
-                shown++
-                children.push(folder && path.startsWith(folder + '/') ? path.slice(folder.length + 1) : path)
+                if (pickFolder()) {
+                    addPath(parent, folder && path.startsWith(folder + '/') ? path.slice(folder.length + 1) : path, { kind, size })
+                    shown++
+                }
             }
         }
-        if (label) {
-            const remaining = matchingProducts(label, productCount(item, keys), shown)
-            if (remaining) {children.push(remaining)}
-        }
-        if (children.length && folder) {rows.push({ text: folder + '/', children })}
-        else {rows.push(...children.map((text) => ({ text })))}
-    }
-
-    let remaining = maxRows
-    const visibleRows = []
-    for (const row of rows) {
-        const size = 1 + (row.children?.length || 0)
-        if (size > remaining) {
-            if (remaining > 1 && row.children) {
-                visibleRows.push({ ...row, children: row.children.slice(0, remaining - 1) })
+        if (label && (count == null || count > shown)) {
+            const match = { kind: 'pending', name: label, count: count == null ? null : count - shown, more: shown > 0 }
+            if (union || (!zip && !folder)) {
+                if (reserve(1)) {pending.push(match)}
+            } else if (pickFolder()) {
+                parent.push(match)
             }
-            visibleRows.push({ text: '… more results not shown' })
-            break
         }
-        visibleRows.push(row)
-        remaining -= size
     }
-    if (zip) {visibleRows.push({ text: 'metadata.json' })}
-    if (!visibleRows.length) {visibleRows.push({ text: 'No example files for the selected products' })}
-
-    const tree = [root + '/']
-    visibleRows.forEach(({ text, children }, index) => {
-        const last = index === visibleRows.length - 1
-        tree.push((last ? '└── ' : '├── ') + text)
-        children?.forEach((child, childIndex) => {
-            tree.push((last ? '    ' : '│   ') + (childIndex === children.length - 1 ? '└── ' : '├── ') + child)
-        })
-    })
-    return tree.join('\n')
+    if (zip) {rows.push({ kind: 'metadata', name: 'metadata.json' })}
+    return { root, rows, pending, truncated }
 }

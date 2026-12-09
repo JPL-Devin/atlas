@@ -77,6 +77,7 @@ const Panel = (props) => {
         downloadMethods.includes(restored?.method) ? downloadMethods.indexOf(restored.method) : null
     ))
     const [productKeys, setProductKeys] = useState(() => restored?.productKeys || [])
+    const [summary, setSummary] = useState({ total: 0, size: 0 })
     const selectionCount = productKeys.length
     const selectorRef = useRef()
 
@@ -121,6 +122,7 @@ const Panel = (props) => {
                         <ProductDownloadSelector
                             ref={selectorRef}
                             onSelection={handleProductSelection}
+                            onSummaryReady={setSummary}
                             initialProductKeys={productKeys}
                         />
                         {selectionCount > 0 && (
@@ -133,6 +135,7 @@ const Panel = (props) => {
                                 setUnion={setUnion}
                                 items={checkedCart}
                                 productKeys={productKeys}
+                                summary={summary}
                             />
                         )}
                     </div>

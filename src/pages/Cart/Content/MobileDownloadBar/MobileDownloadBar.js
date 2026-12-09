@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Box from '@mui/material/Box'
+import Dialog from '@mui/material/Dialog'
 import CloseIcon from '@mui/icons-material/Close'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Switch from '@mui/material/Switch'
@@ -20,6 +21,7 @@ import { humanFileSize } from '../../../../core/utils'
 
 import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadingCard from '../../../../components/DownloadingCard/DownloadingCard'
+import Panel from '../Panel/Panel'
 
 const useStyles = makeStyles((theme) => ({
     MobileDownloadBar: {
@@ -99,6 +101,7 @@ const MobileDownloadBar = (props) => {
     const [zipController, setZipController] = useState(null)
     const [error, setError] = useState(null)
     const [summary, setSummary] = useState({ size: 0 })
+    const [reviewOpen, setReviewOpen] = useState(false)
 
     const dispatch = useDispatch()
     const selectorRef = useRef()
@@ -175,6 +178,9 @@ const MobileDownloadBar = (props) => {
                     >
                         {`Download ZIP (${humanFileSize(summary.size)})`}
                     </Button>
+                    <Button size="small" variant="text" onClick={() => setReviewOpen(true)}>
+                        Review download options
+                    </Button>
                 </div>
             ) : (
                 <div className={c.downloading}>
@@ -189,6 +195,17 @@ const MobileDownloadBar = (props) => {
                     />
                 </div>
             )}
+            <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pl: 2, pr: 0.5 }}>
+                    <Typography id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
+                    <IconButton aria-label="Close download review" onClick={() => setReviewOpen(false)}>
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+                <Box sx={{ flex: 1, minHeight: 0 }}>
+                    <Panel union={union} setUnion={setUnion} restored={restored} />
+                </Box>
+            </Dialog>
         </div>
     );
 }
