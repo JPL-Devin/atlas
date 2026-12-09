@@ -27,7 +27,9 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename) => {
-            recordDownload('curl', filename, checkedCart, productKeys, union)
+            if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union)) {
+                errorCallback?.('Download saved, but it could not be added to history.')
+            }
             finishCallback?.(downloading)
         }
         const startTime = Date.now()

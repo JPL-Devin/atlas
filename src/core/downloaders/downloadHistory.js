@@ -39,7 +39,18 @@ export function writeHistory(entries, storage) {
         if (!target) {
             return false
         }
-        target.setItem(historyStorageKey, JSON.stringify(bounded))
+        for (;;) {
+            try {
+                target.setItem(historyStorageKey, JSON.stringify(bounded))
+                break
+            } catch (error) {
+                let oldest = bounded.length - 1
+                while (oldest >= 0 && bounded[oldest].pinned) oldest--
+                const newest = bounded.findIndex((entry) => !entry.pinned)
+                if (error?.name !== 'QuotaExceededError' || oldest === newest) return false
+                bounded.splice(oldest, 1)
+            }
+        }
     } catch {
         return false
     }
@@ -59,9 +70,9 @@ export function cartEntryIdentity({ type, item }) {
     return JSON.stringify([type, item?.query])
 }
 
-export function recordDownload(method, filename, items, productKeys, union) {
+export function recordDownload(method, filename, items, productKeys, union, { failures = 0 } = {}) {
     if (!filename || !items.length) {
-        return
+        return false
     }
     let count = 0
     let size = 0
@@ -89,14 +100,15 @@ export function recordDownload(method, filename, items, productKeys, union) {
         size,
         status:
             method === 'zip'
-                ? 'Completed'
+                ? failures ? 'Partial download' : 'Completed'
                 : ['wget', 'curl'].includes(method)
                   ? 'Script saved'
                   : 'Export saved',
     }
+    if (failures) entry.failures = failures
     const previous = readHistory()
     const pinned = previous.filter((item) => item.pinned)
-    writeHistory([
+    return writeHistory([
         ...pinned.slice(0, historyLimit - 1),
         entry,
         ...previous.filter((item) => !item.pinned),

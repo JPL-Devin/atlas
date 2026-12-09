@@ -3,13 +3,14 @@ import axios from 'axios'
 import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { readCart } from '../../src/core/cartStorage'
-import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
+import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
 import { searchExport } from '../../src/core/downloaders/exportSearch'
 import { CSVCart } from '../../src/core/downloaders/CSV'
 import { CURLCart } from '../../src/core/downloaders/CURL'
 import { TXTCart } from '../../src/core/downloaders/TXT'
 import { WGETCart } from '../../src/core/downloaders/WGET'
+import { zipSearchPage } from '../../src/core/downloaders/zipSearchPage'
 
 test.beforeEach(() => {
     globalThis.window = { navigator: { userAgent: 'Atlas unit test' } }
@@ -82,6 +83,17 @@ test('all exports clear progress and show errors on rejected initial and scroll 
     } finally {
         axios.defaults.adapter = originalAdapter
     }
+})
+
+test('ZIP keeps a query’s newest release across pages and terminates only at scroll exhaustion', () => {
+    const seen = new Set()
+    const hit = (uri, release_id_num) => ({ _source: { uri, release_id_num } })
+    const page = (hits) => zipSearchPage({ _scroll_id: 'scroll', hits: { hits } }, ['src'], seen)
+    expect(page([hit('/a.img', 2)])).toMatchObject({ files: [{ path: '/a.img', releaseId: 2 }], done: false })
+    expect(page([hit('/a.img', 1)])).toEqual({ files: [], scrollId: 'scroll', done: false })
+    expect(page([hit('/b.img', 1)])).toMatchObject({ files: [{ path: '/b.img' }], done: false })
+    expect(page([])).toMatchObject({ files: [], done: true })
+    expect(zipSearchPage({ error: 'mock timeout' }, ['src'], seen)).toMatchObject({ files: [], done: true, failed: true })
 })
 
 test('ZIP preview follows checked cart order, product selection and union deduplication', () => {
@@ -207,6 +219,28 @@ test('history round-trips bounded snapshots and tolerates corrupt storage', () =
     }))
     values.set(historyStorageKey, '{')
     expect(readHistory(storage)).toEqual([])
+})
+
+test('history preserves pins and the new partial ZIP when older snapshots exceed quota', () => {
+    let value
+    const storage = {
+        getItem: () => value,
+        setItem: (key, serialized) => {
+            if (JSON.parse(serialized).length > 2) throw new DOMException('Storage full', 'QuotaExceededError')
+            value = serialized
+        },
+    }
+    window.localStorage = storage
+    const file = { type: 'file', item: { uri: '/bundle/product.img', size: 128 } }
+    const pinned = {
+        id: 'pin', name: 'Pinned', filename: 'pinned.zip', method: 'zip',
+        date: '2026-12-04', productKeys: ['src'], items: [file], pinned: true,
+    }
+    expect(writeHistory([pinned, { ...pinned, id: 'old', pinned: false }], storage)).toBe(true)
+    expect(recordDownload('zip', 'partial.zip', [file], ['src'], false, { failures: 2 })).toBe(true)
+    expect(readHistory(storage)).toMatchObject([
+        { id: 'pin' }, { filename: 'partial.zip', status: 'Partial download', failures: 2, count: 1, size: 128 },
+    ])
 })
 
 test('saved cart and history reject malformed entries without losing valid snapshots', () => {

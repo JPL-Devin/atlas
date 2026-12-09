@@ -4,6 +4,7 @@ import { domain, endpoints, ES_PATHS } from '../constants'
 import { getIn, getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
 import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
+import { zipSearchPage } from './zipSearchPage'
 
 // '@vendor/*' alias — see vite.config.js optimizeDeps
 import '@vendor/streamsaver-ponyfill'
@@ -39,8 +40,10 @@ export const ZipStreamCart = (
             downloadFilename('zip', downloadTimestamp()),
             checkedCart,
             statusCallback,
-            (downloading, filename) => {
-                recordDownload('zip', filename, checkedCart, productKeys, union)
+            (downloading, filename, failures) => {
+                if (filename && !recordDownload('zip', filename, checkedCart, productKeys, union, { failures })) {
+                    errorCallback?.('Download saved, but it could not be added to history.')
+                }
                 finishCallback?.(downloading)
             },
             getController,
@@ -65,11 +68,13 @@ const ZipStreamDownload = (
     const fileStream = createWriteStream(filename)
     const layout = union ? createArchiveLayout() : null
     const itemPaths = items.map(() => new Set())
+    const writtenPaths = new Set()
     let completed = false
     let written = 0
 
     let currentItemIdx = 0
     let lastQueryResult = null
+    let seen = null
     let files = []
     let filesIdx = null
 
@@ -93,183 +98,174 @@ const ZipStreamDownload = (
 
     const pull = async (ctrl) => {
         // Gets executed every time zip.js asks for more data
-        if (paused) return
-        if (stopped) return
-
-        // We want to iterate over each cart item
-        // If the cart item is an individual image, we can just read its data
-        // However, if it's a query, we need to perform an initial ES scroll search
-        //  and iterate of it to until we get all results.
-        // ...and when we get multiple files, we need one pull per file so that they don't
-        //  stack up in memory
-        const currentItem = items[currentItemIdx]
-        if (currentItem == null) {
-            // if (done adding all files)
-            ctrl.closeWithMetadata(true)
-        } else {
-            // If me need the next files
-            if (filesIdx == null) {
-                // If we're not in the middle of a scroll query
-                if (lastQueryResult == null || lastQueryResult?.done === true) {
-                    if (
-                        currentItem.type === 'query' ||
-                        currentItem.type === 'directory' ||
-                        currentItem.type === 'regex'
-                    ) {
+        while (!paused && !stopped) {
+            // We want to iterate over each cart item
+            // If the cart item is an individual image, we can just read its data
+            // However, if it's a query, we need to perform an initial ES scroll search
+            //  and iterate of it to until we get all results.
+            // ...and when we get multiple files, we need one pull per file so that they don't
+            //  stack up in memory
+            const currentItem = items[currentItemIdx]
+            if (currentItem == null) {
+                // if (done adding all files)
+                ctrl.closeWithMetadata(true)
+                return
+            } else {
+                // If me need the next files
+                if (filesIdx == null) {
+                    // If we're not in the middle of a scroll query
+                    if (lastQueryResult == null || lastQueryResult?.done === true) {
+                        if (
+                            currentItem.type === 'query' ||
+                            currentItem.type === 'directory' ||
+                            currentItem.type === 'regex'
+                        ) {
+                            seen = union ? null : new Set()
+                            lastQueryResult = await getQuery(
+                                currentItem.item,
+                                null,
+                                productKeys,
+                                abortController.signal,
+                                seen
+                            )
+                            files = lastQueryResult.files
+                            filesAreFrom = lastQueryResult
+                        } else {
+                            files = getImage(currentItem.item, productKeys)
+                            filesAreFrom = 'images'
+                        }
+                    } else {
+                        // We're in the middle of a scroll query
                         lastQueryResult = await getQuery(
                             currentItem.item,
-                            null,
+                            lastQueryResult,
                             productKeys,
                             abortController.signal,
-                            union
+                            seen
                         )
                         files = lastQueryResult.files
                         filesAreFrom = lastQueryResult
-                    } else {
-                        files = getImage(currentItem.item, productKeys)
-                        filesAreFrom = 'images'
                     }
-                } else {
-                    // We're in the middle of a scroll query
-                    lastQueryResult = await getQuery(
-                        currentItem.item,
-                        lastQueryResult,
-                        productKeys,
-                        abortController.signal,
-                        union
-                    )
-                    files = lastQueryResult.files
-                    filesAreFrom = lastQueryResult
+                    // We got next files, so initialize fetching by setting filesIdx from null to 0
+                    filesIdx = 0
+                    if (stopped) return
                 }
-                // We got next files, so initialize fetching by setting filesIdx from null to 0
-                filesIdx = 0
-            }
 
-            // Group Failures
-            // Skip and recall if something failed
-            if (files.length === 0) {
-                if (union && filesAreFrom !== 'images' && !filesAreFrom.done && !filesAreFrom.failed) {
+                if (files.length === 0) {
+                    if (filesAreFrom !== 'images' && !filesAreFrom.done) {
+                        filesIdx = null
+                        continue
+                    }
+                    if (filesAreFrom.failed) failures++
+
+                    files = []
                     filesIdx = null
-                    return pull(ctrl)
+                    currentItemIdx++
+                    lastQueryResult = null
+                    continue
                 }
-                if (filesAreFrom === 'images') {
+
+                let enqueued = false
+                // Stream current file to zip
+                let url = files[filesIdx].url
+
+                const name = files[filesIdx].name
+                const destination = layout?.(files[filesIdx].path, files[filesIdx].releaseId)
+                const alreadyWritten = destination && writtenPaths.has(destination.path)
+                if (alreadyWritten) {itemPaths[currentItemIdx].add(destination.path)}
+                if (layout && !destination) {failures++}
+                let res = null
+
+                if (!layout || (destination && !alreadyWritten)) {res = await fetch(url, { signal: abortController.signal }).catch((err) => {
+                    if (err?.name === 'AbortError') return null
                     failures += 1
-                } else {
-                    if (filesAreFrom.failed) {failures++}
-                    else if (!union) {failures += Math.max((filesAreFrom.total || 0) - (filesAreFrom.completed || 0), 0)}
-                }
+                })}
+                if (stopped) return
 
-                files = []
-                filesIdx = null
-                currentItemIdx++
-                lastQueryResult = null
-                pull(ctrl)
-                return
-            }
-
-            let manualPull = false
-            let enqueued = false
-            // Stream current file to zip
-            let url = files[filesIdx].url
-
-            const name = files[filesIdx].name
-            const destination = layout?.(files[filesIdx].path, files[filesIdx].releaseId)
-            if (destination?.duplicate) {itemPaths[currentItemIdx].add(destination.path)}
-            if (layout && !destination) {failures++}
-            let res = null
-
-            if (!layout || (destination && !destination.duplicate)) {res = await fetch(url, { signal: abortController.signal }).catch((err) => {
-                if (err?.name === 'AbortError') return null
-                failures += 1
-            })}
-
-            if (res != null) {
-                if (res.ok) {
-                    const stream = () => res.body
-                    // Main Queueing of next file
-                    // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
-                    try {
-                        const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, files[filesIdx].path)
-                        // Make sure we're not trying to add folders as files
-                        if (filepath && (destination || getExtension(filepath).length > 0)) {
-                            // Write file
-                            ctrl.enqueue({ name: filepath, stream })
-                            written++
-                            if (destination) {itemPaths[currentItemIdx].add(filepath)}
-                            enqueued = true
+                if (res != null) {
+                    if (res.ok) {
+                        const stream = () => res.body
+                        // Main Queueing of next file
+                        // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
+                        try {
+                            const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, files[filesIdx].path)
+                            // Make sure we're not trying to add folders as files
+                            if (filepath && (destination || getExtension(filepath).length > 0)) {
+                                // Write file
+                                ctrl.enqueue({ name: filepath, stream })
+                                written++
+                                if (destination) {
+                                    writtenPaths.add(filepath)
+                                    itemPaths[currentItemIdx].add(filepath)
+                                }
+                                enqueued = true
+                            }
+                        } catch (err) {
+                            // Individual failures
+                            failures += 1
                         }
-                    } catch (err) {
-                        // Individual failures
+                    } else {
                         failures += 1
                     }
+                }
+
+                filesIdx++
+
+                currentFiles++
+
+                // Status
+                status = {
+                    current: {
+                        currentItemIdx: currentItemIdx,
+                        percent:
+                            lastQueryResult != null
+                                ? Math.min(100, (lastQueryResult.previousCompleted + filesIdx) / Math.max(lastQueryResult.total, 1) * 100)
+                                : 100,
+                        current: lastQueryResult != null ? lastQueryResult.previousCompleted + filesIdx : 1,
+                        total: lastQueryResult != null ? lastQueryResult.total : 1,
+                    },
+                    overall: {
+                        percent: (currentFiles / totalFiles) * 100,
+                        current: currentFiles,
+                        total: totalFiles,
+                        totalProducts: totalProducts,
+                        buffer: ((currentFiles + files.length - filesIdx) / totalFiles) * 100,
+                        elapsedTime: Date.now() - startTime,
+                        estimatedTimeRemaining:
+                            ((Date.now() - startTime) * totalFiles) / currentFiles -
+                            (Date.now() - startTime),
+                        failures: failures,
+                    },
+                }
+                if (typeof statusCallback === 'function') {
+                    statusCallback(status)
+                }
+
+                // Move to next item
+                if (filesAreFrom === 'images') {
+                    if (filesIdx >= files.length) {
+                        // Image finished
+                        files = []
+                        filesIdx = null
+                        lastQueryResult = null
+                        currentItemIdx++
+                    }
                 } else {
-                    failures += 1
+                    if (filesAreFrom.done && filesIdx >= files.length) {
+                        // Query finished
+                        files = []
+                        filesIdx = null
+                        lastQueryResult = null
+                        currentItemIdx++
+                    } else if (filesIdx >= files.length) {
+                        // We're scrolling
+                        // So don't increment currentItemIdx and don't reset lastQueryResults
+                        files = []
+                        filesIdx = null
+                    }
                 }
-            }
 
-            filesIdx++
-
-            currentFiles++
-
-            // Status
-            status = {
-                current: {
-                    currentItemIdx: currentItemIdx,
-                    percent:
-                        lastQueryResult != null
-                            ? ((lastQueryResult.completed - querySize + filesIdx) /
-                                  lastQueryResult.total) *
-                              100
-                            : 100,
-                    current: lastQueryResult != null ? lastQueryResult.completed + filesIdx : 1,
-                    total: lastQueryResult != null ? lastQueryResult.total : 1,
-                },
-                overall: {
-                    percent: (currentFiles / totalFiles) * 100,
-                    current: currentFiles,
-                    total: totalFiles,
-                    totalProducts: totalProducts,
-                    buffer: ((currentFiles + files.length - filesIdx) / totalFiles) * 100,
-                    elapsedTime: Date.now() - startTime,
-                    estimatedTimeRemaining:
-                        ((Date.now() - startTime) * totalFiles) / currentFiles -
-                        (Date.now() - startTime),
-                    failures: failures,
-                },
-            }
-            if (typeof statusCallback === 'function') {
-                statusCallback(status)
-            }
-
-            // Move to next item
-            if (filesAreFrom === 'images') {
-                if (filesIdx >= files.length) {
-                    // Image finished
-                    files = []
-                    filesIdx = null
-                    lastQueryResult = null
-                    currentItemIdx++
-                }
-            } else {
-                if (union ? filesAreFrom.done && filesIdx >= files.length
-                    : filesAreFrom.previousCompleted + filesIdx >= filesAreFrom.total) {
-                    // Query finished
-                    files = []
-                    filesIdx = null
-                    lastQueryResult = null
-                    currentItemIdx++
-                } else if (filesIdx >= files.length) {
-                    // We're scrolling
-                    // So don't increment currentItemIdx and don't reset lastQueryResults
-                    files = []
-                    filesIdx = null
-                }
-            }
-
-            // We didn't queue the next file due to some error, skip to the next product
-            if (enqueued === false) {
-                pull(ctrl)
-                return
+                if (enqueued) return
             }
         }
     }
@@ -291,7 +287,7 @@ const ZipStreamDownload = (
                 completed = finished === true
                 stopped = true
                 abortController.abort()
-                ctrl.enqueue(getMetadataFile(items, status, productKeys, union ? itemPaths : null))
+                ctrl.enqueue(getMetadataFile(items, status, failures, productKeys, union ? itemPaths : null))
                 ctrl.close()
             }
             if (typeof getController === 'function') {
@@ -310,7 +306,7 @@ const ZipStreamDownload = (
             .then(() => {
                 if (typeof finishCallback === 'function') {
                     try {
-                        finishCallback(false, completed && written > 0 && failures === 0 ? filename : null)
+                        finishCallback(false, completed && written > 0 ? filename : null, failures)
                     } catch (err) {
                         console.error('Error in finish callback:', err)
                     }
@@ -350,7 +346,7 @@ const ZipStreamDownload = (
             reader
                 .read()
                 .then((res) => (res.done ? writer.close() : writer.write(res.value).then(pump)))
-        return pump().then(() => finishCallback?.(false, completed && written > 0 && failures === 0 ? filename : null))
+        return pump().then(() => finishCallback?.(false, completed && written > 0 ? filename : null, failures))
                 .catch((err) => {
                     // Check if this is a user cancellation (AbortError or no error message)
                     const isUserCancellation = err?.name === 'AbortError' || !err || !err.message
@@ -380,126 +376,26 @@ const ZipStreamDownload = (
     }
 }
 
-const getQuery = (item, previousResult, productKeys, signal, union) => {
-    return new Promise((resolve, reject) => {
-        //Get total count
-        let totalCount = 0
-        productKeys.forEach((key) => {
-            if (key === 'src') totalCount += item.total
-            else if (item.related[key]) totalCount += item.related[key].count
-        })
-
-        // Query
-        let dsl = {
-            query: item.query,
-            size: querySize,
-            sort: [{ ['uri']: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
-            _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.')],
-        }
-
-        const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
-
-        if (previousResult == null) {
-            axios
-                .post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter_path}`, dsl, {
-                    ...getHeader(),
-                    signal,
-                })
-                .then((res) => processResponse(res))
-                .catch((err) => {
-                    if (
-                        axios.isCancel(err) ||
-                        err?.name === 'CanceledError' ||
-                        err?.name === 'AbortError'
-                    ) {
-                        resolve({ files: [] })
-                        return
-                    }
-                    console.error('ES ZIP Download Error')
-                    console.dir(err)
-                    resolve({ files: [], failed: true })
-                })
-        } else {
-            axios
-                .post(
-                    `${domain}${endpoints.scroll}?&${filter_path}`,
-                    {
-                        scroll: scrollTimeout,
-                        scroll_id: previousResult.scrollId,
-                    },
-                    {
-                        ...getHeader(),
-                        signal,
-                    }
-                )
-                .then((res) => {
-                    processResponse(res)
-                })
-                .catch((err) => {
-                    if (
-                        axios.isCancel(err) ||
-                        err?.name === 'CanceledError' ||
-                        err?.name === 'AbortError'
-                    ) {
-                        resolve({ files: [] })
-                        return
-                    }
-                    console.error('ES ZIP Scroll Download Error')
-                    console.dir(err)
-                    resolve({
-                        files: [],
-                        failed: true,
-                    })
-                })
-        }
-
-        const urisDownloaded = []
-
-        const processResponse = (res) => {
-            const result = {
-                files: [],
-                previousCompleted: previousResult != null ? previousResult.completed || 0 : 0,
-                completed: previousResult != null ? previousResult.completed || 0 : 0,
-                total: totalCount,
-                scrollId: res.data?._scroll_id,
-                done: false,
-                failed: false,
-            }
-            if (!res?.data?.hits?.hits) {
-                result.done = true
-                result.failed = true
-                resolve(result)
-                return
-            }
-
-            res.data.hits.hits.forEach((r) => {
-                productKeys.forEach((key) => {
-                    let path
-                    if (key === 'src') path = getIn(r._source, ES_PATHS.source)
-                    else path = getIn(r._source, ES_PATHS.related.concat([key, 'uri']))
-
-                    // We are sorting by uri and release_id and then only download the first instance of the uri
-                    // This is a workaround because collapse does not work with scroll.
-                    if (path && (union || urisDownloaded.indexOf(path) == -1)) {
-                        urisDownloaded.push(path)
-                        // Remove first uri just to save on a bit of memory. We proably won't have more than 1k releases for a mission
-                        if (urisDownloaded.length > 1000) urisDownloaded.shift()
-                        const release_id = getIn(r._source, ES_PATHS.release_id)
-                        const name = getFilename(path)
-                        const url = getPDSUrl(path, release_id)
-                        if (name && url) {result.files.push({ name, url, path, releaseId: release_id })}
-                    }
-                })
-            })
-
-            result.completed += result.files.length
-
-            if (union ? !result.scrollId || !res.data.hits.hits.length : result.completed >= result.total) {result.done = true}
-
-            resolve(result)
-            return
-        }
-    })
+const getQuery = async (item, previousResult, productKeys, signal, seen) => {
+    const total = productKeys.reduce((sum, key) => sum + (item.related?.[key]?.count ?? (key === 'src' ? item.total ?? 0 : 0)), 0)
+    const query = {
+        query: item.query,
+        size: querySize,
+        sort: [{ uri: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
+        _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.')],
+    }
+    const filter = 'filter_path=hits.hits._source,hits.total,_scroll_id'
+    const options = { ...getHeader(), signal, validateStatus: (status) => status >= 200 && status < 300 }
+    try {
+        const response = previousResult
+            ? await axios.post(`${domain}${endpoints.scroll}?${filter}`, { scroll: scrollTimeout, scroll_id: previousResult.scrollId }, options)
+            : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter}`, query, options)
+        const page = zipSearchPage(response.data, productKeys, seen)
+        const previousCompleted = previousResult?.completed ?? 0
+        return { ...page, previousCompleted, completed: previousCompleted + page.files.length, total }
+    } catch {
+        return { files: [], done: true, failed: !signal.aborted }
+    }
 }
 const getImage = (item, productKeys) => {
     const images = []
@@ -514,7 +410,7 @@ const getImage = (item, productKeys) => {
     return images
 }
 
-const getMetadataFile = (items, status, productKeys, itemPaths) => {
+const getMetadataFile = (items, status, failures, productKeys, itemPaths) => {
     return {
         name: 'metadata.json',
         stream() {
@@ -544,7 +440,7 @@ const getMetadataFile = (items, status, productKeys, itemPaths) => {
                 filesDownloaded: status?.overall?.current,
                 totalFiles: status?.overall?.total,
                 totalProducts: status?.overall?.totalProducts,
-                failures: status?.overall?.failures,
+                failures,
                 elapsedTimeMs: status?.overall?.elapsedTime,
                 finishDate: new Date(),
                 filesChosen: productKeys,

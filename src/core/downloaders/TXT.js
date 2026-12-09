@@ -19,7 +19,9 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename) => {
-            recordDownload('txt', filename, checkedCart, productKeys, false)
+            if (filename && !recordDownload('txt', filename, checkedCart, productKeys, false)) {
+                errorCallback?.('Download saved, but it could not be added to history.')
+            }
             finishCallback?.(downloading)
         }
         const startTime = Date.now()

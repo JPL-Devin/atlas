@@ -26,7 +26,9 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename) => {
-            recordDownload('wget', filename, checkedCart, productKeys, union)
+            if (filename && !recordDownload('wget', filename, checkedCart, productKeys, union)) {
+                errorCallback?.('Download saved, but it could not be added to history.')
+            }
             finishCallback?.(downloading)
         }
         const startTime = Date.now()
