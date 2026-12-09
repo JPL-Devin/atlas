@@ -119,7 +119,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                     </Box>
                 ))}
             </Box>
-            {supportsUnion && <DownloadFileExplorer zip={zip} preview={downloadPreviewTree({ method, union, root, items, productKeys })} />}
+            {supportsUnion && <DownloadFileExplorer zip={zip} preview={downloadPreviewTree({ method, union, batch: extension === 'bat', root, items, productKeys })} />}
             {!zip && <Typography sx={supporting}>
                 Large exports may save multiple files (up to 500,000 lines per file).
                 {method === 'csv' && ' Columns: filename, size, uri, download_url.'}

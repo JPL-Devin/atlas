@@ -1,5 +1,6 @@
-import { getFilename, getPDSUrl } from '../utils'
+import { getFilename } from '../utils'
 import {
+    archiveDownloadUrl,
     createArchiveLayout,
     itemProductUri,
     scriptItemDirectory,
@@ -44,7 +45,7 @@ export const uniqueProductCount = (items, productKeys) => {
         if (!entry.checked) {continue}
         if (labels[entry.type]) {return null}
         for (const { uri, releaseId } of examples(entry, productKeys)) {
-            if (!getFilename(uri) || !getPDSUrl(uri, releaseId)) {continue}
+            if (!getFilename(uri) || !archiveDownloadUrl(uri, releaseId)) {continue}
             const destination = layout(uri, releaseId)
             if (destination && !destination.duplicate) {count++}
         }
@@ -69,9 +70,9 @@ const addPath = (rows, path, file) => {
     return row
 }
 
-export const downloadPreviewTree = ({ method, union, root, items, productKeys }) => {
+export const downloadPreviewTree = ({ method, union, batch, root, items, productKeys }) => {
     const zip = method === 'zip'
-    const layout = union ? createArchiveLayout() : null
+    const layout = createArchiveLayout({ union, batch, metadata: zip || union })
     const rows = []
     const pending = []
     const known = new Map()
@@ -102,7 +103,7 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
         const pickFolder = () => {
             if (folder && parent === rows) {
                 if (!reserve(2)) {return false}
-                const node = addFolder(rows, folder)
+                const node = addFolder(rows, layout.directory(folder))
                 const entryCount = label ? count : products.filter(({ uri }) => getFilename(uri)).length
                 node.count = node.count === undefined ? entryCount
                     : node.count == null || entryCount == null ? null : node.count + entryCount
@@ -115,7 +116,7 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
         for (const { uri, releaseId, size, kind } of products) {
             const name = getFilename(uri)
             if (!name) {continue}
-            if (layout) {
+            if (union) {
                 const destination = layout(uri, releaseId)
                 if (!destination) {continue}
                 if (destination.duplicate) {
@@ -127,11 +128,13 @@ export const downloadPreviewTree = ({ method, union, root, items, productKeys })
                     shown++
                 }
             } else {
-                const path = zip
-                    ? zipItemPath(entry, index, name, uri)
-                    : scriptItemPath(type === 'directory' ? item.uri : null, uri, name)
-                if (path && pickFolder()) {
-                    addPath(parent, folder && path.startsWith(folder + '/') ? path.slice(folder.length + 1) : path, { kind, size })
+                const localPath = zip
+                    ? zipItemPath(entry, index, uri)
+                    : scriptItemPath(type === 'directory' ? item.uri : null, uri)
+                const destination = layout(uri, releaseId, localPath)
+                if (destination && pickFolder()) {
+                    const path = destination.path
+                    addPath(parent, folder ? path.slice(path.indexOf('/') + 1) : path, { kind, size })
                     shown++
                 }
             }

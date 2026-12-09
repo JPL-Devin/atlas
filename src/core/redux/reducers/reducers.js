@@ -61,6 +61,7 @@ const reducerFuncs = {
     ADD_TO_CART: addToCart,
     CHECK_ITEM_IN_CART: checkItemInCart,
     RESTORE_CART: restoreCart,
+    UPDATE_FOLDER_ESTIMATE: updateFolderEstimate,
     REMOVE_FROM_CART: removeFromCart,
 
     // GENERAL
@@ -773,7 +774,8 @@ function checkItemInCart(state, payload) {
     return saveCart(state, currentCart)
 }
 
-function restoreCart(state, { items, replace, selectOnly }) {
+function restoreCart(state, { items, replace, selectOnly, snapshot }) {
+    if (snapshot) {return saveCart(state, snapshot)}
     if (!items.length) {return state}
     const remaining = new Map()
     const restored = items.map((entry) => {
@@ -796,6 +798,17 @@ function restoreCart(state, { items, replace, selectOnly }) {
     }))
     window.localStorage?.setItem(localStorageCart, JSON.stringify(merged))
     return state.set('cart', fromJS(merged))
+}
+
+function updateFolderEstimate(state, { index, uri, count, size }) {
+    const cart = state.get('cart').toJS()
+    const entry = cart[index]
+    if (entry?.type !== 'directory' || entry.item.uri !== uri) {return state}
+    entry.item = {
+        ...entry.item, total: count,
+        related: { ...entry.item.related, src: { ...entry.item.related?.src, uri, count, value: size } },
+    }
+    return saveCart(state, cart)
 }
 
 /**

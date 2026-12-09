@@ -1,6 +1,7 @@
 // dispatch() these
-import { getPDSUrl, getFilename, getIn } from '../utils'
+import { getIn } from '../utils'
 
+import { archiveDownloadUrl, archiveRelativePath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
 import { createExportFiles } from './exportFiles'
@@ -13,7 +14,7 @@ export const TXTCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename, partial = false) => {
-            if (filename && !recordDownload('txt', filename, checkedCart, productKeys, false, { partial })) {
+            if (filename && !recordDownload('txt', filename, checkedCart, productKeys, false, { partial, ...output.stats() })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading)
@@ -77,10 +78,10 @@ const TXTQuery = (
     abortController,
     type
 ) => searchExport(
-    item, productKeys, abortController.signal, '1m', true,
+    item, productKeys, abortController.signal, '1m', false,
     (path, filename, releaseId) => {
-        const url = getPDSUrl(path, releaseId)
-        if (!url) return
+        const url = archiveDownloadUrl(path, releaseId)
+        if (!url || !archiveRelativePath(path)) return
         append(url + '\n')
     },
     (received, total) => {
@@ -96,8 +97,8 @@ const TXTImage = (item, productKeys, append, statusCallback) => {
         if (key === 'src') path = item.uri
         else path = getIn(item.related, [key, 'uri'])
         if (path) {
-            const filename = getFilename(path)
-            const pdsUri = getPDSUrl(path, item.release_id)
+            const filename = archiveRelativePath(path)
+            const pdsUri = archiveDownloadUrl(path, item.release_id)
             if (filename && pdsUri) append(`${pdsUri}\n`)
         }
 

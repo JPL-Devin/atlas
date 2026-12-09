@@ -1,9 +1,9 @@
 import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
-import { getHeader, getPDSUrl, getRedirectedUrl, getFilename } from '../utils'
+import { getHeader, getRedirectedUrl, getFilename } from '../utils'
 import { downloadSearchScope } from './exportSearch'
-import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
+import { archiveDownloadUrl, createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { zipSearchPage } from './zipSearchPage'
 
@@ -41,8 +41,8 @@ export const ZipStreamCart = (
             downloadFilename('zip', downloadTimestamp()),
             checkedCart,
             statusCallback,
-            (downloading, filename, failures, written) => {
-                if (filename && !recordDownload('zip', filename, checkedCart, productKeys, union, { failures, written })) {
+            (downloading, filename, outcome) => {
+                if (filename && !recordDownload('zip', filename, checkedCart, productKeys, union, outcome)) {
                     errorCallback?.('Download saved, but it could not be added to history.')
                 }
                 finishCallback?.(downloading)
@@ -67,15 +67,16 @@ const ZipStreamDownload = (
     union
 ) => {
     const fileStream = createWriteStream(filename)
-    const layout = union ? createArchiveLayout() : null
+    const layout = createArchiveLayout({ union, metadata: true })
     const itemPaths = items.map(() => new Set())
     const writtenPaths = new Set()
     let completed = false
     let written = 0
+    let savedBytes = 0
+    const failedPaths = []
 
     let currentItemIdx = 0
     let lastQueryResult = null
-    let seen = null
     let files = []
     let filesIdx = null
 
@@ -121,13 +122,11 @@ const ZipStreamDownload = (
                             currentItem.type === 'directory' ||
                             currentItem.type === 'regex'
                         ) {
-                            seen = union ? null : new Set()
                             lastQueryResult = await getQuery(
                                 currentItem.item,
                                 null,
                                 productKeys,
                                 abortController.signal,
-                                seen,
                                 currentItem.type
                             )
                             files = lastQueryResult.files
@@ -143,7 +142,6 @@ const ZipStreamDownload = (
                             lastQueryResult,
                             productKeys,
                             abortController.signal,
-                            seen,
                             currentItem.type
                         )
                         files = lastQueryResult.files
@@ -172,16 +170,20 @@ const ZipStreamDownload = (
                 // Stream current file to zip
                 let url = files[filesIdx].url
 
-                const name = files[filesIdx].name
-                const destination = layout?.(files[filesIdx].path, files[filesIdx].releaseId)
+                const { path, releaseId } = files[filesIdx]
+                const destination = layout(path, releaseId, zipItemPath(currentItem, currentItemIdx, path))
+                const failFile = () => {
+                    failures++
+                    if (failedPaths.length < 25) {failedPaths.push((destination?.path ?? path).slice(0, 512))}
+                }
                 const alreadyWritten = destination && writtenPaths.has(destination.path)
                 if (alreadyWritten) {itemPaths[currentItemIdx].add(destination.path)}
-                if (layout && !destination) {failures++}
+                if (!destination) {failFile()}
                 let res = null
 
-                if (!layout || (destination && !alreadyWritten)) {res = await fetch(url, { signal: abortController.signal }).catch((err) => {
+                if (destination && !alreadyWritten) {res = await fetch(url, { signal: abortController.signal }).catch((err) => {
                     if (err?.name === 'AbortError') return null
-                    failures += 1
+                    failFile()
                 })}
                 if (stopped) return
 
@@ -191,13 +193,13 @@ const ZipStreamDownload = (
                         // Main Queueing of next file
                         // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
                         try {
-                            const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, files[filesIdx].path)
+                            const filepath = destination.path
                             // Make sure we're not trying to add folders as files
                             if (filepath) {
                                 // Write file
                                 ctrl.enqueue({ name: filepath, stream })
                                 written++
-                                if (destination) {
+                                if (union) {
                                     writtenPaths.add(filepath)
                                     itemPaths[currentItemIdx].add(filepath)
                                 }
@@ -205,10 +207,10 @@ const ZipStreamDownload = (
                             }
                         } catch (err) {
                             // Individual failures
-                            failures += 1
+                            failFile()
                         }
                     } else {
-                        failures += 1
+                        failFile()
                     }
                 }
 
@@ -290,7 +292,7 @@ const ZipStreamDownload = (
                 completed = finished === true
                 stopped = true
                 abortController.abort()
-                ctrl.enqueue(getMetadataFile(items, status, failures, productKeys, union ? itemPaths : null))
+                ctrl.enqueue(getMetadataFile(items, status, failures, productKeys, union ? itemPaths : null, layout.directory))
                 ctrl.close()
             }
             if (typeof getController === 'function') {
@@ -304,11 +306,17 @@ const ZipStreamDownload = (
 
     const finish = () => {
         if (completed && !written) {errorCallback?.('No products were saved in the ZIP.')}
-        finishCallback?.(false, completed && written > 0 ? filename : null, failures, written)
+        finishCallback?.(false, completed && written > 0 ? filename : null, { failures, written, savedBytes, failedPaths })
     }
-    if (window.WritableStream && readableZipStream.pipeTo) {
+    if (window.WritableStream && window.TransformStream && readableZipStream.pipeThrough) {
         // more optimized
         return readableZipStream
+            .pipeThrough(new window.TransformStream({
+                transform(chunk, controller) {
+                    savedBytes += chunk.byteLength
+                    controller.enqueue(chunk)
+                },
+            }))
             .pipeTo(fileStream)
             .then(() => {
                 try {
@@ -350,7 +358,11 @@ const ZipStreamDownload = (
         const pump = () =>
             reader
                 .read()
-                .then((res) => (res.done ? writer.close() : writer.write(res.value).then(pump)))
+                .then((res) => {
+                    if (res.done) {return writer.close()}
+                    savedBytes += res.value.byteLength
+                    return writer.write(res.value).then(pump)
+                })
         return pump().then(finish)
                 .catch((err) => {
                     // Check if this is a user cancellation (AbortError or no error message)
@@ -381,7 +393,7 @@ const ZipStreamDownload = (
     }
 }
 
-const getQuery = async (item, previousResult, productKeys, signal, seen, type) => {
+const getQuery = async (item, previousResult, productKeys, signal, type) => {
     const total = productKeys.reduce((sum, key) => sum + (item.related?.[key]?.count ?? (key === 'src' ? item.total ?? 0 : 0)), 0)
     const query = {
         size: querySize,
@@ -394,7 +406,7 @@ const getQuery = async (item, previousResult, productKeys, signal, seen, type) =
         const response = previousResult
             ? await axios.post(`${domain}${endpoints.scroll}?${filter}`, { scroll: scrollTimeout, scroll_id: previousResult.scrollId }, options)
             : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter}`, { ...query, query: downloadSearchScope(item, type) }, options)
-        const page = zipSearchPage(response.data, productKeys, seen, type === 'directory' ? item.uri : null)
+        const page = zipSearchPage(response.data, productKeys, null, type === 'directory' ? item.uri : null)
         const previousCompleted = previousResult?.completed ?? 0
         return { ...page, previousCompleted, completed: previousCompleted + page.files.length, total }
     } catch {
@@ -407,14 +419,14 @@ const getImage = (item, productKeys) => {
         const path = itemProductUri(item, key)
         if (path) {
             const name = getFilename(path)
-            const url = getPDSUrl(path, item.release_id)
+            const url = archiveDownloadUrl(path, item.release_id)
             if (name && url) {images.push({ name, url, path, releaseId: item.release_id })}
         }
     })
     return images
 }
 
-const getMetadataFile = (items, status, failures, productKeys, itemPaths) => {
+const getMetadataFile = (items, status, failures, productKeys, itemPaths, resolveDirectory) => {
     return {
         name: 'metadata.json',
         stream() {
@@ -423,7 +435,7 @@ const getMetadataFile = (items, status, failures, productKeys, itemPaths) => {
                 const formattedItem = JSON.parse(JSON.stringify(item))
                 formattedItem.index = idx
                 if (itemPaths) {formattedItem.paths = [...itemPaths[idx]]}
-                else {formattedItem.directory = zipItemDirectory(item, idx)}
+                else {formattedItem.directory = resolveDirectory(zipItemDirectory(item, idx))}
                 if (formattedItem.item.images) {
                     formattedItem.item.previewImages = formattedItem.item.images
                     delete formattedItem.item.images

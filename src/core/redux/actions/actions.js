@@ -12,6 +12,7 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     getHeader,
     getIn,
@@ -131,6 +132,7 @@ let flatActions = [
     'ADD_TO_CART',
     'CHECK_ITEM_IN_CART',
     'RESTORE_CART',
+    'UPDATE_FOLDER_ESTIMATE',
     'REMOVE_FROM_CART',
     'QUERY_CART_AGGS',
 
@@ -3002,6 +3004,30 @@ export const restoreCart = (items, replace, selectOnly = false) => ({
     type: ACTIONS.RESTORE_CART,
     payload: { items, replace, selectOnly },
 })
+
+export const undoCartRestore = (snapshot) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { snapshot },
+})
+
+export const retryFolderEstimate = (index, uri) => async (dispatch) => {
+    try {
+        const query = folderDownloadQuery(uri)
+        if (!query) {throw new Error('Missing folder query')}
+        const response = await axios.post(`${domain}${endpoints.search}`, {
+            query,
+            size: 0,
+            track_total_hits: true,
+            aggs: { count: { sum: { field: 'archive.size' } } },
+        }, { ...getHeader(), validateStatus: (status) => status >= 200 && status < 300 })
+        const count = response.data?.hits?.total?.value
+        const size = response.data?.aggregations?.count?.value
+        if (!Number.isFinite(count) || !Number.isFinite(size) || count < 0 || size < 0) {throw new Error('Missing folder estimate')}
+        dispatch({ type: ACTIONS.UPDATE_FOLDER_ESTIMATE, payload: { index, uri, count, size } })
+    } catch {
+        dispatch(setSnackBarText('Could not estimate the folder. Please try again.', 'error'))
+    }
+}
 
 /**
  * Remove from the cart

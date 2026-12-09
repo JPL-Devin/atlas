@@ -8,10 +8,12 @@ const listeners = new Set()
 
 const defaultStorage = () => (typeof window === 'undefined' ? undefined : window.localStorage)
 
-export function readHistory(storage) {
+export function readHistory(storage, onDrop) {
     try {
-        const history = JSON.parse((storage ?? defaultStorage())?.getItem(historyStorageKey))
-        return Array.isArray(history)
+        const raw = (storage ?? defaultStorage())?.getItem(historyStorageKey)
+        if (raw == null) {return []}
+        const history = JSON.parse(raw)
+        const valid = Array.isArray(history)
             ? history
                   .filter(
                       (entry) =>
@@ -27,16 +29,19 @@ export function readHistory(storage) {
                   .map((entry) => {
                       const normalized = { ...entry, items: entry.items.map(normalizeCartEntry) }
                       normalized.productKeys = entry.productKeys.filter((key) => typeof key === 'string' && key.length > 0)
-                      for (const key of ['count', 'size', 'failures', 'written']) {
+                      for (const key of ['count', 'size', 'failures', 'written', 'savedBytes']) {
                           if (!Number.isFinite(normalized[key]) || normalized[key] < 0) {delete normalized[key]}
                       }
+                      if (entry.failedPaths != null) {normalized.failedPaths = boundedPaths(entry.failedPaths)}
                       if (!statuses.includes(normalized.status)) {delete normalized.status}
                       return normalized
                   })
                   .filter((entry) => entry.items.length > 0 && entry.items.every(Boolean))
-                  .slice(0, historyLimit)
             : []
+        if (!Array.isArray(history) || valid.length !== history.length) {onDrop?.()}
+        return valid.slice(0, historyLimit)
     } catch {
+        onDrop?.()
         return []
     }
 }
@@ -79,7 +84,13 @@ export function cartEntryIdentity({ type, item }) {
     return JSON.stringify([type, item?.query])
 }
 
-export function recordDownload(method, filename, items, productKeys, union, { failures = 0, written, partial = false } = {}) {
+const boundedPaths = (paths) => Array.isArray(paths) ? paths
+    .filter((path) => typeof path === 'string' && path.length > 0).slice(0, 25)
+    .map((path) => path.slice(0, 512)) : []
+
+export function recordDownload(method, filename, items, productKeys, union, {
+    failures = 0, written, partial = false, savedBytes, failedPaths,
+} = {}) {
     if (!filename || !items.length) {
         return false
     }
@@ -116,6 +127,8 @@ export function recordDownload(method, filename, items, productKeys, union, { fa
     }
     if (failures) {entry.failures = failures}
     if (written != null) {entry.written = written}
+    if (savedBytes != null) {entry.savedBytes = savedBytes}
+    if (failedPaths?.length) {entry.failedPaths = boundedPaths(failedPaths)}
     const previous = readHistory()
     const pinned = previous.filter((item) => item.pinned)
     return writeHistory([

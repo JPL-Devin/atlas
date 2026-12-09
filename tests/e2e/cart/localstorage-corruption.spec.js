@@ -55,6 +55,7 @@ test.describe('Cart - localStorage corruption recovery', () => {
             await expect(page.getByText("Your Cart's Empty", { exact: false })).toBeVisible({
                 timeout: 10_000,
             })
+            await expect(page.getByRole('alert')).toContainText('Some saved cart data could not be loaded.')
 
             // No critical JS errors fired during recovery.
             expect(filterCriticalJsErrors(errors)).toEqual([])

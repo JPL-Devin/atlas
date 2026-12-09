@@ -1,14 +1,14 @@
 // dispatch() these
-import { getPDSUrl, getFilename } from '../utils'
-import { archiveScriptLine, createArchiveLayout, itemProductUri, scriptItemPath } from './archiveLayout'
+import { getFilename } from '../utils'
+import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, scriptItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
 import { createExportFiles } from './exportFiles'
 
 const addRow = (append, stamp, path, url, layout, releaseId, destination) => {
-    const result = layout ? layout(path, releaseId) : { path: destination }
+    const result = layout(path, releaseId, destination)
     if (!result || result.duplicate) return
-    const line = archiveScriptLine('wget', stamp, result.path, url, { noClobber: !layout })
+    const line = archiveScriptLine('wget', stamp, result.path, url)
     if (line) append(line)
 }
 
@@ -20,7 +20,7 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename, partial = false) => {
-            if (filename && !recordDownload('wget', filename, checkedCart, productKeys, union, { partial })) {
+            if (filename && !recordDownload('wget', filename, checkedCart, productKeys, union, { partial, ...output.stats() })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading, filename)
@@ -30,7 +30,7 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const tasks = []
         const abortController = new AbortController()
         let stopped = false
-        const layout = union ? createArchiveLayout() : null
+        const layout = createArchiveLayout({ union })
 
         const output = createExportFiles('wget', datestamp, 'sh')
 
@@ -89,11 +89,11 @@ const WGETQuery = (
     abortController,
     layout
 ) => searchExport(
-    item, productKeys, abortController.signal, '10m', !layout,
-    (path, filename, releaseId) => {
-        const url = getPDSUrl(path, releaseId)
+    item, productKeys, abortController.signal, '10m', false,
+    (path, _filename, releaseId) => {
+        const url = archiveDownloadUrl(path, releaseId)
         if (!url) return
-        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path, filename)
+        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path)
         addRow(append, datestamp, path, url, layout, releaseId, destination)
     },
     (received, total) => {
@@ -108,8 +108,8 @@ const WGETImage = (item, productKeys, datestamp, append, statusCallback, layout)
         const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
-            const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, filename)
+            const pdsUri = archiveDownloadUrl(path, item.release_id)
+            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, scriptItemPath(null, path))
         }
 
         sendStatus(

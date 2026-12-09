@@ -4,7 +4,10 @@ import { useSelector, useStore } from 'react-redux'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { makeStyles } from '@mui/styles'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
+import Snackbar from '@mui/material/Snackbar'
 import Tooltip from '@mui/material/Tooltip'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 
@@ -17,7 +20,7 @@ import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartMod
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
 import { getAppConfig } from '../../../core/appConfig'
 import { HASH_PATHS } from '../../../core/constants'
-import { restoreCart, setSnackBarText } from '../../../core/redux/actions/actions'
+import { restoreCart, setSnackBarText, undoCartRestore } from '../../../core/redux/actions/actions'
 
 const downloadColumn = 'min(42%, 520px)'
 const cartPath = HASH_PATHS.cart
@@ -80,11 +83,18 @@ const Content = (props) => {
     const title = isHistory ? 'Download history' : 'Cart'
     const store = useStore()
     const cartCount = useSelector((state) => state.get('cart').size)
-    const [history, setHistory] = useState(() => readHistory())
+    const [historyState, setHistoryState] = useState(() => {
+        let recovered = false
+        const entries = readHistory(undefined, () => {recovered = true})
+        return { entries, recovered }
+    })
+    const history = historyState.entries
+    const [cartRecovered, setCartRecovered] = useState(() => store.getState().get('cartStorageRecovered'))
     const [union, setUnion] = useState(false)
     const [methodIndex, setMethodIndex] = useState(null)
     const [productKeys, setProductKeys] = useState(null)
     const [filters, setFilters] = useState([])
+    const [restoreNotice, setRestoreNotice] = useState(null)
     const hiddenChecked = useSelector((state) => {
         if (!filters.length || !state.get('cart').some((entry) => filters.includes(entry.get('type')))) { return 0 }
         return state.get('cart').count((entry) => entry.get('checked') && !filters.includes(entry.get('type')))
@@ -101,11 +111,18 @@ const Content = (props) => {
         document.title = `${getAppConfig().appTitle} - ${title} | PDS-IMG`
     }, [title])
     useEffect(() => {
+        const update = (entries, recovered = false) => setHistoryState((previous) => ({
+            entries, recovered: recovered || previous.recovered,
+        }))
         const handleStorage = (event) => {
-            if (!event.key || event.key === historyStorageKey) {setHistory(readHistory())}
+            if (!event.key || event.key === historyStorageKey) {
+                let recovered = false
+                const entries = readHistory(undefined, () => {recovered = true})
+                update(entries, recovered)
+            }
         }
         window.addEventListener('storage', handleStorage)
-        const unsubscribe = subscribeHistory(setHistory)
+        const unsubscribe = subscribeHistory(update)
         return () => { unsubscribe(); window.removeEventListener('storage', handleStorage) }
     }, [])
     const badgeDates = new Map()
@@ -132,7 +149,25 @@ const Content = (props) => {
         setProductKeys(entry.productKeys)
         setUnion(Boolean(entry.union))
         setFilters([])
-        return added
+        const result = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
+        const reused = added < entry.items.length ? ' Matching cart items keep their current details.' : ''
+        const message = `${result}. Only items from this download are selected.${reused}`
+        setRestoreNotice({
+            message,
+            undo() {
+                if (store.getState().get('cart') !== nextCart) {
+                    setRestoreNotice({ message: 'Cart changed after Restore. Undo is no longer available.' })
+                    return
+                }
+                store.dispatch(undoCartRestore(previousCart.toJS()))
+                if (store.getState().get('cart') === nextCart) {return}
+                setMethodIndex(methodIndex)
+                setProductKeys(productKeys)
+                setUnion(union)
+                setFilters(filters)
+                setRestoreNotice({ message: 'Restore undone.' })
+            },
+        })
     }
     const segment = (label, count, to, active) => (
         <Link className={c.segment} to={to} aria-current={active ? 'page' : undefined}
@@ -161,6 +196,12 @@ const Content = (props) => {
                     {segment('History', history.length, historyPath, isHistory)}
                 </nav>
             </header>
+            {cartRecovered && !isHistory && <Alert severity="warning" onClose={() => setCartRecovered(false)}>
+                Some saved cart data could not be loaded. Any valid items are still available.
+            </Alert>}
+            {historyState.recovered && isHistory && <Alert severity="warning" onClose={() => setHistoryState((previous) => ({ ...previous, recovered: false }))}>
+                Some saved download history could not be loaded. Any valid entries are still available.
+            </Alert>}
             {!isHistory && <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')}>
                 <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />
                 {cartCount > 0 && (isMobile ? <MobileDownloadBar {...review} /> :
@@ -168,10 +209,20 @@ const Content = (props) => {
             </div>}
             {isHistory && (
                 <div className={c.workspace}>
-                    <History entries={history} onRestore={restore} onViewCart={() => { focusCartHeading.current = true }} />
+                    <History entries={history} onRestore={restore} />
                 </div>
             )}
             <RemoveFromCartModal />
+            <Snackbar open={restoreNotice !== null}
+                onClose={(_, reason) => {if (reason !== 'clickaway') {setRestoreNotice(null)}}}
+                ContentProps={{ role: 'status' }}
+                message={restoreNotice?.message}
+                action={<>
+                    {restoreNotice?.undo && isHistory && <Button component={Link} to={cartPath}
+                        onClick={() => {focusCartHeading.current = true}} color="inherit" size="small">View cart</Button>}
+                    {restoreNotice?.undo && <Button onClick={restoreNotice.undo} color="inherit" size="small">Undo</Button>}
+                    <Button onClick={() => setRestoreNotice(null)} color="inherit" size="small">Dismiss</Button>
+                </>} />
         </div>
     )
 }

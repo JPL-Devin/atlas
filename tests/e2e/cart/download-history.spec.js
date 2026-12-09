@@ -30,6 +30,60 @@ test('large carts mount rows in batches and do not mount the cart list on Histor
     await expect(rows).toHaveCount(0)
 })
 
+test('very large carts and History groups cap the mounted rows on the next page', async ({ page }) => {
+    await page.addInitScript(() => {
+        const items = Array.from({ length: 500 }, (_, i) => ({
+            type: 'file', item: { uri: `/bundle/product-${i}.img` },
+        }))
+        localStorage.setItem('ATLAS_CART', JSON.stringify(items))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'paged', name: 'paged.zip', filename: 'paged.zip', method: 'zip',
+            date: '2026-12-04', items, productKeys: ['src'],
+        }]))
+    })
+    await page.goto('/cart')
+    const rows = page.locator('#CartViewContent article')
+    await expect(rows).toHaveCount(40)
+    await page.getByRole('button', { name: 'Next items', exact: true }).click()
+    await expect(rows).toHaveCount(40)
+    await expect(rows.first().getByRole('checkbox', { name: 'Select product-40.img' })).toBeFocused()
+    await page.getByRole('checkbox', { name: 'Select all items' }).uncheck()
+    await expect(page.getByText('0 of 500 selected')).toBeVisible()
+    await historyLink(page).click()
+    await page.getByRole('button', { name: /^Show details/ }).click()
+    const group = page.getByRole('group', { name: 'Items included' })
+    await expect(group.getByRole('article')).toHaveCount(40)
+    await group.getByRole('button', { name: 'Next items' }).click()
+    await expect(group.getByRole('article')).toHaveCount(40)
+    await expect(group.getByRole('status')).toHaveText('Showing 41–80 of 500 items')
+    await expect(group.getByRole('status')).toBeFocused()
+})
+
+test('the folder estimate can be retried without adding another cart item', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([{
+        type: 'directory', item: { uri: '/bundle/data' },
+    }])))
+    let attempts = 0
+    await page.route(/_search/, (route) => {
+        attempts++
+        return route.fulfill({
+            contentType: 'application/json',
+            body: JSON.stringify({ hits: { total: { value: 12 } }, aggregations: { count: { value: 1024 } } }),
+        })
+    })
+    await page.goto('/cart')
+    const row = page.locator('#CartViewContent article')
+    const retry = row.getByRole('button', { name: 'Retry estimate' })
+    await expect(retry).toBeVisible()
+    expect(attempts).toBe(0)
+    await retry.click()
+    await expect(row.getByText('12 files')).toBeVisible()
+    await expect(row.getByText('1.0 KiB')).toBeVisible()
+    await expect(retry).toHaveCount(0)
+    await expect(cartLink(page)).toHaveText('Cart 1')
+    expect(attempts).toBe(1)
+})
+
 test('short mobile viewports scroll the full cart workspace', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 180 })
     await page.addInitScript(() => {
@@ -419,6 +473,30 @@ test('restored selection and manual checks persist through a reload', async ({ p
     await restored.uncheck()
     await page.reload()
     await expect(page.getByText('0 of 2 selected')).toBeVisible()
+})
+
+test('Restore can be undone after opening Cart, preserving the original selection on reload', async ({ page }) => {
+    await page.goto('/cart')
+    await page.evaluate(() => {
+        const file = (name, checked) => ({ type: 'file', checked, item: { uri: `/bundle/${name}.img` } })
+        localStorage.setItem('ATLAS_CART', JSON.stringify([file('unrelated', true), file('unchecked', false)]))
+        localStorage.setItem('atlas-download-history', JSON.stringify([{
+            id: 'saved', name: 'saved.zip', filename: 'saved.zip', method: 'zip',
+            date: '2026-12-04', items: [file('restored', true)], productKeys: ['src'],
+        }]))
+    })
+    await page.reload()
+    await historyLink(page).click()
+    await page.getByRole('button', { name: 'Restore to cart' }).click()
+    await page.getByRole('link', { name: 'View cart' }).click()
+    await expect(page.getByText('1 of 3 selected')).toBeVisible()
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Restore undone.' })).toBeVisible()
+    await expect(page.getByText('1 of 2 selected')).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: 'Select unrelated.img' })).toBeChecked()
+    await expect(page.getByRole('checkbox', { name: 'Select unchecked.img' })).not.toBeChecked()
+    await page.reload()
+    await expect(page.getByText('1 of 2 selected')).toBeVisible()
 })
 
 test('download settings survive History and are shared with mobile review', async ({ page }) => {

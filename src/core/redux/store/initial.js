@@ -11,7 +11,8 @@ window.atlasGlobal = {
     imageRotation: 0,
 }
 
-const storageCart = readCart(() => window.localStorage, localStorageCart)
+let cartStorageRecovered = false
+const storageCart = readCart(() => window.localStorage, localStorageCart, () => {cartStorageRecovered = true})
     .map((entry) => ({ ...entry, checked: entry.checked !== false }))
 
 export const INITIAL = (() => {
@@ -133,6 +134,7 @@ export const INITIAL = (() => {
 
         // ================= CART RELATED =================
         cart: storageCart,
+        cartStorageRecovered,
 
         // ================= GENERAL =================
         // if text false, snackbar is hidden

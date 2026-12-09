@@ -39,6 +39,7 @@ const useStyles = makeStyles((theme) => ({
         'boxSizing': 'border-box',
         'margin': 0,
         'transition': 'border-color 0.2s, background-color 0.2s',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '&:hover:not(.selected)': {
             borderColor: theme.palette.accent.main,
             backgroundColor: theme.palette.swatches.grey.grey100,
@@ -77,6 +78,7 @@ const useStyles = makeStyles((theme) => ({
         'color': theme.palette.swatches.grey.grey500,
         'padding': 8,
         'transition': 'color 0.2s',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '&.Mui-checked': {
             color: theme.palette.accent.main,
         },

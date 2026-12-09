@@ -1,6 +1,7 @@
 // dispatch() these
-import { getPDSUrl, getFilename, getIn } from '../utils'
+import { getIn } from '../utils'
 
+import { archiveDownloadUrl, createArchiveLayout, scriptItemPath } from './archiveLayout'
 import { csvRow } from './csvFormat'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
@@ -14,7 +15,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename, partial = false) => {
-            if (filename && !recordDownload('csv', filename, checkedCart, productKeys, false, { partial })) {
+            if (filename && !recordDownload('csv', filename, checkedCart, productKeys, false, { partial, ...output.stats() })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading)
@@ -26,6 +27,12 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         let stopped = false
 
         const output = createExportFiles('csv', datestamp, 'csv', csvRow('filename', 'size', 'uri', 'download_url'))
+        const layout = createArchiveLayout({ union: false })
+        const append = (path, releaseId, size) => {
+            const url = archiveDownloadUrl(path, releaseId)
+            const destination = layout(path, releaseId, scriptItemPath(null, path))
+            if (url && destination) {output.append(csvRow(destination.path, size, path, url))}
+        }
 
         checkedCart.forEach((d) => {
             tasks.push(async () => {
@@ -33,13 +40,13 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
                     ? await CSVQuery(
                           d.item,
                           productKeys,
-                          output.append,
+                          append,
                           statusCallback,
                           startTime,
                           abortController,
                           d.type
                       )
-                    : CSVImage(d.item, productKeys, output.append, statusCallback)
+                    : CSVImage(d.item, productKeys, append, statusCallback)
             })
         })
 
@@ -78,12 +85,8 @@ const CSVQuery = (
     abortController,
     type
 ) => searchExport(
-    item, productKeys, abortController.signal, '1m', true,
-    (path, filename, releaseId, size) => {
-        const url = getPDSUrl(path, releaseId)
-        if (!url) return
-        append(csvRow(filename, size, path, url))
-    },
+    item, productKeys, abortController.signal, '1m', false,
+    (path, _filename, releaseId, size) => append(path, releaseId, size),
     (received, total) => {
         const elapsed = Date.now() - startTime
         sendStatus(statusCallback, null, null, null, null, received / total * 100,
@@ -98,11 +101,7 @@ const CSVImage = (item, productKeys, append, statusCallback) => {
         else path = getIn(item.related, [key, 'uri'])
         const size = getIn(item.related, [key, 'size']) ?? (key === 'src' ? item.size : undefined)
 
-        if (path) {
-            const filename = getFilename(path)
-            const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) append(csvRow(filename, size, path, pdsUri))
-        }
+        if (path) {append(path, item.release_id, size)}
 
         sendStatus(
             statusCallback,

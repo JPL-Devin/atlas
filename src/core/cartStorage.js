@@ -36,11 +36,16 @@ export function normalizeCartEntry(entry) {
     return { ...entry, item: normalized }
 }
 
-export function readCart(getStorage, key) {
+export function readCart(getStorage, key, onDrop) {
     try {
-        const entries = JSON.parse(getStorage()?.getItem(key))
-        return Array.isArray(entries) ? entries.map(normalizeCartEntry).filter(Boolean) : []
+        const raw = getStorage()?.getItem(key)
+        if (raw == null) {return []}
+        const entries = JSON.parse(raw)
+        const cart = Array.isArray(entries) ? entries.map(normalizeCartEntry).filter(Boolean) : []
+        if (!Array.isArray(entries) || cart.length !== entries.length) {onDrop?.()}
+        return cart
     } catch {
+        onDrop?.()
         return []
     }
 }

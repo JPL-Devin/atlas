@@ -1,12 +1,12 @@
 // dispatch() these
-import { getPDSUrl, getFilename } from '../utils'
-import { archiveScriptLine, createArchiveLayout, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
+import { getFilename } from '../utils'
+import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
 import { createExportFiles } from './exportFiles'
 
 const addRow = (append, stamp, path, url, layout, releaseId, destination, batch) => {
-    const result = layout ? layout(path, releaseId) : { path: destination }
+    const result = layout(path, releaseId, destination)
     if (!result || result.duplicate) return
     const line = archiveScriptLine('curl', stamp, result.path, url, { batch })
     if (line) append(line)
@@ -20,7 +20,7 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const cart = state.get('cart').toJS()
         const checkedCart = cart.filter((v) => v.checked === true)
         const onFinish = (downloading, filename, partial = false) => {
-            if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union, { partial })) {
+            if (filename && !recordDownload('curl', filename, checkedCart, productKeys, union, { partial, ...output.stats() })) {
                 errorCallback?.('Download saved, but it could not be added to history.')
             }
             finishCallback?.(downloading, filename)
@@ -30,10 +30,10 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const tasks = []
         const abortController = new AbortController()
         let stopped = false
-        const layout = union ? createArchiveLayout() : null
 
         const extension = scriptExtension('curl', union, window.navigator.userAgent)
         const batch = extension === 'bat'
+        const layout = createArchiveLayout({ union, batch })
         const output = createExportFiles('curl', datestamp, extension, batch ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\n' : '')
 
         checkedCart.forEach((d) => {
@@ -93,11 +93,11 @@ const CURLQuery = (
     abortController,
     layout
 ) => searchExport(
-    item, productKeys, abortController.signal, '1m', !layout,
-    (path, filename, releaseId) => {
-        const url = getPDSUrl(path, releaseId)
+    item, productKeys, abortController.signal, '1m', false,
+    (path, _filename, releaseId) => {
+        const url = archiveDownloadUrl(path, releaseId)
         if (!url) return
-        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path, filename)
+        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path)
         addRow(append, datestamp, path, url, layout, releaseId, destination, batch)
     },
     (received, total) => {
@@ -112,8 +112,8 @@ const CURLImage = (item, productKeys, datestamp, append, statusCallback, layout,
         const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
-            const pdsUri = getPDSUrl(path, item.release_id)
-            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, filename, batch)
+            const pdsUri = archiveDownloadUrl(path, item.release_id)
+            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, scriptItemPath(null, path), batch)
         }
 
         sendStatus(

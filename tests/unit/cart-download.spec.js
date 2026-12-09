@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import axios from 'axios'
-import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
+import { archiveDownloadUrl, archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
@@ -133,6 +133,7 @@ test('each export part gets its header and unique filename, without empty traili
     expect(saved).toEqual([])
     for (const row of ['a', 'b', 'c', 'd']) {output.append(row + '\r\n')}
     expect(output.finish()).toBe('pdsimg-atlas-csv_stamp.csv')
+    expect(output.stats()).toEqual({ written: 4, savedBytes: 28 })
     expect(await Promise.all(saved.map(async ([name, blob]) => [name, await blob.text()]))).toEqual([
         ['pdsimg-atlas-csv_stamp.csv', 'header\r\na\r\nb\r\n'],
         ['pdsimg-atlas-csv_stamp_part2.csv', 'header\r\nc\r\nd\r\n'],
@@ -202,8 +203,8 @@ test('folder-only ZIP and scripts reflect their output layouts', () => {
     expect(paths(preview([folder], { union: true }).rows)).toEqual(['metadata.json'])
     const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
     expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
-    expect(zipItemPath(trailingSlashFolder, 0, 'a.img', 'https://example.test/archive/bundle/data/sol/a.img::2')).toBe('data/sol/a.img')
-    expect(scriptItemPath('/bundle/data/', '/bundle/data/sol/a.img', 'a.img')).toBe('data/sol/a.img')
+    expect(zipItemPath(trailingSlashFolder, 0, 'https://example.test/archive/bundle/data/sol/a.img::2')).toBe('data/sol/a.img')
+    expect(scriptItemPath('/bundle/data/', '/bundle/data/sol/a.img')).toBe('data/sol/a.img')
     const browseFolder = previewItem('directory', {
         uri: 'atlas:pds4:mars_2020:*:/bundle/data/', related: { src: { count: 5 }, browse: { count: 2 } },
     })
@@ -211,8 +212,8 @@ test('folder-only ZIP and scripts reflect their output layouts', () => {
         .toMatchObject({ name: 'Folder', count: 2 })
     expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows).toEqual([])
     const nested = 'atlas:pds4:mars_2020:perseverance:/bundle/data/a.jpg/a.jpg::2'
-    expect(zipItemPath(browseFolder, 0, 'a.jpg', nested)).toBe('data/a.jpg/a.jpg')
-    expect(scriptItemPath(browseFolder.item.uri, nested, 'a.jpg')).toBe('data/a.jpg/a.jpg')
+    expect(zipItemPath(browseFolder, 0, nested)).toBe('data/a.jpg/a.jpg')
+    expect(scriptItemPath(browseFolder.item.uri, nested)).toBe('data/a.jpg/a.jpg')
     const script = preview([search, image, folder], { method: 'curl' })
     expect(paths(script.rows)).toEqual(['a.img', 'data/'])
     expect(script.pending).toMatchObject([{ name: 'Search query', count: 20 }])
@@ -247,6 +248,27 @@ test('union deduplicates matching products and keeps conflicting releases', () =
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: false })
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: true })
     expect(add('/metadata.json', 1)).toEqual({ path: 'metadata__release_1.json', duplicate: false })
+})
+
+test('separate destinations suffix collisions and match the Windows preview', () => {
+    const uris = ['/a/NUL.img', '/b/_nul.img', '/b/_nul.img', '/a/100% raw?.img']
+    const allocate = createArchiveLayout({ union: false, batch: true })
+    const names = uris.map((uri) => allocate(uri, 2, scriptItemPath(null, uri)).path)
+    expect(names).toEqual(['_NUL.img', '_nul__2.img', '_nul__3.img', '100% raw_.img'])
+    const items = uris.map((uri) => previewItem('file', { uri }))
+    expect(paths(preview(items, { method: 'curl', batch: true }).rows)).toEqual(names)
+    expect(archiveDownloadUrl(uris[3], 2)).toContain('100%25%20raw%3F.img::2')
+})
+
+test('union resolves file and directory conflicts without changing duplicate identity', () => {
+    const allocate = createArchiveLayout()
+    expect(allocate('/bundle/a', 1).path).toBe('bundle/a')
+    expect(allocate('/bundle/a/first.img', 1).path).toBe('bundle/a__2/first.img')
+    expect(allocate('/bundle/a/second.img', 1).path).toBe('bundle/a__2/second.img')
+    expect(allocate('/bundle/a/first.img', 1)).toEqual({ path: 'bundle/a__2/first.img', duplicate: true })
+    const reversed = createArchiveLayout()
+    expect(reversed('/bundle/a/first.img', 1).path).toBe('bundle/a/first.img')
+    expect(reversed('/bundle/a', 1).path).toBe('bundle/a__release_1')
 })
 
 test('download names and shell destinations share the timestamp format', () => {
@@ -315,10 +337,12 @@ test('history preserves pins and the new partial ZIP when older snapshots exceed
         date: '2026-12-04', productKeys: ['src'], items: [file], pinned: true,
     }
     expect(writeHistory([pinned, { ...pinned, id: 'old', pinned: false }], storage)).toBe(true)
-    expect(recordDownload('zip', 'partial.zip', [file], ['src'], false, { failures: 2 })).toBe(true)
+    const failedPaths = Array(40).fill('a'.repeat(600))
+    expect(recordDownload('zip', 'partial.zip', [file], ['src'], false, { failures: 40, savedBytes: 321, failedPaths })).toBe(true)
     expect(readHistory(storage)).toMatchObject([
-        { id: 'pin' }, { filename: 'partial.zip', status: 'Partial download', failures: 2, count: 1, size: 128 },
+        { id: 'pin' }, { filename: 'partial.zip', status: 'Partial download', failures: 40, count: 1, size: 128, savedBytes: 321 },
     ])
+    expect(readHistory(storage)[1].failedPaths).toEqual(Array(25).fill('a'.repeat(512)))
 })
 
 test('saved cart and history reject malformed entries without losing valid snapshots', () => {

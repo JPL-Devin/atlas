@@ -17,7 +17,7 @@ import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCa
 
 import { getAppConfig } from '../../../../core/appConfig'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
-import { checkItemInCart, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
+import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
 import { getPDSUrl, getFilename, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
 
@@ -36,6 +36,7 @@ import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const previewLimit = 3
 const cartRenderLimit = 40
+const cartPagingThreshold = 200
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
@@ -61,6 +62,7 @@ const useStyles = makeStyles((theme) => ({
         'borderRadius': 5,
         'whiteSpace': 'nowrap',
         '& svg': { display: 'none' },
+        '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
         [theme.breakpoints.down('sm')]: {
             'minWidth': 36, 'height': 32, 'padding': 4,
             '& span': { display: 'none' },
@@ -87,13 +89,13 @@ const useStyles = makeStyles((theme) => ({
         '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '& svg': { fontSize: 14, flexShrink: 0 },
         '& span': { fontVariantNumeric: 'tabular-nums' },
-        '@media (pointer: coarse)': { minHeight: 36, minWidth: 36 },
+        '@media (pointer: coarse)': { minHeight: 44, minWidth: 44 },
     },
     clearFilters: {
         'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
         '&:disabled': { display: 'none' },
         [theme.breakpoints.down('sm')]: { order: 1 },
-        '@media (pointer: coarse)': { minHeight: 36, minWidth: 36 },
+        '@media (pointer: coarse)': { minHeight: 44, minWidth: 44 },
     },
     content: {
         flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16,
@@ -125,7 +127,7 @@ const useStyles = makeStyles((theme) => ({
     checkbox: {
         width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
         '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.secondary },
-        '@media (pointer: coarse)': { width: 36, height: 36 },
+        '@media (pointer: coarse)': { width: 44, height: 44 },
     },
     body: {
         'display': 'grid', 'alignItems': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
@@ -183,7 +185,7 @@ const useStyles = makeStyles((theme) => ({
         '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
         '& .ProductToolbarInner': { background: 'transparent !important' },
         '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
-        '@media (pointer: coarse)': { '& button, & a': { width: 36, height: 36 } },
+        '@media (pointer: coarse)': { '& button, & a': { width: 44, height: 44 } },
         '& svg': { fontSize: 17 },
         '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
         '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },
@@ -200,6 +202,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
     const [renderLimit, setRenderLimit] = useState(cartRenderLimit)
+    const [pageStart, setPageStart] = useState(0)
     const nextFocus = useRef(null)
     const list = useRef(null)
     const master = useRef(null)
@@ -208,13 +211,20 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
             list.current?.querySelector(`[cart-index="${nextFocus.current}"] input[type="checkbox"]`)?.focus()
             nextFocus.current = null
         }
-    }, [renderLimit])
+    }, [renderLimit, pageStart])
     const cart = stored.toJS()
     const typeCounts = new Map()
     cart.forEach(({ type }) => typeCounts.set(type, (typeCounts.get(type) || 0) + 1))
     const activeFilters = filters.filter((type) => typeCounts.has(type))
     const visible = cart.map((entry, index) => ({ entry, index }))
         .filter(({ entry }) => !activeFilters.length || activeFilters.includes(entry.type))
+    const paged = visible.length > cartPagingThreshold
+    const start = paged ? Math.min(pageStart, Math.floor((visible.length - 1) / cartRenderLimit) * cartRenderLimit) : 0
+    const end = Math.min(paged ? start + cartRenderLimit : renderLimit, visible.length)
+    const goToPage = (index) => {
+        nextFocus.current = visible[index].index
+        setPageStart(index)
+    }
     const checked = cart.filter((entry) => entry.checked).length
     const visibleChecked = visible.filter(({ entry }) => entry.checked).length
     const hiddenChecked = checked - visibleChecked
@@ -269,6 +279,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                             master.current?.focus()
                             setFilters([])
                             setRenderLimit(cartRenderLimit)
+                            setPageStart(0)
                         }}>Clear</Button>
                         {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
                             const [label, Icon, color, background] = getCartEntryType(type)
@@ -282,6 +293,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                                 onClick={() => {
                                     setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
                                     setRenderLimit(cartRenderLimit)
+                                    setPageStart(0)
                                 }}
                             >
                                 {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
@@ -292,14 +304,18 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
             </div>}
             <div className={c.content} id="CartViewContent" hidden={!cart.length}>
                 <div ref={list} className={c.list}>
-                    {visible.slice(0, renderLimit).map(({ entry, index }) => {
+                    {visible.slice(start, end).map(({ entry, index }) => {
                         const identity = cartEntryIdentity(entry)
                         return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} />
                     })}
                     {visible.length > cartRenderLimit && <Typography role="status" variant="caption">
-                        Showing {Math.min(visible.length, renderLimit)} of {visible.length} items
+                        Showing {paged ? `${start + 1}–${end}` : end} of {visible.length} items
                     </Typography>}
-                    {visible.length > renderLimit && <Button onClick={() => {
+                    {paged && <div role="group" aria-label="Cart pages">
+                        <Button disabled={!start} onClick={() => goToPage(start - cartRenderLimit)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Previous items</Button>
+                        <Button disabled={end === visible.length} onClick={() => goToPage(end)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Next items</Button>
+                    </div>}
+                    {!paged && visible.length > renderLimit && <Button onClick={() => {
                         nextFocus.current = visible[renderLimit].index
                         setRenderLimit(renderLimit + cartRenderLimit)
                     }}
@@ -329,6 +345,7 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
     const navigate = useNavigate()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
     const [failedPreviews, setFailedPreviews] = useState([])
+    const [estimating, setEstimating] = useState(false)
     const { type, item } = data
     const { title: name, detail, full } = cartEntryDisplay(type, item)
     const { uri, release_id: releaseId, related } = item
@@ -467,6 +484,19 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                 {!embedded && <div className={c.metrics} data-cart-metrics>
                     <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
                     <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
+                    {!readOnly && type === 'directory' && (count == null || size == null) && (
+                        <Button size="small" disabled={estimating} sx={{ color: 'accent.secondary', textTransform: 'none', p: 0 }}
+                            onClick={async () => {
+                                setEstimating(true)
+                                try {
+                                    await dispatch(retryFolderEstimate(index, uri))
+                                } finally {
+                                    setEstimating(false)
+                                }
+                            }}>
+                            {estimating ? 'Estimating…' : 'Retry estimate'}
+                        </Button>
+                    )}
                 </div>}
                 <div className={c.detail}>
                     {detail && <code title={full}>{detail}</code>}

@@ -1,3 +1,5 @@
+import { getPDSUrl } from '../utils'
+
 export const downloadTimestamp = (date = new Date()) =>
     date.toISOString().replace(/[:.]/g, '_').replace(/Z$/, '')
 
@@ -46,15 +48,15 @@ const relativeToDirectory = (directoryUri, uri) => {
     return null
 }
 
-export const zipItemPath = (entry, index, name, uri) => {
-    const path = entry.type === 'directory' ? relativeToDirectory(entry.item.uri, uri) : name
+export const zipItemPath = (entry, index, uri) => {
+    const path = entry.type === 'directory' ? relativeToDirectory(entry.item.uri, uri) : archiveFilename(uri)
     return path ? `${zipItemDirectory(entry, index)}/${path}` : null
 }
 
 export const scriptItemDirectory = (uri) => directoryName(uri) || ''
 
-export const scriptItemPath = (directoryUri, uri, name) => {
-    if (!directoryUri) {return name}
+export const scriptItemPath = (directoryUri, uri) => {
+    if (!directoryUri) {return archiveFilename(uri)}
     const path = relativeToDirectory(directoryUri, uri)
     if (!path) {return null}
     const directory = scriptItemDirectory(directoryUri)
@@ -62,6 +64,17 @@ export const scriptItemPath = (directoryUri, uri, name) => {
 }
 
 export const itemProductUri = (item, key) => key === 'src' ? item.uri : item.related?.[key]?.uri
+
+const literalPercents = (value) => value.replace(/%(?![\da-f]{2})/gi, '%25')
+
+export const archiveDownloadUrl = (uri, releaseId) => {
+    if (typeof uri !== 'string') {return null}
+    const path = literalPercents(uri)
+    if (/^https?:\/\//i.test(path)) {
+        try {return new URL(path).href} catch {return null}
+    }
+    return getPDSUrl(path.replace(/[ "#?<>|]/g, (character) => encodeURIComponent(character)), releaseId)
+}
 
 export const archiveRelativePath = (uri) => {
     if (typeof uri !== 'string') {
@@ -75,7 +88,7 @@ export const archiveRelativePath = (uri) => {
             return null
         }
     } else {
-        const separator = uri.indexOf(':/')
+        const separator = uri.startsWith('/') ? -1 : uri.indexOf(':/')
         path = (separator === -1 ? uri : uri.slice(separator + 1)).split('::')[0]
     }
     const segments = path.split('/').filter(Boolean)
@@ -86,14 +99,14 @@ export const archiveRelativePath = (uri) => {
     for (const segment of segments) {
         let decoded
         try {
-            decoded = decodeURIComponent(segment)
+            decoded = decodeURIComponent(literalPercents(segment))
         } catch {
             return null
         }
         if (
             decoded === '.' ||
             decoded === '..' ||
-            /[\\/:]/.test(decoded) ||
+            /[\\/]/.test(decoded) ||
             [...decoded].some((character) => character.charCodeAt(0) < 32)
         ) {
             return null
@@ -103,35 +116,73 @@ export const archiveRelativePath = (uri) => {
     return safeSegments.join('/')
 }
 
-export const createArchiveLayout = () => {
-    const destinations = new Set(['metadata.json'])
+const archiveFilename = (uri) => archiveRelativePath(uri)?.split('/').pop()
+
+const windowsName = (name) => {
+    const safe = name.replace(/[<>"|?*]/g, '_').replace(/[. ]+$/, '_')
+    return /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:[. ]|$)/i.test(safe) ? '_' + safe : safe
+}
+
+const suffix = (name, value) => {
+    const dot = name.lastIndexOf('.')
+    return dot > 0 ? name.slice(0, dot) + value + name.slice(dot) : name + value
+}
+
+export const createArchiveLayout = ({ union = true, batch = false, metadata = union } = {}) => {
+    const root = { names: new Map(metadata ? [['metadata.json', 2]] : []), directories: new Map() }
+    const reserve = (parent, raw, release) => {
+        const portable = raw.replace(/:/g, '_')
+        const name = batch ? windowsName(portable) : portable
+        const key = (value) => batch ? value.toLowerCase() : value
+        let candidate = name
+        if (release != null && parent.names.has(key(candidate))) {
+            candidate = suffix(name, '__release_' + release)
+        }
+        const base = candidate
+        if (parent.names.has(key(base))) {
+            let index = parent.names.get(key(base))
+            do {
+                candidate = suffix(base, '__' + index++)
+            } while (parent.names.has(key(candidate)))
+            parent.names.set(key(base), index)
+        }
+        parent.names.set(key(candidate), 2)
+        return candidate
+    }
+    const directory = (parts) => {
+        let parent = root
+        const names = parts.map((part) => {
+            if (!parent.directories.has(part)) {
+                const name = reserve(parent, part)
+                parent.directories.set(part, { name, names: new Map(), directories: new Map() })
+            }
+            parent = parent.directories.get(part)
+            return parent.name
+        })
+        return { parent, names }
+    }
     const products = new Map()
-    return (uri, releaseId) => {
+    const allocate = (uri, releaseId, localPath) => {
         const path = archiveRelativePath(uri)
-        if (!path) {
+        const target = union ? path : localPath
+        if (!path || !target) {
             return null
         }
         const releaseKey = releaseId ?? uri.split('::')[1]
         const identity = JSON.stringify([path, String(releaseKey ?? '')])
-        if (products.has(identity)) {
+        if (union && products.has(identity)) {
             return { path: products.get(identity), duplicate: true }
         }
-        let destination = path
-        if (destinations.has(destination)) {
-            const lastDot = path.lastIndexOf('.')
-            const extensionAt = lastDot > path.lastIndexOf('/') + 1 ? lastDot : path.length
-            const release = (String(releaseKey ?? '').trim() || 'unknown').replace(/[^\w-]/g, '_')
-            const stem = path.slice(0, extensionAt) + '__release_' + release
-            const extension = path.slice(extensionAt)
-            destination = stem + extension
-            for (let index = 2; destinations.has(destination); index++) {
-                destination = stem + '_' + index + extension
-            }
-        }
-        destinations.add(destination)
-        products.set(identity, destination)
+        const parts = target.split('/')
+        const leaf = parts.pop()
+        const { parent, names } = directory(parts)
+        const release = union ? (String(releaseKey ?? '').trim() || 'unknown').replace(/[^\w-]/g, '_') : null
+        const destination = [...names, reserve(parent, leaf, release)].join('/')
+        if (union) {products.set(identity, destination)}
         return { path: destination, duplicate: false }
     }
+    allocate.directory = (path) => directory(path.split('/')).names.join('/')
+    return allocate
 }
 
 const quote = (value) => "'" + String(value).replace(/'/g, "'\"'\"'") + "'"

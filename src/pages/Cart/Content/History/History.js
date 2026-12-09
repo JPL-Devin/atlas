@@ -1,10 +1,9 @@
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
-import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -61,18 +60,22 @@ const historyMeta = {
     color: 'swatches.grey.grey600', fontSize: 12, overflowWrap: 'anywhere',
 }
 
-export default function History({ entries, onRestore, onViewCart }) {
+export default function History({ entries, onRestore }) {
     const dispatch = useDispatch()
     const [expandedId, setExpandedId] = useState(null)
     const [detailLimit, setDetailLimit] = useState(40)
-    const [restoreNotice, setRestoreNotice] = useState(null)
-    const restore = (entry) => {
-        const added = onRestore(entry)
-        if (added == null) { setRestoreNotice(null); return }
-        const result = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
-        const reused = added < entry.items.length ? ' Matching cart items keep their current details.' : ''
-        const message = `${result}. Only items from this download are selected.${reused}`
-        setRestoreNotice((previous) => ({ message, id: (previous?.id ?? 0) + 1 }))
+    const [detailStart, setDetailStart] = useState(0)
+    const pageStatus = useRef(null)
+    const focusPage = useRef(false)
+    useLayoutEffect(() => {
+        if (focusPage.current) {
+            focusPage.current = false
+            pageStatus.current?.focus()
+        }
+    }, [detailStart])
+    const goToDetailPage = (start) => {
+        focusPage.current = true
+        setDetailStart(start)
     }
     const timeline = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))
     const renderDetails = (entry, id) => (
@@ -105,14 +108,28 @@ export default function History({ entries, onRestore, onViewCart }) {
             </Box>
             {entry.status?.startsWith('Partial') && <Typography variant="body2">
                 {entry.written != null && `Saved ${entry.written.toLocaleString()} ${entry.written === 1 ? 'file' : 'files'}. `}
+                {entry.savedBytes != null && `Saved output: ${humanFileSize(entry.savedBytes) ?? '0 B'}. `}
                 {entry.failures != null && `${entry.failures.toLocaleString()} ${entry.failures === 1 ? 'failure' : 'failures'}. `}
                 Restore selects the original request, not just the missing files.
             </Typography>}
+            {entry.failedPaths?.length > 0 && <Box sx={{ overflowWrap: 'anywhere', fontSize: 13 }}>
+                <strong>Failed paths (up to 25)</strong>
+                <ul>{entry.failedPaths.map((path, index) => <li key={index}>{path}</li>)}</ul>
+            </Box>}
             {entry.items.length > 1 && <Stack role="group" aria-label="Items included" spacing={1}>
-                {entry.items.slice(0, detailLimit).map((data, index) => (
+                {entry.items.slice(detailStart, entry.items.length > 200 ? detailStart + 40 : detailLimit).map((data, index) => (
                     <CartRow key={index} data={data} readOnly heading="h5" />
                 ))}
-                {entry.items.length > detailLimit && <Button onClick={() => setDetailLimit(detailLimit + 40)} sx={{ color: 'accent.secondary' }}>
+                {entry.items.length > 200 && <>
+                    <Typography role="status" tabIndex={-1} ref={pageStatus} variant="caption">
+                        Showing {detailStart + 1}–{Math.min(detailStart + 40, entry.items.length)} of {entry.items.length} items
+                    </Typography>
+                    <Stack direction="row" role="group" aria-label="Download item pages">
+                        <Button disabled={!detailStart} onClick={() => goToDetailPage(detailStart - 40)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Previous items</Button>
+                        <Button disabled={detailStart + 40 >= entry.items.length} onClick={() => goToDetailPage(detailStart + 40)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Next items</Button>
+                    </Stack>
+                </>}
+                {entry.items.length <= 200 && entry.items.length > detailLimit && <Button onClick={() => setDetailLimit(detailLimit + 40)} sx={{ color: 'accent.secondary' }}>
                     Show more history items ({detailLimit} of {entry.items.length} shown)
                 </Button>}
             </Stack>}
@@ -205,8 +222,8 @@ export default function History({ entries, onRestore, onViewCart }) {
                         const method = entry.method.toUpperCase()
                         const label = `${method} download, ${day} ${time}`
                         const size = humanFileSize(entry.size) ?? 'Size unknown'
-                        const count = entry.count
                         const partial = entry.status?.startsWith('Partial')
+                        const count = partial ? entry.count : entry.written ?? entry.count
                         const singleItem = entry.items.length === 1 ? entry.items[0] : null
                         const isGroup = entry.items.length > 1
                         const types = isGroup ? [...new Set(entry.items.map(({ type }) => type))] : []
@@ -248,7 +265,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                     </Box>
                                     <Stack role="group" aria-label="Download actions" direction="row" gap={0.5}
                                         sx={{ ml: 'auto', flexShrink: 0, alignItems: 'center' }}>
-                                        <Button variant="outlined" size="small" onClick={() => restore(entry)}
+                                        <Button variant="outlined" size="small" onClick={() => onRestore(entry)}
                                             title="Select the items from this download without removing other cart items"
                                             aria-label="Restore to cart" startIcon={<AddShoppingCartIcon />}
                                             sx={{
@@ -267,6 +284,7 @@ export default function History({ entries, onRestore, onViewCart }) {
                                                 aria-controls={expanded ? detailsId : undefined}
                                                 onClick={() => {
                                                     setDetailLimit(40)
+                                                    setDetailStart(0)
                                                     setExpandedId(expanded ? null : entry.id)
                                                 }}>
                                                 <ExpandMoreIcon fontSize="small" sx={{ transform: expanded ? 'rotate(180deg)' : 'none' }} />
@@ -332,14 +350,6 @@ export default function History({ entries, onRestore, onViewCart }) {
                     })}
                 </Box>
             </Box>
-            <Snackbar key={restoreNotice?.id} open={restoreNotice !== null}
-                onClose={(_, reason) => {if (reason !== 'clickaway') {setRestoreNotice(null)}}}
-                ContentProps={{ role: 'status' }}
-                message={restoreNotice?.message}
-                action={<>
-                    <Button component={Link} to={HASH_PATHS.cart} onClick={onViewCart} color="inherit" size="small">View cart</Button>
-                    <Button onClick={() => setRestoreNotice(null)} color="inherit" size="small">Dismiss</Button>
-                </>} />
         </Box>
     )
 }
@@ -347,5 +357,4 @@ export default function History({ entries, onRestore, onViewCart }) {
 History.propTypes = {
     entries: PropTypes.arrayOf(PropTypes.object).isRequired,
     onRestore: PropTypes.func.isRequired,
-    onViewCart: PropTypes.func.isRequired,
 }
