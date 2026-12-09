@@ -8,10 +8,12 @@ import ArchiveIcon from '@mui/icons-material/ArchiveOutlined'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import {
-    archiveRelativePath,
     downloadFilename,
     downloadTimestamp,
+    scriptExtension,
+    scriptOutputDirectory,
 } from '../../../../core/downloaders/archiveLayout'
+import { downloadPreviewTree } from '../../../../core/downloaders/downloadPreviewTree'
 
 export const downloadMethods = ['zip', 'wget', 'curl', 'csv', 'txt']
 const tier = {
@@ -25,30 +27,23 @@ const tier = {
 const monospace = 'ui-monospace, Consolas, monospace'
 const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
 
-export default function DownloadPreview({ method, union, onUnion, filename, items = [] }) {
+export default function DownloadPreview({ method, union, onUnion, filename, items = [], productKeys = [] }) {
     const zip = method === 'zip'
     const script = method === 'wget' || method === 'curl'
     const supportsUnion = zip || script
-    const windows = script && method === 'curl' && !union && navigator.userAgent.includes('Windows')
     const artifact =
         filename ||
-        downloadFilename(method, exampleTimestamp, script ? (windows ? 'bat' : 'sh') : method)
-    const exampleUri = items.find(({ item }) => item?.uri && !item.uri.endsWith('/'))?.item.uri
-    const archivePath = archiveRelativePath(exampleUri) || 'bundle/data/sol/product.img'
-    const basename = archivePath.split('/').pop()
-    const result = [
-        artifact.replace(/\.[^.]+$/, '') + '/',
-        (zip ? '├── ' : '└── ') + (union ? archivePath : zip ? '0_query/' + basename : basename),
-        zip ? '└── metadata.json' : null,
-    ]
-        .filter(Boolean)
-        .join('\n')
+        downloadFilename(method, exampleTimestamp, script ? scriptExtension(method, union, navigator.userAgent) : method)
+    const root = script && !filename
+        ? scriptOutputDirectory(method, exampleTimestamp)
+        : artifact.replace(/\.[^.]+$/, '')
+    const result = supportsUnion && downloadPreviewTree({ method, union, root, items, productKeys })
     const next = zip
         ? 'Unzip into a folder'
         : script
           ? artifact.endsWith('.bat')
               ? 'Run: ' + artifact
-              : 'Run: source ' + artifact
+              : 'Run: bash ' + artifact
           : method === 'csv'
             ? 'Import the download_url column into your tool'
             : 'Give the URL list to your download tool'
@@ -68,8 +63,11 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
             )}
             {supportsUnion && onUnion && (
                 <Typography variant="body2" sx={{ mb: 1, color: 'swatches.grey.grey600' }}>
-                    Keep products in their original archive folders and include each unique product
-                    once.
+                    {union
+                        ? 'Keep products in their original archive folders and include each unique product once.'
+                        : zip
+                          ? 'Use numbered folders for cart items. Folder items keep their relative paths.'
+                          : 'Save files to one output folder. Folder items keep their relative paths.'}
                 </Typography>
             )}
             <Box
@@ -149,7 +147,7 @@ export default function DownloadPreview({ method, union, onUnion, filename, item
                             {result}
                         </Box>
                         <Typography variant="caption" sx={{ color: 'swatches.grey.grey600' }}>
-                            Scroll sideways for long paths.
+                            Counts are estimates. Scroll sideways for long paths.
                         </Typography>
                     </>
                 ) : (
@@ -169,4 +167,5 @@ DownloadPreview.propTypes = {
     onUnion: PropTypes.func,
     filename: PropTypes.string,
     items: PropTypes.arrayOf(PropTypes.object),
+    productKeys: PropTypes.arrayOf(PropTypes.string),
 }

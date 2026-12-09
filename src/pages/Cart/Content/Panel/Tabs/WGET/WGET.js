@@ -197,7 +197,7 @@ function WGETTab(props) {
                             <br />
                         </Typography>
                         <Typography className={c.pCode}>
-                            source pdsimg-atlas-wget_{datestamp}.sh
+                            bash pdsimg-atlas-wget_{datestamp}.sh
                         </Typography>
                     </Box>
                     <div className={c.downloading}>

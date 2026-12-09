@@ -3,7 +3,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptItemDirectory, scriptOutputDirectory, scriptProductKeys } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
@@ -113,7 +113,7 @@ const WGETQuery = (
             0
         )
 
-        if (keepFolderStructure === true) productKeys = ['src']
+        productKeys = scriptProductKeys(productKeys, keepFolderStructure)
 
         const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
 
@@ -178,13 +178,7 @@ const WGETQuery = (
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         let filename = getFilename(path)
 
-                        let filepath = ''
-                        if (keepFolderStructure) {
-                            const splitUri = item.uri.split('/')
-                            filepath =
-                                splitUri[splitUri.length - 1] +
-                                path.replace(item.uri, '').replace(filename, '')
-                        }
+                        const filepath = scriptItemDirectory(keepFolderStructure ? item.uri : null, path, filename)
 
                         const pdsUri = getPDSUrl(path, release_id)
                         if (filename && pdsUri && layout) {
@@ -193,7 +187,7 @@ const WGETQuery = (
                                 {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
                         } else if (filename && pdsUri)
                             WGETRows.push(
-                                `mkdir -p ./pdsimg-atlas-wget_${datestamp}/${filepath} && wget -q --show-progress -nc -O ./pdsimg-atlas-wget_${datestamp}/${filepath}${filename} ${pdsUri}\n`
+                                `mkdir -p ./${scriptOutputDirectory('wget', datestamp)}/${filepath} && wget -q --show-progress -nc -O ./${scriptOutputDirectory('wget', datestamp)}/${filepath}${filename} ${pdsUri}\n`
                             )
                     }
                 })
@@ -230,9 +224,7 @@ const WGETQuery = (
 }
 const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
     productKeys.forEach((key, idx) => {
-        let path
-        if (key === 'src') path = item.uri
-        else path = getIn(item.related, [key, 'uri'])
+        const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
@@ -242,7 +234,7 @@ const WGETImage = (item, productKeys, datestamp, statusCallback, layout) => {
                     {WGETRows.push(archiveScriptLine('wget', datestamp, destination.path, pdsUri))}
             } else if (filename && pdsUri)
                 WGETRows.push(
-                    `wget -q --show-progress -nc -P ./pdsimg-atlas-wget_${datestamp}/ ${pdsUri}\n`
+                    `wget -q --show-progress -nc -P ./${scriptOutputDirectory('wget', datestamp)}/ ${pdsUri}\n`
                 )
         }
 

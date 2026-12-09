@@ -6,6 +6,41 @@ const navigation = (page) => page.getByRole('navigation', { name: 'Cart and down
 const cartLink = (page) => navigation(page).getByRole('link', { name: /^Cart/ })
 const historyLink = (page) => navigation(page).getByRole('link', { name: /^History/ })
 
+test('ZIP preview updates for checked entries, product types and Union without running a search', async ({ page }) => {
+    const requests = []
+    await page.route('**/_search*', (route) => {
+        requests.push(route.request().url())
+        return route.abort()
+    })
+    await page.addInitScript(() => {
+        const items = [
+            { type: 'query', checked: true, item: { query: { match_all: {} }, total: 20, related: { src: { count: 20 } } } },
+            { type: 'image', checked: true, item: { uri: '/bundle/a.img', related: { src: { size: 1024 }, browse: { uri: '/bundle/a.jpg' } } } },
+            { type: 'regex', checked: true, item: { query: { regexp: { uri: '.*NAVCAM.*' } }, total: 3, related: { src: { count: 3 } } } },
+        ]
+        localStorage.setItem('ATLAS_CART', JSON.stringify(items))
+    })
+    await page.goto('/cart')
+    const source = page.getByRole('checkbox', { name: 'Primary Product / File' })
+    await source.check()
+    await page.getByRole('radio', { name: /^ZIP/ }).check()
+    const tree = page.getByLabel('Example file tree')
+    await page.getByRole('switch', { name: 'Union all by archive path' }).check()
+    await expect(tree).toContainText('bundle/a.img')
+    await page.getByRole('switch', { name: 'Union all by archive path' }).uncheck()
+    await expect(tree).toContainText('0_query/')
+    await expect(tree).toContainText('1_image/')
+    await expect(tree).toContainText('2_regex/')
+    await page.locator('[data-type="query"]').getByRole('checkbox').uncheck()
+    await expect(tree).toContainText('0_image/')
+    await expect(tree).not.toContainText('_query/')
+    await page.getByRole('checkbox', { name: 'Browse Image', exact: true }).check()
+    await source.uncheck()
+    await expect(tree).toContainText('a.jpg')
+    await expect(tree).not.toContainText('a.img')
+    expect(requests).toHaveLength(0)
+})
+
 test('large search and regex counts keep metrics aligned in the cart and history', async ({ page }) => {
     await page.addInitScript(() => {
         const items = [

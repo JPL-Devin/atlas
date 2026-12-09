@@ -206,8 +206,7 @@ const ProductDownloadSelector = forwardRef((props, ref) => {
             !getIn(selection, [group, name, 'checked'], false)
         )
         setSelection(nextListState)
-        if (typeof onSelection === 'function')
-            onSelection((getSelected(nextListState) || []).length)
+        onSelection?.(getSelected(nextListState))
     }
 
     return (

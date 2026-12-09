@@ -196,7 +196,7 @@ function CURLTab(props) {
                             "pdsimg-atlas-curl_{datestamp}.sh" script using the following command:
                         </Typography>
                         <Typography className={c.pCode}>
-                            source pdsimg-atlas-curl_{datestamp}.sh
+                            bash pdsimg-atlas-curl_{datestamp}.sh
                         </Typography>
 
                         {!union && <>

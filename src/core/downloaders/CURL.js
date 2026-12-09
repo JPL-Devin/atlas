@@ -3,7 +3,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getPDSUrl, getFilename, getIn } from '../utils'
-import { archiveScriptLine, createArchiveLayout, downloadFilename } from './archiveLayout'
+import { archiveScriptLine, createArchiveLayout, downloadFilename, itemProductUri, scriptExtension, scriptItemDirectory, scriptOutputDirectory, scriptProductKeys } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 import fileSaver from 'file-saver'
@@ -113,7 +113,7 @@ const CURLQuery = (
             0
         )
 
-        if (keepFolderStructure === true) productKeys = ['src']
+        productKeys = scriptProductKeys(productKeys, keepFolderStructure)
 
         const filter_path = 'filter_path=hits.hits._source,hits.total,_scroll_id'
 
@@ -177,13 +177,7 @@ const CURLQuery = (
                         const release_id = getIn(r._source, ES_PATHS.release_id)
                         let filename = getFilename(path)
 
-                        let filepath = ''
-                        if (keepFolderStructure) {
-                            const splitUri = item.uri.split('/')
-                            filepath =
-                                splitUri[splitUri.length - 1] +
-                                path.replace(item.uri, '').replace(filename, '')
-                        }
+                        const filepath = scriptItemDirectory(keepFolderStructure ? item.uri : null, path, filename)
 
                         const pdsUri = getPDSUrl(path, release_id)
                         if (filename && pdsUri && layout) {
@@ -192,7 +186,7 @@ const CURLQuery = (
                                 {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
                         } else if (filename && pdsUri)
                             CURLRows.push(
-                                `curl -sSL# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/${filepath} -o ${filename}  ${pdsUri}\n`
+                                `curl -sSL# --create-dirs --output-dir ./${scriptOutputDirectory('curl', datestamp)}/${filepath} -o ${filename}  ${pdsUri}\n`
                             )
                     }
                 })
@@ -229,9 +223,7 @@ const CURLQuery = (
 }
 const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
     productKeys.forEach((key, idx) => {
-        let path
-        if (key === 'src') path = item.uri
-        else path = getIn(item.related, [key, 'uri'])
+        const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
             const pdsUri = getPDSUrl(path, item.release_id)
@@ -241,7 +233,7 @@ const CURLImage = (item, productKeys, datestamp, statusCallback, layout) => {
                     {CURLRows.push(archiveScriptLine('curl', datestamp, destination.path, pdsUri))}
             } else if (filename && pdsUri)
                 CURLRows.push(
-                    `curl -sSLO# --create-dirs --output-dir ./pdsimg-atlas-curl_${datestamp}/ ${pdsUri}\n`
+                    `curl -sSLO# --create-dirs --output-dir ./${scriptOutputDirectory('curl', datestamp)}/ ${pdsUri}\n`
                 )
         }
 
@@ -271,11 +263,10 @@ const createCURLFile = (datestamp, finishCallback, union) => {
     CURLRows = []
 
     // Detect operating system
-    const isWindows = !union && window.navigator.userAgent.indexOf('Windows') !== -1
-    const fileExtension = isWindows ? 'bat' : 'sh'
+    const fileExtension = scriptExtension('curl', union, window.navigator.userAgent)
 
     // Windows treats the % character as EOL in batch files, so need to escape it
-    if (isWindows) CURLStr = CURLStr.replace(/%/g, '%%')
+    if (fileExtension === 'bat') CURLStr = CURLStr.replace(/%/g, '%%')
 
     const blob = new Blob([CURLStr], { type: 'text/plain;charset=utf-8' })
     const filename = downloadFilename('curl', datestamp, fileExtension)

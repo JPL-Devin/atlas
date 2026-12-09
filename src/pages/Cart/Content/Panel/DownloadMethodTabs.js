@@ -90,6 +90,7 @@ const DownloadMethodTabs = ({
     union,
     setUnion,
     items,
+    productKeys,
 }) => {
     const c = useStyles()
 
@@ -171,7 +172,13 @@ const DownloadMethodTabs = ({
             {selectedDownloadMethodIndex !== null && (
                 <div className={clsx(c.root)}>
                     <Typography className={c.title}>3. Download your products:</Typography>
-                    <DownloadPreview method={downloadMethods[selectedDownloadMethodIndex]} union={union} onUnion={setUnion} items={items} />
+                    <DownloadPreview
+                        method={downloadMethods[selectedDownloadMethodIndex]}
+                        union={union}
+                        onUnion={setUnion}
+                        items={items}
+                        productKeys={productKeys}
+                    />
                     <div className={c.tabPanels}>
                         <BrowserTab
                             value={selectedDownloadMethodIndex}
@@ -218,6 +225,7 @@ DownloadMethodTabs.propTypes = {
     onChange: PropTypes.func.isRequired,
     selectorRef: PropTypes.object,
     selectionCount: PropTypes.number,
+    productKeys: PropTypes.arrayOf(PropTypes.string),
     union: PropTypes.bool,
     setUnion: PropTypes.func,
     items: PropTypes.arrayOf(PropTypes.object),

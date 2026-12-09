@@ -2,7 +2,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getIn, getHeader, getPDSUrl, getRedirectedUrl, getFilename, getExtension } from '../utils'
-import { createArchiveLayout, downloadFilename, downloadTimestamp } from './archiveLayout'
+import { createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 
 // '@vendor/*' alias — see vite.config.js optimizeDeps
@@ -189,17 +189,7 @@ const ZipStreamDownload = (
                     // Main Queueing of next file
                     // Files go under a {index}_{type} directory to avoid issues with duplicates. ex. 1_query/, 2_image/
                     try {
-                        let filepath = `${currentItemIdx}_${currentItem.type}/${name}`
-                        if (destination) {filepath = destination.path}
-                        else if (currentItem.type === 'directory' && files[filesIdx].url) {
-                            try {
-                                filepath =
-                                    getFilename(currentItem.item.uri) +
-                                    files[filesIdx].url.split(currentItem.item.uri)[1]
-                                // Strip ::release_id from the filepath (e.g., "path/file.xml::1" -> "path/file.xml")
-                                filepath = filepath.split('::')[0]
-                            } catch (err) {}
-                        }
+                        const filepath = destination?.path ?? zipItemPath(currentItem, currentItemIdx, name, url)
                         // Make sure we're not trying to add folders as files
                         if (destination || getExtension(filepath).length > 0) {
                             // Write file
@@ -514,9 +504,7 @@ const getQuery = (item, previousResult, productKeys, signal, union) => {
 const getImage = (item, productKeys) => {
     const images = []
     productKeys.forEach((key) => {
-        let path
-        if (key === 'src') path = item.uri
-        else path = getIn(item.related, [key, 'uri'])
+        const path = itemProductUri(item, key)
         if (path) {
             const name = getFilename(path)
             const url = getPDSUrl(path, item.release_id)

@@ -1,6 +1,81 @@
 import { expect, test } from '@playwright/test'
-import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp } from '../../src/core/downloaders/archiveLayout'
+import { archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemDirectory, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, writeHistory } from '../../src/core/downloaders/downloadHistory'
+import { downloadPreviewTree } from '../../src/core/downloaders/downloadPreviewTree'
+
+const browse = '/bundle/data/a.jpg'
+const previewItem = (type, item, checked = true) => ({ type, item, checked })
+const search = previewItem('query', {
+    images: [browse + '::2'],
+    related: { src: { count: 20 }, browse: { count: 10 } },
+})
+const image = previewItem('image', {
+    uri: '/bundle/data/a.img',
+    release_id: 2,
+    related: { browse: { uri: browse } },
+})
+const regex = previewItem('regex', { total: 3, related: { browse: { count: 2 } } })
+const folder = previewItem('directory', { uri: '/bundle/data', total: 5 })
+const preview = (items, options) => downloadPreviewTree({
+    method: 'zip', union: false, root: 'example', items, productKeys: ['src'], ...options,
+})
+
+test('ZIP preview follows checked cart order, product selection and union deduplication', () => {
+    const items = [search, previewItem('file', { uri: '/unchecked.img' }, false), image, regex]
+    expect(preview(items)).toBe([
+        'example/',
+        '├── 0_query/',
+        '│   └── … matching products from Search query (20 files)',
+        '├── 1_image/',
+        '│   └── a.img',
+        '├── 2_regex/',
+        '│   └── … matching products from Regex (3 files)',
+        '└── metadata.json',
+    ].join('\n'))
+    expect(preview(items, { union: true, productKeys: ['browse'] })).toBe([
+        'example/',
+        '├── bundle/data/a.jpg',
+        '├── … +9 more files from Search query',
+        '├── … matching products from Regex (2 files)',
+        '└── metadata.json',
+    ].join('\n'))
+})
+
+test('browse-only and query-only ZIP previews do not invent source paths', () => {
+    expect(preview([image], { productKeys: ['browse'] })).toContain('│   └── a.jpg')
+    expect(preview([image], { productKeys: ['browse'] })).not.toContain('.img')
+    expect(preview([search], { union: true })).toBe([
+        'example/',
+        '├── … matching products from Search query (20 files)',
+        '└── metadata.json',
+    ].join('\n'))
+})
+
+test('folder-only ZIP and scripts reflect their output layouts', () => {
+    expect(preview([folder])).toContain('├── data/\n│   └── … matching products from Folder (5 files)')
+    expect(preview([folder], { union: true })).not.toContain('data/')
+    const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
+    expect(preview([trailingSlashFolder])).toContain('├── … matching products from Folder (5 files)')
+    expect(zipItemPath(trailingSlashFolder, 0, 'a.img', 'https://example.test/bundle/data/sol/a.img::2')).toBe('sol/a.img')
+    expect(scriptItemDirectory('/bundle/data/', '/bundle/data/sol/a.img', 'a.img')).toBe('sol/')
+    expect(preview([folder], { method: 'wget', productKeys: ['browse'] })).toContain('Folder (5 files)')
+    expect(preview([search, image, folder], { method: 'curl' })).toBe([
+        'example/',
+        '├── … matching products from Search query (20 files)',
+        '├── a.img::2',
+        '└── data/',
+        '    └── … matching products from Folder (5 files)',
+    ].join('\n'))
+})
+
+test('preview keeps the metadata row visible when the tree is capped', () => {
+    const items = Array.from({ length: 20 }, (_, index) => previewItem('file', { uri: `/file${index}.img` }))
+    const tree = preview(items)
+    expect(tree).toContain('3_file/')
+    expect(tree).not.toContain('4_file/')
+    expect(tree.endsWith('├── … more results not shown\n└── metadata.json')).toBe(true)
+    expect(tree.split('\n')).toHaveLength(11)
+})
 
 test('union uses archive paths and rejects traversal and directories', () => {
     expect(archiveRelativePath('atlas:pds4:mars_2020:perseverance:/bundle/data/sol/image.IMG::42')).toBe('bundle/data/sol/image.IMG')

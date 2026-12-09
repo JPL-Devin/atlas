@@ -1,8 +1,37 @@
+import { getFilename } from '../utils'
+
 export const downloadTimestamp = (date = new Date()) =>
     date.toISOString().replace(/[:.]/g, '_').replace(/Z$/, '')
 
 export const downloadFilename = (method, timestamp, extension = method) =>
     `pdsimg-atlas-${method}_${timestamp}.${extension}`
+
+export const scriptExtension = (method, union, userAgent) =>
+    method === 'curl' && !union && userAgent.includes('Windows') ? 'bat' : 'sh'
+
+export const scriptOutputDirectory = (method, timestamp) =>
+    downloadFilename(method, timestamp, 'sh').slice(0, -3)
+
+export const zipItemDirectory = (entry, index) =>
+    entry.type === 'directory' ? getFilename(entry.item.uri) || '' : `${index}_${entry.type}`
+
+export const zipItemPath = (entry, index, name, url) => {
+    if (entry.type === 'directory' && url) {
+        const relativeUrl = url.split(entry.item.uri)[1]
+        return (zipItemDirectory(entry, index) + relativeUrl).split('::')[0]
+    }
+    return `${index}_${entry.type}/${name}`
+}
+
+export const scriptItemDirectory = (directoryUri, path, filename) =>
+    directoryUri
+        ? directoryUri.split('/').pop() + (path ? path.replace(directoryUri, '').replace(filename, '') : '')
+        : ''
+
+export const scriptProductKeys = (productKeys, keepFolderStructure) =>
+    keepFolderStructure ? ['src'] : productKeys
+
+export const itemProductUri = (item, key) => key === 'src' ? item.uri : item.related?.[key]?.uri
 
 export const archiveRelativePath = (uri) => {
     if (typeof uri !== 'string') {
@@ -78,7 +107,7 @@ export const createArchiveLayout = () => {
 const quote = (value) => "'" + String(value).replace(/'/g, "'\"'\"'") + "'"
 
 export const archiveScriptLine = (method, timestamp, destination, url) => {
-    const path = './' + downloadFilename(method, timestamp, 'sh').slice(0, -3) + '/' + destination
+    const path = './' + scriptOutputDirectory(method, timestamp) + '/' + destination
     return method === 'wget'
         ? `mkdir -p ${quote(path.slice(0, path.lastIndexOf('/')))} && wget -q --show-progress -O ${quote(path)} -- ${quote(url)}\n`
         : `curl -sSL# --create-dirs -o ${quote(path)} -- ${quote(url)}\n`

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector } from 'react-redux'
 
@@ -76,15 +76,16 @@ const Panel = (props) => {
     const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(() => (
         downloadMethods.includes(restored?.method) ? downloadMethods.indexOf(restored.method) : null
     ))
-    const [selectionCount, setSelectionCount] = useState(restored?.productKeys?.length || 0)
+    const [productKeys, setProductKeys] = useState(() => restored?.productKeys || [])
+    const selectionCount = productKeys.length
     const selectorRef = useRef()
 
-    // Reset download method when no product types are selected
-    useEffect(() => {
-        if (selectionCount === 0) {
+    const handleProductSelection = (keys) => {
+        setProductKeys(keys)
+        if (!keys.length) {
             setSelectedDownloadMethodIndex(null)
         }
-    }, [selectionCount])
+    }
 
     const handleChange = (event, newDownloadMethodIndex) => {
         setSelectedDownloadMethodIndex(newDownloadMethodIndex)
@@ -119,8 +120,8 @@ const Panel = (props) => {
                         </div>
                         <ProductDownloadSelector
                             ref={selectorRef}
-                            onSelection={setSelectionCount}
-                            initialProductKeys={restored?.productKeys}
+                            onSelection={handleProductSelection}
+                            initialProductKeys={productKeys}
                         />
                         {selectionCount > 0 && (
                             <DownloadMethodTabs
@@ -131,6 +132,7 @@ const Panel = (props) => {
                                 union={union}
                                 setUnion={setUnion}
                                 items={checkedCart}
+                                productKeys={productKeys}
                             />
                         )}
                     </div>
