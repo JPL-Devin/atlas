@@ -20,7 +20,7 @@ const supporting = { fontSize: 13, lineHeight: 1.45, color: 'swatches.grey.grey6
 const code = { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12, overflowWrap: 'anywhere', minWidth: 0 }
 export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys }) {
     const dispatch = useDispatch()
-    const unionDescription = useId()
+    const layoutDescription = useId()
     const zip = method === 'zip'
     const script = method === 'wget' || method === 'curl'
     const supportsUnion = zip || script
@@ -29,8 +29,8 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const artifact = downloadFilename(method, stamp, extension)
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
     const output = union
-        ? 'Keep original archive folders. If entries include the same file and release, save it once.'
-        : 'One numbered folder per cart item. Turn on to keep archive paths and save overlapping files once per release.'
+        ? 'Combine files in their original archive folders. Save duplicate files from the same release only once.'
+        : 'Save each cart item’s files in its own numbered folder.'
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'
             : 'Give the URL list to your download tool.'
@@ -87,19 +87,19 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
             {supportsUnion && items.length > 1 && (
                 <FormControlLabel labelPlacement="start" sx={{
                     ...bordered, m: 0, p: '8px 6px 8px 12px', gap: 2, justifyContent: 'space-between', minHeight: 60,
-                    bgcolor: union ? 'swatches.blue.blue50' : 'common.white',
+                    bgcolor: union ? 'common.white' : 'swatches.blue.blue50',
                     '&:has(input:focus-visible)': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: 1 },
                 }} label={
                     <Box component="span">
-                        <Typography component="span" display="block" fontSize={15} fontWeight={700}>Union all by archive path</Typography>
-                        <Typography id={unionDescription} component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
+                        <Typography component="span" display="block" fontSize={15} fontWeight={700}>Keep downloads individual</Typography>
+                        <Typography id={layoutDescription} component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
                     </Box>
                 } control={<Switch sx={{
                     flexShrink: 0,
                     '& .MuiSwitch-switchBase:not(.Mui-checked)': { color: 'swatches.grey.grey600' },
                     '& .MuiSwitch-track, & .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { opacity: 1, bgcolor: 'swatches.grey.grey600' },
-                }} inputProps={{ role: 'switch', 'aria-label': 'Union all by archive path', 'aria-describedby': unionDescription }}
-                    checked={union} onChange={(event) => onUnion(event.target.checked)} />} />
+                }} inputProps={{ role: 'switch', 'aria-label': 'Keep downloads individual', 'aria-describedby': layoutDescription }}
+                    checked={!union} onChange={(event) => onUnion(!event.target.checked)} />} />
             )}
             <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, my: 1 }}>
                 {steps.map(([title, body], index) => (

@@ -116,7 +116,7 @@ test('short mobile viewports scroll the full cart workspace', async ({ page }) =
     }
 })
 
-test('ZIP preview updates for checked entries, product types and Union without running a search', async ({ page }) => {
+test('ZIP preview updates for checked entries, product types and folder layout without running a search', async ({ page }) => {
     const requests = []
     await page.route('**/_search*', (route) => {
         requests.push(route.request().url())
@@ -141,10 +141,11 @@ test('ZIP preview updates for checked entries, product types and Union without r
     const cartBar = page.locator('[data-cart-bar]').first()
     await expect(cartBar.getByRole('checkbox').locator('..').locator('svg')).toHaveCSS('fill', 'rgb(11, 61, 145)')
     const barBackground = await cartBar.evaluate((element) => getComputedStyle(element).backgroundColor)
-    const union = page.getByRole('switch', { name: 'Union all by archive path' })
+    const individual = page.getByRole('switch', { name: 'Keep downloads individual' })
     const summary = page.getByLabel('Download summary')
     await expect(summary).toHaveAttribute('aria-live', 'polite')
-    await expect(union).toBeChecked()
+    await expect(individual).not.toBeChecked()
+    await expect(individual).toHaveAccessibleDescription(/original archive folders.*only once/)
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(tree.getByText('bundle', { exact: true })).toBeVisible()
     await expect(tree.getByText('a.img', { exact: true })).toBeVisible()
@@ -154,8 +155,8 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(summary.locator('dd').first()).toHaveText('24')
     await expect(summary.locator('dd').last()).toHaveText('At download')
     await expect(summary.locator('dd').last()).toHaveAttribute('title', 'Calculated at download')
-    await union.uncheck()
-    await expect(union).toHaveAccessibleDescription(/One numbered folder per cart item/)
+    await individual.check()
+    await expect(individual).toHaveAccessibleDescription(/its own numbered folder/)
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
     await expect(tree).toContainText('0_query')
@@ -189,16 +190,16 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.getByRole('button', { name: 'Copy example' }).click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^bash pdsimg-atlas-wget_.*\.sh$/)
-    await union.check()
+    await individual.uncheck()
     await expect(summary.getByText('Unique files')).toBeVisible()
     await page.getByRole('radio', { name: /^CURL/ }).check()
     await expect(summary.getByText('Unique files')).toBeVisible()
-    await union.uncheck()
+    await individual.check()
     await expect(tree).toContainText('0_image')
-    await union.check()
+    await individual.uncheck()
     await page.getByRole('radio', { name: /^CSV/ }).check()
     await expect(page.getByText('Atlas saves a URL list', { exact: true })).toBeVisible()
-    await expect(union).toHaveCount(0)
+    await expect(individual).toHaveCount(0)
     await expect(tree).toHaveCount(0)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
     await page.getByRole('radio', { name: /^TXT/ }).check()
@@ -229,7 +230,7 @@ test('script previews honor Browse Image selection for folder entries', async ({
     const summary = page.getByLabel('Download summary')
     for (const method of [/^WGET/, /^CURL/]) {
         await page.getByRole('radio', { name: method }).check()
-        await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toHaveCount(0)
+        await expect(page.getByRole('switch', { name: 'Keep downloads individual' })).toHaveCount(0)
         await expect(tree.getByText('Paths resolved at download')).toBeVisible()
         await expect(tree.getByText('3 files', { exact: true })).toBeVisible()
         await expect(summary.locator('dd').first()).toHaveText('3')
@@ -308,13 +309,13 @@ test('download summary keeps labels and large values on one line at narrow width
     await review.getByRole('checkbox', { name: 'Primary Product / File' }).check()
     await review.getByRole('radio', { name: /^ZIP/ }).check()
     const summary = review.getByLabel('Download summary')
-    const union = review.getByRole('switch', { name: 'Union all by archive path' })
+    const individual = review.getByRole('switch', { name: 'Keep downloads individual' })
     for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 })
         for (const enabled of [false, true]) {
-            await union.setChecked(enabled)
+            await individual.setChecked(enabled)
             await expect(summary.locator('dd')).toHaveText(enabled
-                ? ['1,111,111,112', '≥ 42.7 GiB', 'At download'] : ['1,111,111,112', '≥ 42.7 GiB'])
+                ? ['1,111,111,112', '≥ 42.7 GiB'] : ['1,111,111,112', '≥ 42.7 GiB', 'At download'])
             const metricsFit = await summary.evaluate((card) => [...card.querySelectorAll('dt, dd')].every((element) => {
                 const range = document.createRange()
                 range.selectNodeContents(element)
@@ -322,7 +323,7 @@ test('download summary keeps labels and large values on one line at narrow width
                 const bounds = card.getBoundingClientRect()
                 return range.getClientRects().length === 1 && text.left >= bounds.left && text.right <= bounds.right
             }))
-            expect(metricsFit, `${width}px, Union ${enabled ? 'on' : 'off'}`).toBe(true)
+            expect(metricsFit, `${width}px, individual folders ${enabled ? 'on' : 'off'}`).toBe(true)
         }
     }
 })
@@ -454,7 +455,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(row.getByText(/^\/long_archive_directory.*product\.img$/)).toBeVisible()
     await expect(row.getByText('File', { exact: true })).toBeVisible()
     await expect(row.locator('[data-history-totals]')).toHaveText('120.6 MiB · 1 file')
-    await expect(row.getByText('Primary Product / File · Union: On', { exact: true })).toBeVisible()
+    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
     await expect(row.getByRole('checkbox')).toHaveCount(0)
     await expect(row.getByRole('link')).toHaveCount(0)
     await expect(row.getByRole('button')).toHaveCount(2)
@@ -464,7 +465,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(details.getByText('Method: ZIP')).toBeVisible()
     await expect(details.getByText('pdsimg-atlas-zip_stamp.zip', { exact: true })).toBeVisible()
     await expect(details.getByText('Product types: Primary Product / File')).toBeVisible()
-    await expect(details.getByText('Union: On')).toBeVisible()
+    await expect(details.getByText('Folder layout: Archive paths')).toBeVisible()
     await expect(details.getByRole('article')).toHaveCount(0)
     await row.getByRole('button', { name: /^Hide details/ }).click()
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
@@ -475,7 +476,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(page.getByRole('main').getByRole('heading', { name: 'Cart', exact: true })).toBeFocused()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
-    await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toHaveCount(0)
+    await expect(page.getByRole('switch', { name: 'Keep downloads individual' })).toHaveCount(0)
     await expect(page.getByLabel('Download summary').locator('dd').last()).toHaveText('1')
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
@@ -558,30 +559,46 @@ test('download settings survive History and are shared with mobile review', asyn
     await page.goto('/cart')
     await page.getByRole('checkbox', { name: 'Browse Image' }).check()
     await page.getByRole('radio', { name: /^WGET/ }).check()
-    const union = page.getByRole('switch', { name: 'Union all by archive path' })
-    await expect(union).toBeChecked()
-    await union.uncheck()
+    const individual = page.getByRole('switch', { name: 'Keep downloads individual' })
+    await expect(individual).not.toBeChecked()
+    await individual.check()
     await historyLink(page).click()
     await cartLink(page).click()
     await expect(page.getByRole('radio', { name: /^WGET/ })).toBeChecked()
     await expect(page.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: 'Download ZIP', exact: true }))
-        .toHaveAccessibleDescription(/512.0 KiB.*Product types from review.*One folder per cart item/)
-    await expect(union).not.toBeChecked()
+        .toHaveAccessibleDescription(/512.0 KiB.*Product types from review.*One numbered folder per cart item/)
+    await expect(individual).toBeChecked()
     await page.getByRole('button', { name: 'Review download options' }).click()
     const review = page.getByRole('dialog', { name: 'Download review' })
     await expect(review.getByRole('radio', { name: /^WGET/ })).toBeChecked()
     await expect(review.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
-    await expect(review.getByRole('switch', { name: 'Union all by archive path' })).not.toBeChecked()
+    await expect(review.getByRole('switch', { name: 'Keep downloads individual' })).toBeChecked()
     await review.getByRole('button', { name: 'Close download review' }).click()
     const other = page.getByRole('checkbox', { name: 'Select other.img' })
     await other.uncheck()
-    await expect(union).toHaveCount(0)
+    await expect(individual).toHaveCount(0)
     await other.check()
-    await expect(union).not.toBeChecked()
+    await expect(individual).toBeChecked()
     await page.reload()
-    await expect(union).toBeChecked()
+    await expect(individual).not.toBeChecked()
+    await expect(individual).toHaveAccessibleDescription(/Archive folders; duplicates saved once per release/)
+})
+
+test('restoring an older split download turns on individual folders', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('atlas-download-history', JSON.stringify([{
+        id: 'older-split', name: 'Older ZIP', method: 'zip', filename: 'older.zip', date: '2026-12-04T00:18:31Z',
+        items: ['a.img', 'b.img'].map((name) => ({ type: 'file', item: { uri: `/bundle/${name}` } })),
+        productKeys: ['src'], union: false, status: 'Completed',
+    }])))
+    await page.goto('/cart?view=history')
+    const row = page.getByRole('article', { name: /^ZIP download,/ })
+    await expect(row.getByText('Primary Product / File · Individual folders')).toBeVisible()
+    await row.getByRole('button', { name: 'Restore to cart' }).click()
+    await page.getByRole('link', { name: 'View cart' }).click()
+    await expect(page.getByRole('switch', { name: 'Keep downloads individual' })).toBeChecked()
+    await expect(page.getByLabel('Example file tree')).toContainText('0_file')
 })
 
 test('cart restore reports storage failure without changing the cart or claiming success', async ({ page }) => {
@@ -999,7 +1016,7 @@ test('shows chronological single and grouped downloads with read-only group deta
             { ...shared, id: 'zip', name: 'Mars archive', method: 'zip', filename: 'mars.zip',
                 date: '2026-12-04T00:18:31Z', status: 'Completed' },
             { ...shared, id: 'curl', name: 'Navcam retrieval', method: 'curl', filename: 'navcam.sh', pinned: true,
-                date: '2026-12-03T00:18:31Z', status: 'Script saved' },
+                date: '2026-12-03T00:18:31Z', union: false, status: 'Script saved' },
             { ...shared, id: 'wget', name: 'wget.sh', method: 'wget', filename: 'wget.sh', items: [image],
                 date: '2026-12-03T00:12:31Z', status: 'Script saved' },
             { ...shared, id: 'csv', name: 'export.csv', method: 'csv', filename: 'export.csv',
@@ -1049,11 +1066,11 @@ test('shows chronological single and grouped downloads with read-only group deta
         await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
     }
     for (const exported of [csv, txt]) {
-        await expect(exported.getByText(/Union:/)).toHaveCount(0)
+        await expect(exported.getByText(/Individual folders/)).toHaveCount(0)
         await exported.getByRole('button', { name: /^Show details/ }).click()
         const exportDetails = exported.getByRole('region', { name: 'Download details' })
         await expect(exportDetails).toBeVisible()
-        await expect(exportDetails.getByText(/Union:/)).toHaveCount(0)
+        await expect(exportDetails.getByText(/Folder layout:/)).toHaveCount(0)
         await exported.getByRole('button', { name: /^Hide details/ }).click()
     }
 
@@ -1106,7 +1123,7 @@ test('shows chronological single and grouped downloads with read-only group deta
     const detail = retrieval.getByRole('region', { name: 'Download details' })
     await expect(detail.getByText('Method: CURL')).toBeVisible()
     await expect(detail.getByText('Product types: Primary Product / File')).toBeVisible()
-    await expect(detail.getByText('Union: Off')).toBeVisible()
+    await expect(detail.getByText('Folder layout: Individual folders')).toBeVisible()
     await expect(detail.getByText('What Atlas saved', { exact: false })).toHaveCount(0)
     await expect(detail.getByLabel('Example file tree')).toHaveCount(0)
     const items = detail.getByRole('group', { name: 'Items included' }).getByRole('article')

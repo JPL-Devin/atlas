@@ -45,7 +45,7 @@ const useStyles = makeStyles((theme) => ({
         'display': 'flex', 'alignItems': 'center', 'justifyContent': 'space-between', 'gap': 8, 'minHeight': 36,
         '& strong': { display: 'block', color: theme.palette.text.primary, fontSize: 14, fontWeight: 700, lineHeight: 1.25 },
     },
-    union: {
+    layoutToggle: {
         'margin': 0, 'flexShrink': 0, 'minHeight': 44,
         '& .MuiFormControlLabel-label': { maxWidth: 84, fontSize: 12, lineHeight: 1.2 },
     },
@@ -132,15 +132,19 @@ const MobileDownloadBar = (props) => {
                             <strong>{formatDownloadSize(summary)}{union && summary.total > 1 ? ' before dedupe' : ''}</strong>
                         </div>
                         {checkedCart.length > 1 && (
-                            <FormControlLabel className={c.union} label="Union all by archive path"
-                                control={<Switch inputProps={{ role: 'switch', 'aria-describedby': 'cart-quick-zip-scope' }}
-                                    size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
+                            <FormControlLabel className={c.layoutToggle} label="Keep downloads individual"
+                                control={<Switch inputProps={{ role: 'switch', 'aria-describedby': 'cart-quick-zip-layout' }}
+                                    size="small" checked={!union} onChange={(event) => setUnion(!event.target.checked)} />} />
                         )}
                     </div>
                     <div className={c.note} id="cart-quick-zip-scope">
                         {productKeys == null ? 'Default product types.' : 'Product types from review.'}
-                        {!union && ' One folder per cart item.'}
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
+                        {checkedCart.length > 1 && (
+                            <> <span id="cart-quick-zip-layout">
+                                {union ? 'Archive folders; duplicates saved once per release.' : 'One numbered folder per cart item.'}
+                            </span></>
+                        )}
                     </div>
                     <div className={c.downloadActions}>
                         <Button

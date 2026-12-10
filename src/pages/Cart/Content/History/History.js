@@ -49,8 +49,8 @@ const surface = {
     borderRadius: 2,
     bgcolor: 'white',
 }
-const supportsUnion = (entry) => entry.method === 'zip' || isScript(entry)
-const unionLabel = (entry) => entry.union ? 'On' : 'Off'
+const hasFolderLayout = (entry) => entry.method === 'zip' || isScript(entry)
+const usesIndividualFolders = (entry) => entry.union === false
 const badge = {
     px: '4px', borderRadius: '4px', bgcolor: 'swatches.grey.grey150', color: 'swatches.grey.grey800',
     fontSize: 12, fontWeight: 'bold', lineHeight: '20px',
@@ -104,7 +104,7 @@ export default function History({ entries, onRestore }) {
                 </div>
                 <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
-                {supportsUnion(entry) && <div><dt>Union:</dt>{' '}<dd>{unionLabel(entry)}</dd></div>}
+                {hasFolderLayout(entry) && <div><dt>Folder layout:</dt>{' '}<dd>{usesIndividualFolders(entry) ? 'Individual folders' : 'Archive paths'}</dd></div>}
             </Box>
             {entry.status?.startsWith('Partial') && <Typography variant="body2">
                 {entry.written != null && `Saved ${entry.written.toLocaleString()} ${entry.written === 1 ? 'file' : 'files'}. `}
@@ -231,7 +231,7 @@ export default function History({ entries, onRestore }) {
                             .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
                         const remaining = entry.items.length - 2
                         const products = entry.productKeys.map((key) => productNames[key] || key).join(', ')
-                        const metadata = [products, supportsUnion(entry) && `Union: ${unionLabel(entry)}`].filter(Boolean).join(' · ')
+                        const metadata = [products, hasFolderLayout(entry) && usesIndividualFolders(entry) && 'Individual folders'].filter(Boolean).join(' · ')
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
