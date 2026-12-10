@@ -38,7 +38,7 @@ const CoverageBar = ({ label, start, end, limit, wrap }) => {
     const size = end - start + (wrap ? 2 * limit : 0)
 
     return (
-        <Box sx={{ mt: 0.5 }}>
+        <Box sx={{ display: 'grid', gap: 1 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Typography variant="caption">−{limit}°</Typography>
                 <Typography variant="caption">
@@ -51,8 +51,8 @@ const CoverageBar = ({ label, start, end, limit, wrap }) => {
                 sx={{
                     position: 'relative',
                     bgcolor: 'action.selected',
-                    height: 6,
-                    borderRadius: 3,
+                    height: 8,
+                    borderRadius: '4px',
                 }}
             >
                 {segments.map(([from, to]) => (
@@ -62,7 +62,7 @@ const CoverageBar = ({ label, start, end, limit, wrap }) => {
                             position: 'absolute',
                             bgcolor: 'accent.main',
                             height: '100%',
-                            borderRadius: 3,
+                            borderRadius: 'inherit',
                             left: `${toPercent(from)}%`,
                             width: `${toPercent(to) - toPercent(from)}%`,
                         }}
@@ -132,14 +132,14 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
     return (
         <Box
             component="form"
-            sx={{ mx: 1.5 }}
+            sx={{ display: 'grid', gap: 3, px: 4, py: 2 }}
             onSubmit={(event) => {
                 event.preventDefault()
                 if (canSearch) update(state)
             }}
         >
             {isFootprint && (
-                <Box sx={{ mb: 1 }}>
+                <Box sx={{ display: 'grid', gap: 2 }}>
                     <Typography variant="caption" component="div" sx={{ fontWeight: 600 }}>
                         Footprint must
                     </Typography>
@@ -153,11 +153,12 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                             value && setDraft({ ...draft, relation: value })
                         }
                         sx={{
-                            'mt': 0.5,
                             '& .MuiToggleButton-root': {
                                 textTransform: 'none',
                                 fontSize: 11,
-                                px: 0.5,
+                                lineHeight: 1.25,
+                                px: 1,
+                                py: 2,
                             },
                         }}
                     >
@@ -167,11 +168,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                             </ToggleButton>
                         ))}
                     </ToggleButtonGroup>
-                    <Typography
-                        variant="caption"
-                        color="text.primary"
-                        sx={{ display: 'block', mt: 0.5 }}
-                    >
+                    <Typography variant="caption" color="text.primary" sx={{ opacity: 0.7 }}>
                         {GEO_RELATIONS[relation].hint}
                     </Typography>
                 </Box>
@@ -180,7 +177,9 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                 sx={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                    gap: 1,
+                    columnGap: 3,
+                    rowGap: 3,
+                    pt: 1,
                     alignItems: 'center',
                 }}
             >
@@ -189,7 +188,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                     return (
                         <TextField
                             key={edge}
-                            sx={{ gridArea }}
+                            sx={{ gridArea, minWidth: 0 }}
                             size="small"
                             type="number"
                             label={edge[0].toUpperCase() + edge.slice(1)}
@@ -207,7 +206,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                 <Typography
                     variant="caption"
                     color="text.primary"
-                    sx={{ gridArea: '2 / 2', textAlign: 'center' }}
+                    sx={{ gridArea: '2 / 2', textAlign: 'center', lineHeight: 1.5, opacity: 0.7 }}
                 >
                     Lat ±90°
                     <br />
@@ -219,7 +218,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                     Enter coordinates within range. North must not be below South.
                 </Typography>
             ) : (
-                <Box sx={{ mt: 1.5 }}>
+                <Box sx={{ display: 'grid', gap: 2 }}>
                     <Typography variant="caption" component="div" sx={{ fontWeight: 600 }}>
                         Coverage
                     </Typography>
@@ -235,11 +234,16 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
             )}
             {isFootprint && (
                 <FormControlLabel
-                    sx={{ mt: 0.5 }}
+                    sx={{ m: 0, gap: 2 }}
                     control={
                         <Switch
                             size="small"
                             checked={!!draft.exists}
+                            sx={{
+                                '& .MuiSwitch-switchBase:not(.Mui-checked)': {
+                                    color: 'swatches.grey.grey500',
+                                },
+                            }}
                             onChange={(event) => {
                                 setDraft({ ...draft, exists: event.target.checked })
                             }}
@@ -253,19 +257,40 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                 />
             )}
             {canDraw && (
-                <Box sx={{ mt: 1.5, px: 1, py: 0.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 1,
+                        px: 3,
+                        py: 2,
+                        bgcolor: 'action.hover',
+                        borderRadius: 1,
+                        borderLeft: '2px solid',
+                        borderColor: 'accent.main',
+                    }}
+                >
                     <Typography variant="caption">Or draw it on the map</Typography>
                     <Button
                         size="small"
                         onClick={openMap}
-                        sx={{ textTransform: 'none', color: 'accent.main' }}
+                        sx={{ textTransform: 'none', color: 'accent.main', fontWeight: 600 }}
                     >
                         Open Map panel →
                     </Button>
                 </Box>
             )}
-            <Box sx={{ mt: 1, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                <Button size="small" onClick={clear} sx={{ color: 'accent.main' }}>
+            <Box sx={{ mt: 1, display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                <Button
+                    size="small"
+                    variant="contained"
+                    onClick={clear}
+                    sx={{
+                        'bgcolor': 'swatches.grey.grey500',
+                        '&:hover': { bgcolor: 'swatches.red.red500' },
+                    }}
+                >
                     Clear
                 </Button>
                 <Button type="submit" size="small" variant="contained" disabled={!canSearch}>
