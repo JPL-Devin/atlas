@@ -18,6 +18,9 @@ const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
 const bordered = { border: 1, borderColor: 'swatches.grey.grey200', borderRadius: '8px' }
 const supporting = { fontSize: 13, lineHeight: 1.45, color: 'swatches.grey.grey600', letterSpacing: 0 }
 const code = { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12, overflowWrap: 'anywhere', minWidth: 0 }
+const layoutLabel = 'Separate folder per cart item'
+const layoutHelp = 'By default Atlas combines everything into the original archive paths and saves duplicates once. Turn on to keep each item apart.'
+
 export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys }) {
     const dispatch = useDispatch()
     const layoutDescription = useId()
@@ -29,8 +32,8 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const artifact = downloadFilename(method, stamp, extension)
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
     const output = union
-        ? 'Combine files in their original archive folders. Save duplicate files from the same release only once.'
-        : 'Save each cart item’s files in its own numbered folder.'
+        ? 'Files are in their original archive folders. Duplicates are saved once.'
+        : <>{'Each cart item\'s files are in its own numbered folder, e.g. '}<Box component="code" sx={code}>0_query/</Box>.</>
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'
             : 'Give the URL list to your download tool.'
@@ -91,14 +94,14 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                     '&:has(input:focus-visible)': { outline: '2px solid', outlineColor: 'accent.secondary', outlineOffset: 1 },
                 }} label={
                     <Box component="span">
-                        <Typography component="span" display="block" fontSize={15} fontWeight={700}>Keep downloads individual</Typography>
-                        <Typography id={layoutDescription} component="span" sx={{ ...supporting, display: 'block' }}>{output}</Typography>
+                        <Typography component="span" display="block" fontSize={15} fontWeight={700}>{layoutLabel}</Typography>
+                        <Typography id={layoutDescription} component="span" sx={{ ...supporting, display: 'block' }}>{layoutHelp}</Typography>
                     </Box>
                 } control={<Switch sx={{
                     flexShrink: 0,
                     '& .MuiSwitch-switchBase:not(.Mui-checked)': { color: 'swatches.grey.grey600' },
                     '& .MuiSwitch-track, & .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { opacity: 1, bgcolor: 'swatches.grey.grey600' },
-                }} inputProps={{ role: 'switch', 'aria-label': 'Keep downloads individual', 'aria-describedby': layoutDescription }}
+                }} inputProps={{ role: 'switch', 'aria-label': layoutLabel, 'aria-describedby': layoutDescription }}
                     checked={!union} onChange={(event) => onUnion(!event.target.checked)} />} />
             )}
             <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, my: 1 }}>

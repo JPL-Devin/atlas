@@ -47,7 +47,7 @@ const useStyles = makeStyles((theme) => ({
     },
     layoutToggle: {
         'margin': 0, 'flexShrink': 0, 'minHeight': 44,
-        '& .MuiFormControlLabel-label': { maxWidth: 84, fontSize: 12, lineHeight: 1.2 },
+        '& .MuiFormControlLabel-label': { maxWidth: 104, fontSize: 12, lineHeight: 1.2 },
     },
     note: { fontSize: 12, lineHeight: 1.35, color: theme.palette.swatches.grey.grey600 },
     downloadActions: {
@@ -132,7 +132,7 @@ const MobileDownloadBar = (props) => {
                             <strong>{formatDownloadSize(summary)}{union && summary.total > 1 ? ' before dedupe' : ''}</strong>
                         </div>
                         {checkedCart.length > 1 && (
-                            <FormControlLabel className={c.layoutToggle} label="Keep downloads individual"
+                            <FormControlLabel className={c.layoutToggle} label="Separate folder per cart item"
                                 control={<Switch inputProps={{ role: 'switch', 'aria-describedby': 'cart-quick-zip-layout' }}
                                     size="small" checked={!union} onChange={(event) => setUnion(!event.target.checked)} />} />
                         )}
@@ -142,7 +142,7 @@ const MobileDownloadBar = (props) => {
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
                         {checkedCart.length > 1 && (
                             <> <span id="cart-quick-zip-layout">
-                                {union ? 'Archive folders; duplicates saved once per release.' : 'One numbered folder per cart item.'}
+                                {union ? 'Original archive paths; duplicates saved once.' : 'One numbered folder per cart item.'}
                             </span></>
                         )}
                     </div>
