@@ -1023,6 +1023,10 @@ test('cart actions distinguish navigation, item details, remove and more', async
         { type: 'file', item: { uri: 'https://archive.test/data/metadata.XML?version=4' } },
         { type: 'file', item: { uri: 'https://archive.test/data/label.LbL' } },
         { type: 'query', item: { name: 'Saved Mars search', query: { bool: { must: [{ term: { mission: 'mars_2020' } }] } } } },
+        { type: 'query', item: { name: 'Complex saved search', query: { bool: {
+            must: [{ term: { target: 'Mars' } }], must_not: [{ term: { target: 'Phobos' } }],
+        } } } },
+        { type: 'directory', item: { uri: '/bundle/sol-818/', total: 2, size: 2048 } },
         { type: 'regex', item: { name: 'Filename pattern', query: { bool: { must: [{ regexp: { uri: { value: '.*NAVCAM.*', case_insensitive: true } } }] } } } },
     ])))
     await page.goto('/cart')
@@ -1057,23 +1061,57 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(imageDetails.getByRole('img', { name: 'Preview of navcam.img' })).toHaveAttribute('src', /fallback.svg$/)
     await expect(imageDetails.getByText('1.0 KiB')).toBeVisible()
     await expect(imageDetails.getByText('Added to cart')).toBeVisible()
+    await expect(imageDetails.getByRole('list', { name: 'Archive path' })).toContainText('bundle')
     await imageDetails.getByRole('button', { name: 'Close item details' }).click()
     await expect(info).toBeFocused()
 
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    await actions('Saved Mars search').getByRole('button', { name: 'Item details' }).click()
+    const searchInfo = actions('Saved Mars search').getByRole('button', { name: 'Item details' })
+    await searchInfo.click()
     const query = page.getByRole('dialog', { name: 'Saved Mars search' })
+    const overview = query.getByRole('tab', { name: 'Overview' })
+    const raw = query.getByRole('tab', { name: 'Raw JSON' })
+    await expect(overview).toHaveAttribute('aria-selected', 'true')
+    await expect(query.getByText(/Finds products with mission matching/)).toBeVisible()
     await expect(query.getByRole('heading', { name: 'Search filters' })).toBeVisible()
     await expect(query.getByText('mars_2020', { exact: true })).toBeVisible()
-    await query.getByRole('button', { name: 'Copy full query' }).click()
-    await expect(query.getByRole('status')).toHaveText('Full query copied.')
+    await expect(query.getByLabel('Formatted JSON')).toHaveCount(0)
+    await overview.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(raw).toBeFocused()
+    await expect(raw).toHaveAttribute('aria-selected', 'true')
+    await expect(query.getByRole('tabpanel', { name: 'Raw JSON' })).toBeVisible()
+    expect(await query.getByLabel('Formatted JSON').textContent()).toBe(JSON.stringify({ bool: { must: [{ term: { mission: 'mars_2020' } }] } }, null, 2))
+    await query.getByRole('button', { name: 'Copy JSON' }).click()
+    await expect(query.getByRole('status')).toHaveText('JSON copied.')
     expect(await page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()))).toEqual({ bool: { must: [{ term: { mission: 'mars_2020' } }] } })
+    await raw.focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(overview).toBeFocused()
+    await expect(overview).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
+    await expect(searchInfo).toBeFocused()
+
+    await actions('Complex saved search').getByRole('button', { name: 'Item details' }).click()
+    const complex = page.getByRole('dialog', { name: 'Complex saved search' })
+    await expect(complex.getByRole('heading', { name: 'Saved search conditions' })).toBeVisible()
+    await expect(complex.getByText('Phobos', { exact: true })).toBeVisible()
+    await expect(complex.getByText(/how they are combined or excluded/)).toBeVisible()
+    await expect(complex.getByRole('heading', { name: 'What this finds' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await actions('sol-818').getByRole('button', { name: 'Item details' }).click()
+    const folder = page.getByRole('dialog', { name: 'sol-818' })
+    await expect(folder.getByRole('list', { name: 'Archive path' })).toContainText('sol-818')
+    await expect(folder.getByText('Archive folder', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
 
     await actions('Filename pattern').getByRole('button', { name: 'Item details' }).click()
     const regex = page.getByRole('dialog', { name: 'Filename pattern' })
     await expect(regex.getByText('.*NAVCAM.*', { exact: true })).toBeVisible()
     await expect(regex.getByText(/Case insensitive/)).toBeVisible()
+    await expect(regex.getByRole('heading', { name: 'How to read this pattern' })).toBeVisible()
+    await expect(regex.getByText('Does not match', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     expect(searches).toHaveLength(0)
 
