@@ -114,6 +114,7 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     const filter = await expandGeoFilter(page, 'Geo Footprint')
     await expect(filter.getByRole('button', { name: 'Overlap' })).toHaveAttribute('aria-pressed', 'true')
     await expect(filter.getByRole('button', { name: /Open Map panel/ })).toHaveCount(0)
+    await expect(filter.getByLabel('Only records that have a footprint')).toHaveCount(0)
     await filter.getByRole('spinbutton', { name: 'West' }).fill('-50')
     await filter.getByRole('spinbutton', { name: 'East' }).fill('30')
     await filter.getByRole('button', { name: 'Search', exact: true }).click()
@@ -158,12 +159,6 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     await expect(filter.getByRole('button', { name: 'Be inside' })).toHaveAttribute('aria-pressed', 'true')
     await filter.getByRole('button', { name: 'Clear', exact: true }).click()
     await expect(chip).not.toBeVisible()
-    await filter.getByRole('checkbox', { name: 'Only records that have a footprint' }).check()
-    await search.click()
-    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({ exists: { field: footprintField } })
-    await filter.getByRole('checkbox', { name: 'Only records that have a footprint' }).uncheck()
-    await search.click()
-    await expect(page.getByText('Geo Footprint: Has footprint')).not.toBeVisible()
 })
 
 test('Atlas location compass validates bounds and hands off to the map', async ({ page }, testInfo) => {

@@ -1574,7 +1574,6 @@ export const setMapSearchBoundary = (geometry) => {
                 south: Math.max(minLat, -89.99999999),
                 north: Math.min(maxLat, 89.99999999),
             },
-            ...(facet.geoType === 'geo_shape' && { relation: 'intersects', exists: false }),
         }
         dispatch(updateActiveFilters({
             [filterKey]: { display_name: 'Bounding Box', facets: [{ ...facet, state: boundaryState }] },

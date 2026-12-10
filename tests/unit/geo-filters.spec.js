@@ -28,38 +28,38 @@ test('point bounds serialize and use both axes', () => {
 
 for (const relation of ['intersects', 'within', 'contains', 'disjoint']) {
     test(`footprint ${relation} persists and builds a matching envelope`, () => {
-        const state = { bounds, relation, exists: true }
+        const state = { bounds, relation }
         expect(decodeGeoState(encodeGeoState(state), 'geo_shape')).toEqual(state)
         expect(buildGeoBoundsQuery({ ...footprint, state })).toEqual({
-            bool: {
-                filter: [
-                    {
-                        geo_shape: {
-                            [footprint.field]: {
-                                shape: {
-                                    type: 'envelope',
-                                    coordinates: [
-                                        [-78, 2],
-                                        [-76, 0],
-                                    ],
-                                },
-                                relation,
-                            },
-                        },
+            geo_shape: {
+                [footprint.field]: {
+                    shape: {
+                        type: 'envelope',
+                        coordinates: [
+                            [-78, 2],
+                            [-76, 0],
+                        ],
                     },
-                    { exists: { field: footprint.field } },
-                ],
+                    relation,
+                },
             },
         })
     })
 }
 
-test('a footprint can be required without a box; invalid coordinates are rejected', () => {
-    const state = { bounds: {}, exists: true, relation: 'intersects' }
-    expect(decodeGeoState(encodeGeoState(state), 'geo_shape')).toEqual(state)
-    expect(buildGeoBoundsQuery({ ...footprint, state })).toEqual({
-        exists: { field: footprint.field },
+test('legacy footprint links keep their bounds but drop the existence flag', () => {
+    const state = decodeGeoState('-78,0,-76,2,disjoint,1', 'geo_shape')
+    expect(state).toEqual({ bounds, relation: 'disjoint' })
+    expect(encodeGeoState(state)).toBe('-78,0,-76,2,disjoint')
+    expect(decodeGeoState('-78,0,-76,2,,1', 'geo_shape')).toEqual({
+        bounds,
+        relation: 'intersects',
     })
+    expect(decodeGeoState(',,,,,1', 'geo_shape')).toBeNull()
+    expect(buildGeoBoundsQuery({ ...footprint, state: { bounds: {} } })).toBeNull()
+})
+
+test('invalid coordinates are rejected', () => {
     expect(normalizeGeoState({ bounds: { south: 6, north: 4 } }, 'geo_point')).toBeNull()
     expect(decodeGeoState('181,2', 'geo_point')).toBeNull()
 })

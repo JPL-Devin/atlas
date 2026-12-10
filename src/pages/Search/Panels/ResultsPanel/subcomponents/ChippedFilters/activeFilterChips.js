@@ -41,17 +41,13 @@ export const getActiveFilterChips = (activeFilters) => {
             if (!facet.state) return
 
             if (facet.type === 'geo_bounds') {
-                const { bounds, relation, exists } = facet.state
-                const parts = []
+                const { bounds, relation } = facet.state
                 if (hasGeoBounds(bounds)) {
                     const coordinates = formatGeoBounds(bounds)
-                    parts.push(relation ? `${GEO_RELATIONS[relation].label}: ${coordinates}` : coordinates)
-                }
-                if (exists) parts.push('Has footprint')
-                if (parts.length > 0) {
+                    const label = relation ? `${GEO_RELATIONS[relation].label}: ${coordinates}` : coordinates
                     chips.push({
                         id: `${filterKey}-${facetId}`,
-                        label: `${filter.display_name}: ${parts.join('; ')}`,
+                        label: `${filter.display_name}: ${label}`,
                         filterKey,
                         facetId,
                         clearedState: normalizeGeoState({}, facet.geoType),

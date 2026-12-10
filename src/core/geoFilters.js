@@ -36,19 +36,17 @@ export const normalizeGeoState = (draft, geoType) => {
         bounds,
         ...(geoType === 'geo_shape' && {
             relation: Object.hasOwn(GEO_RELATIONS, draft.relation) ? draft.relation : 'intersects',
-            exists: draft.exists === true,
         }),
     }
 }
 
 export const encodeGeoState = (state) => {
-    if (!hasGeoBounds(state?.bounds) && !state?.exists) {
+    if (!hasGeoBounds(state?.bounds)) {
         return null
     }
     return [
         ...GEO_EDGES.map((edge) => state.bounds?.[edge] ?? ''),
         state.relation === 'intersects' ? '' : (state.relation ?? ''),
-        state.exists ? '1' : '',
     ]
         .join(',')
         .replace(/,+$/, '')
@@ -56,6 +54,7 @@ export const encodeGeoState = (state) => {
 
 export const decodeGeoState = (value, geoType) => {
     const parts = value.split(',')
+    // Older links may include a sixth segment for the removed footprint switch.
     if (parts.length > 6) {
         return null
     }
@@ -63,11 +62,10 @@ export const decodeGeoState = (value, geoType) => {
         {
             bounds: Object.fromEntries(GEO_EDGES.map((edge, index) => [edge, parts[index]])),
             relation: parts[4],
-            exists: parts[5] === '1',
         },
         geoType
     )
-    return encodeGeoState(state) ? state : null
+    return hasGeoBounds(state?.bounds) ? state : null
 }
 
 export const getMapBoundaryFacet = (mapping) =>
@@ -76,42 +74,34 @@ export const getMapBoundaryFacet = (mapping) =>
         .find((facet) => facet?.type === 'geo_bounds')
 
 export const buildGeoBoundsQuery = ({ field, geoType, nestedPath, state }) => {
-    const clauses = []
-    if (hasGeoBounds(state?.bounds)) {
-        const { west, south, east, north } = getGeoBounds(state.bounds)
-        clauses.push(
-            geoType === 'geo_shape'
-                ? {
-                      geo_shape: {
-                          [field]: {
-                              shape: {
-                                  type: 'envelope',
-                                  coordinates: [
-                                      [west, north],
-                                      [east, south],
-                                  ],
-                              },
-                              relation: state.relation ?? 'intersects',
-                          },
-                      },
-                  }
-                : {
-                      geo_bounding_box: {
-                          [field]: {
-                              top_left: { lon: west, lat: north },
-                              bottom_right: { lon: east, lat: south },
-                          },
-                      },
-                  }
-        )
-    }
-    if (geoType === 'geo_shape' && state?.exists) {
-        clauses.push({ exists: { field } })
-    }
-    if (clauses.length === 0) {
+    if (!hasGeoBounds(state?.bounds)) {
         return null
     }
-    const query = clauses.length === 1 ? clauses[0] : { bool: { filter: clauses } }
+    const { west, south, east, north } = getGeoBounds(state.bounds)
+    const query =
+        geoType === 'geo_shape'
+            ? {
+                  geo_shape: {
+                      [field]: {
+                          shape: {
+                              type: 'envelope',
+                              coordinates: [
+                                  [west, north],
+                                  [east, south],
+                              ],
+                          },
+                          relation: state.relation ?? 'intersects',
+                      },
+                  },
+              }
+            : {
+                  geo_bounding_box: {
+                      [field]: {
+                          top_left: { lon: west, lat: north },
+                          bottom_right: { lon: east, lat: south },
+                      },
+                  },
+              }
     return nestedPath ? { nested: { path: nestedPath, query } } : query
 }
 

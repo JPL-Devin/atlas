@@ -4,8 +4,6 @@ import PropTypes from 'prop-types'
 import {
     Box,
     Button,
-    FormControlLabel,
-    Switch,
     TextField,
     ToggleButton,
     ToggleButtonGroup,
@@ -106,8 +104,8 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
     const state = normalizeGeoState(draft, geoType)
     const invalid = state == null || Object.values(invalidInput).some(Boolean)
     const hasBounds = hasGeoBounds(state?.bounds)
-    const hasApplied = hasGeoBounds(applied?.get('bounds')?.toJS()) || applied?.get('exists')
-    const canSearch = !invalid && (hasBounds || state?.exists || hasApplied)
+    const hasApplied = hasGeoBounds(applied?.get('bounds')?.toJS())
+    const canSearch = !invalid && (hasBounds || hasApplied)
     const { west, south, east, north } = getGeoBounds(state?.bounds)
     const relation = draft.relation || 'intersects'
     const update = (next) => dispatch(setFieldState(filterKey, facetId, next))
@@ -231,30 +229,6 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                     />
                     <CoverageBar label="Latitude height" start={south} end={north} limit={90} />
                 </Box>
-            )}
-            {isFootprint && (
-                <FormControlLabel
-                    sx={{ m: 0, gap: 2 }}
-                    control={
-                        <Switch
-                            size="small"
-                            checked={!!draft.exists}
-                            sx={{
-                                '& .MuiSwitch-switchBase:not(.Mui-checked)': {
-                                    color: 'swatches.grey.grey500',
-                                },
-                            }}
-                            onChange={(event) => {
-                                setDraft({ ...draft, exists: event.target.checked })
-                            }}
-                        />
-                    }
-                    label={
-                        <Typography variant="caption">
-                            Only records that have a footprint
-                        </Typography>
-                    }
-                />
             )}
             {canDraw && (
                 <Box
