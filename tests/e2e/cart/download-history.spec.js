@@ -740,8 +740,9 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     expect(badge.y + badge.height).toBeLessThan(path.y)
     const checkbox = await second.getByRole('checkbox').boundingBox()
     const rail = await placeholder.boundingBox()
-    expect(checkbox.x - (await second.boundingBox()).x).toBeLessThan(20)
-    expect(checkbox.y + checkbox.height).toBeLessThan(rail.y)
+    expect(checkbox.x).toBeGreaterThanOrEqual(rail.x + rail.width)
+    expect(checkbox.y).toBeGreaterThanOrEqual(rail.y)
+    expect(checkbox.y + checkbox.height).toBeLessThanOrEqual(rail.y + rail.height)
     await second.getByRole('checkbox', { name: 'Select long-folder-name' }).uncheck()
     await expect(second).toHaveAttribute('data-selected', 'false')
     await second.getByRole('checkbox').check()
@@ -790,7 +791,7 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     expect(browseBox.height).toBe(browseBox.width)
 })
 
-test('select all aligns with the cart row checkboxes across widths and with filters', async ({ page }) => {
+test('sort and select all align with the cart row rails and checkboxes across widths and with filters', async ({ page }) => {
     await page.addInitScript(() => {
         localStorage.setItem('ATLAS_CART', JSON.stringify([
             { type: 'image', item: { uri: '/bundle/a.img' } },
@@ -801,15 +802,22 @@ test('select all aligns with the cart row checkboxes across widths and with filt
     await page.route('**/_search*', (route) => route.abort())
     await page.goto('/cart')
     const master = page.getByRole('checkbox', { name: /^Select all .*items/ })
+    const sort = page.getByRole('combobox', { name: 'Sort cart by time added' })
     const file = page.getByRole('group', { name: 'Item types' }).getByRole('button', { name: 'File 2' })
-    const rowChecks = page.locator('#CartViewContent article').getByRole('checkbox')
+    const rows = page.locator('#CartViewContent article')
     const centerX = ({ x, width }) => x + width / 2
+    const right = ({ x, width }) => x + width
     const checkAlignment = async (count) => {
-        await expect(rowChecks).toHaveCount(count)
-        const masterBox = await master.boundingBox()
-        for (const item of await rowChecks.all()) {
-            const rowBox = await item.boundingBox()
+        await expect(rows).toHaveCount(count)
+        const [masterBox, sortBox] = await Promise.all([master.boundingBox(), sort.boundingBox()])
+        expect(right(sortBox)).toBeLessThanOrEqual(masterBox.x)
+        for (const item of await rows.all()) {
+            const [rowBox, railBox] = await Promise.all([
+                item.getByRole('checkbox').boundingBox(), item.locator('[data-cart-preview]').boundingBox(),
+            ])
             expect(Math.abs(centerX(masterBox) - centerX(rowBox))).toBeLessThanOrEqual(1)
+            expect(Math.abs(sortBox.x - railBox.x)).toBeLessThanOrEqual(1)
+            expect(Math.abs(right(sortBox) - right(railBox))).toBeLessThanOrEqual(1)
             expect(masterBox.width).toBe(rowBox.width)
             expect(masterBox.height).toBe(rowBox.height)
         }

@@ -8,8 +8,10 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
+import useMediaQuery from '@mui/material/useMediaQuery'
 
 import CheckIcon from '@mui/icons-material/Check'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
@@ -42,6 +44,9 @@ const listInset = 12
 const cardBorderWidth = 1
 const cardBarInset = 5
 const desktopRailWidth = 80
+const mobileRailWidth = 56
+const mobileBodyInset = 3
+const mobileRailTrack = mobileRailWidth + cardBarInset + mobileBodyInset
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
@@ -79,24 +84,36 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch' },
     },
     controls: {
-        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6, 'paddingInlineStart': desktopRailWidth + cardBarInset,
+        display: 'grid', gridTemplateColumns: `${desktopRailWidth}px minmax(0, 1fr)`, alignItems: 'center', columnGap: cardBarInset,
+        [theme.breakpoints.down('sm')]: {
+            gridTemplateColumns: `${mobileRailWidth}px minmax(0, 1fr)`,
+            paddingInlineStart: cardBarInset, columnGap: 2 * mobileBodyInset,
+        },
+    },
+    selection: {
+        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6,
         '& output': { maxWidth: '100%', boxSizing: 'border-box', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
-        [theme.breakpoints.down('sm')]: { paddingInlineStart: cardBarInset },
     },
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
-    toolbarOptions: {
-        display: 'flex', minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginInlineStart: 'auto',
-        [theme.breakpoints.down('sm')]: { marginInlineStart: 0, justifyContent: 'space-between' },
+    sortControl: {
+        'position': 'relative',
+        '& svg': {
+            position: 'absolute', insetInlineEnd: 1, top: '50%', transform: 'translateY(-50%)',
+            fontSize: 12, color: theme.palette.accent.secondary, pointerEvents: 'none',
+        },
     },
     sort: {
-        'minHeight': 28, 'flexShrink': 0, 'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
-        'padding': '2px 4px', 'color': theme.palette.accent.secondary, 'background': 'white', 'font': 'inherit', 'fontSize': 13,
+        'appearance': 'none', 'width': '100%', 'boxSizing': 'border-box', 'minHeight': 28,
+        'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
+        'padding': '2px 12px 2px 3px', 'color': theme.palette.accent.secondary, 'background': 'white',
+        'font': 'inherit', 'fontSize': 13,
         '&:focus-visible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '@media (pointer: coarse)': { minHeight: 44 },
+        [theme.breakpoints.down('sm')]: { fontSize: 11 },
     },
     filters: {
-        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5,
-        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start' },
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginInlineStart: 'auto',
+        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start', marginInlineStart: 0 },
     },
     filter: {
         'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
@@ -124,7 +141,7 @@ const useStyles = makeStyles((theme) => ({
         'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': `${desktopRailWidth}px minmax(0,1fr)`, 'minHeight': desktopRailWidth,
         'border': `${cardBorderWidth}px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
-        [theme.breakpoints.down('sm')]: { gridTemplateColumns: '64px minmax(0,1fr)', minHeight: 0, containerType: 'inline-size' },
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: `${mobileRailTrack}px minmax(0,1fr)`, minHeight: 0, containerType: 'inline-size' },
         '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
     },
     embedded: { border: 0 },
@@ -138,7 +155,8 @@ const useStyles = makeStyles((theme) => ({
         '& svg': { fontSize: 24 },
         '& img': { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
         [theme.breakpoints.down('sm')]: {
-            gridArea: '2 / 1', width: 56, height: 56, alignSelf: 'start', margin: '4px 0 4px 5px', borderRadius: 4,
+            gridArea: '2 / 1', width: mobileRailWidth, height: mobileRailWidth, alignSelf: 'start',
+            margin: `4px 0 4px ${cardBarInset}px`, borderRadius: 4,
         },
     },
     bar: {
@@ -149,6 +167,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { gridArea: '1 / 1 / 2 / -1', borderRadius: '5px 5px 0 0' },
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
+    compactBar: { gridTemplateColumns: 'minmax(0,1fr) auto' },
     embeddedBar: { background: 'transparent', boxShadow: 'none' },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
@@ -166,9 +185,16 @@ const useStyles = makeStyles((theme) => ({
         '@container (max-width: 230px)': {
             'gridTemplate': '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)',
         },
-        [theme.breakpoints.down('sm')]: { gridArea: '2 / 2', minWidth: 0, padding: '4px 8px 4px 3px' },
+        [theme.breakpoints.down('sm')]: { gridArea: '2 / 2', minWidth: 0, padding: `4px 8px 4px ${mobileBodyInset}px` },
         '@media (max-width: 360px)': { gridTemplate: '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)' },
     },
+    bodyWithCheckbox: {
+        gridTemplate: '"check title metrics" 20px "check detail metrics" 20px / auto minmax(0,1fr) auto',
+        '@media (max-width: 360px)': {
+            gridTemplate: '"title title" 20px "check detail" 20px "check metrics" auto / auto minmax(0,1fr)',
+        },
+    },
+    bodyCheckbox: { gridArea: 'check' },
     embeddedBody: {
         gridTemplate: '"title" 20px "detail" 20px / minmax(0,1fr)',
     },
@@ -220,6 +246,7 @@ const useStyles = makeStyles((theme) => ({
 
 const CartView = ({ badgeDates, filters, setFilters }) => {
     const c = useStyles()
+    const compact = useMediaQuery((theme) => theme.breakpoints.down('sm'))
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
@@ -298,55 +325,59 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                 </div>
                 <div className={c.toolbar}>
                     <div className={c.controls}>
-                        <label className={c.masterLabel} htmlFor="cart-select-visible">
-                            <Checkbox
-                                id="cart-select-visible"
-                                className={c.checkbox}
-                                size="small"
-                                checked={allVisibleChecked}
-                                indeterminate={partiallyChecked}
-                                inputRef={(input) => {
-                                    master.current = input
-                                    if (input) { input.indeterminate = partiallyChecked }
-                                }}
-                                inputProps={{ 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
-                                onChange={() => selectVisible(!allVisibleChecked)}
-                            />
-                            {activeFilters.length ? 'Select all matching items' : 'Select all items'}
-                        </label>
-                        <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
-                    </div>
-                    <div className={c.toolbarOptions}>
-                        <div className={c.filters} role="group" aria-label="Item types">
-                            <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
-                                master.current?.focus()
-                                setFilters([])
-                                setRenderLimit(cartRenderLimit)
-                                setPageStart(0)
-                            }}>Clear</Button>
-                            {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
-                                const [label, Icon, color, background] = getCartEntryType(type)
-                                const pressed = activeFilters.includes(type)
-                                return <Button
-                                    key={type}
-                                    className={c.filter}
-                                    size="small"
-                                    aria-pressed={pressed}
-                                    style={{ '--type-ink': color, '--type-fill': background }}
-                                    onClick={() => {
-                                        setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
-                                        setRenderLimit(cartRenderLimit)
-                                        setPageStart(0)
-                                    }}
-                                >
-                                    {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
-                                </Button>
-                            })}
+                        <div className={c.sortControl}>
+                            <select className={c.sort} aria-label="Sort cart by time added"
+                                title={sort === 'newest' ? 'Newest first' : 'Oldest first'} value={sort} onChange={changeSort}>
+                                <option value="newest">Newest</option>
+                                <option value="oldest">Oldest</option>
+                            </select>
+                            <ExpandMoreIcon />
                         </div>
-                        <select className={c.sort} aria-label="Sort cart by time added" value={sort} onChange={changeSort}>
-                            <option value="newest">Newest first</option>
-                            <option value="oldest">Oldest first</option>
-                        </select>
+                        <div className={c.selection}>
+                            <label className={c.masterLabel} htmlFor="cart-select-visible">
+                                <Checkbox
+                                    id="cart-select-visible"
+                                    className={c.checkbox}
+                                    size="small"
+                                    checked={allVisibleChecked}
+                                    indeterminate={partiallyChecked}
+                                    inputRef={(input) => {
+                                        master.current = input
+                                        if (input) { input.indeterminate = partiallyChecked }
+                                    }}
+                                    inputProps={{ 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
+                                    onChange={() => selectVisible(!allVisibleChecked)}
+                                />
+                                {activeFilters.length ? 'Select all matching items' : 'Select all items'}
+                            </label>
+                            <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
+                        </div>
+                    </div>
+                    <div className={c.filters} role="group" aria-label="Item types">
+                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
+                            master.current?.focus()
+                            setFilters([])
+                            setRenderLimit(cartRenderLimit)
+                            setPageStart(0)
+                        }}>Clear</Button>
+                        {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
+                            const [label, Icon, color, background] = getCartEntryType(type)
+                            const pressed = activeFilters.includes(type)
+                            return <Button
+                                key={type}
+                                className={c.filter}
+                                size="small"
+                                aria-pressed={pressed}
+                                style={{ '--type-ink': color, '--type-fill': background }}
+                                onClick={() => {
+                                    setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
+                                    setRenderLimit(cartRenderLimit)
+                                    setPageStart(0)
+                                }}
+                            >
+                                {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
+                            </Button>
+                        })}
                     </div>
                 </div>
             </div>}
@@ -354,7 +385,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                 <div ref={list} className={c.list}>
                     {visible.slice(start, end).map(({ entry, index }) => {
                         const identity = cartEntryIdentity(entry)
-                        return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} />
+                        return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} compact={compact} />
                     })}
                     {visible.length > cartRenderLimit && <Typography role="status" variant="caption">
                         Showing {paged ? `${start + 1}–${end}` : end} of {visible.length} items
@@ -386,7 +417,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     )
 }
 
-export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = false, heading = 'h4' }) => {
+export const CartRow = ({ index, data, downloaded, compact = false, readOnly = false, embedded = false, heading = 'h4' }) => {
     const Heading = heading
     const c = useStyles()
     const dispatch = useDispatch()
@@ -490,6 +521,13 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
     const preview = [...browsePreviews, ...storedPreviews].find((url) => url && !failedPreviews.includes(url))
     const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
     const Root = embedded ? 'div' : 'article'
+    const checkbox = !readOnly && <Checkbox
+        className={compact ? `${c.checkbox} ${c.bodyCheckbox}` : c.checkbox}
+        size="small"
+        checked={Boolean(data.checked)}
+        inputProps={{ 'aria-label': `Select ${name}` }}
+        onChange={() => dispatch(checkItemInCart(index))}
+    />
 
     return (
         <Root
@@ -504,14 +542,8 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                 {preview && <img key={preview} src={preview} alt="" loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(preview))} />}
             </div>
             <div className={c.rowContent}>
-                <div className={readOnly ? `${c.bar} ${c.readOnlyBar}${embedded ? ' ' + c.embeddedBar : ''}` : c.bar} data-cart-bar>
-                    {!readOnly && <Checkbox
-                        className={c.checkbox}
-                        size="small"
-                        checked={Boolean(data.checked)}
-                        inputProps={{ 'aria-label': `Select ${name}` }}
-                        onChange={() => dispatch(checkItemInCart(index))}
-                    />}
+                <div className={[c.bar, readOnly && c.readOnlyBar, embedded && c.embeddedBar, compact && c.compactBar].filter(Boolean).join(' ')} data-cart-bar>
+                    {!compact && checkbox}
                     <div className={c.itemBadges}>
                         <CartEntryType type={type} />
                         {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
@@ -526,7 +558,8 @@ export const CartRow = ({ index, data, downloaded, readOnly = false, embedded = 
                         <ProductToolbar result={data} isCart cartIndex={index} noHover />
                     </div>}
                 </div>
-                <div className={embedded ? `${c.body} ${c.embeddedBody}` : c.body}>
+                <div className={[c.body, embedded && c.embeddedBody, compact && c.bodyWithCheckbox].filter(Boolean).join(' ')}>
+                    {compact && checkbox}
                     <Heading className={c.title} title={name}>{name}</Heading>
                     {!embedded && <div className={c.metrics} data-cart-metrics>
                         <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
@@ -563,6 +596,7 @@ CartView.propTypes = {
 CartRow.propTypes = {
     heading: PropTypes.oneOf(['h4', 'h5']),
     index: PropTypes.number,
+    compact: PropTypes.bool,
     readOnly: PropTypes.bool,
     embedded: PropTypes.bool,
     downloaded: PropTypes.string,
