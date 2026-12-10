@@ -54,10 +54,9 @@ const CoverageSlider = ({ label, edges, bounds, onChange }) => {
                 onChange={(_, next, index) => {
                     const fixed = values[1 - index]
                     const moved = next.find((value) => value !== fixed) ?? fixed
-                    onChange(
-                        thumbs[index],
-                        index === 0 ? Math.min(moved, fixed) : Math.max(moved, fixed)
-                    )
+                    const bounded = index === 0 ? Math.min(moved, fixed) : Math.max(moved, fixed)
+                    if (wrap && bounded === fixed) return
+                    onChange(thumbs[index], bounded)
                 }}
             />
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>

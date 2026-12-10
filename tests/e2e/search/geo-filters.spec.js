@@ -435,6 +435,33 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     await expect(chip).not.toBeVisible()
 })
 
+test('Atlas preserves a nearly full wrapped range when the longitude thumbs meet', async ({ page }) => {
+    const queries = await mockAtlasSearch(page)
+    await addGeoFilters(page)
+    const filter = await expandGeoFilter(page, 'Geo Location')
+    const west = filter.getByRole('spinbutton', { name: 'West' })
+    const east = filter.getByRole('spinbutton', { name: 'East' })
+    await west.fill('10.02')
+    await east.fill('10')
+    const westThumb = filter.getByRole('slider', { name: 'West' })
+    await westThumb.press('ArrowLeft')
+    await expect(west).toHaveValue('10.01')
+    await westThumb.press('ArrowLeft')
+    await expect(west).toHaveValue('10.01')
+    await filter.getByRole('slider', { name: 'East' }).press('ArrowRight')
+    await expect(east).toHaveValue('10')
+    await expect(filter.getByText('Longitude width: 359.99°')).toBeVisible()
+    await filter.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
+        geo_bounding_box: {
+            [locationField]: {
+                top_left: { lon: 10.01, lat: 90 },
+                bottom_right: { lon: 10, lat: -90 },
+            },
+        },
+    })
+})
+
 test('Atlas location compass validates bounds and hands off to the map', async ({ page }, testInfo) => {
     const queries = await mockAtlasSearch(page)
     await addGeoFilters(page)
