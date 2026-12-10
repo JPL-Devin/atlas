@@ -48,7 +48,7 @@ export const getActiveFilterChips = (activeFilters) => {
 
                 if (typeof value !== 'string' && value.length === 2) {
                     if (value[0] == null && value[1] == null) return
-                    value = `${value[0].toFixed(2)} ➔ ${value[1].toFixed(2)}`
+                    value = `${value[0]?.toFixed(2) ?? 'Any'} ➔ ${value[1]?.toFixed(2) ?? 'Any'}`
                 } else if (isObject(value)) 
                     value = objectToString(value)
                 

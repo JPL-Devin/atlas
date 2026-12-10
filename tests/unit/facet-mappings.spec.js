@@ -22,4 +22,44 @@ test.describe('formatMappings', () => {
         expect(facets.groups.common.groups.mission).toBeTruthy()
         expect(facets.groups.uri.description).toMatch(/uniform resource identifier/)
     })
+
+    test('mapped geometry fields expose longitude and latitude controls', () => {
+        const facets = formatMappings({
+            mappings: {
+                properties: {
+                    gather: {
+                        properties: {
+                            common: {
+                                properties: {
+                                    geo_location: { type: 'geo_point' },
+                                    geo_footprint: { type: 'geo_shape' },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        })
+        for (const [field, geoType] of [
+            ['geo_location', 'geo_point'],
+            ['geo_footprint', 'geo_shape'],
+        ]) {
+            expect(facets.groups.common.groups[field].facets).toMatchObject([
+                {
+                    field: `gather.common.${field}`,
+                    type: 'geo_bounding_box',
+                    geoType,
+                    term: 'lon',
+                    props: { min: -180, max: 180 },
+                },
+                {
+                    field: `gather.common.${field}`,
+                    type: 'geo_bounding_box',
+                    geoType,
+                    term: 'lat',
+                    props: { min: -90, max: 90 },
+                },
+            ])
+        }
+    })
 })

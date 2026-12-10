@@ -688,7 +688,10 @@ const applyUrlQuery = (dispatch, url, nextActiveFilters, atlasMapping) => {
     return nextActiveFilters
 }
 
-const getSecondaryAggs = () => {
+const getGeoFilter = (state, field) =>
+    getIn(state.getIn(['mappings', 'atlas']), ['groups', 'common', 'groups', field])
+
+const getSecondaryAggs = (state) => {
     // Always include a mission agg so that other components can know
     // what the active missions are
     const aggs = {
@@ -696,7 +699,10 @@ const getSecondaryAggs = () => {
             terms: { field: ES_PATHS.mission.join('.'), size: 500, order: { _key: 'asc' } },
         },
     }
-    if (getAppConfig().enableMap) {
+    if (
+        getAppConfig().enableMap &&
+        getGeoFilter(state, 'geo_location')?.facets?.[0]?.geoType === 'geo_point'
+    ) {
         aggs._geoGrid = {
             geohash_grid: {
                 field: ES_PATHS.geo_location.join('.'),
@@ -869,7 +875,7 @@ const loadSecondaryFacets = (dispatch, getState) => {
         return
     }
     secondaryQueryKey = currentFacetsQueryKey
-    requestFacets(dispatch, getState, 'secondary', getSecondaryAggs(), [])
+    requestFacets(dispatch, getState, 'secondary', getSecondaryAggs(getState()), [])
 }
 
 /**
@@ -927,6 +933,39 @@ export const loadFilterFacets = (force) => {
     }
 }
 
+const buildGeoBoundsQuery = (facets) => {
+    const bounds = facets.filter(
+        (facet) => facet.type === 'geo_bounding_box' && facet.state?.range?.some((v) => v != null)
+    )
+    if (bounds.length === 0) {
+        return null
+    }
+
+    const { field, geoType, nestedPath } = bounds[0]
+    const [west, east] = bounds.find((facet) => facet.term === 'lon')?.state.range ?? []
+    const [south, north] = bounds.find((facet) => facet.term === 'lat')?.state.range ?? []
+    const topLeft = { lon: west ?? -180, lat: north ?? 90 }
+    const bottomRight = { lon: east ?? 180, lat: south ?? -90 }
+    const query =
+        geoType === 'geo_shape'
+            ? {
+                  geo_shape: {
+                      [field]: {
+                          shape: {
+                              type: 'envelope',
+                              coordinates: [
+                                  [topLeft.lon, topLeft.lat],
+                                  [bottomRight.lon, bottomRight.lat],
+                              ],
+                          },
+                          relation: 'intersects',
+                      },
+                  },
+              }
+            : { geo_bounding_box: { [field]: { top_left: topLeft, bottom_right: bottomRight } } }
+    return nestedPath ? { nested: { path: nestedPath, query } } : query
+}
+
 /**
  * Builds the search query and the per filter aggs for the active filters
  *
@@ -960,16 +999,25 @@ const buildSearchQuery = (state, activeFilters) => {
         }
     } else {
         Object.keys(activeFilters).forEach((filter) => {
-            let geo_bounding_boxContinuity = -1
-
             let toAddToMust = []
             let filterConditions = [] // For __filter (AND logic)
             let checkedItems = [] // For checked items (OR logic within AND)
 
-            activeFilters[filter].facets.forEach((facet, idx) => {
+            const facets = activeFilters[filter].facets
+            const geoQuery = buildGeoBoundsQuery(facets)
+            if (geoQuery) {
+                query.bool = query.bool || { must: [] }
+                query.bool.must.push(geoQuery)
+            }
+
+            facets.forEach((facet) => {
+                if (facet.type === 'geo_bounding_box') {
+                    return
+                }
+
                 let field = facet.field
 
-                if (filter[0] !== '_' && facet.type != 'geo_bounding_box') {
+                if (filter[0] !== '_') {
                     switch (facet.type) {
                         case 'input_range':
                             if (facet.nestedPath) {
@@ -1008,8 +1056,6 @@ const buildSearchQuery = (state, activeFilters) => {
                                     order: { _key: 'asc' },
                                 },
                             }
-                            break
-                        case 'geo_bounding_box':
                             break
                         default:
                             if (facet.nestedPath) {
@@ -1141,74 +1187,6 @@ const buildSearchQuery = (state, activeFilters) => {
                                         },
                                     },
                                 })
-                            }
-                            break
-                        case 'geo_bounding_box':
-                            if (facet.state.range != null && facet.state.range.length > 0) {
-                                query.bool = query.bool || {
-                                    must: [],
-                                }
-                                // Combines separate facets into one
-                                if (geo_bounding_boxContinuity >= 0) {
-                                    if (
-                                        query.bool.must.length > 0 &&
-                                        query.bool.must[query.bool.must.length - 1]
-                                            .geo_bounding_box != null
-                                    ) {
-                                        geo_bounding_boxContinuity = null
-                                        switch (facet.term) {
-                                            case 'lon':
-                                                query.bool.must[
-                                                    query.bool.must.length - 1
-                                                ].geo_bounding_box[field].top_left.lon =
-                                                    facet.state.range[0]
-                                                query.bool.must[
-                                                    query.bool.must.length - 1
-                                                ].geo_bounding_box[field].bottom_right.lon =
-                                                    facet.state.range[1]
-                                                break
-                                            case 'lat':
-                                                query.bool.must[
-                                                    query.bool.must.length - 1
-                                                ].geo_bounding_box[field].top_left.lat =
-                                                    facet.state.range[1]
-                                                query.bool.must[
-                                                    query.bool.must.length - 1
-                                                ].geo_bounding_box[field].bottom_right.lat =
-                                                    facet.state.range[0]
-                                                break
-                                            default:
-                                        }
-                                    }
-                                } else {
-                                    toAddToMust.push({
-                                        geo_bounding_box: {
-                                            [field]: {
-                                                top_left: {
-                                                    lat:
-                                                        facet.term === 'lat'
-                                                            ? facet.state.range[1]
-                                                            : 90,
-                                                    lon:
-                                                        facet.term === 'lon'
-                                                            ? facet.state.range[0]
-                                                            : -180,
-                                                },
-                                                bottom_right: {
-                                                    lat:
-                                                        facet.term === 'lat'
-                                                            ? facet.state.range[0]
-                                                            : -90,
-                                                    lon:
-                                                        facet.term === 'lon'
-                                                            ? facet.state.range[1]
-                                                            : 180,
-                                                },
-                                            },
-                                        },
-                                    })
-                                    geo_bounding_boxContinuity = idx
-                                }
                             }
                             break
                         default:
@@ -1655,8 +1633,6 @@ export const setMapSearchBoundary = (geometry) => {
         const state = getState()
         const activeFilters = state.get('activeFilters').toJS()
 
-        const mappings = state.getIn(['mappings', 'atlas'])
-
         const boundaryLongitudeFilterState = {
             range: [Math.max(minLng, -179.99999999), Math.min(maxLng, 179.99999999)],
         }
@@ -1665,39 +1641,24 @@ export const setMapSearchBoundary = (geometry) => {
         }
         // Add the bounding box filter if not already set
         if (activeFilters.bounding_box == null) {
+            const geoFilter = [
+                getGeoFilter(state, 'geo_location'),
+                getGeoFilter(state, 'geo_footprint'),
+            ].find((filter) => filter?.facets?.[0]?.type === 'geo_bounding_box')
+            if (!geoFilter) {
+                return
+            }
+
             const boundaryFilter = {
                 display_name: 'Bounding Box',
-                facets: [
-                    {
-                        field_name: 'longitude',
-                        field: 'gather.common.geo_location',
-                        term: 'lon',
-                        type: 'geo_bounding_box',
-                        units: 'degrees',
-                        component: 'slider_range',
-                        props: {
-                            min: -180,
-                            max: 180,
-                            step: 0.1,
-                        },
-                    },
-                    {
-                        field_name: 'latitude',
-                        field: 'gather.common.geo_location',
-                        term: 'lat',
-                        type: 'geo_bounding_box',
-                        units: 'degrees',
-                        component: 'slider_range',
-                        props: {
-                            min: -90,
-                            max: 90,
-                            step: 0.1,
-                        },
-                    },
-                ],
+                facets: geoFilter.facets.map((facet) => ({
+                    ...facet,
+                    state:
+                        facet.term === 'lon'
+                            ? boundaryLongitudeFilterState
+                            : boundaryLatitudeFilterState,
+                })),
             }
-            boundaryFilter.facets[0].state = boundaryLongitudeFilterState
-            boundaryFilter.facets[1].state = boundaryLatitudeFilterState
             dispatch(
                 addActiveFilters({
                     [filterKey]: boundaryFilter,
