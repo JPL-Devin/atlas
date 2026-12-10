@@ -6,8 +6,8 @@ export const downloadTimestamp = (date = new Date()) =>
 export const downloadFilename = (method, timestamp, extension = method) =>
     `pdsimg-atlas-${method}_${timestamp}.${extension}`
 
-export const scriptExtension = (method, union, userAgent) =>
-    method === 'curl' && !union && userAgent.includes('Windows') ? 'bat' : 'sh'
+export const scriptExtension = (method, userAgent) =>
+    method === 'curl' && userAgent.includes('Windows') ? 'bat' : 'sh'
 
 export const scriptOutputDirectory = (method, timestamp) =>
     downloadFilename(method, timestamp, 'sh').slice(0, -3)
@@ -37,8 +37,8 @@ export const folderDownloadQuery = (uri) => {
     }
 }
 
-export const zipItemDirectory = (entry, index) =>
-    (entry.type === 'directory' && directoryName(entry.item.uri)) || `${index}_${entry.type}`
+export const splitItemDirectory = (entry, index) =>
+    `${index}_${(entry.type === 'directory' && directoryName(entry.item.uri)) || entry.type}`
 
 const relativeToDirectory = (directoryUri, uri) => {
     const directory = directoryPath(directoryUri)
@@ -48,19 +48,9 @@ const relativeToDirectory = (directoryUri, uri) => {
     return null
 }
 
-export const zipItemPath = (entry, index, uri) => {
+export const splitItemPath = (entry, index, uri) => {
     const path = entry.type === 'directory' ? relativeToDirectory(entry.item.uri, uri) : archiveFilename(uri)
-    return path ? `${zipItemDirectory(entry, index)}/${path}` : null
-}
-
-export const scriptItemDirectory = (uri) => directoryName(uri) || ''
-
-export const scriptItemPath = (directoryUri, uri) => {
-    if (!directoryUri) {return archiveFilename(uri)}
-    const path = relativeToDirectory(directoryUri, uri)
-    if (!path) {return null}
-    const directory = scriptItemDirectory(directoryUri)
-    return directory ? `${directory}/${path}` : path
+    return path ? `${splitItemDirectory(entry, index)}/${path}` : null
 }
 
 export const itemProductUri = (item, key) => key === 'src' ? item.uri : item.related?.[key]?.uri
@@ -116,7 +106,7 @@ export const archiveRelativePath = (uri) => {
     return safeSegments.join('/')
 }
 
-const archiveFilename = (uri) => archiveRelativePath(uri)?.split('/').pop()
+export const archiveFilename = (uri) => archiveRelativePath(uri)?.split('/').pop()
 
 const windowsName = (name) => {
     const safe = name.replace(/[<>"|?*]/g, '_').replace(/[. ]+$/, '_')

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import axios from 'axios'
-import { archiveDownloadUrl, archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
+import { archiveDownloadUrl, archiveFilename, archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptExtension, splitItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { compareCartAddedAt, readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
@@ -207,14 +207,17 @@ test('unique file count reflects selected products, duplicates and unresolved en
 })
 
 test('folder-only ZIP and scripts reflect their output layouts', () => {
-    expect(preview([folder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
+    expect(preview([folder]).rows[0]).toMatchObject({ name: '0_data', children: [{ name: 'Folder', count: 5 }] })
     const sameName = previewItem('directory', { uri: '/other/data', total: 3 })
-    expect(preview([folder, sameName]).rows[0]).toMatchObject({ name: 'data', count: 8, children: [{ count: 5 }, { count: 3 }] })
+    expect(preview([folder, sameName]).rows.slice(0, 2)).toMatchObject([
+        { name: '0_data', count: 5, children: [{ count: 5 }] },
+        { name: '1_data', count: 3, children: [{ count: 3 }] },
+    ])
     expect(paths(preview([folder], { union: true }).rows)).toEqual(['metadata.json'])
     const trailingSlashFolder = previewItem('directory', { uri: '/bundle/data/', total: 5 })
-    expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ name: 'data', children: [{ name: 'Folder', count: 5 }] })
-    expect(zipItemPath(trailingSlashFolder, 0, 'https://example.test/archive/bundle/data/sol/a.img::2')).toBe('data/sol/a.img')
-    expect(scriptItemPath('/bundle/data/', '/bundle/data/sol/a.img')).toBe('data/sol/a.img')
+    expect(preview([trailingSlashFolder]).rows[0]).toMatchObject({ name: '0_data', children: [{ name: 'Folder', count: 5 }] })
+    expect(splitItemPath(trailingSlashFolder, 0, 'https://example.test/archive/bundle/data/sol/a.img::2')).toBe('0_data/sol/a.img')
+    expect(splitItemPath(trailingSlashFolder, 0, '/bundle/data/sol/a.img')).toBe('0_data/sol/a.img')
     const browseFolder = previewItem('directory', {
         uri: 'atlas:pds4:mars_2020:*:/bundle/data/', related: { src: { count: 5 }, browse: { count: 2 } },
     })
@@ -222,11 +225,10 @@ test('folder-only ZIP and scripts reflect their output layouts', () => {
         .toMatchObject({ name: 'Folder', count: 2 })
     expect(preview([folder], { method: 'wget', productKeys: ['browse'] }).rows).toEqual([])
     const nested = 'atlas:pds4:mars_2020:perseverance:/bundle/data/a.jpg/a.jpg::2'
-    expect(zipItemPath(browseFolder, 0, nested)).toBe('data/a.jpg/a.jpg')
-    expect(scriptItemPath(browseFolder.item.uri, nested)).toBe('data/a.jpg/a.jpg')
+    expect(splitItemPath(browseFolder, 0, nested)).toBe('0_data/a.jpg/a.jpg')
     const script = preview([search, image, folder], { method: 'curl' })
-    expect(paths(script.rows)).toEqual(['a.img', 'data/'])
-    expect(script.pending).toMatchObject([{ name: 'Search query', count: 20 }])
+    expect(paths(script.rows)).toEqual(['0_query/', '1_image/', '1_image/a.img', '2_data/'])
+    expect(script.rows[0].children).toMatchObject([{ name: 'Search query', count: 20 }])
 })
 
 test('preview keeps the metadata row visible when the tree is capped', () => {
@@ -263,10 +265,17 @@ test('union deduplicates matching products and keeps conflicting releases', () =
 test('separate destinations suffix collisions and match the Windows preview', () => {
     const uris = ['/a/NUL.img', '/b/_nul.img', '/b/_nul.img', '/a/100% raw?.img']
     const allocate = createArchiveLayout({ union: false, batch: true })
-    const names = uris.map((uri) => allocate(uri, 2, scriptItemPath(null, uri)).path)
+    const names = uris.map((uri) => allocate(uri, 2, archiveFilename(uri)).path)
     expect(names).toEqual(['_NUL.img', '_nul__2.img', '_nul__3.img', '100% raw_.img'])
     const items = uris.map((uri) => previewItem('file', { uri }))
-    expect(paths(preview(items, { method: 'curl', batch: true }).rows)).toEqual(names)
+    const split = createArchiveLayout({ union: false, batch: true })
+    const namesInFolders = items.map((item, index) => split(item.item.uri, 2, splitItemPath(item, index, item.item.uri)).path)
+    expect(namesInFolders).toEqual(['0_file/_NUL.img', '1_file/_nul.img', '2_file/_nul.img', '3_file/100% raw_.img'])
+    expect(paths(preview(items, { method: 'curl', batch: true }).rows).filter((path) => !path.endsWith('/'))).toEqual(namesInFolders)
+    expect(scriptExtension('curl', 'Windows')).toBe('bat')
+    const windowsUnion = preview(items, { method: 'curl', batch: true, union: true })
+    expect(paths(windowsUnion.rows)).toContain('a/_NUL.img')
+    expect(paths(windowsUnion.rows)).toContain('a/100% raw_.img')
     expect(archiveDownloadUrl(uris[3], 2)).toContain('100%25%20raw%3F.img::2')
 })
 

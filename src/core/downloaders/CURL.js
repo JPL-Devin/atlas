@@ -1,6 +1,6 @@
 // dispatch() these
 import { getFilename } from '../utils'
-import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, scriptExtension, scriptItemPath } from './archiveLayout'
+import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, scriptExtension, splitItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
 import { createExportFiles } from './exportFiles'
@@ -12,7 +12,7 @@ const addRow = (append, stamp, path, url, layout, releaseId, destination, batch)
     if (line) append(line)
 }
 
-export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false, errorCallback) => {
+export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = true, errorCallback) => {
     return (dispatch, getState) => {
         if (productKeys == null || productKeys.length === 0) productKeys = ['src']
 
@@ -31,12 +31,13 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
         const abortController = new AbortController()
         let stopped = false
 
-        const extension = scriptExtension('curl', union, window.navigator.userAgent)
+        const extension = scriptExtension('curl', window.navigator.userAgent)
         const batch = extension === 'bat'
         const layout = createArchiveLayout({ union, batch })
         const output = createExportFiles('curl', datestamp, extension, batch ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\n' : '')
 
-        checkedCart.forEach((d) => {
+        checkedCart.forEach((d, index) => {
+            const destinationFor = (path) => splitItemPath(d, index, path)
             tasks.push(async () => {
                 d.type === 'query' || d.type === 'directory' || d.type === 'regex'
                     ? await CURLQuery(
@@ -49,9 +50,10 @@ export const CURLCart = (statusCallback, finishCallback, setOnStop, productKeys,
                           statusCallback,
                           startTime,
                           abortController,
-                          layout
+                          layout,
+                          destinationFor
                       )
-                    : CURLImage(d.item, productKeys, datestamp, output.append, statusCallback, layout, batch)
+                    : CURLImage(d.item, productKeys, datestamp, output.append, statusCallback, layout, batch, destinationFor)
             })
         })
 
@@ -91,13 +93,14 @@ const CURLQuery = (
     statusCallback,
     startTime,
     abortController,
-    layout
+    layout,
+    destinationFor
 ) => searchExport(
     item, productKeys, abortController.signal, '1m', false,
     (path, _filename, releaseId) => {
         const url = archiveDownloadUrl(path, releaseId)
         if (!url) return
-        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path)
+        const destination = destinationFor(path)
         addRow(append, datestamp, path, url, layout, releaseId, destination, batch)
     },
     (received, total) => {
@@ -107,13 +110,13 @@ const CURLQuery = (
     },
     type
 )
-const CURLImage = (item, productKeys, datestamp, append, statusCallback, layout, batch) => {
+const CURLImage = (item, productKeys, datestamp, append, statusCallback, layout, batch, destinationFor) => {
     productKeys.forEach((key, idx) => {
         const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
             const pdsUri = archiveDownloadUrl(path, item.release_id)
-            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, scriptItemPath(null, path), batch)
+            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, destinationFor(path), batch)
         }
 
         sendStatus(

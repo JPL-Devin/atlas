@@ -1,6 +1,6 @@
 // dispatch() these
 import { getFilename } from '../utils'
-import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, scriptItemPath } from './archiveLayout'
+import { archiveDownloadUrl, archiveScriptLine, createArchiveLayout, itemProductUri, splitItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
 import { createExportFiles } from './exportFiles'
@@ -12,7 +12,7 @@ const addRow = (append, stamp, path, url, layout, releaseId, destination) => {
     if (line) append(line)
 }
 
-export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = false, errorCallback) => {
+export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys, datestamp, union = true, errorCallback) => {
     return (dispatch, getState) => {
         if (productKeys == null || productKeys.length === 0) productKeys = ['src']
 
@@ -34,7 +34,8 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
 
         const output = createExportFiles('wget', datestamp, 'sh')
 
-        checkedCart.forEach((d) => {
+        checkedCart.forEach((d, index) => {
+            const destinationFor = (path) => splitItemPath(d, index, path)
             tasks.push(async () => {
                 d.type === 'query' || d.type === 'directory' || d.type === 'regex'
                     ? await WGETQuery(
@@ -46,9 +47,10 @@ export const WGETCart = (statusCallback, finishCallback, setOnStop, productKeys,
                           statusCallback,
                           startTime,
                           abortController,
-                          layout
+                          layout,
+                          destinationFor
                       )
-                    : WGETImage(d.item, productKeys, datestamp, output.append, statusCallback, layout)
+                    : WGETImage(d.item, productKeys, datestamp, output.append, statusCallback, layout, destinationFor)
             })
         })
 
@@ -87,13 +89,14 @@ const WGETQuery = (
     statusCallback,
     startTime,
     abortController,
-    layout
+    layout,
+    destinationFor
 ) => searchExport(
     item, productKeys, abortController.signal, '10m', false,
     (path, _filename, releaseId) => {
         const url = archiveDownloadUrl(path, releaseId)
         if (!url) return
-        const destination = scriptItemPath(type === 'directory' ? item.uri : null, path)
+        const destination = destinationFor(path)
         addRow(append, datestamp, path, url, layout, releaseId, destination)
     },
     (received, total) => {
@@ -103,13 +106,13 @@ const WGETQuery = (
     },
     type
 )
-const WGETImage = (item, productKeys, datestamp, append, statusCallback, layout) => {
+const WGETImage = (item, productKeys, datestamp, append, statusCallback, layout, destinationFor) => {
     productKeys.forEach((key, idx) => {
         const path = itemProductUri(item, key)
         if (path) {
             const filename = getFilename(path)
             const pdsUri = archiveDownloadUrl(path, item.release_id)
-            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, scriptItemPath(null, path))
+            if (filename && pdsUri) addRow(append, datestamp, path, pdsUri, layout, item.release_id, destinationFor(path))
         }
 
         sendStatus(

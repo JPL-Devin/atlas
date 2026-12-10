@@ -1,7 +1,7 @@
 // dispatch() these
 import { getIn } from '../utils'
 
-import { archiveDownloadUrl, createArchiveLayout, scriptItemPath } from './archiveLayout'
+import { archiveDownloadUrl, archiveFilename, createArchiveLayout } from './archiveLayout'
 import { csvRow } from './csvFormat'
 import { recordDownload } from './downloadHistory'
 import { searchExport } from './exportSearch'
@@ -30,7 +30,7 @@ export const CSVCart = (statusCallback, finishCallback, setOnStop, productKeys, 
         const layout = createArchiveLayout({ union: false })
         const append = (path, releaseId, size) => {
             const url = archiveDownloadUrl(path, releaseId)
-            const destination = layout(path, releaseId, scriptItemPath(null, path))
+            const destination = layout(path, releaseId, archiveFilename(path))
             if (url && destination) {output.append(csvRow(destination.path, size, path, url))}
         }
 

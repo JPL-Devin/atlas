@@ -129,13 +129,17 @@ const MobileDownloadBar = (props) => {
                     <div className={c.quickSummary}>
                         <div id="cart-quick-zip-estimate" aria-live="polite">
                             <div className={c.note}>Quick ZIP · {fileEstimate}</div>
-                            <strong>{formatDownloadSize(summary)}{union && summary.total > 0 ? ' before dedupe' : ''}</strong>
+                            <strong>{formatDownloadSize(summary)}{union && summary.total > 1 ? ' before dedupe' : ''}</strong>
                         </div>
-                        <FormControlLabel className={c.union} label="Union all by archive path"
-                            control={<Switch inputProps={{ role: 'switch' }} size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
+                        {checkedCart.length > 1 && (
+                            <FormControlLabel className={c.union} label="Union all by archive path"
+                                control={<Switch inputProps={{ role: 'switch', 'aria-describedby': 'cart-quick-zip-scope' }}
+                                    size="small" checked={union} onChange={(event) => setUnion(event.target.checked)} />} />
+                        )}
                     </div>
                     <div className={c.note} id="cart-quick-zip-scope">
                         {productKeys == null ? 'Default product types.' : 'Product types from review.'}
+                        {!union && ' One folder per cart item.'}
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
                     </div>
                     <div className={c.downloadActions}>

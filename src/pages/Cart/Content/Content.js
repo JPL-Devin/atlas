@@ -83,6 +83,7 @@ const Content = (props) => {
     const title = isHistory ? 'Download history' : 'Cart'
     const store = useStore()
     const cartCount = useSelector((state) => state.get('cart').size)
+    const checkedCount = useSelector((state) => state.get('cart').count((entry) => entry.get('checked')))
     const [historyState, setHistoryState] = useState(() => {
         let recovered = false
         const entries = readHistory(undefined, () => {recovered = true})
@@ -90,7 +91,7 @@ const Content = (props) => {
     })
     const history = historyState.entries
     const [cartRecovered, setCartRecovered] = useState(() => store.getState().get('cartStorageRecovered'))
-    const [union, setUnion] = useState(false)
+    const [union, setUnion] = useState(true)
     const [methodIndex, setMethodIndex] = useState(null)
     const [productKeys, setProductKeys] = useState(null)
     const [filters, setFilters] = useState([])
@@ -147,7 +148,7 @@ const Content = (props) => {
         const index = downloadMethods.indexOf(entry.method)
         setMethodIndex(index < 0 ? null : index)
         setProductKeys(entry.productKeys)
-        setUnion(Boolean(entry.union))
+        if (['zip', 'wget', 'curl'].includes(entry.method)) { setUnion(entry.union !== false) }
         setFilters([])
         const result = added === 0 ? 'Items already in cart' : `Added ${added} ${added === 1 ? 'item' : 'items'} to cart`
         const reused = added < entry.items.length ? ' Matching cart items keep their current details.' : ''
@@ -176,7 +177,7 @@ const Content = (props) => {
         </Link>
     )
 
-    const review = { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked }
+    const review = { union: checkedCount <= 1 || union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked }
     return (
         <div className={c.Content}>
             <header className={c.header}>

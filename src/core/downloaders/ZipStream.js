@@ -3,7 +3,7 @@ import axios from 'axios'
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getRedirectedUrl, getFilename } from '../utils'
 import { downloadSearchScope } from './exportSearch'
-import { archiveDownloadUrl, createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, zipItemDirectory, zipItemPath } from './archiveLayout'
+import { archiveDownloadUrl, createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, splitItemDirectory, splitItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { zipSearchPage } from './zipSearchPage'
 
@@ -28,7 +28,7 @@ export const ZipStreamCart = (
     getController,
     productKeys,
     errorCallback,
-    union = false
+    union = true
 ) => {
     return (dispatch, getState) => {
         if (productKeys == null || productKeys.length === 0) productKeys = ['src']
@@ -171,7 +171,7 @@ const ZipStreamDownload = (
                 let url = files[filesIdx].url
 
                 const { path, releaseId } = files[filesIdx]
-                const destination = layout(path, releaseId, zipItemPath(currentItem, currentItemIdx, path))
+                const destination = layout(path, releaseId, splitItemPath(currentItem, currentItemIdx, path))
                 const failFile = () => {
                     failures++
                     if (failedPaths.length < 25) {failedPaths.push((destination?.path ?? path).slice(0, 512))}
@@ -435,7 +435,7 @@ const getMetadataFile = (items, status, failures, productKeys, itemPaths, resolv
                 const formattedItem = JSON.parse(JSON.stringify(item))
                 formattedItem.index = idx
                 if (itemPaths) {formattedItem.paths = [...itemPaths[idx]]}
-                else {formattedItem.directory = resolveDirectory(zipItemDirectory(item, idx))}
+                else {formattedItem.directory = resolveDirectory(splitItemDirectory(item, idx))}
                 if (formattedItem.item.images) {
                     formattedItem.item.previewImages = formattedItem.item.images
                     delete formattedItem.item.images

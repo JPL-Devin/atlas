@@ -3,10 +3,8 @@ import {
     archiveDownloadUrl,
     createArchiveLayout,
     itemProductUri,
-    scriptItemDirectory,
-    scriptItemPath,
-    zipItemDirectory,
-    zipItemPath,
+    splitItemDirectory,
+    splitItemPath,
 } from './archiveLayout'
 
 const labels = { query: 'Search query', regex: 'Regex', directory: 'Folder' }
@@ -96,7 +94,7 @@ export const downloadPreviewTree = ({ method, union, batch, root, items, product
         const label = labels[type]
         const keys = productKeys
         if (!keys.length) {continue}
-        const folder = union ? '' : zip ? zipItemDirectory(entry, index) : scriptItemDirectory(type === 'directory' ? item.uri : null)
+        const folder = union ? '' : splitItemDirectory(entry, index)
         let parent = rows
         const count = label ? productCount(item, keys) : null
         const products = examples(entry, keys)
@@ -128,9 +126,7 @@ export const downloadPreviewTree = ({ method, union, batch, root, items, product
                     shown++
                 }
             } else {
-                const localPath = zip
-                    ? zipItemPath(entry, index, uri)
-                    : scriptItemPath(type === 'directory' ? item.uri : null, uri)
+                const localPath = splitItemPath(entry, index, uri)
                 const destination = layout(uri, releaseId, localPath)
                 if (destination && pickFolder()) {
                     const path = destination.path
@@ -141,7 +137,7 @@ export const downloadPreviewTree = ({ method, union, batch, root, items, product
         }
         if (label && (count == null || count > shown)) {
             const match = { kind: 'pending', name: label, count: count == null ? null : count - shown, more: shown > 0 }
-            if (union || (!zip && !folder)) {
+            if (union) {
                 if (reserve(1)) {pending.push(match)}
             } else if (pickFolder()) {
                 parent.push(match)

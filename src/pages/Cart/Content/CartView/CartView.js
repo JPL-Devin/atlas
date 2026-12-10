@@ -81,7 +81,7 @@ const useStyles = makeStyles((theme) => ({
     },
     toolbar: {
         display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '6px 10px',
-        [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch' },
+        [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch', rowGap: 10 },
     },
     controls: {
         display: 'grid', gridTemplateColumns: `${desktopRailWidth}px minmax(0, 1fr)`, alignItems: 'center', columnGap: cardBarInset,
@@ -98,18 +98,19 @@ const useStyles = makeStyles((theme) => ({
     sortControl: {
         'position': 'relative',
         '& svg': {
-            position: 'absolute', insetInlineEnd: 1, top: '50%', transform: 'translateY(-50%)',
+            position: 'absolute', insetInlineEnd: 4, top: '50%', transform: 'translateY(-50%)',
             fontSize: 12, color: theme.palette.accent.secondary, pointerEvents: 'none',
+            [theme.breakpoints.down('sm')]: { insetInlineEnd: 2, fontSize: 10 },
         },
     },
     sort: {
-        'appearance': 'none', 'width': '100%', 'boxSizing': 'border-box', 'minHeight': 28,
+        'appearance': 'none', 'display': 'block', 'width': '100%', 'boxSizing': 'border-box', 'minHeight': 28,
         'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
-        'padding': '2px 12px 2px 3px', 'color': theme.palette.accent.secondary, 'background': 'white',
+        'padding': '0 18px 0 6px', 'textAlign': 'center', 'color': theme.palette.accent.secondary, 'background': 'white',
         'font': 'inherit', 'fontSize': 13,
         '&:focus-visible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '@media (pointer: coarse)': { minHeight: 44 },
-        [theme.breakpoints.down('sm')]: { fontSize: 11 },
+        [theme.breakpoints.down('sm')]: { fontSize: 11, padding: '0 12px 0 3px' },
     },
     filters: {
         display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginInlineStart: 'auto',

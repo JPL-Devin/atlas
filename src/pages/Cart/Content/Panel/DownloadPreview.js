@@ -25,12 +25,12 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const script = method === 'wget' || method === 'curl'
     const supportsUnion = zip || script
     const stamp = timestamp || exampleTimestamp
-    const extension = script ? scriptExtension(method, union, navigator.userAgent) : method
+    const extension = script ? scriptExtension(method, navigator.userAgent) : method
     const artifact = downloadFilename(method, stamp, extension)
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
     const output = union
         ? 'Keep original archive folders. If entries include the same file and release, save it once.'
-        : `${zip ? 'Use separate folders for cart entries.' : 'Use one output folder and keep relative subfolders for folder items.'} Turn on to keep archive paths and save overlapping files once per release.`
+        : 'One numbered folder per cart item. Turn on to keep archive paths and save overlapping files once per release.'
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'
             : 'Give the URL list to your download tool.'
@@ -84,7 +84,7 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
 
     return (
         <Box sx={{ display: 'grid', gap: 3, mb: 4, minWidth: 0 }}>
-            {supportsUnion && (
+            {supportsUnion && items.length > 1 && (
                 <FormControlLabel labelPlacement="start" sx={{
                     ...bordered, m: 0, p: '8px 6px 8px 12px', gap: 2, justifyContent: 'space-between', minHeight: 60,
                     bgcolor: union ? 'swatches.blue.blue50' : 'common.white',

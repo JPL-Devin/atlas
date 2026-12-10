@@ -144,7 +144,7 @@ test('ZIP preview updates for checked entries, product types and Union without r
     const union = page.getByRole('switch', { name: 'Union all by archive path' })
     const summary = page.getByLabel('Download summary')
     await expect(summary).toHaveAttribute('aria-live', 'polite')
-    await union.check()
+    await expect(union).toBeChecked()
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(tree.getByText('bundle', { exact: true })).toBeVisible()
     await expect(tree.getByText('a.img', { exact: true })).toBeVisible()
@@ -155,6 +155,7 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(summary.locator('dd').last()).toHaveText('At download')
     await expect(summary.locator('dd').last()).toHaveAttribute('title', 'Calculated at download')
     await union.uncheck()
+    await expect(union).toHaveAccessibleDescription(/One numbered folder per cart item/)
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
     await expect(tree).toContainText('0_query')
@@ -181,6 +182,7 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(tree).toContainText('a.jpg')
     await expect(tree).not.toContainText('a.img')
     await page.getByRole('radio', { name: /^WGET/ }).check()
+    await expect(tree).toContainText('0_image')
     await expect(page.getByText('Atlas saves a shell script', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Copy example' })).toBeVisible()
     await expect(page.getByText(/^bash pdsimg-atlas-wget_.*\.sh$/)).toBeVisible()
@@ -191,6 +193,9 @@ test('ZIP preview updates for checked entries, product types and Union without r
     await expect(summary.getByText('Unique files')).toBeVisible()
     await page.getByRole('radio', { name: /^CURL/ }).check()
     await expect(summary.getByText('Unique files')).toBeVisible()
+    await union.uncheck()
+    await expect(tree).toContainText('0_image')
+    await union.check()
     await page.getByRole('radio', { name: /^CSV/ }).check()
     await expect(page.getByText('Atlas saves a URL list', { exact: true })).toBeVisible()
     await expect(union).toHaveCount(0)
@@ -224,8 +229,9 @@ test('script previews honor Browse Image selection for folder entries', async ({
     const summary = page.getByLabel('Download summary')
     for (const method of [/^WGET/, /^CURL/]) {
         await page.getByRole('radio', { name: method }).check()
-        await expect(tree.getByText('data', { exact: true })).toBeVisible()
-        await expect(tree.getByText('3 matching files', { exact: true })).toBeVisible()
+        await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toHaveCount(0)
+        await expect(tree.getByText('Paths resolved at download')).toBeVisible()
+        await expect(tree.getByText('3 files', { exact: true })).toBeVisible()
         await expect(summary.locator('dd').first()).toHaveText('3')
     }
     expect(searches).toHaveLength(0)
@@ -469,7 +475,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(page.getByRole('main').getByRole('heading', { name: 'Cart', exact: true })).toBeFocused()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
-    await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Union all by archive path' })).toHaveCount(0)
     await expect(page.getByLabel('Download summary').locator('dd').last()).toHaveText('1')
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
@@ -545,25 +551,37 @@ test('Restore can be undone after opening Cart, preserving the original selectio
 })
 
 test('download settings survive History and are shared with mobile review', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([{
-        type: 'image', item: { uri: '/bundle/product.img', size: 1048576, related: { browse: { uri: '/bundle/product.jpg', size: 524288 } } },
-    }])))
+    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([
+        { type: 'file', item: { uri: '/bundle/other.img' } },
+        { type: 'image', item: { uri: '/bundle/product.img', size: 1048576, related: { browse: { uri: '/bundle/product.jpg', size: 524288 } } } },
+    ])))
     await page.goto('/cart')
     await page.getByRole('checkbox', { name: 'Browse Image' }).check()
     await page.getByRole('radio', { name: /^WGET/ }).check()
-    await page.getByRole('switch', { name: 'Union all by archive path' }).check()
+    const union = page.getByRole('switch', { name: 'Union all by archive path' })
+    await expect(union).toBeChecked()
+    await union.uncheck()
     await historyLink(page).click()
     await cartLink(page).click()
     await expect(page.getByRole('radio', { name: /^WGET/ })).toBeChecked()
     await expect(page.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: 'Download ZIP', exact: true }))
-        .toHaveAccessibleDescription(/512.0 KiB before dedupe.*Product types from review/)
+        .toHaveAccessibleDescription(/512.0 KiB.*Product types from review.*One folder per cart item/)
+    await expect(union).not.toBeChecked()
     await page.getByRole('button', { name: 'Review download options' }).click()
     const review = page.getByRole('dialog', { name: 'Download review' })
     await expect(review.getByRole('radio', { name: /^WGET/ })).toBeChecked()
     await expect(review.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
-    await expect(review.getByRole('switch', { name: 'Union all by archive path' })).toBeChecked()
+    await expect(review.getByRole('switch', { name: 'Union all by archive path' })).not.toBeChecked()
+    await review.getByRole('button', { name: 'Close download review' }).click()
+    const other = page.getByRole('checkbox', { name: 'Select other.img' })
+    await other.uncheck()
+    await expect(union).toHaveCount(0)
+    await other.check()
+    await expect(union).not.toBeChecked()
+    await page.reload()
+    await expect(union).toBeChecked()
 })
 
 test('cart restore reports storage failure without changing the cart or claiming success', async ({ page }) => {
@@ -824,6 +842,12 @@ test('sort and select all align with the cart row rails and checkboxes across wi
     }
     for (const width of [1440, 1024, 390, 320]) {
         await page.setViewportSize({ width, height: 900 })
+        if (width < 400) {
+            const [filtersBox, sortBox] = await Promise.all([
+                page.getByRole('group', { name: 'Item types' }).boundingBox(), sort.boundingBox(),
+            ])
+            expect(filtersBox.y - (sortBox.y + sortBox.height)).toBeGreaterThanOrEqual(10)
+        }
         await checkAlignment(3)
         await file.click()
         await expect(master).toHaveAccessibleName('Select all matching items')
