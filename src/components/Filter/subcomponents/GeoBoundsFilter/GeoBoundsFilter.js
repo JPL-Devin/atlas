@@ -4,6 +4,7 @@ import PropTypes from 'prop-types'
 import {
     Box,
     Button,
+    Slider,
     TextField,
     ToggleButton,
     ToggleButtonGroup,
@@ -24,19 +25,41 @@ import {
 import { setFieldState, setWorkspace } from '../../../../core/redux/actions/actions'
 
 const inputPositions = { north: '1 / 2', west: '2 / 1', east: '2 / 3', south: '3 / 2' }
+const coverageAxes = [
+    { label: 'Longitude width', edges: ['west', 'east'] },
+    { label: 'Latitude height', edges: ['south', 'north'] },
+]
+const edgeLabel = (edge) => edge[0].toUpperCase() + edge.slice(1)
 
-const CoverageBar = ({ label, start, end, limit, wrap }) => {
-    const toPercent = (value) => ((value + limit) * 100) / (2 * limit)
-    const segments = wrap
-        ? [
-              [start, limit],
-              [-limit, end],
-          ]
-        : [[start, end]]
+const CoverageSlider = ({ label, edges, bounds, onChange }) => {
+    const [start, end] = edges.map((edge) => bounds[edge])
+    const limit = Math.abs(GEO_LIMITS[edges[0]])
+    const wrap = start > end
+    const thumbs = wrap ? [...edges].reverse() : edges
+    const values = thumbs.map((edge) => bounds[edge])
     const size = end - start + (wrap ? 2 * limit : 0)
 
     return (
-        <Box sx={{ display: 'grid', gap: 1 }}>
+        <Box sx={{ px: 2 }}>
+            <Slider
+                value={values}
+                min={-limit}
+                max={limit}
+                step={0.01}
+                disableSwap
+                track={wrap ? 'inverted' : 'normal'}
+                getAriaLabel={(index) => edgeLabel(thumbs[index])}
+                getAriaValueText={(value) => `${value}°`}
+                valueLabelDisplay="auto"
+                onChange={(_, next, index) => {
+                    const fixed = values[1 - index]
+                    const moved = next.find((value) => value !== fixed) ?? fixed
+                    onChange(
+                        thumbs[index],
+                        index === 0 ? Math.min(moved, fixed) : Math.max(moved, fixed)
+                    )
+                }}
+            />
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Typography variant="caption">−{limit}°</Typography>
                 <Typography variant="caption">
@@ -44,39 +67,15 @@ const CoverageBar = ({ label, start, end, limit, wrap }) => {
                 </Typography>
                 <Typography variant="caption">{limit}°</Typography>
             </Box>
-            <Box
-                aria-hidden="true"
-                sx={{
-                    position: 'relative',
-                    bgcolor: 'action.selected',
-                    height: 8,
-                    borderRadius: '4px',
-                }}
-            >
-                {segments.map(([from, to]) => (
-                    <Box
-                        key={from}
-                        sx={{
-                            position: 'absolute',
-                            bgcolor: 'accent.main',
-                            height: '100%',
-                            borderRadius: 'inherit',
-                            left: `${toPercent(from)}%`,
-                            width: `${toPercent(to) - toPercent(from)}%`,
-                        }}
-                    />
-                ))}
-            </Box>
         </Box>
     )
 }
 
-CoverageBar.propTypes = {
+CoverageSlider.propTypes = {
     label: PropTypes.string.isRequired,
-    start: PropTypes.number.isRequired,
-    end: PropTypes.number.isRequired,
-    limit: PropTypes.number.isRequired,
-    wrap: PropTypes.bool,
+    edges: PropTypes.arrayOf(PropTypes.string).isRequired,
+    bounds: PropTypes.objectOf(PropTypes.number).isRequired,
+    onChange: PropTypes.func.isRequired,
 }
 
 const GeoBoundsFilter = ({ filterKey, facetId }) => {
@@ -95,10 +94,12 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
         getAppConfig().enableMap && getMapBoundaryFacet(mapping)?.field === facet.get('field')
     const [draft, setDraft] = useState(() => applied?.toJS() ?? {})
     const [invalidInput, setInvalidInput] = useState({})
+    const [sliderBounds, setSliderBounds] = useState(() => getGeoBounds(draft.bounds))
 
     useEffect(() => {
         setDraft(applied?.toJS() ?? {})
         setInvalidInput({})
+        setSliderBounds(getGeoBounds(applied?.get('bounds')?.toJS()))
     }, [applied])
 
     const state = normalizeGeoState(draft, geoType)
@@ -106,14 +107,41 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
     const hasBounds = hasGeoBounds(state?.bounds)
     const hasApplied = hasGeoBounds(applied?.get('bounds')?.toJS())
     const canSearch = !invalid && (hasBounds || hasApplied)
-    const { west, south, east, north } = getGeoBounds(state?.bounds)
     const relation = draft.relation || 'intersects'
     const update = (next) => dispatch(setFieldState(filterKey, facetId, next))
+
+    const changeBound = (edge, value, valid, fromSlider = false) => {
+        const nextInvalid = { ...invalidInput, [edge]: !valid }
+        const bounds = { ...draft.bounds, [edge]: value }
+        setInvalidInput(nextInvalid)
+        setDraft({ ...draft, bounds })
+
+        const { edges } = coverageAxes.find((axis) => axis.edges.includes(edge))
+        const axis =
+            !edges.some((key) => nextInvalid[key]) &&
+            normalizeGeoState(
+                {
+                    bounds: Object.fromEntries(edges.map((key) => [key, bounds[key]])),
+                },
+                geoType
+            )
+        if (axis) {
+            const next = getGeoBounds(axis.bounds)
+            setSliderBounds((current) => ({
+                ...current,
+                [edges[0]]: next[edges[0]],
+                [edges[1]]: next[edges[1]],
+            }))
+        } else if (fromSlider) {
+            setSliderBounds((current) => ({ ...current, [edge]: value }))
+        }
+    }
 
     const clear = () => {
         const empty = normalizeGeoState({}, geoType)
         setDraft(empty)
         setInvalidInput({})
+        setSliderBounds(getGeoBounds())
         if (hasApplied) {
             update(empty)
         }
@@ -189,15 +217,13 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                             sx={{ gridArea, minWidth: 0 }}
                             size="small"
                             type="number"
-                            label={edge[0].toUpperCase() + edge.slice(1)}
+                            label={edgeLabel(edge)}
                             value={draft.bounds?.[edge] ?? ''}
                             inputProps={{ min: -limit, max: limit, step: 'any' }}
                             error={!!invalidInput[edge]}
-                            onChange={({ target }) => {
-                                const { value, validity } = target
-                                setInvalidInput({ ...invalidInput, [edge]: !validity.valid })
-                                setDraft({ ...draft, bounds: { ...draft.bounds, [edge]: value } })
-                            }}
+                            onChange={({ target }) =>
+                                changeBound(edge, target.value, target.validity.valid)
+                            }
                         />
                     )
                 })}
@@ -211,25 +237,25 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                     Lon ±180°
                 </Typography>
             </Box>
-            {invalid ? (
+            {invalid && (
                 <Typography variant="caption" color="error" role="alert">
                     Enter coordinates within range. North must not be below South.
                 </Typography>
-            ) : (
-                <Box sx={{ display: 'grid', gap: 2 }}>
-                    <Typography variant="caption" component="div" sx={{ fontWeight: 600 }}>
-                        Coverage
-                    </Typography>
-                    <CoverageBar
-                        label="Longitude width"
-                        start={west}
-                        end={east}
-                        limit={180}
-                        wrap={west > east}
-                    />
-                    <CoverageBar label="Latitude height" start={south} end={north} limit={90} />
-                </Box>
             )}
+            <Box sx={{ display: 'grid', gap: 2 }}>
+                <Typography variant="caption" component="div" sx={{ fontWeight: 600 }}>
+                    Coverage
+                </Typography>
+                {coverageAxes.map(({ label, edges }) => (
+                    <CoverageSlider
+                        key={label}
+                        label={label}
+                        edges={edges}
+                        bounds={sliderBounds}
+                        onChange={(edge, value) => changeBound(edge, value, true, true)}
+                    />
+                ))}
+            </Box>
             {canDraw && (
                 <Box
                     sx={{
