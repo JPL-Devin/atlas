@@ -148,6 +148,41 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
     })
 })
 
+test('Atlas dismisses the plotted center preview when zooming or removing its marker', async ({ page }) => {
+    await mockAtlasSearch(page, {
+        resultHits: [{
+            _id: 'mro-preview',
+            _source: { gather: {
+                uri: 'mro-preview',
+                common: { mission: 'mro', target: 'Mars', geo_location: [0, 0] },
+                pds_archive: { file_name: 'mro-preview.img' },
+            } },
+        }],
+        activeMissions: [{ key: 'mro', doc_count: 1 }],
+        url: '/search?gather.common.mission=mro',
+    })
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    const centersToggle = page.getByRole('button', { name: 'Plot centers' })
+    await centersToggle.click()
+    const pin = page.locator('.marker-pin')
+    const preview = page.getByText('mro-preview.img', { exact: true })
+    await pin.hover()
+    await expect(preview).toBeVisible()
+    const zoom = () => page.evaluate(() => window.CartoCosmosMap.getZoom())
+    const initialZoom = await zoom()
+    await page.mouse.wheel(0, -90)
+    await expect.poll(zoom).toBeGreaterThan(initialZoom)
+    await expect(preview).toHaveCount(0)
+
+    await centersToggle.focus()
+    await page.mouse.move(740, 15)
+    await pin.hover()
+    await expect(preview).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(pin).toHaveCount(0)
+    await expect(preview).toHaveCount(0)
+})
+
 test('Atlas dismisses the heatmap tooltip when its cell is removed', async ({ page }) => {
     await mockAtlasSearch(page, {
         activeMissions: [{ key: 'mro', doc_count: 547 }],

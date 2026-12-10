@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import PropTypes from 'prop-types'
 import { useNavigate } from 'react-router-dom'
@@ -29,12 +29,12 @@ const matchesTarget = (result, target) => {
     const targets = Array.isArray(value) ? value : [value]
     return targets.some((name) => typeof name === 'string' && name.toLowerCase() === target)
 }
-let hoverInfo = null
 
 const MapListener = (props) => {
     const { parentClass, firstOpen, visible } = props
 
     const navigate = useNavigate()
+    const closePreview = useRef(null)
 
     const results = useSelector((state) => {
         const r = state.getIn(['results'])
@@ -90,7 +90,6 @@ const MapListener = (props) => {
                         .on('click', handleClick)
                         .on('add', bindMiddleClick)
                         .on('mouseover', handleHover)
-                        .on('mouseout', handleLeave)
                     marker.data = r
                     window.clusterGroup.addLayer(marker)
                 }
@@ -143,14 +142,7 @@ const MapListener = (props) => {
                     }
                 },
                 onEachFeature: function (feature, layer) {
-                    layer.on('mouseover', function (e) {
-                        layer.setStyle({ fillOpacity: 0.15, weight: '3' })
-                        handleHover(e)
-                    })
-                    layer.on('mouseout', function (e) {
-                        layer.setStyle({ fillOpacity: 0.05, weight: '2' })
-                        handleLeave()
-                    })
+                    layer.on('mouseover', handleHover)
                     layer.on('click', handleClick)
                     layer.on('add', bindMiddleClick)
                 },
@@ -251,40 +243,24 @@ const MapListener = (props) => {
         }, 200)
     }
     const handleHover = (e) => {
+        const map = window.CartoCosmosMap
         const parentDiv = document.getElementsByClassName(parentClass)[0]
-        if (!parentDiv) return
+        if (!map || !parentDiv) return
 
-        const s = e.target.data
-            ? getIn(e.target, 'data._source')
-            : getIn(e.target, 'feature.properties')
+        closePreview.current?.()
 
-        handleLeave()
-
-        if (e.target._icon) e.target._icon.children[0].style.background = 'red'
-
-        if (hoverInfo == null) {
-            hoverInfo = document.createElement('div')
-            hoverInfo.id = '_MapListener_hover_info'
-        }
-
+        const layer = e.target
+        const pin = layer.getElement()?.querySelector('.marker-pin')
+        if (pin) pin.style.background = 'red'
+        else layer.setStyle({ fillOpacity: 0.15, weight: '3' })
+        const s = layer.data ? getIn(layer, 'data._source') : getIn(layer, 'feature.properties')
         const release_id = getIn(s, ES_PATHS.release_id)
-
         const thumb_id = getIn(s, ES_PATHS.thumb)
-
         const imgURL = getPDSUrl(thumb_id, release_id, AVAILABLE_URI_SIZES.sm)
 
         const width = 180
-        /*
-        let markup = [
-            `<img src="${imgURL}" width="${width}" height="${width}" style="object-fit: contain;" />`,
-            `<div style="padding: 4px 8px; text-align: center; overflow: hidden; text-overflow: ellipsis;">`,
-            getIn(s, 'pds_archive.file_name'),
-            '</div>',
-        ].join('\n')
-        hoverInfo.innerHTML = markup
-        */
-
-        hoverInfo.replaceChildren();
+        const hoverInfo = document.createElement('div')
+        hoverInfo.id = '_MapListener_hover_info'
 
         const hoverInfoImg = document.createElement('img')
         hoverInfoImg.src = imgURL
@@ -312,26 +288,30 @@ const MapListener = (props) => {
         hoverInfo.style.boxShadow = '0px 2px 2px 0px rgba(0,0,0,0.2)'
         hoverInfo.style.borderRadius = '2px'
         hoverInfo.style.zIndex = 9001
-        hoverInfo.style.opacity = 1
         hoverInfo.style.pointerEvents = 'none'
-        hoverInfo.style.transition = 'opacity 0.2s ease-in'
         hoverInfo.style.transform = 'translateX(-50%)'
-        hoverInfo.style.left = `${e.containerPoint.x + 0}px`
+        hoverInfo.style.left = `${e.containerPoint.x}px`
         hoverInfo.style.top = `${e.containerPoint.y - width + 6}px`
 
         parentDiv.appendChild(hoverInfo)
-    }
-    const handleLeave = (e) => {
-        if (e) e.target._icon.children[0].style.background = '#ffd400'
 
-        if (hoverInfo) {
-            hoverInfo.style.opacity = 0
+        const dismiss = () => {
+            layer.off('mouseout remove', dismiss)
+            map.off('zoomstart movestart', dismiss)
+            hoverInfo.remove()
+            if (pin) pin.style.background = '#ffd400'
+            else layer.setStyle({ fillOpacity: 0.05, weight: '2' })
+            closePreview.current = null
         }
+        closePreview.current = dismiss
+        layer.on('mouseout remove', dismiss)
+        map.on('zoomstart movestart', dismiss)
     }
 
     useEffect(() => {
         sASubscribe(sAKeys.HOVERED_RESULT, 'MapListener_Hover', updateMarker)
         sASubscribe(sAKeys.MAP_READY, 'MapListener_MapReady', () => {
+            closePreview.current?.()
             updateClusters()
             updateFootprints()
             updateGeoGrid()
@@ -351,8 +331,12 @@ const MapListener = (props) => {
         if (firstOpen) updateGeoGrid()
     }, [geoGrid, firstOpen])
     useEffect(() => {
-        if (!visible) window.geoGridLayer?.eachLayer((layer) => layer.closeTooltip())
+        if (!visible) {
+            closePreview.current?.()
+            window.geoGridLayer?.eachLayer((layer) => layer.closeTooltip())
+        }
     }, [visible])
+    useEffect(() => () => closePreview.current?.(), [])
 
     return null
 }
