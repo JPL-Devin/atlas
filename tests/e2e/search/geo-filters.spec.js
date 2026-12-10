@@ -3,19 +3,19 @@ import { test, expect } from '@playwright/test'
 const locationField = 'gather.common.geo_location'
 const footprintField = 'gather.common.geo_footprint'
 
-const mockRawsSearch = async (page) => {
+const mockAtlasSearch = async (page) => {
     await page.addInitScript(() => {
         let config = {}
         Object.defineProperty(window, 'APP_CONFIG', {
-            get: () => ({ ...config, APP_INSTANCE: 'raws', DOMAIN: location.origin + '/mock' }),
+            get: () => ({ ...config, APP_INSTANCE: 'atlas', DOMAIN: location.origin + '/mock' }),
             set: (value) => {
                 config = value
             },
         })
     })
-    await page.route('**/search/raws-test/_mapping', (route) => route.fulfill({
+    await page.route('**/search/atlas/_mapping', (route) => route.fulfill({
         json: {
-            'raws-test': {
+            atlas: {
                 mappings: {
                     properties: {
                         gather: {
@@ -35,7 +35,7 @@ const mockRawsSearch = async (page) => {
         },
     }))
     const resultQueries = []
-    await page.route('**/search/raws-test/_search', (route) => {
+    await page.route('**/search/atlas/_search', (route) => {
         const request = route.request().postDataJSON()
         if (request.size > 0) resultQueries.push(request.query)
         return route.fulfill({
@@ -52,8 +52,8 @@ const mockRawsSearch = async (page) => {
     return resultQueries
 }
 
-test('Raws map drawing submits a bounding box with both axes', async ({ page }) => {
-    const queries = await mockRawsSearch(page)
+test('Atlas map drawing submits a bounding box with both axes', async ({ page }) => {
+    const queries = await mockAtlasSearch(page)
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
@@ -76,8 +76,8 @@ test('Raws map drawing submits a bounding box with both axes', async ({ page }) 
     })
 })
 
-test('Raws can add both geo filters and search for intersecting footprints', async ({ page }) => {
-    const queries = await mockRawsSearch(page)
+test('Atlas can add both geo filters and search for intersecting footprints', async ({ page }) => {
+    const queries = await mockAtlasSearch(page)
     await page.getByRole('button', { name: 'add filter' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('treeitem', { name: 'Common' }).click()
