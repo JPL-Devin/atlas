@@ -31,6 +31,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
     options: {
         draw: {
             rectangle: {
+                showArea: false,
                 shapeOptions: {
                     color: '#62c6f5',
                     opacity: 1,

@@ -53,27 +53,41 @@ const mockAtlasSearch = async (page) => {
 }
 
 test('Atlas map drawing submits a bounding box with both axes', async ({ page }) => {
+    const pageErrors = []
+    page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message))
     const queries = await mockAtlasSearch(page)
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
-    await expect(page.locator('.leaflet-draw-draw-rectangle')).toBeVisible()
+    await page.locator('.leaflet-draw-draw-rectangle').click()
 
-    // Send the Leaflet rectangle event with known coordinates, without depending on tile loads.
-    await page.evaluate(() => {
-        window.CartoCosmosMap.fire('draw:created', {
-            layer: window.L.rectangle([[-10, -50], [20, 30]]),
-            layerType: 'rectangle',
+    const map = page.locator('#map-container')
+    const { x, y, width, height } = await map.boundingBox()
+    const start = { x: Math.round(x + width * 0.4), y: Math.round(y + height * 0.4) }
+    const end = { x: Math.round(x + width * 0.6), y: Math.round(y + height * 0.6) }
+    const [topLeft, bottomRight] = await page.evaluate(([start, end]) => {
+        const map = window.CartoCosmosMap
+        return [start, end].map(({ x, y }) => {
+            const event = new MouseEvent('mousemove', { clientX: x, clientY: y })
+            const { lat, lng } = map.mouseEventToLatLng(event)
+            return { lat: Number(lat.toFixed(6)), lon: Number(lng.toFixed(6)) }
         })
-    })
+    }, [start, end])
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: 10 })
+    await page.mouse.up()
+
+    expect(pageErrors.join('\n')).not.toContain('readableArea')
     await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
         geo_bounding_box: {
             [locationField]: {
-                top_left: { lon: -50, lat: 20 },
-                bottom_right: { lon: 30, lat: -10 },
+                top_left: topLeft,
+                bottom_right: bottomRight,
             },
         },
     })
+    await expect(page.getByText(/^Map area:/)).toBeVisible()
 })
 
 test('Atlas can add both geo filters and search for intersecting footprints', async ({ page }) => {
