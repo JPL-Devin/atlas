@@ -141,8 +141,8 @@ test('ZIP preview updates for checked entries, product types and folder layout w
     const cartBar = page.locator('[data-cart-bar]').first()
     await expect(cartBar.getByRole('checkbox').locator('..').locator('svg')).toHaveCSS('fill', 'rgb(11, 61, 145)')
     const barBackground = await cartBar.evaluate((element) => getComputedStyle(element).backgroundColor)
-    const individual = page.getByRole('switch', { name: 'Separate folder per cart item' })
-    const layoutHelp = 'By default Atlas combines everything into the original archive paths and saves duplicates once. Turn on to keep each item apart.'
+    const individual = page.getByRole('switch', { name: 'Flat folder per cart item' })
+    const layoutHelp = "By default Atlas combines everything into the original archive paths and saves duplicates once. Turn on to put each item's files directly in its own numbered folder."
     const summary = page.getByLabel('Download summary')
     await expect(summary).toHaveAttribute('aria-live', 'polite')
     await expect(individual).not.toBeChecked()
@@ -159,7 +159,7 @@ test('ZIP preview updates for checked entries, product types and folder layout w
     await expect(summary.locator('dd').last()).toHaveAttribute('title', 'Calculated at download')
     await individual.check()
     await expect(individual).toHaveAccessibleDescription(layoutHelp)
-    await expect(page.getByText("Each cart item's files are in its own numbered folder, e.g. 0_query/.")).toBeVisible()
+    await expect(page.getByText("Each cart item's files sit directly in its own numbered folder, e.g. 0_query/, without archive subfolders.")).toBeVisible()
     await expect(treeHeader).toHaveCSS('background-color', barBackground)
     await expect(summary.locator('dt')).toHaveText(['Matched files', 'Estimated size'])
     await expect(tree).toContainText('0_query')
@@ -224,7 +224,7 @@ test('script previews honor Browse Image selection for folder entries', async ({
                 total: 73,
                 related: { src: { count: 73 }, browse: { count: 3 } },
             },
-        }]))
+        }, { type: 'file', checked: false, item: { uri: '/bundle/other.img' } }]))
     })
     await page.goto('/cart')
     await page.getByRole('checkbox', { name: 'Browse Image', exact: true }).check()
@@ -233,11 +233,16 @@ test('script previews honor Browse Image selection for folder entries', async ({
     const summary = page.getByLabel('Download summary')
     for (const method of [/^WGET/, /^CURL/]) {
         await page.getByRole('radio', { name: method }).check()
-        await expect(page.getByRole('switch', { name: 'Separate folder per cart item' })).toHaveCount(0)
+        await expect(page.getByRole('switch', { name: 'Flat folder per cart item' })).toHaveCount(0)
         await expect(tree.getByText('Paths resolved at download')).toBeVisible()
         await expect(tree.getByText('3 files', { exact: true })).toBeVisible()
         await expect(summary.locator('dd').first()).toHaveText('3')
     }
+    await page.getByRole('checkbox', { name: 'Select other.img' }).check()
+    const individual = page.getByRole('switch', { name: 'Flat folder per cart item' })
+    await expect(individual).toHaveAccessibleDescription(/Selected folders keep their own subfolders/)
+    await individual.check()
+    await expect(page.getByText(/numbered folder instead of its original archive path.*keep their own subfolders/)).toBeVisible()
     expect(searches).toHaveLength(0)
 })
 
@@ -312,7 +317,7 @@ test('download summary keeps labels and large values on one line at narrow width
     await review.getByRole('checkbox', { name: 'Primary Product / File' }).check()
     await review.getByRole('radio', { name: /^ZIP/ }).check()
     const summary = review.getByLabel('Download summary')
-    const individual = review.getByRole('switch', { name: 'Separate folder per cart item' })
+    const individual = review.getByRole('switch', { name: 'Flat folder per cart item' })
     for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 })
         for (const enabled of [false, true]) {
@@ -479,7 +484,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(page.getByRole('main').getByRole('heading', { name: 'Cart', exact: true })).toBeFocused()
     await expect(page.getByText('1 of 2 selected')).toBeVisible()
     await expect(page.getByRole('radio', { name: /^ZIP/i })).toBeChecked()
-    await expect(page.getByRole('switch', { name: 'Separate folder per cart item' })).toHaveCount(0)
+    await expect(page.getByRole('switch', { name: 'Flat folder per cart item' })).toHaveCount(0)
     await expect(page.getByLabel('Download summary').locator('dd').last()).toHaveText('1')
     await expect(page.getByText(/^pdsimg-atlas-zip_\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}_\d{3}\.zip$/)).toBeVisible()
 
@@ -562,7 +567,7 @@ test('download settings survive History and are shared with mobile review', asyn
     await page.goto('/cart')
     await page.getByRole('checkbox', { name: 'Browse Image' }).check()
     await page.getByRole('radio', { name: /^WGET/ }).check()
-    const individual = page.getByRole('switch', { name: 'Separate folder per cart item' })
+    const individual = page.getByRole('switch', { name: 'Flat folder per cart item' })
     await expect(individual).not.toBeChecked()
     await individual.check()
     await historyLink(page).click()
@@ -571,13 +576,13 @@ test('download settings survive History and are shared with mobile review', asyn
     await expect(page.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: 'Download ZIP', exact: true }))
-        .toHaveAccessibleDescription(/512.0 KiB.*Product types from review.*One numbered folder per cart item/)
+        .toHaveAccessibleDescription(/512.0 KiB.*Product types from review.*Flat numbered folder per cart item/)
     await expect(individual).toBeChecked()
     await page.getByRole('button', { name: 'Review download options' }).click()
     const review = page.getByRole('dialog', { name: 'Download review' })
     await expect(review.getByRole('radio', { name: /^WGET/ })).toBeChecked()
     await expect(review.getByRole('checkbox', { name: 'Browse Image' })).toBeChecked()
-    await expect(review.getByRole('switch', { name: 'Separate folder per cart item' })).toBeChecked()
+    await expect(review.getByRole('switch', { name: 'Flat folder per cart item' })).toBeChecked()
     await review.getByRole('button', { name: 'Close download review' }).click()
     const other = page.getByRole('checkbox', { name: 'Select other.img' })
     await other.uncheck()
@@ -597,10 +602,10 @@ test('restoring an older split download turns on individual folders', async ({ p
     }])))
     await page.goto('/cart?view=history')
     const row = page.getByRole('article', { name: /^ZIP download,/ })
-    await expect(row.getByText('Primary Product / File · Separate folders')).toBeVisible()
+    await expect(row.getByText('Primary Product / File · Flat folders')).toBeVisible()
     await row.getByRole('button', { name: 'Restore to cart' }).click()
     await page.getByRole('link', { name: 'View cart' }).click()
-    await expect(page.getByRole('switch', { name: 'Separate folder per cart item' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Flat folder per cart item' })).toBeChecked()
     await expect(page.getByLabel('Example file tree')).toContainText('0_file')
 })
 
@@ -1069,7 +1074,7 @@ test('shows chronological single and grouped downloads with read-only group deta
         await expect(row.getByRole('region', { name: 'Download details' })).toHaveCount(0)
     }
     for (const exported of [csv, txt]) {
-        await expect(exported.getByText(/Separate folders/)).toHaveCount(0)
+        await expect(exported.getByText(/Flat folders/)).toHaveCount(0)
         await exported.getByRole('button', { name: /^Show details/ }).click()
         const exportDetails = exported.getByRole('region', { name: 'Download details' })
         await expect(exportDetails).toBeVisible()
@@ -1126,13 +1131,14 @@ test('shows chronological single and grouped downloads with read-only group deta
     const detail = retrieval.getByRole('region', { name: 'Download details' })
     await expect(detail.getByText('Method: CURL')).toBeVisible()
     await expect(detail.getByText('Product types: Primary Product / File')).toBeVisible()
-    await expect(detail.getByText('Folder layout: Separate folder per item')).toBeVisible()
+    await expect(detail.getByText('Folder layout: Flat folder per item')).toBeVisible()
+    await expect(detail.getByText('Selected folders kept their own subfolders.')).toBeVisible()
     await expect(detail.getByText('What Atlas saved', { exact: false })).toHaveCount(0)
     await expect(detail.getByLabel('Example file tree')).toHaveCount(0)
     const items = detail.getByRole('group', { name: 'Items included' }).getByRole('article')
     await expect(items).toHaveCount(3)
     const item = items.filter({ has: page.getByRole('heading', { name: 'product.img' }) })
-    await item.scrollIntoViewIfNeeded()
+    await item.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await expect(item).toBeInViewport({ ratio: 1 })
     await expect(item.locator('[data-cart-metrics]')).toHaveText(/1\.0 KiB\s*1 file/)
     await expect(item.locator('[data-cart-preview] svg')).toBeVisible()

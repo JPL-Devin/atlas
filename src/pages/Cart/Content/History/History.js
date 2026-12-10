@@ -104,8 +104,11 @@ export default function History({ entries, onRestore }) {
                 </div>
                 <div><dt>Method:</dt>{' '}<dd>{entry.method.toUpperCase()}</dd></div>
                 <div><dt>Product types:</dt>{' '}<dd>{entry.productKeys.map((key) => productNames[key] || key).join(', ')}</dd></div>
-                {hasFolderLayout(entry) && <div><dt>Folder layout:</dt>{' '}<dd>{usesIndividualFolders(entry) ? 'Separate folder per item' : 'Archive paths'}</dd></div>}
+                {hasFolderLayout(entry) && <div><dt>Folder layout:</dt>{' '}<dd>{usesIndividualFolders(entry) ? 'Flat folder per item' : 'Archive paths'}</dd></div>}
             </Box>
+            {hasFolderLayout(entry) && usesIndividualFolders(entry) && entry.items.some(({ type }) => type === 'directory') && (
+                <Typography variant="body2">Selected folders kept their own subfolders.</Typography>
+            )}
             {entry.status?.startsWith('Partial') && <Typography variant="body2">
                 {entry.written != null && `Saved ${entry.written.toLocaleString()} ${entry.written === 1 ? 'file' : 'files'}. `}
                 {entry.savedBytes != null && `Saved output: ${humanFileSize(entry.savedBytes) ?? '0 B'}. `}
@@ -231,7 +234,7 @@ export default function History({ entries, onRestore }) {
                             .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
                         const remaining = entry.items.length - 2
                         const products = entry.productKeys.map((key) => productNames[key] || key).join(', ')
-                        const metadata = [products, hasFolderLayout(entry) && usesIndividualFolders(entry) && 'Separate folders'].filter(Boolean).join(' · ')
+                        const metadata = [products, hasFolderLayout(entry) && usesIndividualFolders(entry) && 'Flat folders'].filter(Boolean).join(' · ')
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon

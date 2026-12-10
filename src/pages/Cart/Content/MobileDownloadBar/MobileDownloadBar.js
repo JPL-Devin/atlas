@@ -95,6 +95,9 @@ const MobileDownloadBar = (props) => {
         return state.get('cart').toJS() || []
     })
     const checkedCart = cart.filter((v) => v.checked === true)
+    const layoutNote = union ? 'Original archive paths; duplicates saved once.'
+        : checkedCart.some(({ type }) => type === 'directory') ? 'Numbered folders; selected folders keep their subfolders.'
+            : 'Flat numbered folder per cart item.'
     const fileEstimate = summary.total > 0
         ? `${summary.unknownFolders ? 'At least ' : ''}${summary.total.toLocaleString()} ${summary.total === 1 ? 'file' : 'files'}`
         : summary.unknownFolders ? 'File count unknown' : '0 files'
@@ -132,7 +135,7 @@ const MobileDownloadBar = (props) => {
                             <strong>{formatDownloadSize(summary)}{union && summary.total > 1 ? ' before dedupe' : ''}</strong>
                         </div>
                         {checkedCart.length > 1 && (
-                            <FormControlLabel className={c.layoutToggle} label="Separate folder per cart item"
+                            <FormControlLabel className={c.layoutToggle} label="Flat folder per cart item"
                                 control={<Switch inputProps={{ role: 'switch', 'aria-describedby': 'cart-quick-zip-layout' }}
                                     size="small" checked={!union} onChange={(event) => setUnion(!event.target.checked)} />} />
                         )}
@@ -141,9 +144,7 @@ const MobileDownloadBar = (props) => {
                         {productKeys == null ? 'Default product types.' : 'Product types from review.'}
                         {hiddenChecked > 0 && ` Includes ${hiddenChecked} selected ${hiddenChecked === 1 ? 'item' : 'items'} hidden by filters.`}
                         {checkedCart.length > 1 && (
-                            <> <span id="cart-quick-zip-layout">
-                                {union ? 'Original archive paths; duplicates saved once.' : 'One numbered folder per cart item.'}
-                            </span></>
+                            <> <span id="cart-quick-zip-layout">{layoutNote}</span></>
                         )}
                     </div>
                     <div className={c.downloadActions}>

@@ -18,8 +18,9 @@ const exampleTimestamp = downloadTimestamp(new Date('2026-12-04T00:18:31.439Z'))
 const bordered = { border: 1, borderColor: 'swatches.grey.grey200', borderRadius: '8px' }
 const supporting = { fontSize: 13, lineHeight: 1.45, color: 'swatches.grey.grey600', letterSpacing: 0 }
 const code = { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12, overflowWrap: 'anywhere', minWidth: 0 }
-const layoutLabel = 'Separate folder per cart item'
-const layoutHelp = 'By default Atlas combines everything into the original archive paths and saves duplicates once. Turn on to keep each item apart.'
+const layoutLabel = 'Flat folder per cart item'
+const defaultLayoutHelp = 'By default Atlas combines everything into the original archive paths and saves duplicates once.'
+const nestedFolderHelp = 'Selected folders keep their own subfolders.'
 
 export default function DownloadPreview({ method, union, onUnion, timestamp, items, productKeys }) {
     const dispatch = useDispatch()
@@ -31,9 +32,15 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
     const extension = script ? scriptExtension(method, navigator.userAgent) : method
     const artifact = downloadFilename(method, stamp, extension)
     const root = script ? scriptOutputDirectory(method, stamp) : artifact.replace(/\.zip$/, '')
+    const hasFolderItem = items.some(({ type }) => type === 'directory')
+    const layoutHelp = `${defaultLayoutHelp} ${hasFolderItem
+        ? `Turn on to give each item its own numbered folder instead. ${nestedFolderHelp}`
+        : "Turn on to put each item's files directly in its own numbered folder."}`
     const output = union
         ? 'Files are in their original archive folders. Duplicates are saved once.'
-        : <>{'Each cart item\'s files are in its own numbered folder, e.g. '}<Box component="code" sx={code}>0_query/</Box>.</>
+        : hasFolderItem
+            ? `Each cart item gets its own numbered folder instead of its original archive path. ${nestedFolderHelp}`
+            : <>{"Each cart item's files sit directly in its own numbered folder, e.g. "}<Box component="code" sx={code}>0_query/</Box>, without archive subfolders.</>
     const instruction = zip ? 'Use your operating system’s unzip tool.'
         : method === 'csv' ? 'Import the download_url column into your download tool.'
             : 'Give the URL list to your download tool.'
