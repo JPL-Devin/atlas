@@ -292,10 +292,11 @@ export const buildRecordMenuItems = ({
 export const useContextMenu = () => {
     const [contextMenu, setContextMenu] = useState(null)
 
-    const openContextMenu = useCallback((e, data) => {
+    const openContextMenu = useCallback((e, data, anchor) => {
         e.preventDefault()
         e.stopPropagation()
-        setContextMenu({ mouseX: e.clientX, mouseY: e.clientY, data })
+        const bounds = anchor?.getBoundingClientRect()
+        setContextMenu({ mouseX: bounds?.right ?? e.clientX, mouseY: bounds?.bottom ?? e.clientY, data })
     }, [])
 
     const closeContextMenu = useCallback(() => {

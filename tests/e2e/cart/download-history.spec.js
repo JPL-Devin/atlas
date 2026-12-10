@@ -991,11 +991,11 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         JSON.stringify(body.query).includes('"gather.common.mission":"mars_2020"'))).toBe(true)
 
     await page.goto('/cart')
-    await page.getByRole('link', { name: 'Open record detail' }).click()
+    await page.getByRole('link', { name: 'Open record', exact: true }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/record' && url.searchParams.get('uri') === uri + '.xml')
 
     await page.goto('/cart')
-    await page.locator('[data-type="file"]').getByRole('button', { name: 'Item info and actions' }).click()
+    await page.locator('[data-type="file"]').getByRole('button', { name: 'More actions' }).click()
     await page.getByRole('menuitem', { name: 'Open containing folder in Archive Explorer' }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/archive-explorer' &&
         url.searchParams.get('uri') === uri.slice(0, uri.lastIndexOf('/')))
@@ -1005,6 +1005,90 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
     await expect(page.getByPlaceholder('Enter a Regular Expression')).toHaveValue(pattern)
     await expect.poll(() => requests.some((body) =>
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
+})
+
+test('cart actions distinguish navigation, item details, remove and more', async ({ page }) => {
+    const searches = []
+    await page.route('**/_mapping', (route) => route.fulfill({ json: {} }))
+    await page.route(/_search/, (route) => { searches.push(route.request().url()); return route.abort() })
+    await page.route('https://cart-previews.test/**', (route) => route.request().url().endsWith('broken.jpg')
+        ? route.abort()
+        : route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="navy"/></svg>',
+        }))
+    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([
+        { type: 'image', addedAt: 1796383103000, item: { uri: '/bundle/navcam.img', release_id: 2, images: ['https://cart-previews.test/fallback.svg'],
+            related: { src: { size: 1024 }, browse: { uri: 'https://cart-previews.test/broken.jpg' } } } },
+        { type: 'file', item: { uri: 'https://archive.test/data/metadata.XML?version=4' } },
+        { type: 'file', item: { uri: 'https://archive.test/data/label.LbL' } },
+        { type: 'query', item: { name: 'Saved Mars search', query: { bool: { must: [{ term: { mission: 'mars_2020' } }] } } } },
+        { type: 'regex', item: { name: 'Filename pattern', query: { bool: { must: [{ regexp: { uri: { value: '.*NAVCAM.*', case_insensitive: true } } }] } } } },
+    ])))
+    await page.goto('/cart')
+    const actions = (name) => page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+        .getByRole('group', { name: 'Item actions' })
+    const image = actions('navcam.img')
+    const expected = ['download product', 'Open record', 'Item details', 'remove from cart', 'More actions']
+    await expect.poll(() => image.locator('button, a').evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')))).toEqual(expected)
+    const positions = await image.locator('button, a').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().x))
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    await expect(image.getByRole('link', { name: 'Open record' }).getByTestId('PageviewIcon')).toBeVisible()
+    await expect(image.getByRole('button', { name: 'More actions' }).getByTestId('MoreVertIcon')).toBeVisible()
+    const direct = page.getByRole('link', { name: 'Open file in new tab' })
+    await expect(direct).toHaveCount(2)
+    for (const path of ['metadata.XML?version=4', 'label.LbL']) {
+        const link = direct.and(page.locator(`[href="https://archive.test/data/${path}"]`))
+        await expect(link).toHaveAttribute('target', '_blank')
+        await expect(link).toHaveAttribute('rel', 'noopener')
+        await expect(link.getByTestId('OpenInNewIcon')).toBeVisible()
+    }
+
+    const more = image.getByRole('button', { name: 'More actions' })
+    await more.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+
+    const info = image.getByRole('button', { name: 'Item details' })
+    await info.click()
+    const imageDetails = page.getByRole('dialog', { name: 'navcam.img' })
+    await expect(imageDetails.getByRole('img', { name: 'Preview of navcam.img' })).toHaveAttribute('src', /fallback.svg$/)
+    await expect(imageDetails.getByText('1.0 KiB')).toBeVisible()
+    await expect(imageDetails.getByText('Added to cart')).toBeVisible()
+    await imageDetails.getByRole('button', { name: 'Close item details' }).click()
+    await expect(info).toBeFocused()
+
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await actions('Saved Mars search').getByRole('button', { name: 'Item details' }).click()
+    const query = page.getByRole('dialog', { name: 'Saved Mars search' })
+    await expect(query.getByRole('heading', { name: 'Search filters' })).toBeVisible()
+    await expect(query.getByText('mars_2020', { exact: true })).toBeVisible()
+    await query.getByRole('button', { name: 'Copy full query' }).click()
+    await expect(query.getByRole('status')).toHaveText('Full query copied.')
+    expect(await page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()))).toEqual({ bool: { must: [{ term: { mission: 'mars_2020' } }] } })
+    await page.keyboard.press('Escape')
+
+    await actions('Filename pattern').getByRole('button', { name: 'Item details' }).click()
+    const regex = page.getByRole('dialog', { name: 'Filename pattern' })
+    await expect(regex.getByText('.*NAVCAM.*', { exact: true })).toBeVisible()
+    await expect(regex.getByText(/Case insensitive/)).toBeVisible()
+    await page.keyboard.press('Escape')
+    expect(searches).toHaveLength(0)
+
+    const remove = image.getByRole('button', { name: 'remove from cart' })
+    await remove.hover()
+    await expect(remove).toHaveCSS('color', 'rgb(198, 40, 40)')
+    await remove.click()
+    const confirmation = page.getByRole('dialog', { name: 'Remove item from cart?' })
+    await expect(confirmation.getByText('navcam.img', { exact: true })).toBeVisible()
+    await expect(confirmation).toHaveAccessibleDescription(/download history aren’t changed/)
+    await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveText('Remove')
+    await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveCSS('background-color', 'rgb(198, 40, 40)')
+    await expect(confirmation.getByRole('button', { name: 'no button' })).toBeFocused()
+    await confirmation.getByRole('button', { name: 'no button' }).click()
+    await expect(image).toBeVisible()
 })
 
 test('shows chronological single and grouped downloads with read-only group details', async ({ page }) => {

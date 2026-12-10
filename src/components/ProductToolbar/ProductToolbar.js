@@ -148,7 +148,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const ProductToolbar = (props) => {
-    const { result, noHover, isCart, cartIndex } = props
+    const { result, noHover, isCart, cartIndex, cartActionsBeforeRemove } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -238,6 +238,7 @@ const ProductToolbar = (props) => {
                         </IconButton>
                     </CenterTooltip>
                 ) : null}
+                {isCart && cartActionsBeforeRemove}
                 {(isCart || getAppConfig().enableCart) && (
                 <Tooltip
                     title={isInCart ? 'Remove from Cart' : 'Add to Cart'}
@@ -292,5 +293,7 @@ const ProductToolbar = (props) => {
         </div>
     )
 }
+
+ProductToolbar.propTypes = { cartActionsBeforeRemove: PropTypes.node }
 
 export default ProductToolbar

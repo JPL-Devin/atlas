@@ -14,7 +14,9 @@ import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import PageviewIcon from '@mui/icons-material/Pageview'
 import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCartOutlined'
 
 import { getAppConfig } from '../../../../core/appConfig'
@@ -22,6 +24,7 @@ import { compareCartAddedAt } from '../../../../core/cartStorage'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
 import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
+import { archiveDownloadUrl, archiveFilename } from '../../../../core/downloaders/archiveLayout'
 import { getPDSUrl, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
 
 import ProductToolbar from '../../../../components/ProductToolbar/ProductToolbar'
@@ -36,6 +39,7 @@ import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryTyp
 import { cartEntryDisplay } from '../cartEntryDisplay'
 import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
 import { cardBarBackground, cardBarDivider } from '../cardBarColors'
+import CartItemDetails from './CartItemDetails'
 
 const cartRenderLimit = 40
 const cartPagingThreshold = 200
@@ -231,13 +235,16 @@ const useStyles = makeStyles((theme) => ({
         '& .ProductToolbarInner': { background: 'transparent !important' },
         '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
         '@media (pointer: coarse)': { '& button, & a': { width: 44, height: 44 } },
-        '@container (max-width: 245px)': { gridColumn: '1 / -1', justifySelf: 'end' },
-        '@container (max-width: 300px)': {
+        '@container (max-width: 255px)': { gridColumn: '1 / -1', justifySelf: 'end' },
+        '@container (max-width: 380px)': {
             '@media (pointer: coarse)': { gridColumn: '1 / -1', justifySelf: 'end' },
         },
         '& svg': { fontSize: 17 },
         '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
         '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },
+        '& button[aria-label="remove from cart"]:hover, & button[aria-label="remove from cart"]:focus-visible': {
+            color: theme.palette.error.dark, background: theme.palette.error.light + '22',
+        },
     },
     emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
     emptyMessage: { fontSize: 20, marginBottom: theme.spacing(1) },
@@ -425,6 +432,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
     const navigate = useNavigate()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
     const [failedPreviews, setFailedPreviews] = useState([])
+    const [detailsOpen, setDetailsOpen] = useState(false)
     const [estimating, setEstimating] = useState(false)
     const { type, item } = data
     const { title: name, detail, full } = cartEntryDisplay(type, item)
@@ -435,9 +443,13 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
     let menuItems
     if (!readOnly && isProduct) {
         const recordUri = type === 'file' ? related?.uri || uri : uri
-        if (recordUri) {
+        const directFile = type === 'file' && /\.(?:xml|lbl)$/i.test(archiveFilename(uri) ?? '') &&
+            archiveDownloadUrl(uri, releaseId)
+        if (directFile) {
+            open = { label: 'Open file in new tab', href: directFile, external: true }
+        } else if (recordUri) {
             open = {
-                label: 'Open record detail',
+                label: 'Open record',
                 href: recordPageUrl(recordUri),
                 onClick: (event) => {
                     if (isNewTabClick(event) || event.shiftKey || event.altKey) {return}
@@ -549,14 +561,26 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                         <CartEntryType type={type} />
                         {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
                     </div>
-                    {!readOnly && <div className={c.actions}>
-                        {open && <Tooltip title={open.label} arrow><IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}><OpenInNewIcon fontSize="small" /></IconButton></Tooltip>}
-                        <Tooltip title="Item info and actions" arrow>
-                            <IconButton aria-label="Item info and actions" size="small" onClick={openContextMenu}>
-                                <InfoOutlinedIcon fontSize="small" />
+                    {!readOnly && <div className={c.actions} role="group" aria-label="Item actions">
+                        <ProductToolbar result={data} isCart cartIndex={index} noHover cartActionsBeforeRemove={<>
+                            {open && <Tooltip title={open.label} arrow>
+                                <IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}
+                                    target={open.external ? '_blank' : undefined} rel={open.external ? 'noopener' : undefined}>
+                                    {open.external ? <OpenInNewIcon fontSize="small" /> : <PageviewIcon fontSize="small" />}
+                                </IconButton>
+                            </Tooltip>}
+                            <Tooltip title="Item details" arrow>
+                                <IconButton aria-label="Item details" size="small" aria-haspopup="dialog" onClick={() => setDetailsOpen(true)}>
+                                    <InfoOutlinedIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        </>} />
+                        <Tooltip title="More actions" arrow>
+                            <IconButton aria-label="More actions" size="small" aria-haspopup="menu" aria-expanded={Boolean(contextMenu)}
+                                onClick={(event) => openContextMenu(event, null, event.currentTarget)}>
+                                <MoreVertIcon fontSize="small" />
                             </IconButton>
                         </Tooltip>
-                        <ProductToolbar result={data} isCart cartIndex={index} noHover />
                     </div>}
                 </div>
                 <div className={[c.body, embedded && c.embeddedBody, compact && c.bodyWithCheckbox].filter(Boolean).join(' ')}>
@@ -585,6 +609,8 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                 </div>
             </div>
             {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
+            {detailsOpen && <CartItemDetails entry={data} title={name} count={count} size={size}
+                previews={[...browsePreviews].reverse().concat(storedPreviews)} onClose={() => setDetailsOpen(false)} />}
         </Root>
     )
 }
