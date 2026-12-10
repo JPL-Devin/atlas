@@ -30,8 +30,35 @@ const matchesTarget = (result, target) => {
     return targets.some((name) => typeof name === 'string' && name.toLowerCase() === target)
 }
 
+const previewCaptionHeight = 27
+const previewGap = 10
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
+
+const getPreviewPlacement = (viewport, bounds, anchor) => {
+    const candidates = [
+        { side: 'above', size: bounds.top - previewGap - previewCaptionHeight },
+        { side: 'below', size: viewport.height - bounds.bottom - previewGap - previewCaptionHeight },
+        { side: 'left', size: bounds.left - previewGap },
+        { side: 'right', size: viewport.width - bounds.right - previewGap },
+    ]
+    const preferredSize = Math.min(180, viewport.width)
+    const { side, size } = candidates.find(({ size }) => size >= preferredSize)
+        || candidates.reduce((best, candidate) => candidate.size > best.size ? candidate : best)
+    const width = Math.max(0, Math.min(size, preferredSize, viewport.height - previewCaptionHeight))
+    const height = width + previewCaptionHeight
+    const left = {
+        left: bounds.left - previewGap - width,
+        right: bounds.right + previewGap,
+    }[side] ?? clamp(anchor.x - width / 2, 0, viewport.width - width)
+    const top = {
+        above: bounds.top - previewGap - height,
+        below: bounds.bottom + previewGap,
+    }[side] ?? clamp(anchor.y - height / 2, 0, viewport.height - height)
+    return { side, width, height, left, top }
+}
+
 const MapListener = (props) => {
-    const { parentClass, firstOpen, visible } = props
+    const { firstOpen, visible } = props
 
     const navigate = useNavigate()
     const closePreview = useRef(null)
@@ -115,11 +142,9 @@ const MapListener = (props) => {
                         type: 'Feature',
                         properties: {
                             uri: getIn(r._source, ES_PATHS.source),
-                            pds_archive: {
-                                file_name: getIn(r._source, ES_PATHS.file_name),
-                            },
                             gather: {
                                 pds_archive: {
+                                    file_name: getIn(r._source, ES_PATHS.file_name),
                                     related: { browse: { uri: getIn(r._source, ES_PATHS.thumb) } },
                                 },
                             },
@@ -244,13 +269,13 @@ const MapListener = (props) => {
     }
     const handleHover = (e) => {
         const map = window.CartoCosmosMap
-        const parentDiv = document.getElementsByClassName(parentClass)[0]
-        if (!map || !parentDiv) return
+        if (!map) return
 
         closePreview.current?.()
 
         const layer = e.target
-        const pin = layer.getElement()?.querySelector('.marker-pin')
+        const element = layer.getElement()
+        const pin = element?.querySelector('.marker-pin')
         if (pin) pin.style.background = 'red'
         else layer.setStyle({ fillOpacity: 0.15, weight: '3' })
         const s = layer.data ? getIn(layer, 'data._source') : getIn(layer, 'feature.properties')
@@ -258,7 +283,24 @@ const MapListener = (props) => {
         const thumb_id = getIn(s, ES_PATHS.thumb)
         const imgURL = getPDSUrl(thumb_id, release_id, AVAILABLE_URI_SIZES.sm)
 
-        const width = 180
+        const container = map.getContainer()
+        const viewport = container.getBoundingClientRect()
+        const rect = (pin || element)?.getBoundingClientRect()
+        const anchor = pin ? {
+            x: rect.left + rect.width / 2 - viewport.left,
+            y: rect.top + rect.height / 2 - viewport.top,
+        } : e.containerPoint
+        const anchorBounds = { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y }
+        const bounds = rect ? {
+            left: rect.left - viewport.left,
+            right: rect.right - viewport.left,
+            top: rect.top - viewport.top,
+            bottom: rect.bottom - viewport.top,
+        } : anchorBounds
+        let placement = getPreviewPlacement(viewport, bounds, anchor)
+        if (!pin && placement.width === 0) placement = getPreviewPlacement(viewport, anchorBounds, anchor)
+        const { side, width, height, left, top } = placement
+
         const hoverInfo = document.createElement('div')
         hoverInfo.id = '_MapListener_hover_info'
 
@@ -274,12 +316,12 @@ const MapListener = (props) => {
         hoverInfoDiv.style.textAlign = 'center'
         hoverInfoDiv.style.overflow = 'hidden'
         hoverInfoDiv.style.textOverflow = 'ellipsis'
-        hoverInfoDiv.textContent = getIn(s, 'gather.pds_archive.file_name')
+        hoverInfoDiv.textContent = getIn(s, ES_PATHS.file_name)
         hoverInfo.appendChild(hoverInfoDiv)
 
         hoverInfo.style.position = 'absolute'
         hoverInfo.style.width = `${width}px`
-        hoverInfo.style.height = `${width + 27}px`
+        hoverInfo.style.height = `${height}px`
         hoverInfo.style.display = 'flex'
         hoverInfo.style.flexFlow = 'column'
         hoverInfo.style.background = '#000000'
@@ -289,11 +331,26 @@ const MapListener = (props) => {
         hoverInfo.style.borderRadius = '2px'
         hoverInfo.style.zIndex = 9001
         hoverInfo.style.pointerEvents = 'none'
-        hoverInfo.style.transform = 'translateX(-50%)'
-        hoverInfo.style.left = `${e.containerPoint.x}px`
-        hoverInfo.style.top = `${e.containerPoint.y - width + 6}px`
+        hoverInfo.style.left = `${left}px`
+        hoverInfo.style.top = `${top}px`
 
-        parentDiv.appendChild(hoverInfo)
+        const caret = document.createElement('div')
+        const caretSize = 6
+        caret.style.position = 'absolute'
+        const edge = { above: 'top', below: 'bottom', left: 'left', right: 'right' }[side]
+        caret.style[edge] = '100%'
+        caret.style.setProperty(`border-${edge}`, `${caretSize}px solid #000`)
+        if (side === 'above' || side === 'below') {
+            caret.style.left = `${clamp(anchor.x - left, caretSize, width - caretSize)}px`
+            caret.style.transform = 'translateX(-50%)'
+            caret.style.borderLeft = caret.style.borderRight = `${caretSize}px solid transparent`
+        } else {
+            caret.style.top = `${clamp(anchor.y - top, caretSize, height - caretSize)}px`
+            caret.style.transform = 'translateY(-50%)'
+            caret.style.borderTop = caret.style.borderBottom = `${caretSize}px solid transparent`
+        }
+        hoverInfo.appendChild(caret)
+        container.appendChild(hoverInfo)
 
         const dismiss = () => {
             layer.off('mouseout remove', dismiss)
@@ -342,7 +399,6 @@ const MapListener = (props) => {
 }
 
 MapListener.propTypes = {
-    parentClass: PropTypes.string,
     visible: PropTypes.bool,
 }
 

@@ -67,7 +67,7 @@ const SecondaryPanel = (props) => {
 
     return (
         <div className={c.SecondaryPanel} style={style} ref={mainRef}>
-            <MapListener parentClass={c.map} firstOpen={firstOpen} visible={visible} />
+            <MapListener firstOpen={firstOpen} visible={visible} />
             <div className={c.content}>
                 <div className={c.map}>
                     <CartoCosmos firstOpen={firstOpen} />

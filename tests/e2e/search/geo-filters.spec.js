@@ -148,13 +148,19 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
     })
 })
 
-test('Atlas dismisses the plotted center preview when zooming or removing its marker', async ({ page }) => {
+test('Atlas positions imagery previews clear of the hovered geometry and dismisses them on zoom or removal', async ({ page }) => {
     await mockAtlasSearch(page, {
         resultHits: [{
             _id: 'mro-preview',
             _source: { gather: {
                 uri: 'mro-preview',
-                common: { mission: 'mro', target: 'Mars', geo_location: [0, 0] },
+                common: {
+                    mission: 'mro', target: 'Mars', geo_location: [0, 0],
+                    geo_footprint: {
+                        type: 'polygon',
+                        coordinates: [[[-35, -40], [35, -40], [35, 40], [-35, 40], [-35, -40]]],
+                    },
+                },
                 pds_archive: { file_name: 'mro-preview.img' },
             } },
         }],
@@ -166,21 +172,45 @@ test('Atlas dismisses the plotted center preview when zooming or removing its ma
     await centersToggle.click()
     const pin = page.locator('.marker-pin')
     const preview = page.getByText('mro-preview.img', { exact: true })
+    const previewBox = preview.locator('..')
     await pin.hover()
     await expect(preview).toBeVisible()
+    let card = await previewBox.boundingBox()
+    let marker = await pin.boundingBox()
+    expect(card.y + card.height).toBeLessThan(marker.y)
+    expect(Math.abs(card.x + card.width / 2 - marker.x - marker.width / 2)).toBeLessThan(1)
     const zoom = () => page.evaluate(() => window.CartoCosmosMap.getZoom())
     const initialZoom = await zoom()
     await page.mouse.wheel(0, -90)
     await expect.poll(zoom).toBeGreaterThan(initialZoom)
     await expect(preview).toHaveCount(0)
+    await expect(page.locator('#map-container .leaflet-zoom-anim')).toHaveCount(0)
 
     await centersToggle.focus()
     await page.mouse.move(740, 15)
+    await page.evaluate(() => {
+        const map = window.CartoCosmosMap
+        const marker = window.clusterGroup.getLayers()[0]
+        map.setView(marker.getLatLng(), 4, { animate: false })
+        map.panBy([0, map.latLngToContainerPoint(marker.getLatLng()).y - 40], { animate: false })
+    })
     await pin.hover()
     await expect(preview).toBeVisible()
+    card = await previewBox.boundingBox()
+    marker = await pin.boundingBox()
+    expect(card.y).toBeGreaterThan(marker.y + marker.height)
     await page.keyboard.press('Space')
     await expect(pin).toHaveCount(0)
     await expect(preview).toHaveCount(0)
+
+    await page.evaluate(() => window.CartoCosmosMap.setView([0, 0], 0, { animate: false }))
+    await page.getByRole('button', { name: 'Plot footprints' }).click()
+    const outline = page.locator('#map-container path.leaflet-interactive')
+    await outline.hover()
+    await expect(preview).toBeVisible()
+    card = await previewBox.boundingBox()
+    const footprint = await outline.boundingBox()
+    expect(card.y + card.height).toBeLessThan(footprint.y)
 })
 
 test('Atlas dismisses the heatmap tooltip when its cell is removed', async ({ page }) => {
@@ -313,7 +343,9 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     const queries = await mockAtlasSearch(page)
     await addGeoFilters(page)
     const filter = await expandGeoFilter(page, 'Geo Footprint')
-    await expect(filter.getByRole('button', { name: 'Overlap' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(filter.getByRole('button', { name: 'Intersects' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(filter.getByRole('button', { name: 'Contains' })).toBeVisible()
+    await expect(filter.getByRole('button', { name: 'Disjoint' })).toBeVisible()
     await expect(filter.getByRole('button', { name: /Open Map panel/ })).toHaveCount(0)
     await expect(filter.getByLabel('Only records that have a footprint')).toHaveCount(0)
     await filter.getByRole('spinbutton', { name: 'West' }).fill('-50')
@@ -333,7 +365,7 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     await filter.getByRole('spinbutton', { name: 'South' }).fill('0')
     await filter.getByRole('spinbutton', { name: 'West' }).fill('-78')
     await filter.getByRole('spinbutton', { name: 'East' }).fill('-76')
-    await filter.getByRole('button', { name: 'Be inside' }).click()
+    await filter.getByRole('button', { name: 'Within' }).click()
     await expect(filter.getByText('The whole footprint is inside the box.')).toBeVisible()
     const search = filter.getByRole('button', { name: 'Search', exact: true })
     await search.click()
@@ -346,7 +378,7 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
         },
     }
     await expect.poll(() => queries.at(-1).bool.must).toContainEqual(withinBox)
-    const chip = page.getByText('Geo Footprint: Be inside: 0°–2°N, 78°–76°W')
+    const chip = page.getByText('Geo Footprint: Within: 0°–2°N, 78°–76°W')
     await expect(chip).toBeVisible()
     await expect(page).toHaveURL(/geo_footprint=.*within/)
     await page.screenshot({ path: testInfo.outputPath('geo-footprint.png') })
@@ -357,7 +389,7 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     await expect.poll(() => queries.at(-1).bool.must).toContainEqual(withinBox)
     await expect(chip).toBeVisible()
     await expandGeoFilter(page, 'Geo Footprint')
-    await expect(filter.getByRole('button', { name: 'Be inside' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(filter.getByRole('button', { name: 'Within' })).toHaveAttribute('aria-pressed', 'true')
     await filter.getByRole('button', { name: 'Clear', exact: true }).click()
     await expect(chip).not.toBeVisible()
 })

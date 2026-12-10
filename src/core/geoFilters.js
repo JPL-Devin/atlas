@@ -2,10 +2,10 @@ export const GEO_LIMITS = { west: -180, south: -90, east: 180, north: 90 }
 export const GEO_EDGES = Object.keys(GEO_LIMITS)
 
 export const GEO_RELATIONS = {
-    intersects: { label: 'Overlap', hint: 'Any part of the footprint touches the box.' },
-    within: { label: 'Be inside', hint: 'The whole footprint is inside the box.' },
-    contains: { label: 'Cover', hint: 'The footprint completely covers the box.' },
-    disjoint: { label: 'Miss', hint: 'The footprint does not touch the box.' },
+    intersects: { label: 'Intersects', hint: 'Any part of the footprint touches the box.' },
+    within: { label: 'Within', hint: 'The whole footprint is inside the box.' },
+    contains: { label: 'Contains', hint: 'The footprint completely covers the box.' },
+    disjoint: { label: 'Disjoint', hint: 'The footprint does not touch the box.' },
 }
 
 export const hasGeoBounds = (bounds) => GEO_EDGES.some((edge) => Number.isFinite(bounds?.[edge]))
