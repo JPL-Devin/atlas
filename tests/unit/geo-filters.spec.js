@@ -5,6 +5,7 @@ import {
     encodeGeoState,
     formatGeoBounds,
     getMapBoundaryFilter,
+    normalizeDrawnLongitudes,
     normalizeGeoState,
 } from '../../src/core/geoFilters'
 
@@ -70,4 +71,34 @@ test('map draw prefers the location and uses the footprint only as a fallback', 
     const geo_footprint = { facets: [footprint] }
     expect(getMapBoundaryFilter(mapping({ geo_location, geo_footprint }))).toBe(geo_location)
     expect(getMapBoundaryFilter(mapping({ geo_footprint }))).toBe(geo_footprint)
+})
+
+test('drawn longitude intervals wrap without losing the original span', () => {
+    expect(normalizeDrawnLongitudes(170, 190)).toEqual({ west: 170, east: -170 })
+    expect(normalizeDrawnLongitudes(200, 210)).toEqual({ west: -160, east: -150 })
+    expect(normalizeDrawnLongitudes(-190, -170)).toEqual({ west: 170, east: -170 })
+    expect(normalizeDrawnLongitudes(165, 180)).toEqual({ west: 165, east: 180 })
+    expect(normalizeDrawnLongitudes(180, 195)).toEqual({ west: -180, east: -165 })
+    expect(normalizeDrawnLongitudes(200, 560)).toEqual({ west: -180, east: 180 })
+    expect(normalizeDrawnLongitudes(-200, 200)).toEqual({ west: -180, east: 180 })
+})
+
+test('wrapped footprint bounds query both sides as one shape for each relation', () => {
+    for (const relation of ['intersects', 'within', 'contains', 'disjoint']) {
+        const state = { bounds: { west: 170, east: -170, south: 0, north: 2 }, relation }
+        expect(buildGeoBoundsQuery({ ...footprint, state })).toEqual({
+            geo_shape: {
+                [footprint.field]: {
+                    relation,
+                    shape: {
+                        type: 'multipolygon',
+                        coordinates: [
+                            [[[170, 0], [180, 0], [180, 2], [170, 2], [170, 0]]],
+                            [[[-180, 0], [-170, 0], [-170, 2], [-180, 2], [-180, 0]]],
+                        ],
+                    },
+                },
+            },
+        })
+    }
 })

@@ -12,7 +12,13 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
-import { buildGeoBoundsQuery, decodeGeoState, getMapBoundaryFilter, normalizeGeoState } from '../../geoFilters'
+import {
+    buildGeoBoundsQuery,
+    decodeGeoState,
+    getMapBoundaryFilter,
+    normalizeDrawnLongitudes,
+    normalizeGeoState,
+} from '../../geoFilters'
 import {
     getHeader,
     getIn,
@@ -1559,8 +1565,7 @@ export const setMapSearchBoundary = (geometry) => {
         const latitudes = geometry.coordinates[0].map(([, lat]) => lat)
         const boundaryState = normalizeGeoState({
             bounds: {
-                west: Math.max(Math.min(...longitudes), -179.99999999),
-                east: Math.min(Math.max(...longitudes), 179.99999999),
+                ...normalizeDrawnLongitudes(Math.min(...longitudes), Math.max(...longitudes)),
                 south: Math.max(Math.min(...latitudes), -89.99999999),
                 north: Math.min(Math.max(...latitudes), 89.99999999),
             },

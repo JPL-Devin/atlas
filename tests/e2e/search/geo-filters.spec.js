@@ -321,6 +321,47 @@ test('Atlas map drawing synchronizes the rectangle and Geo Location', async ({ p
     await expect(clearBoundary).toHaveClass(/leaflet-disabled/)
 })
 
+test('Atlas searches and redraws rectangles spanning or beyond the antimeridian', async ({ page }) => {
+    const queries = await mockAtlasSearch(page)
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    await page.getByRole('combobox').first().click()
+    await page.getByRole('option', { name: 'Mars', exact: true }).click()
+    const draw = (left, right) => page.evaluate(([west, east]) => {
+        const map = window.CartoCosmosMap
+        map.setView([0, (west + east) / 2], 4, { animate: false })
+        map.fire('draw:created', { layer: window.L.rectangle([[-5, west], [5, east]]) })
+    }, [left, right])
+    const expectQueryBounds = (west, east) => expect.poll(() => queries.at(-1).bool.must).toContainEqual({
+        geo_bounding_box: {
+            [locationField]: {
+                top_left: { lon: west, lat: 5 },
+                bottom_right: { lon: east, lat: -5 },
+            },
+        },
+    })
+    const longitudeSpans = () => page.evaluate(() => {
+        const spans = []
+        window.CartoCosmosMap.eachLayer((layer) => {
+            if (layer instanceof window.L.Rectangle) {
+                const bounds = layer.getBounds()
+                spans.push([bounds.getWest(), bounds.getEast()])
+            }
+        })
+        return spans
+    })
+    await draw(170, 190)
+    await expectQueryBounds(170, -170)
+    await expect.poll(longitudeSpans).toEqual([[170, 180], [180, 190]])
+    await draw(200, 210)
+    await expectQueryBounds(-160, -150)
+    await expect.poll(longitudeSpans).toEqual([[200, 210]])
+    await page.evaluate(() => window.CartoCosmosMap.setView([0, 0], 4, { animate: false }))
+    await expect.poll(longitudeSpans).toEqual([[-160, -150]])
+    await draw(-200, 200)
+    await expectQueryBounds(-180, 180)
+    await expect.poll(longitudeSpans).toEqual([[-180, 180]])
+})
+
 const addGeoFilters = async (page) => {
     await page.getByRole('button', { name: 'add filter' }).click()
     const dialog = page.getByRole('dialog')

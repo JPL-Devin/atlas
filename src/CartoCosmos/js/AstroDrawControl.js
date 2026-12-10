@@ -4,7 +4,7 @@ import Wkt from 'wicket'
 
 import { store } from '../../core/redux/store/store'
 import { setMapSearchBoundary } from '../../core/redux/actions/actions.js'
-import { getGeoBounds, hasGeoBounds } from '../../core/geoFilters'
+import { getGeoBounds, getLongitudeSpans, hasGeoBounds } from '../../core/geoFilters'
 
 /**
  * @class AstroDrawControl
@@ -88,6 +88,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
         if (this.wktButton) L.DomEvent.on(this.wktButton, 'click', this.mapWKTString, this)
 
         map.on('draw:created', this.onDraw, this)
+        map.on('moveend', this.positionSearchBoundary, this)
 
         // map.on("projChange", this.reprojectFeature, this);
 
@@ -95,6 +96,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
     },
     onRemove: function (map) {
         map.off('draw:created', this.onDraw, this)
+        map.off('moveend', this.positionSearchBoundary, this)
         if (this.wktButton) L.DomEvent.off(this.wktButton, 'click', this.mapWKTString, this)
         this.myLayer.remove()
         L.Control.Draw.prototype.onRemove.call(this, map)
@@ -167,6 +169,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
     setSearchBounds: function (bounds) {
         const draws = this.options.edit.featureGroup
         draws.clearLayers()
+        this.searchBoundary = []
         if (!hasGeoBounds(bounds)) {
             if (this.hasSearchBoundary && this.wktTextBox) this.wktTextBox.value = ''
             this.hasSearchBoundary = false
@@ -174,19 +177,32 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
         }
         this.hasSearchBoundary = true
         const { west, south, east, north } = getGeoBounds(bounds)
-        const spans = west <= east ? [[west, east]] : [[west, 180], [-180, east]]
-        const coordinates = spans.map(([left, right]) =>
-            L.rectangle([[south, left], [north, right]], this.options.draw.rectangle.shapeOptions)
-                .addTo(draws)
-                .toGeoJSON(false).geometry.coordinates
-        )
+        this.searchBoundary = getLongitudeSpans(west, east).map(([left, right]) => ({
+            bounds: L.latLngBounds([[south, left], [north, right]]),
+            rectangle: L.rectangle([[south, left], [north, right]], this.options.draw.rectangle.shapeOptions),
+        }))
         if (this.wktTextBox) {
+            const coordinates = this.searchBoundary.map(({ rectangle }) => rectangle.toGeoJSON(false).geometry.coordinates)
             const geometry = coordinates.length === 1
                 ? { type: 'Polygon', coordinates: coordinates[0] }
                 : { type: 'MultiPolygon', coordinates }
             this.wkt.read(JSON.stringify(geometry))
             this.wktTextBox.value = this.wkt.write()
         }
+        this.positionSearchBoundary()
+        this.searchBoundary.forEach(({ rectangle }) => rectangle.addTo(draws))
+    },
+    positionSearchBoundary: function () {
+        if (!this.searchBoundary?.length) return
+        const center = this._map.getCenter().lng
+        const wraps = this._map.options.crs.wrapLng
+        this.searchBoundary.forEach(({ bounds, rectangle }) => {
+            const offset = wraps ? 360 * Math.round((center - bounds.getCenter().lng) / 360) : 0
+            rectangle.setBounds([
+                [bounds.getSouth(), bounds.getWest() + offset],
+                [bounds.getNorth(), bounds.getEast() + offset],
+            ])
+        })
     },
 
     /**

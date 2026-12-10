@@ -13,6 +13,25 @@ export const hasGeoBounds = (bounds) => GEO_EDGES.some((edge) => Number.isFinite
 export const getGeoBounds = (bounds) =>
     Object.fromEntries(GEO_EDGES.map((edge) => [edge, bounds?.[edge] ?? GEO_LIMITS[edge]]))
 
+const wrapLongitude = (longitude) => {
+    const remainder = longitude % 360
+    return remainder < -180 ? remainder + 360 : remainder >= 180 ? remainder - 360 : remainder
+}
+
+export const normalizeDrawnLongitudes = (left, right) => {
+    if (right - left >= 360) return { west: -180, east: 180 }
+    const west = wrapLongitude(left)
+    const east = wrapLongitude(right)
+    return { west, east: east === -180 && left < right ? 180 : east }
+}
+
+export const getLongitudeSpans = (west, east) => {
+    if (west <= east) return [[west, east]]
+    if (west === 180) return [[-180, east]]
+    if (east === -180) return [[west, 180]]
+    return [[west, 180], [-180, east]]
+}
+
 export const normalizeGeoState = (draft, geoType) => {
     const bounds = {}
     for (const edge of GEO_EDGES) {
@@ -76,18 +95,21 @@ export const buildGeoBoundsQuery = ({ field, geoType, nestedPath, state }) => {
         return null
     }
     const { west, south, east, north } = getGeoBounds(state.bounds)
+    const spans = getLongitudeSpans(west, east)
     const query =
         geoType === 'geo_shape'
             ? {
                   geo_shape: {
                       [field]: {
-                          shape: {
-                              type: 'envelope',
-                              coordinates: [
-                                  [west, north],
-                                  [east, south],
-                              ],
-                          },
+                        shape: spans.length === 1 ? {
+                            type: 'envelope',
+                            coordinates: [[spans[0][0], north], [spans[0][1], south]],
+                        } : {
+                            type: 'multipolygon',
+                            coordinates: spans.map(([left, right]) => [[
+                                [left, south], [right, south], [right, north], [left, north], [left, south],
+                            ]]),
+                        },
                           relation: state.relation ?? 'intersects',
                       },
                   },
