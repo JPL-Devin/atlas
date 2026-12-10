@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import axios from 'axios'
 import { archiveDownloadUrl, archiveRelativePath, archiveScriptLine, createArchiveLayout, downloadFilename, downloadTimestamp, scriptItemPath, zipItemPath } from '../../src/core/downloaders/archiveLayout'
 import { csvRow } from '../../src/core/downloaders/csvFormat'
-import { readCart } from '../../src/core/cartStorage'
+import { compareCartAddedAt, readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree, uniqueProductCount } from '../../src/core/downloaders/downloadPreviewTree'
 import { searchExport } from '../../src/core/downloaders/exportSearch'
@@ -22,6 +22,16 @@ test.afterEach(() => {
 })
 
 const browse = '/bundle/data/a.jpg'
+test('cart additions sort by timestamp with stored index as a stable fallback and tiebreaker', () => {
+    const entries = [30, undefined, 10, '50', 30, -1].map((addedAt, index) => ({
+        type: 'file', item: { uri: `/bundle/${index}.img` }, addedAt,
+    }))
+    const cart = readCart(() => ({ getItem: () => JSON.stringify(entries) }), 'cart')
+    const sorted = cart.map((entry, index) => ({ entry, index })).sort(compareCartAddedAt)
+    expect(sorted.map(({ index }) => index)).toEqual([1, 3, 5, 2, 0, 4])
+    expect(cart.map(({ addedAt }) => addedAt)).toEqual([30, undefined, 10, undefined, 30, undefined])
+})
+
 const previewItem = (type, item, checked = true) => ({ type, item, checked })
 const search = previewItem('query', {
     images: [browse + '::2'],

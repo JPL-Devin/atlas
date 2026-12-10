@@ -4,6 +4,12 @@ const types = new Set(['image', 'file', 'query', 'regex', 'directory'])
 const object = (value) => value != null && typeof value === 'object' && !Array.isArray(value)
 const string = (value) => typeof value === 'string' && Boolean(value.trim())
 const number = (value) => Number.isFinite(value) && value >= 0
+const validAddedAt = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15
+
+export function compareCartAddedAt(a, b) {
+    const timestamp = ({ addedAt }) => validAddedAt(addedAt) ? addedAt : -1
+    return timestamp(a.entry) - timestamp(b.entry) || a.index - b.index
+}
 
 const retain = (value, checks) => {
     const result = { ...value }
@@ -33,7 +39,7 @@ export function normalizeCartEntry(entry) {
             return [[key, retain(value, { uri: string, count: number, size: number, value: number })]]
         }))
     }
-    return { ...entry, item: normalized }
+    return { ...retain(entry, { addedAt: validAddedAt }), item: normalized }
 }
 
 export function readCart(getStorage, key, onDrop) {

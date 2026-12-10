@@ -448,6 +448,7 @@ const getMetadataFile = (items, status, failures, productKeys, itemPaths, resolv
                 }
                 delete formattedItem.checked
                 delete formattedItem.time
+                delete formattedItem.addedAt
                 formattedItems[`${idx}_${formattedItem.type}`] = formattedItem
             })
 

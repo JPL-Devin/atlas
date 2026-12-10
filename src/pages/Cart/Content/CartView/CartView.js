@@ -16,6 +16,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCartOutlined'
 
 import { getAppConfig } from '../../../../core/appConfig'
+import { compareCartAddedAt } from '../../../../core/cartStorage'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
 import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
@@ -36,6 +37,7 @@ import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 
 const cartRenderLimit = 40
 const cartPagingThreshold = 200
+const cartSortKey = 'atlas-cart-sort'
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
@@ -77,6 +79,12 @@ const useStyles = makeStyles((theme) => ({
         '& output': { maxWidth: '100%', boxSizing: 'border-box', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
     },
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
+    sort: {
+        'minHeight': 28, 'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
+        'padding': '2px 4px', 'color': theme.palette.accent.secondary, 'background': 'white', 'font': 'inherit', 'fontSize': 13,
+        '&:focus-visible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
+        '@media (pointer: coarse)': { minHeight: 44 },
+    },
     filters: {
         display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginLeft: 'auto',
         [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start', marginLeft: 0 },
@@ -206,6 +214,13 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
+    const [sort, setSort] = useState(() => {
+        try {
+            return window.localStorage.getItem(cartSortKey) === 'oldest' ? 'oldest' : 'newest'
+        } catch {
+            return 'newest'
+        }
+    })
     const [renderLimit, setRenderLimit] = useState(cartRenderLimit)
     const [pageStart, setPageStart] = useState(0)
     const nextFocus = useRef(null)
@@ -223,6 +238,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     const activeFilters = filters.filter((type) => typeCounts.has(type))
     const visible = cart.map((entry, index) => ({ entry, index }))
         .filter(({ entry }) => !activeFilters.length || activeFilters.includes(entry.type))
+        .sort((a, b) => sort === 'oldest' ? compareCartAddedAt(a, b) : compareCartAddedAt(b, a))
     const paged = visible.length > cartPagingThreshold
     const start = paged ? Math.min(pageStart, Math.floor((visible.length - 1) / cartRenderLimit) * cartRenderLimit) : 0
     const end = Math.min(paged ? start + cartRenderLimit : renderLimit, visible.length)
@@ -238,6 +254,18 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     const selectVisible = (on) => dispatch(checkItemInCart(
         activeFilters.length ? visible.map(({ index }) => index) : 'all', on
     ))
+    const changeSort = (event) => {
+        const order = event.target.value
+        setSort(order)
+        setRenderLimit(cartRenderLimit)
+        setPageStart(0)
+        list.current?.parentElement?.scrollTo(0, 0)
+        try {
+            window.localStorage.setItem(cartSortKey, order)
+        } catch {
+            return
+        }
+    }
 
     return (
         <div className={`${c.CartView} fade-in`}>
@@ -278,6 +306,10 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                             {activeFilters.length ? 'Select all matching items' : 'Select all items'}
                         </label>
                         <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
+                        <select className={c.sort} aria-label="Sort cart by time added" value={sort} onChange={changeSort}>
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                        </select>
                     </div>
                     <div className={c.filters} role="group" aria-label="Item types">
                         <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {

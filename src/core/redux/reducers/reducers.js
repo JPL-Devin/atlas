@@ -703,13 +703,12 @@ function addToCart(state, payload) {
     let currentCart = state.getIn(['cart']).toJS()
     const previousLength = currentCart.length
 
-    const time = new Date().getTime()
+    const addedAt = Date.now()
     if (payload.item === 'lastQuery') {
         const lastQuery = state.getIn(['lastQuery'])
         if (lastQuery) {
             currentCart.push({
                 type: payload.type,
-                time: time,
                 item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
             })
         }
@@ -718,7 +717,6 @@ function addToCart(state, payload) {
         if (lastQuery)
             currentCart.push({
                 type: payload.type,
-                time: time,
                 item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
             })
     } else if (payload.item === 'checkedResults') {
@@ -728,7 +726,6 @@ function addToCart(state, payload) {
             if (resultKeysChecked.includes(r.result_key)) {
                 const item = {
                     type: 'image',
-                    time: time,
                     item: {
                         uri: getIn(r._source, ES_PATHS.source),
                         related: getIn(r._source, ES_PATHS.related),
@@ -743,10 +740,11 @@ function addToCart(state, payload) {
                 currentCart.push(item)
             }
         })
-    } else currentCart.push({ type: payload.type, time: time, item: payload.item })
+    } else currentCart.push({ type: payload.type, item: payload.item })
 
     for (let index = previousLength; index < currentCart.length; index++) {
         currentCart[index].checked = true
+        currentCart[index].addedAt = addedAt
     }
 
     return saveCart(state, currentCart)
@@ -777,18 +775,19 @@ function checkItemInCart(state, payload) {
 function restoreCart(state, { items, replace, selectOnly, snapshot }) {
     if (snapshot) {return saveCart(state, snapshot)}
     if (!items.length) {return state}
+    const addedAt = Date.now()
     const remaining = new Map()
     const restored = items.map((entry) => {
         const identity = cartEntryIdentity(entry)
         remaining.set(identity, (remaining.get(identity) || 0) + 1)
-        return { ...entry, checked: true }
+        return { ...entry, checked: true, addedAt }
     })
     const cart = replace ? [] : state.get('cart').toJS()
     const merged = cart.map((entry) => {
         const identity = cartEntryIdentity(entry)
         if (!remaining.get(identity)) {return selectOnly ? { ...entry, checked: false } : entry}
         remaining.set(identity, remaining.get(identity) - 1)
-        return { ...entry, checked: true }
+        return { ...entry, checked: true, addedAt }
     }).concat(restored.filter((entry) => {
         const identity = cartEntryIdentity(entry)
         const count = remaining.get(identity)
