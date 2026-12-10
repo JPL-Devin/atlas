@@ -38,6 +38,10 @@ import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 const cartRenderLimit = 40
 const cartPagingThreshold = 200
 const cartSortKey = 'atlas-cart-sort'
+const listInset = 12
+const cardBorderWidth = 1
+const cardBarInset = 5
+const desktopRailWidth = 80
 const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
@@ -50,7 +54,7 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     head: {
-        padding: '10px 13px 12px', borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
+        padding: `10px ${listInset + cardBorderWidth}px 12px`, borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
     },
     headingRow: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6,
@@ -75,19 +79,24 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch' },
     },
     controls: {
-        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6, 'paddingLeft': 5,
+        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6, 'paddingInlineStart': desktopRailWidth + cardBarInset,
         '& output': { maxWidth: '100%', boxSizing: 'border-box', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
+        [theme.breakpoints.down('sm')]: { paddingInlineStart: cardBarInset },
     },
     masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
+    toolbarOptions: {
+        display: 'flex', minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginInlineStart: 'auto',
+        [theme.breakpoints.down('sm')]: { marginInlineStart: 0, justifyContent: 'space-between' },
+    },
     sort: {
-        'minHeight': 28, 'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
+        'minHeight': 28, 'flexShrink': 0, 'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
         'padding': '2px 4px', 'color': theme.palette.accent.secondary, 'background': 'white', 'font': 'inherit', 'fontSize': 13,
         '&:focus-visible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
         '@media (pointer: coarse)': { minHeight: 44 },
     },
     filters: {
-        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginLeft: 'auto',
-        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start', marginLeft: 0 },
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5,
+        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start' },
     },
     filter: {
         'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
@@ -105,15 +114,15 @@ const useStyles = makeStyles((theme) => ({
         '@media (pointer: coarse)': { minHeight: 44, minWidth: 44 },
     },
     content: {
-        flex: 1, minHeight: 0, overflow: 'auto', padding: 12, paddingBottom: 16,
+        flex: 1, minHeight: 0, overflow: 'auto', padding: listInset, paddingBottom: 16,
         [theme.breakpoints.down('lg')]: {
             '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
     },
     list: { display: 'grid', gap: 8 },
     card: {
-        'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': '80px minmax(0,1fr)', 'minHeight': 80,
-        'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
+        'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': `${desktopRailWidth}px minmax(0,1fr)`, 'minHeight': desktopRailWidth,
+        'border': `${cardBorderWidth}px solid ${theme.palette.swatches.grey.grey200}`,
         'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
         [theme.breakpoints.down('sm')]: { gridTemplateColumns: '64px minmax(0,1fr)', minHeight: 0, containerType: 'inline-size' },
         '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
@@ -134,7 +143,7 @@ const useStyles = makeStyles((theme) => ({
     },
     bar: {
         display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
-        padding: '0 5px', borderRadius: '0 5px 0 0', background: cardBarBackground(theme),
+        padding: `0 ${cardBarInset}px`, borderRadius: '0 5px 0 0', background: cardBarBackground(theme),
         boxShadow: barDividerShadow(theme),
         '@container (max-width: 350px)': { minHeight: 40 },
         [theme.breakpoints.down('sm')]: { gridArea: '1 / 1 / 2 / -1', borderRadius: '5px 5px 0 0' },
@@ -147,7 +156,7 @@ const useStyles = makeStyles((theme) => ({
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
     },
     checkbox: {
-        width: 28, height: 28, padding: 4, color: theme.palette.swatches.grey.grey600,
+        width: 28, height: 28, flexShrink: 0, padding: 4, color: theme.palette.swatches.grey.grey600,
         '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.secondary },
         '@media (pointer: coarse)': { width: 44, height: 44 },
     },
@@ -306,36 +315,38 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                             {activeFilters.length ? 'Select all matching items' : 'Select all items'}
                         </label>
                         <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
+                    </div>
+                    <div className={c.toolbarOptions}>
+                        <div className={c.filters} role="group" aria-label="Item types">
+                            <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
+                                master.current?.focus()
+                                setFilters([])
+                                setRenderLimit(cartRenderLimit)
+                                setPageStart(0)
+                            }}>Clear</Button>
+                            {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
+                                const [label, Icon, color, background] = getCartEntryType(type)
+                                const pressed = activeFilters.includes(type)
+                                return <Button
+                                    key={type}
+                                    className={c.filter}
+                                    size="small"
+                                    aria-pressed={pressed}
+                                    style={{ '--type-ink': color, '--type-fill': background }}
+                                    onClick={() => {
+                                        setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
+                                        setRenderLimit(cartRenderLimit)
+                                        setPageStart(0)
+                                    }}
+                                >
+                                    {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
+                                </Button>
+                            })}
+                        </div>
                         <select className={c.sort} aria-label="Sort cart by time added" value={sort} onChange={changeSort}>
                             <option value="newest">Newest first</option>
                             <option value="oldest">Oldest first</option>
                         </select>
-                    </div>
-                    <div className={c.filters} role="group" aria-label="Item types">
-                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
-                            master.current?.focus()
-                            setFilters([])
-                            setRenderLimit(cartRenderLimit)
-                            setPageStart(0)
-                        }}>Clear</Button>
-                        {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
-                            const [label, Icon, color, background] = getCartEntryType(type)
-                            const pressed = activeFilters.includes(type)
-                            return <Button
-                                key={type}
-                                className={c.filter}
-                                size="small"
-                                aria-pressed={pressed}
-                                style={{ '--type-ink': color, '--type-fill': background }}
-                                onClick={() => {
-                                    setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
-                                    setRenderLimit(cartRenderLimit)
-                                    setPageStart(0)
-                                }}
-                            >
-                                {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
-                            </Button>
-                        })}
                     </div>
                 </div>
             </div>}

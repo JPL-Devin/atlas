@@ -790,6 +790,40 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     expect(browseBox.height).toBe(browseBox.width)
 })
 
+test('select all aligns with the cart row checkboxes across widths and with filters', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('ATLAS_CART', JSON.stringify([
+            { type: 'image', item: { uri: '/bundle/a.img' } },
+            { type: 'file', item: { uri: '/bundle/b.xml' } },
+            { type: 'file', item: { uri: '/bundle/c.xml' } },
+        ]))
+    })
+    await page.route('**/_search*', (route) => route.abort())
+    await page.goto('/cart')
+    const master = page.getByRole('checkbox', { name: /^Select all .*items/ })
+    const file = page.getByRole('group', { name: 'Item types' }).getByRole('button', { name: 'File 2' })
+    const rowChecks = page.locator('#CartViewContent article').getByRole('checkbox')
+    const centerX = ({ x, width }) => x + width / 2
+    const checkAlignment = async (count) => {
+        await expect(rowChecks).toHaveCount(count)
+        const masterBox = await master.boundingBox()
+        for (const item of await rowChecks.all()) {
+            const rowBox = await item.boundingBox()
+            expect(Math.abs(centerX(masterBox) - centerX(rowBox))).toBeLessThanOrEqual(1)
+            expect(masterBox.width).toBe(rowBox.width)
+            expect(masterBox.height).toBe(rowBox.height)
+        }
+    }
+    for (const width of [1440, 1024, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 })
+        await checkAlignment(3)
+        await file.click()
+        await expect(master).toHaveAccessibleName('Select all matching items')
+        await checkAlignment(2)
+        await file.click()
+    }
+})
+
 test('cart type filters scope selection without excluding hidden items from the download', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => {
