@@ -96,20 +96,21 @@ export const buildGeoBoundsQuery = ({ field, geoType, nestedPath, state }) => {
     }
     const { west, south, east, north } = getGeoBounds(state.bounds)
     const spans = getLongitudeSpans(west, east)
+    const [left, right] = spans.length === 1 ? spans[0] : [west, east]
     const query =
         geoType === 'geo_shape'
             ? {
                   geo_shape: {
                       [field]: {
-                        shape: spans.length === 1 ? {
-                            type: 'envelope',
-                            coordinates: [[spans[0][0], north], [spans[0][1], south]],
-                        } : {
-                            type: 'multipolygon',
-                            coordinates: spans.map(([left, right]) => [[
-                                [left, south], [right, south], [right, north], [left, north], [left, south],
-                            ]]),
-                        },
+                          shape: spans.length === 1 || south === north ? {
+                              type: 'envelope',
+                              coordinates: [[left, north], [right, south]],
+                          } : {
+                              type: 'multipolygon',
+                              coordinates: spans.map(([left, right]) => [[
+                                  [left, south], [right, south], [right, north], [left, north], [left, south],
+                              ]]),
+                          },
                           relation: state.relation ?? 'intersects',
                       },
                   },

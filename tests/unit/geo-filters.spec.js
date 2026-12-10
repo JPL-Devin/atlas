@@ -102,3 +102,17 @@ test('wrapped footprint bounds query both sides as one shape for each relation',
         })
     }
 })
+
+test('zero-height footprint bounds use an envelope whether or not they wrap', () => {
+    for (const east of [-170, 175]) {
+        const state = { bounds: { west: 170, east, south: 0, north: 0 }, relation: 'intersects' }
+        expect(buildGeoBoundsQuery({ ...footprint, state })).toEqual({
+            geo_shape: {
+                [footprint.field]: {
+                    relation: 'intersects',
+                    shape: { type: 'envelope', coordinates: [[170, 0], [east, 0]] },
+                },
+            },
+        })
+    }
+})
