@@ -18,7 +18,7 @@ import {
     GEO_LIMITS,
     GEO_RELATIONS,
     getGeoBounds,
-    getMapBoundaryFacet,
+    getMapBoundaryFilter,
     hasGeoBounds,
     normalizeGeoState,
 } from '../../../../core/geoFilters'
@@ -91,7 +91,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
     const geoType = facet.get('geoType')
     const isFootprint = geoType === 'geo_shape'
     const canDraw =
-        getAppConfig().enableMap && getMapBoundaryFacet(mapping)?.field === facet.get('field')
+        getAppConfig().enableMap && getMapBoundaryFilter(mapping)?.facets[0].field === facet.get('field')
     const [draft, setDraft] = useState(() => applied?.toJS() ?? {})
     const [invalidInput, setInvalidInput] = useState({})
     const [sliderBounds, setSliderBounds] = useState(() => getGeoBounds(draft.bounds))

@@ -80,6 +80,14 @@ export default L.AstroControlManager = L.Class.extend({
         this.onAddControls()
     },
 
+    setSearchBounds: function (bounds) {
+        this._drawControl.setSearchBounds(bounds)
+    },
+
+    removeDrawControl: function () {
+        this._drawControl.remove()
+    },
+
     /**
      * @function AstroControlManager.prototype.reorderControls
      * @description Removes/adds the existing controls to the map so that the

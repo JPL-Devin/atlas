@@ -42,8 +42,9 @@ export default class MapContainer extends Component {
      * Invoked after the component's state has changed when the
      * target selector passes down a new target name from props.
      */
-    componentDidUpdate(oldProps) {
+    componentDidUpdate(oldProps = {}) {
         if (this.props.firstOpen && (!this.firstUpdate || oldProps.target != this.props.target)) {
+            this.controlManager?.removeDrawControl()
             // remove old map container and append new container to its parent
             let oldContainer = document.getElementById('map-container')
             let parent = oldContainer.parentNode
@@ -65,15 +66,23 @@ export default class MapContainer extends Component {
                 window.CartoCosmosMap.addLayer(window.clusterGroup)
             }
 
-            let controlManager = new AstroControlManager(window.CartoCosmosMap)
-            controlManager.addTo(window.CartoCosmosMap)
+            this.controlManager = new AstroControlManager(window.CartoCosmosMap)
+            this.controlManager.addTo(window.CartoCosmosMap)
+            this.controlManager.setSearchBounds(this.props.searchBounds?.toJS())
 
             clearInterval(this.resizeInterval)
             this.resizeInterval = setInterval(() => {
                 window.CartoCosmosMap.invalidateSize()
             }, 30)
             this.firstUpdate = true
+        } else if (oldProps.searchBounds !== this.props.searchBounds) {
+            this.controlManager?.setSearchBounds(this.props.searchBounds?.toJS())
         }
+    }
+
+    componentWillUnmount() {
+        clearInterval(this.resizeInterval)
+        this.controlManager?.removeDrawControl()
     }
 
     render() {

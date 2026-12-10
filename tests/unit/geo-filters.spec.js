@@ -4,7 +4,7 @@ import {
     decodeGeoState,
     encodeGeoState,
     formatGeoBounds,
-    getMapBoundaryFacet,
+    getMapBoundaryFilter,
     normalizeGeoState,
 } from '../../src/core/geoFilters'
 
@@ -68,6 +68,6 @@ test('map draw prefers the location and uses the footprint only as a fallback', 
     const mapping = (groups) => ({ groups: { common: { groups } } })
     const geo_location = { facets: [location] }
     const geo_footprint = { facets: [footprint] }
-    expect(getMapBoundaryFacet(mapping({ geo_location, geo_footprint }))).toBe(location)
-    expect(getMapBoundaryFacet(mapping({ geo_footprint }))).toBe(footprint)
+    expect(getMapBoundaryFilter(mapping({ geo_location, geo_footprint }))).toBe(geo_location)
+    expect(getMapBoundaryFilter(mapping({ geo_footprint }))).toBe(geo_footprint)
 })

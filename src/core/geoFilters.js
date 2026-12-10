@@ -1,5 +1,3 @@
-export const MAP_BOUNDARY_FILTER_KEY = 'bounding_box'
-
 export const GEO_LIMITS = { west: -180, south: -90, east: 180, north: 90 }
 export const GEO_EDGES = Object.keys(GEO_LIMITS)
 
@@ -68,10 +66,10 @@ export const decodeGeoState = (value, geoType) => {
     return hasGeoBounds(state?.bounds) ? state : null
 }
 
-export const getMapBoundaryFacet = (mapping) =>
+export const getMapBoundaryFilter = (mapping) =>
     ['geo_location', 'geo_footprint']
-        .map((field) => mapping?.groups?.common?.groups?.[field]?.facets?.[0])
-        .find((facet) => facet?.type === 'geo_bounds')
+        .map((field) => mapping?.groups?.common?.groups?.[field])
+        .find((filter) => filter?.facets?.[0]?.type === 'geo_bounds')
 
 export const buildGeoBoundsQuery = ({ field, geoType, nestedPath, state }) => {
     if (!hasGeoBounds(state?.bounds)) {

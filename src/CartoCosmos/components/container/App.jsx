@@ -14,6 +14,7 @@ import WellKnownTextInput from '../presentational/WellKnownTextInput.jsx'
 
 import { useSelector, useDispatch } from 'react-redux'
 import { MISSIONS_TO_BODIES } from '../../../core/constants'
+import { getMapBoundaryFilter } from '../../../core/geoFilters'
 import { sAKeys, sASet } from '../../../core/redux/actions/subscribableActions'
 import clsx from 'clsx'
 
@@ -261,6 +262,11 @@ export default function App(props) {
     const dispatch = useDispatch()
 
     const [targetPlanet, setTargetPlanet] = useState('None')
+    const searchBounds = useSelector((state) => {
+        if (state.get('filterType') === 'advanced') return null
+        const field = getMapBoundaryFilter(state.getIn(['mappings', 'atlas']))?.facets[0].field
+        return field ? state.getIn(['activeFilters', field, 'facets', 0, 'state', 'bounds']) : null
+    })
 
     const activeMissions = useSelector((state) => {
         return state.getIn(['activeMissions'])
@@ -324,7 +330,11 @@ export default function App(props) {
                     />
                     <Paper className={c.paper} elevation={10}>
                         <ConsoleContainer target={targetPlanet} />
-                        <MapContainer target={targetPlanet} firstOpen={props.firstOpen} />
+                        <MapContainer
+                            target={targetPlanet}
+                            firstOpen={props.firstOpen}
+                            searchBounds={searchBounds}
+                        />
                         <WellKnownTextInput />
                     </Paper>
                 </React.Fragment>

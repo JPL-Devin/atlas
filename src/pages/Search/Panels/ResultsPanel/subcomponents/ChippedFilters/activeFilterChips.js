@@ -1,41 +1,14 @@
 import { capitalize, prettify, isObject, objectToString } from '../../../../../../core/utils'
 import {
-    formatGeoBounds, GEO_RELATIONS, hasGeoBounds, MAP_BOUNDARY_FILTER_KEY, normalizeGeoState,
+    formatGeoBounds, GEO_RELATIONS, hasGeoBounds, normalizeGeoState,
 } from '../../../../../../core/geoFilters'
 
-// Degrees with a hemisphere suffix, e.g. -12.42 => 12.4°S
-const formatDegrees = (value, positive, negative) =>
-    `${Math.abs(value).toFixed(1)}°${value < 0 ? negative : positive}`
-
-const getMapAreaChip = (filter) => {
-    const bounds = filter.facets?.[0]?.state?.bounds
-    if (!hasGeoBounds(bounds)) return null
-    const { west, south, east, north } = bounds
-
-    const corner = (latValue, lonValue) =>
-        `${formatDegrees(latValue, 'N', 'S')} ${formatDegrees(lonValue, 'E', 'W')}`
-
-    return {
-        id: MAP_BOUNDARY_FILTER_KEY,
-        label: `Map area: ${corner(south, west)} ➔ ${corner(north, east)}`,
-        isMapBoundary: true,
-    }
-}
-
-// Describes each applied filter value as `{ id, label }` plus either `isMapBoundary`
-// or the `filterKey`/`facetId`/`stateKey` needed to unset it.
 export const getActiveFilterChips = (activeFilters) => {
     const chips = []
 
     Object.keys(activeFilters).forEach((filterKey) => {
         const filter = activeFilters[filterKey]
         if (filter == null || filter.facets == null) return
-
-        if (filterKey === MAP_BOUNDARY_FILTER_KEY) {
-            const mapAreaChip = getMapAreaChip(filter)
-            if (mapAreaChip != null) chips.push(mapAreaChip)
-            return
-        }
 
         filter.facets.forEach((facet, facetId) => {
             if (!facet.state) return

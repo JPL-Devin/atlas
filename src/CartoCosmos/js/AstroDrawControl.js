@@ -4,7 +4,7 @@ import Wkt from 'wicket'
 
 import { store } from '../../core/redux/store/store'
 import { setMapSearchBoundary } from '../../core/redux/actions/actions.js'
-import { setMapBoundaryEraser } from './mapBoundary'
+import { getGeoBounds, hasGeoBounds } from '../../core/geoFilters'
 
 /**
  * @class AstroDrawControl
@@ -85,7 +85,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
         this.myLayer = L.Proj.geoJson().addTo(map)
 
         this.wktButton = L.DomUtil.get('wktButton')
-        L.DomEvent.on(this.wktButton, 'click', this.mapWKTString, this)
+        if (this.wktButton) L.DomEvent.on(this.wktButton, 'click', this.mapWKTString, this)
 
         map.on('draw:created', this.onDraw, this)
 
@@ -93,14 +93,14 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
 
         return container
     },
+    onRemove: function (map) {
+        map.off('draw:created', this.onDraw, this)
+        if (this.wktButton) L.DomEvent.off(this.wktButton, 'click', this.mapWKTString, this)
+        this.myLayer.remove()
+        L.Control.Draw.prototype.onRemove.call(this, map)
+    },
     // When the control gets added to the map
     onAddControl: function () {
-        setMapBoundaryEraser(() => {
-            this.myLayer.clearLayers()
-            this.options.edit['featureGroup'].clearLayers()
-            if (this.wktTextBox) this.wktTextBox.value = ''
-        })
-
         /*
         const drawPolygon = document.getElementsByClassName('leaflet-draw-draw-polygon')[0]
         if (drawPolygon)
@@ -110,7 +110,8 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
                 `</svg>`,
             ].join('\n')
         */
-        const drawRectangle = document.getElementsByClassName('leaflet-draw-draw-rectangle')[0]
+        const container = this.getContainer()
+        const drawRectangle = container.querySelector('.leaflet-draw-draw-rectangle')
         if (drawRectangle)
             drawRectangle.innerHTML = [
                 `<svg style="width:24px; height:24px; padding: 3px; transform: scale(0.7);" viewBox="0 0 24 24">`,
@@ -118,7 +119,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
                 `</svg>`,
             ].join('\n')
 
-        document.getElementsByClassName('leaflet-draw-edit-edit')[0].remove()
+        container.querySelector('.leaflet-draw-edit-edit')?.remove()
 
         /*
         const drawCircleMarker = document.getElementsByClassName(
@@ -140,12 +141,12 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
             ].join('\n')
         */
 
-        const drawRemove = document.getElementsByClassName('leaflet-draw-edit-remove')[0]
+        const drawRemove = container.querySelector('.leaflet-draw-edit-remove')
         if (drawRemove) {
             drawRemove.innerHTML = 'CLEAR BOUNDARY'
-            drawRemove.addEventListener('click', (e) => {
+            drawRemove.addEventListener('click', () => {
                 // Hacky but works
-                const cancelButton = document.querySelector(
+                const cancelButton = container.querySelector(
                     '.leaflet-draw-actions.leaflet-draw-actions-bottom li:last-child a'
                 )
                 if (cancelButton) cancelButton.click()
@@ -160,29 +161,32 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
      * @param  {DomEvent} e  - On draw.
      */
     onDraw: function (e) {
-        this.shapesToWKT(e)
-
-        let geojson = e.layer.toGeoJSON()
-        geojson = geojson['geometry']
-
-        store.dispatch(setMapSearchBoundary(geojson))
-    },
-    /**
-     * @function AstroDrawControl.prototype.shapesToWKT
-     * @description Converts the shaped drawn into a Well-Known text string and inserts it into
-     *              the Well-Known text box.
-     * @param  {DomEvent} e  - On draw.
-     */
-    shapesToWKT: function (e) {
         this.myLayer.clearLayers()
-        this.options.edit['featureGroup'].clearLayers()
-
-        this.options.edit['featureGroup'].addLayer(e.layer)
-        let geoJson = e.layer.toGeoJSON()
-        geoJson = geoJson['geometry']
-
-        this.wkt.read(JSON.stringify(geoJson))
-        this.wktTextBox.value = this.wkt.write()
+        store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry))
+    },
+    setSearchBounds: function (bounds) {
+        const draws = this.options.edit.featureGroup
+        draws.clearLayers()
+        if (!hasGeoBounds(bounds)) {
+            if (this.hasSearchBoundary && this.wktTextBox) this.wktTextBox.value = ''
+            this.hasSearchBoundary = false
+            return
+        }
+        this.hasSearchBoundary = true
+        const { west, south, east, north } = getGeoBounds(bounds)
+        const spans = west <= east ? [[west, east]] : [[west, 180], [-180, east]]
+        const coordinates = spans.map(([left, right]) =>
+            L.rectangle([[south, left], [north, right]], this.options.draw.rectangle.shapeOptions)
+                .addTo(draws)
+                .toGeoJSON(false).geometry.coordinates
+        )
+        if (this.wktTextBox) {
+            const geometry = coordinates.length === 1
+                ? { type: 'Polygon', coordinates: coordinates[0] }
+                : { type: 'MultiPolygon', coordinates }
+            this.wkt.read(JSON.stringify(geometry))
+            this.wktTextBox.value = this.wkt.write()
+        }
     },
 
     /**
@@ -194,7 +198,6 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
      */
     mapWKTString: function (e) {
         this.myLayer.clearLayers()
-        this.options.edit['featureGroup'].clearLayers()
 
         let wktValue = this.wktTextBox.value
 

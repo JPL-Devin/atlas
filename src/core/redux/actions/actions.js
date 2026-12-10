@@ -12,7 +12,7 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
-import { buildGeoBoundsQuery, decodeGeoState, getMapBoundaryFacet, MAP_BOUNDARY_FILTER_KEY } from '../../geoFilters'
+import { buildGeoBoundsQuery, decodeGeoState, getMapBoundaryFilter, normalizeGeoState } from '../../geoFilters'
 import {
     getHeader,
     getIn,
@@ -1534,52 +1534,41 @@ export const setAdvancedFiltersExpression = (expression) => {
 
 export const setMapSearchBoundary = (geometry) => {
     return (dispatch, getState) => {
-        const filterKey = MAP_BOUNDARY_FILTER_KEY
-        if (geometry == null) {
-            dispatch(removeActiveFilters(filterKey))
-            dispatch(clearResults())
-            dispatch(search(0, true))
-            return
-        }
-
-        let minLng = -180
-        let maxLng = 180
-        let minLat = -90
-        let maxLat = 90
-
-        switch (geometry.type) {
-            case 'Polygon':
-                minLng = geometry.coordinates[0][0][0]
-                maxLng = geometry.coordinates[0][2][0]
-                minLat = geometry.coordinates[0][0][1]
-                maxLat = geometry.coordinates[0][2][1]
-                break
-            case 'Point':
-                console.warn(`Warning - Point geometry type not fully implemented`)
-                break
-            default:
-                console.warn(`Warning - Unknown map boundary geometry type: ${geometry.type}`)
-                return
-        }
-
         const state = getState()
-        const facet = getMapBoundaryFacet(state.getIn(['mappings', 'atlas']))
-        if (!facet) {
+        const filter = getMapBoundaryFilter(state.getIn(['mappings', 'atlas']))
+        if (!filter) {
             return
         }
-        const boundaryState = {
-            bounds: {
-                west: Math.max(minLng, -179.99999999),
-                east: Math.min(maxLng, 179.99999999),
-                south: Math.max(minLat, -89.99999999),
-                north: Math.min(maxLat, 89.99999999),
-            },
+        const [facet] = filter.facets
+        const filterKey = facet.field
+        const activeFilter = state.getIn(['activeFilters', filterKey])
+        if (geometry == null) {
+            if (activeFilter) {
+                dispatch(setFieldState(filterKey, 0, normalizeGeoState({}, facet.geoType)))
+            }
+            return
         }
-        dispatch(updateActiveFilters({
-            [filterKey]: { display_name: 'Bounding Box', facets: [{ ...facet, state: boundaryState }] },
-        }))
-        dispatch(clearResults())
-        dispatch(search(0, true, true))
+        if (geometry.type !== 'Polygon') {
+            return
+        }
+        const longitudes = geometry.coordinates[0].map(([lon]) => lon)
+        const latitudes = geometry.coordinates[0].map(([, lat]) => lat)
+        const boundaryState = normalizeGeoState({
+            bounds: {
+                west: Math.max(Math.min(...longitudes), -179.99999999),
+                east: Math.min(Math.max(...longitudes), 179.99999999),
+                south: Math.max(Math.min(...latitudes), -89.99999999),
+                north: Math.min(Math.max(...latitudes), 89.99999999),
+            },
+            relation: activeFilter?.getIn(['facets', 0, 'state', 'relation']),
+        }, facet.geoType)
+        if (!boundaryState) {
+            return
+        }
+        if (!activeFilter) {
+            dispatch(addActiveFilters({ [filterKey]: filter }))
+        }
+        dispatch(setFieldState(filterKey, 0, boundaryState))
     }
 }
 

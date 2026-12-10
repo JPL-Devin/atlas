@@ -52,10 +52,11 @@ const mockAtlasSearch = async (page) => {
     return resultQueries
 }
 
-test('Atlas map drawing submits a bounding box with both axes', async ({ page }) => {
+test('Atlas map drawing synchronizes the rectangle and Geo Location', async ({ page }, testInfo) => {
     const pageErrors = []
     page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message))
     const queries = await mockAtlasSearch(page)
+    await expect(page.getByText('Geo Location', { exact: true })).toHaveCount(0)
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
@@ -79,15 +80,64 @@ test('Atlas map drawing submits a bounding box with both axes', async ({ page })
     await page.mouse.up()
 
     expect(pageErrors.join('\n')).not.toContain('readableArea')
-    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
+    const geoClauses = () => queries.at(-1).bool.must.filter(
+        (clause) => clause.geo_bounding_box || clause.geo_shape
+    )
+    await expect.poll(geoClauses).toEqual([{
         geo_bounding_box: {
             [locationField]: {
                 top_left: topLeft,
                 bottom_right: bottomRight,
             },
         },
+    }])
+    const chip = page.getByText(/^Geo Location:/)
+    await expect(chip).toBeVisible()
+    await expect(page.getByText(/^Map area:/)).toHaveCount(0)
+    await expect(page).toHaveURL(/geo_location=/)
+
+    const filter = await expandGeoFilter(page, 'Geo Location')
+    for (const [edge, value] of Object.entries({
+        North: topLeft.lat, West: topLeft.lon, East: bottomRight.lon, South: bottomRight.lat,
+    })) {
+        await expect(filter.getByRole('spinbutton', { name: edge })).toHaveValue(String(value))
+        await expect(filter.getByRole('slider', { name: edge })).toHaveAttribute('aria-valuenow', String(value))
+    }
+    await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('map-drawn-location.png') })
+
+    const mapTab = page.getByRole('tab', { name: 'Map', exact: true })
+    const clearBoundary = page.getByText('CLEAR BOUNDARY', { exact: true })
+    const rectangleBounds = () => page.evaluate(() => {
+        const bounds = []
+        window.CartoCosmosMap.eachLayer((layer) => {
+            if (!(layer instanceof window.L.Rectangle)) return
+            const box = layer.getBounds()
+            bounds.push([box.getWest(), box.getSouth(), box.getEast(), box.getNorth()])
+        })
+        return bounds
     })
-    await expect(page.getByText(/^Map area:/)).toBeVisible()
+    await expect.poll(rectangleBounds).toEqual([[topLeft.lon, bottomRight.lat, bottomRight.lon, topLeft.lat]])
+    await page.getByRole('tab', { name: 'Grid', exact: true }).click()
+    const west = filter.getByRole('spinbutton', { name: 'West' })
+    const editedWest = Math.round(topLeft.lon + (bottomRight.lon - topLeft.lon) / 2)
+    await west.fill(String(editedWest))
+    const search = filter.getByRole('button', { name: 'Search', exact: true })
+    await search.click()
+    await mapTab.click()
+    await expect.poll(rectangleBounds).toEqual([[editedWest, bottomRight.lat, bottomRight.lon, topLeft.lat]])
+    await expect(clearBoundary).not.toHaveClass(/leaflet-disabled/)
+    await clearBoundary.click()
+    await expect(chip).toHaveCount(0)
+    await expect(west).toHaveValue('')
+    await expect.poll(rectangleBounds).toEqual([])
+    await expect(page).not.toHaveURL(/geo_location=/)
+
+    await west.fill(String(editedWest))
+    await search.click()
+    await expect.poll(rectangleBounds).toEqual([[editedWest, -90, 180, 90]])
+    await filter.getByRole('button', { name: 'Clear', exact: true }).click()
+    await expect.poll(rectangleBounds).toEqual([])
+    await expect(clearBoundary).toHaveClass(/leaflet-disabled/)
 })
 
 const addGeoFilters = async (page) => {
@@ -176,6 +226,9 @@ test('Atlas location compass validates bounds and hands off to the map', async (
     await expect(search).toBeDisabled()
     await expect(filter.getByRole('alert')).toBeVisible()
     await expect(northThumb).toHaveAttribute('aria-valuenow', '2.125')
+    await north.press('ControlOrMeta+a')
+    await north.press('-')
+    await expect(northThumb).toHaveAttribute('aria-valuenow', '2.125')
     await north.fill('2')
     await expect(northThumb).toHaveAttribute('aria-valuenow', '2')
     await northThumb.press('ArrowRight')
@@ -190,6 +243,31 @@ test('Atlas location compass validates bounds and hands off to the map', async (
     await expect(westThumb).toHaveAttribute('aria-valuenow', '170')
     await westThumb.press('ArrowRight')
     await expect(west).toHaveValue('170.01')
+    const thumb = westThumb.locator('..')
+    await thumb.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = await thumb.boundingBox()
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2 - 30, y + height / 2, { steps: 8 })
+    const tooltip = thumb.locator('.MuiSlider-valueLabel')
+    await expect(tooltip).toHaveClass(/MuiSlider-valueLabelOpen/)
+    await expect(tooltip).toHaveCSS('background-color', 'rgb(23, 23, 27)')
+    await expect(tooltip.locator('.MuiSlider-valueLabelLabel')).toHaveCSS('color', 'rgb(246, 246, 246)')
+    await expect.poll(async () => Number(await west.inputValue())).toBeLessThan(170)
+    await expect(westThumb).toHaveAttribute('aria-valuenow', await west.inputValue())
+    const tooltipBox = await tooltip.boundingBox()
+    const thumbBox = await thumb.boundingBox()
+    const left = Math.floor(Math.min(tooltipBox.x, thumbBox.x)) - 20
+    const top = Math.floor(tooltipBox.y) - 10
+    await page.screenshot({
+        path: testInfo.outputPath('geo-slider-tooltip.png'),
+        clip: {
+            x: left, y: top,
+            width: Math.ceil(Math.max(tooltipBox.x + tooltipBox.width, thumbBox.x + thumbBox.width)) - left + 20,
+            height: Math.ceil(thumbBox.y + thumbBox.height) - top + 10,
+        },
+    })
+    await page.mouse.up()
     await west.fill('-78')
     await filter.getByRole('spinbutton', { name: 'East' }).fill('-76')
     await expect(filter.getByText('Longitude width: 2°')).toBeVisible()
