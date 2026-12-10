@@ -30,10 +30,9 @@ const matchesTarget = (result, target) => {
     return targets.some((name) => typeof name === 'string' && name.toLowerCase() === target)
 }
 let hoverInfo = null
-let gridHoverInfo = null
 
 const MapListener = (props) => {
-    const { parentClass, firstOpen } = props
+    const { parentClass, firstOpen, visible } = props
 
     const navigate = useNavigate()
 
@@ -150,7 +149,6 @@ const MapListener = (props) => {
                     })
                     layer.on('mouseout', function (e) {
                         layer.setStyle({ fillOpacity: 0.05, weight: '2' })
-                        if (gridHoverInfo) gridHoverInfo.remove()
                         handleLeave()
                     })
                     layer.on('click', handleClick)
@@ -207,28 +205,13 @@ const MapListener = (props) => {
                     }
                 },
                 onEachFeature: function (feature, layer) {
-                    layer.on('mouseover', function (e) {
-                        layer.setStyle({ weight: '2' })
-                        gridHoverInfo = document.createElement('div')
-                        gridHoverInfo.textContent = feature.properties.count
-                        gridHoverInfo.style.background = '#f7f7f7'
-                        gridHoverInfo.style.height = '20px'
-                        gridHoverInfo.style.lineHeight = '20px'
-                        gridHoverInfo.style.position = 'fixed'
-                        gridHoverInfo.style.top = `${e.originalEvent.y - 10}px`
-                        gridHoverInfo.style.left = `${e.originalEvent.x + 30}px`
-                        gridHoverInfo.style.padding = '0px 10px'
-                        gridHoverInfo.style.textAlign = 'center'
-                        gridHoverInfo.style.color = 'black'
-                        gridHoverInfo.style.boxShadow = '0px 1px 3px 0px rgba(0,0,0,0.2)'
-                        gridHoverInfo.style.borderRadius = '2px'
-                        gridHoverInfo.style.zIndex = 99999
-                        document.body.appendChild(gridHoverInfo)
+                    layer.bindTooltip(String(feature.properties.count), {
+                        sticky: true,
+                        direction: 'right',
+                        offset: [20, 0],
                     })
-                    layer.on('mouseout', function () {
-                        layer.setStyle({ weight: '0' })
-                        if (gridHoverInfo) gridHoverInfo.remove()
-                    })
+                    layer.on('tooltipopen', () => layer.setStyle({ weight: '2' }))
+                    layer.on('tooltipclose', () => layer.setStyle({ weight: '0' }))
                 },
             }
 
@@ -367,12 +350,16 @@ const MapListener = (props) => {
     useEffect(() => {
         if (firstOpen) updateGeoGrid()
     }, [geoGrid, firstOpen])
+    useEffect(() => {
+        if (!visible) window.geoGridLayer?.eachLayer((layer) => layer.closeTooltip())
+    }, [visible])
 
     return null
 }
 
 MapListener.propTypes = {
     parentClass: PropTypes.string,
+    visible: PropTypes.bool,
 }
 
 export default MapListener

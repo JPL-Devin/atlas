@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 const locationField = 'gather.common.geo_location'
 const footprintField = 'gather.common.geo_footprint'
 
-const mockAtlasSearch = async (page, { resultHits = [], activeMissions = [], url = '/search' } = {}) => {
+const mockAtlasSearch = async (page, {
+    resultHits = [], activeMissions = [], geoGrid = [], url = '/search',
+} = {}) => {
     await page.addInitScript(() => {
         let config = {}
         Object.defineProperty(window, 'APP_CONFIG', {
@@ -49,7 +51,7 @@ const mockAtlasSearch = async (page, { resultHits = [], activeMissions = [], url
                 hits: { total: { value: resultHits.length, relation: 'eq' }, hits },
                 aggregations: Object.fromEntries(
                     Object.keys(request.aggs || {}).map((key) => [key, {
-                        buckets: key === '_activeMissions' ? activeMissions : [],
+                        buckets: { _activeMissions: activeMissions, _geoGrid: geoGrid }[key] || [],
                     }])
                 ),
             },
@@ -82,6 +84,24 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
     await expect(page.locator('.leaflet-container')).toHaveCount(0)
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
 
+    const footprintsToggle = page.getByRole('button', { name: 'Plot footprints' })
+    const centersToggle = page.getByRole('button', { name: 'Plot centers' })
+    const footprintsTooltip = page.getByText('Plotted imagery footprints from the results panel.', { exact: true })
+    await footprintsToggle.waitFor()
+    const { x, y, width, height } = await footprintsToggle.boundingBox()
+    const pointer = [x + width / 2, y + height / 2]
+    await page.mouse.move(...pointer)
+    await expect(footprintsTooltip).toBeVisible()
+    await page.mouse.click(...pointer)
+    await expect(footprintsToggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(footprintsTooltip).toBeHidden()
+
+    const centersTooltip = page.getByText('Plotted imagery centers from the results panel.', { exact: true })
+    await centersToggle.hover()
+    await expect(centersTooltip).toBeVisible()
+    await page.mouse.move(5, 5)
+    await expect(centersTooltip).toBeHidden()
+
     const layers = () => page.evaluate(() => {
         const { CartoCosmosMap: map, clusterGroup, footprintsLayer } = window
         return {
@@ -102,9 +122,8 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
         centersVisible: true,
         footprintsVisible: true,
     }
-    await expect.poll(layers).toEqual({ ...mars, centersVisible: false, footprintsVisible: false })
-    await page.getByTestId('GpsOffIcon').locator('..').click()
-    await page.getByTestId('MobileOffIcon').locator('..').click()
+    await expect.poll(layers).toEqual({ ...mars, centersVisible: false })
+    await centersToggle.click()
     await expect.poll(layers).toEqual(mars)
 
     const beforeSort = queries.length
@@ -117,7 +136,7 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
     )
     await expect.poll(layers).toEqual(mars)
 
-    await page.getByTestId('PanoramaVerticalIcon').locator('..').click()
+    await footprintsToggle.click()
     await page.getByRole('combobox', { name: 'Map target' }).click()
     await page.getByRole('option', { name: 'Deimos', exact: true }).click()
     await expect.poll(layers).toEqual({
@@ -127,6 +146,26 @@ test('Atlas plots MRO overlays on map creation and keeps them after sorting', as
         centersVisible: true,
         footprintsVisible: false,
     })
+})
+
+test('Atlas dismisses the heatmap tooltip when its cell is removed', async ({ page }) => {
+    await mockAtlasSearch(page, {
+        activeMissions: [{ key: 'mro', doc_count: 547 }],
+        geoGrid: [{ key: '7', doc_count: 547 }],
+        url: '/search?gather.common.mission=mro',
+    })
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    const gridToggle = page.getByRole('button', { name: 'Plot center heatmap' })
+    await gridToggle.click()
+    const cell = page.locator('#map-container path.leaflet-interactive')
+    await expect(cell).toHaveCount(1)
+    await gridToggle.focus()
+    await cell.hover()
+    const tooltip = page.getByText('547', { exact: true })
+    await expect(tooltip).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(cell).toHaveCount(0)
+    await expect(tooltip).toBeHidden()
 })
 
 test('Atlas map drawing synchronizes the rectangle and Geo Location', async ({ page }, testInfo) => {

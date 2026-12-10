@@ -50,6 +50,7 @@ const SecondaryPanel = (props) => {
     // A closed map keeps its controls out of the tab and accessibility trees
     const style = {
         width,
+        transition: width === '100%' ? 'none' : undefined,
         visibility: width === 0 ? 'hidden' : 'visible',
     }
 
@@ -66,7 +67,7 @@ const SecondaryPanel = (props) => {
 
     return (
         <div className={c.SecondaryPanel} style={style} ref={mainRef}>
-            <MapListener parentClass={c.map} firstOpen={firstOpen} />
+            <MapListener parentClass={c.map} firstOpen={firstOpen} visible={visible} />
             <div className={c.content}>
                 <div className={c.map}>
                     <CartoCosmos firstOpen={firstOpen} />
