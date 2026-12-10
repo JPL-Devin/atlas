@@ -144,19 +144,15 @@ export const formatMappings = (schema) => {
                         setIn(facets, nextPathSplit, {
                             display_name: prettify(propName),
                             facets: [
-                                { term: 'lon', name: 'longitude', limit: 180 },
-                                { term: 'lat', name: 'latitude', limit: 90 },
-                            ].map(({ term, name, limit }) => ({
-                                field_name: name,
-                                field,
-                                term,
-                                geoType: prop.type,
-                                type: 'geo_bounding_box',
-                                units: 'degrees',
-                                component: 'slider_range',
-                                props: { min: -limit, max: limit, step: 0.1 },
-                                nestedPath: nestedPath || false,
-                            })),
+                                {
+                                    field_name: propName,
+                                    field,
+                                    geoType: prop.type,
+                                    type: 'geo_bounds',
+                                    component: 'geo_bounds',
+                                    nestedPath: nestedPath || false,
+                                },
+                            ],
                         })
                         break
                 }

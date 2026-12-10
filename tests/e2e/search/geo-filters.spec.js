@@ -90,8 +90,7 @@ test('Atlas map drawing submits a bounding box with both axes', async ({ page })
     await expect(page.getByText(/^Map area:/)).toBeVisible()
 })
 
-test('Atlas can add both geo filters and search for intersecting footprints', async ({ page }) => {
-    const queries = await mockAtlasSearch(page)
+const addGeoFilters = async (page) => {
     await page.getByRole('button', { name: 'add filter' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('treeitem', { name: 'Common' }).click()
@@ -101,13 +100,23 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
     await expect(dialog.getByText('2 new filters selected')).toBeVisible()
     await dialog.getByRole('button', { name: 'Add Selected Filters' }).click()
     await expect(dialog).not.toBeVisible()
+}
 
-    const footprint = page.getByText('Geo Footprint', { exact: true })
-    await footprint.click()
-    const filter = footprint.locator('xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]')
-    await filter.getByRole('spinbutton', { name: 'From', exact: true }).first().fill('-50')
-    await filter.getByRole('spinbutton', { name: 'To', exact: true }).first().fill('30')
-    await filter.getByRole('button', { name: 'Search', exact: true }).first().click()
+const expandGeoFilter = async (page, name) => {
+    const heading = page.getByText(name, { exact: true })
+    await heading.click()
+    return heading.locator('xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]')
+}
+
+test('Atlas can add both geo filters and search for intersecting footprints', async ({ page }, testInfo) => {
+    const queries = await mockAtlasSearch(page)
+    await addGeoFilters(page)
+    const filter = await expandGeoFilter(page, 'Geo Footprint')
+    await expect(filter.getByRole('button', { name: 'Overlap' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(filter.getByRole('button', { name: /Open Map panel/ })).toHaveCount(0)
+    await filter.getByRole('spinbutton', { name: 'West' }).fill('-50')
+    await filter.getByRole('spinbutton', { name: 'East' }).fill('30')
+    await filter.getByRole('button', { name: 'Search', exact: true }).click()
 
     await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
         geo_shape: {
@@ -117,4 +126,72 @@ test('Atlas can add both geo filters and search for intersecting footprints', as
             },
         },
     })
+
+    await filter.getByRole('spinbutton', { name: 'North' }).fill('2')
+    await filter.getByRole('spinbutton', { name: 'South' }).fill('0')
+    await filter.getByRole('spinbutton', { name: 'West' }).fill('-78')
+    await filter.getByRole('spinbutton', { name: 'East' }).fill('-76')
+    await filter.getByRole('button', { name: 'Be inside' }).click()
+    await expect(filter.getByText('The whole footprint is inside the box.')).toBeVisible()
+    const search = filter.getByRole('button', { name: 'Search', exact: true })
+    await search.click()
+    const withinBox = {
+        geo_shape: {
+            [footprintField]: {
+                shape: { type: 'envelope', coordinates: [[-78, 2], [-76, 0]] },
+                relation: 'within',
+            },
+        },
+    }
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual(withinBox)
+    const chip = page.getByText('Geo Footprint: Be inside: 0°–2°N, 78°–76°W')
+    await expect(chip).toBeVisible()
+    await expect(page).toHaveURL(/geo_footprint=.*within/)
+    await page.screenshot({ path: testInfo.outputPath('geo-footprint.png') })
+
+    const beforeReload = queries.length
+    await page.reload()
+    await expect.poll(() => queries.length).toBeGreaterThan(beforeReload)
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual(withinBox)
+    await expect(chip).toBeVisible()
+    await expandGeoFilter(page, 'Geo Footprint')
+    await expect(filter.getByRole('button', { name: 'Be inside' })).toHaveAttribute('aria-pressed', 'true')
+    await filter.getByRole('button', { name: 'Clear', exact: true }).click()
+    await expect(chip).not.toBeVisible()
+    await filter.getByRole('checkbox', { name: 'Only records that have a footprint' }).check()
+    await search.click()
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({ exists: { field: footprintField } })
+    await filter.getByRole('checkbox', { name: 'Only records that have a footprint' }).uncheck()
+    await search.click()
+    await expect(page.getByText('Geo Footprint: Has footprint')).not.toBeVisible()
+})
+
+test('Atlas location compass validates bounds and hands off to the map', async ({ page }, testInfo) => {
+    const queries = await mockAtlasSearch(page)
+    await addGeoFilters(page)
+    const filter = await expandGeoFilter(page, 'Geo Location')
+    const north = filter.getByRole('spinbutton', { name: 'North' })
+    const search = filter.getByRole('button', { name: 'Search', exact: true })
+    await north.fill('91')
+    await expect(search).toBeDisabled()
+    await expect(filter.getByRole('alert')).toBeVisible()
+    await north.fill('2')
+    await filter.getByRole('spinbutton', { name: 'South' }).fill('0')
+    await filter.getByRole('spinbutton', { name: 'West' }).fill('-78')
+    await filter.getByRole('spinbutton', { name: 'East' }).fill('-76')
+    await expect(filter.getByText('Longitude width: 2°')).toBeVisible()
+    await expect(filter.getByText('Latitude height: 2°')).toBeVisible()
+    await search.click()
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
+        geo_bounding_box: {
+            [locationField]: {
+                top_left: { lon: -78, lat: 2 },
+                bottom_right: { lon: -76, lat: 0 },
+            },
+        },
+    })
+    await expect(page.getByText('Geo Location: 0°–2°N, 78°–76°W')).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('geo-location.png') })
+    await filter.getByRole('button', { name: /Open Map panel/ }).click()
+    await expect(page.getByRole('tab', { name: 'Map', exact: true })).toHaveAttribute('aria-selected', 'true')
 })

@@ -6,6 +6,7 @@ import Url from 'url-parse'
 
 import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
+import { encodeGeoState, MAP_BOUNDARY_FILTER_KEY } from '../../../../../../core/geoFilters'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
 import { makeStyles } from '@mui/styles'
 
@@ -61,10 +62,20 @@ const GROUP_ORDER = [
 const getSearchURL = (activeFilters) => {
     let params = []
     Object.keys(activeFilters).forEach((filter) => {
+        if (filter === MAP_BOUNDARY_FILTER_KEY) {
+            return
+        }
         let values = []
         if (activeFilters[filter].facets) {
             activeFilters[filter].facets.forEach((f, idx) => {
                 switch (f.type) {
+                    case 'geo_bounds': {
+                        const value = encodeGeoState(f.state)
+                        if (value) {
+                            values.push(value)
+                        }
+                        break
+                    }
                     case 'query_string':
                         if (f.state && f.state.input) values.push(`${encodeURI(f.state.input)}`)
                         break

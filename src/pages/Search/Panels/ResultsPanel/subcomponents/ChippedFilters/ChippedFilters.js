@@ -54,7 +54,7 @@ const ChippedFilters = () => {
                             return
                         }
                         dispatch(
-                            setFieldState(chip.filterKey, chip.facetId, {
+                            setFieldState(chip.filterKey, chip.facetId, chip.clearedState ?? {
                                 [chip.stateKey]: !(chip.currentValue || false),
                             })
                         )

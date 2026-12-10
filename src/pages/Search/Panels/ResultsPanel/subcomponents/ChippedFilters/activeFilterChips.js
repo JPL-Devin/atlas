@@ -1,22 +1,23 @@
 import { capitalize, prettify, isObject, objectToString } from '../../../../../../core/utils'
-
-export const MAP_BOUNDARY_FILTER_KEY = 'bounding_box'
+import {
+    formatGeoBounds, GEO_RELATIONS, hasGeoBounds, MAP_BOUNDARY_FILTER_KEY, normalizeGeoState,
+} from '../../../../../../core/geoFilters'
 
 // Degrees with a hemisphere suffix, e.g. -12.42 => 12.4°S
 const formatDegrees = (value, positive, negative) =>
     `${Math.abs(value).toFixed(1)}°${value < 0 ? negative : positive}`
 
 const getMapAreaChip = (filter) => {
-    const lon = filter.facets?.[0]?.state?.range
-    const lat = filter.facets?.[1]?.state?.range
-    if (lon == null || lat == null || lon.length !== 2 || lat.length !== 2) return null
+    const bounds = filter.facets?.[0]?.state?.bounds
+    if (!hasGeoBounds(bounds)) return null
+    const { west, south, east, north } = bounds
 
     const corner = (latValue, lonValue) =>
         `${formatDegrees(latValue, 'N', 'S')} ${formatDegrees(lonValue, 'E', 'W')}`
 
     return {
         id: MAP_BOUNDARY_FILTER_KEY,
-        label: `Map area: ${corner(lat[0], lon[0])} ➔ ${corner(lat[1], lon[1])}`,
+        label: `Map area: ${corner(south, west)} ➔ ${corner(north, east)}`,
         isMapBoundary: true,
     }
 }
@@ -38,6 +39,26 @@ export const getActiveFilterChips = (activeFilters) => {
 
         filter.facets.forEach((facet, facetId) => {
             if (!facet.state) return
+
+            if (facet.type === 'geo_bounds') {
+                const { bounds, relation, exists } = facet.state
+                const parts = []
+                if (hasGeoBounds(bounds)) {
+                    const coordinates = formatGeoBounds(bounds)
+                    parts.push(relation ? `${GEO_RELATIONS[relation].label}: ${coordinates}` : coordinates)
+                }
+                if (exists) parts.push('Has footprint')
+                if (parts.length > 0) {
+                    chips.push({
+                        id: `${filterKey}-${facetId}`,
+                        label: `${filter.display_name}: ${parts.join('; ')}`,
+                        filterKey,
+                        facetId,
+                        clearedState: normalizeGeoState({}, facet.geoType),
+                    })
+                }
+                return
+            }
 
             Object.keys(facet.state).forEach((stateKey) => {
                 if (stateKey === 'exclude') return

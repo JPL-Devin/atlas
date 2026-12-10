@@ -23,7 +23,7 @@ test.describe('formatMappings', () => {
         expect(facets.groups.uri.description).toMatch(/uniform resource identifier/)
     })
 
-    test('mapped geometry fields expose longitude and latitude controls', () => {
+    test('mapped geometry fields expose a dedicated compass facet', () => {
         const facets = formatMappings({
             mappings: {
                 properties: {
@@ -47,17 +47,9 @@ test.describe('formatMappings', () => {
             expect(facets.groups.common.groups[field].facets).toMatchObject([
                 {
                     field: `gather.common.${field}`,
-                    type: 'geo_bounding_box',
+                    type: 'geo_bounds',
+                    component: 'geo_bounds',
                     geoType,
-                    term: 'lon',
-                    props: { min: -180, max: 180 },
-                },
-                {
-                    field: `gather.common.${field}`,
-                    type: 'geo_bounding_box',
-                    geoType,
-                    term: 'lat',
-                    props: { min: -90, max: 90 },
                 },
             ])
         }

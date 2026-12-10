@@ -12,6 +12,7 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { buildGeoBoundsQuery, decodeGeoState, getMapBoundaryFacet, MAP_BOUNDARY_FILTER_KEY } from '../../geoFilters'
 import {
     getHeader,
     getIn,
@@ -491,48 +492,12 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
     }
 
     // Geogrid
-    const geoLngLatBuckets = {
-        lat: {},
-        lng: {},
-    }
     if (aggs._geoGrid?.buckets) {
-        const geoGrid = []
-        aggs._geoGrid.buckets.forEach((g) => {
-            // bbox is [minlat, minlon, maxlat, maxlon]
-            const bbox = geohash.decode_bbox(g.key)
-            geoGrid.push({
-                bbox: bbox,
-                doc_count: g.doc_count,
-                key: g.key,
-            })
-            const latId = bbox[0] + ',' + bbox[2]
-            const lngId = bbox[1] + ',' + bbox[3]
-            if (geoLngLatBuckets.lat[latId] != null) {
-                geoLngLatBuckets.lat[latId].doc_count += g.doc_count
-            } else {
-                geoLngLatBuckets.lat[bbox[0] + ',' + bbox[2]] = {
-                    min: bbox[0],
-                    max: bbox[2],
-                    doc_count: g.doc_count,
-                }
-            }
-            if (geoLngLatBuckets.lng[lngId] != null) {
-                geoLngLatBuckets.lng[lngId].doc_count += g.doc_count
-            } else {
-                geoLngLatBuckets.lng[bbox[1] + ',' + bbox[3]] = {
-                    min: bbox[1],
-                    max: bbox[3],
-                    doc_count: g.doc_count,
-                }
-            }
-        })
-        geoLngLatBuckets.lat = Object.keys(geoLngLatBuckets.lat)
-            .map((b) => geoLngLatBuckets.lat[b])
-            .sort((a, b) => parseFloat(a.min) - parseFloat(b.max))
-        geoLngLatBuckets.lng = Object.keys(geoLngLatBuckets.lng)
-            .map((b) => geoLngLatBuckets.lng[b])
-            .sort((a, b) => parseFloat(a.min) - parseFloat(b.max))
-        aggs['bounding_box'] = geoLngLatBuckets
+        const geoGrid = aggs._geoGrid.buckets.map(({ key, doc_count }) => ({
+            bbox: geohash.decode_bbox(key),
+            doc_count,
+            key,
+        }))
         dispatch(updateGeoGrid(geoGrid))
     } else if (filterKeys.length === 0 && getAppConfig().enableMap) {
         // Don't keep showing a previous query's heatmap
@@ -542,8 +507,7 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
     // Update Filters
     const activeFilters = getState().get('activeFilters').toJS()
     const updatedFilters = {}
-    const keysToUpdate = aggs.bounding_box ? [...filterKeys, 'bounding_box'] : filterKeys
-    keysToUpdate.forEach((filter) => {
+    filterKeys.forEach((filter) => {
         if (filter[0] === '_' || !aggs[filter] || activeFilters[filter] == null) {
             return
         }
@@ -571,14 +535,6 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                     activeFilters[filter].facets[i].fields,
                     buckets
                 )
-            } else if (facet.type == 'geo_bounding_box') {
-                if (geoLngLatBuckets != null)
-                    if (facet.term == 'lat') {
-                        activeFilters[filter].facets[i].fields = geoLngLatBuckets.lat
-                    }
-                if (facet.term == 'lon') {
-                    activeFilters[filter].facets[i].fields = geoLngLatBuckets.lng
-                }
             } else {
                 let buckets = aggs[filter].buckets
 
@@ -636,6 +592,17 @@ const applyUrlQuery = (dispatch, url, nextActiveFilters, atlasMapping) => {
             dispatch(setAdvancedFilters(decodeURI(url.query[q]), true))
             dispatch(setFilterType('advanced'))
         } else {
+            const geoPath = q.replace(/^gather\./, '').split('.').join('.groups.')
+            const geoFilter = getIn(atlasMapping.groups, geoPath)
+            const geoFacet = geoFilter?.facets?.[0]
+            if (geoFacet?.type === 'geo_bounds') {
+                const state = decodeGeoState(url.query[q], geoFacet.geoType)
+                if (state) {
+                    nextActiveFilters[q] = { ...geoFilter, facets: [{ ...geoFacet, state }] }
+                }
+                return
+            }
+
             let qSplit = q.split('.')
             const q2 = qSplit[qSplit.length - 1].split('-')
             const qMain = q
@@ -933,39 +900,6 @@ export const loadFilterFacets = (force) => {
     }
 }
 
-const buildGeoBoundsQuery = (facets) => {
-    const bounds = facets.filter(
-        (facet) => facet.type === 'geo_bounding_box' && facet.state?.range?.some((v) => v != null)
-    )
-    if (bounds.length === 0) {
-        return null
-    }
-
-    const { field, geoType, nestedPath } = bounds[0]
-    const [west, east] = bounds.find((facet) => facet.term === 'lon')?.state.range ?? []
-    const [south, north] = bounds.find((facet) => facet.term === 'lat')?.state.range ?? []
-    const topLeft = { lon: west ?? -180, lat: north ?? 90 }
-    const bottomRight = { lon: east ?? 180, lat: south ?? -90 }
-    const query =
-        geoType === 'geo_shape'
-            ? {
-                  geo_shape: {
-                      [field]: {
-                          shape: {
-                              type: 'envelope',
-                              coordinates: [
-                                  [topLeft.lon, topLeft.lat],
-                                  [bottomRight.lon, bottomRight.lat],
-                              ],
-                          },
-                          relation: 'intersects',
-                      },
-                  },
-              }
-            : { geo_bounding_box: { [field]: { top_left: topLeft, bottom_right: bottomRight } } }
-    return nestedPath ? { nested: { path: nestedPath, query } } : query
-}
-
 /**
  * Builds the search query and the per filter aggs for the active filters
  *
@@ -1003,15 +937,13 @@ const buildSearchQuery = (state, activeFilters) => {
             let filterConditions = [] // For __filter (AND logic)
             let checkedItems = [] // For checked items (OR logic within AND)
 
-            const facets = activeFilters[filter].facets
-            const geoQuery = buildGeoBoundsQuery(facets)
-            if (geoQuery) {
-                query.bool = query.bool || { must: [] }
-                query.bool.must.push(geoQuery)
-            }
-
-            facets.forEach((facet) => {
-                if (facet.type === 'geo_bounding_box') {
+            activeFilters[filter].facets.forEach((facet) => {
+                if (facet.type === 'geo_bounds') {
+                    const geoQuery = buildGeoBoundsQuery(facet)
+                    if (geoQuery) {
+                        query.bool = query.bool || { must: [] }
+                        query.bool.must.push(geoQuery)
+                    }
                     return
                 }
 
@@ -1602,7 +1534,7 @@ export const setAdvancedFiltersExpression = (expression) => {
 
 export const setMapSearchBoundary = (geometry) => {
     return (dispatch, getState) => {
-        const filterKey = 'bounding_box'
+        const filterKey = MAP_BOUNDARY_FILTER_KEY
         if (geometry == null) {
             dispatch(removeActiveFilters(filterKey))
             dispatch(clearResults())
@@ -1631,49 +1563,24 @@ export const setMapSearchBoundary = (geometry) => {
         }
 
         const state = getState()
-        const activeFilters = state.get('activeFilters').toJS()
-
-        const boundaryLongitudeFilterState = {
-            range: [Math.max(minLng, -179.99999999), Math.min(maxLng, 179.99999999)],
+        const facet = getMapBoundaryFacet(state.getIn(['mappings', 'atlas']))
+        if (!facet) {
+            return
         }
-        const boundaryLatitudeFilterState = {
-            range: [Math.max(minLat, -89.99999999), Math.min(maxLat, 89.99999999)],
+        const boundaryState = {
+            bounds: {
+                west: Math.max(minLng, -179.99999999),
+                east: Math.min(maxLng, 179.99999999),
+                south: Math.max(minLat, -89.99999999),
+                north: Math.min(maxLat, 89.99999999),
+            },
+            ...(facet.geoType === 'geo_shape' && { relation: 'intersects', exists: false }),
         }
-        // Add the bounding box filter if not already set
-        if (activeFilters.bounding_box == null) {
-            const geoFilter = [
-                getGeoFilter(state, 'geo_location'),
-                getGeoFilter(state, 'geo_footprint'),
-            ].find((filter) => filter?.facets?.[0]?.type === 'geo_bounding_box')
-            if (!geoFilter) {
-                return
-            }
-
-            const boundaryFilter = {
-                display_name: 'Bounding Box',
-                facets: geoFilter.facets.map((facet) => ({
-                    ...facet,
-                    state:
-                        facet.term === 'lon'
-                            ? boundaryLongitudeFilterState
-                            : boundaryLatitudeFilterState,
-                })),
-            }
-            dispatch(
-                addActiveFilters({
-                    [filterKey]: boundaryFilter,
-                })
-            )
-
-            dispatch(clearResults())
-            dispatch(search(0, true, true))
-        }
-        // Just update state
-        else {
-            // True to disable search so that we don't search twice
-            dispatch(setFieldState(filterKey, 0, boundaryLongitudeFilterState, true))
-            dispatch(setFieldState(filterKey, 1, boundaryLatitudeFilterState))
-        }
+        dispatch(updateActiveFilters({
+            [filterKey]: { display_name: 'Bounding Box', facets: [{ ...facet, state: boundaryState }] },
+        }))
+        dispatch(clearResults())
+        dispatch(search(0, true, true))
     }
 }
 
