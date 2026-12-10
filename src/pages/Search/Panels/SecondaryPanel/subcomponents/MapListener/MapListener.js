@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import {
     sAKeys,
     sASubscribe,
-    sAGet,
+    sAUnsubscribe,
 } from '../../../../../../core/redux/actions/subscribableActions.js'
 import { HASH_PATHS, ES_PATHS, AVAILABLE_URI_SIZES } from '../../../../../../core/constants'
 import { getIn, getPDSUrl } from '../../../../../../core/utils'
@@ -21,9 +21,14 @@ import {
 window.clusterGroup = null
 window.footprintsLayer = null
 window.geoGridLayer = null
-const targetPath = '_source.gather.common.target'
-const geoLocPath = '_source.gather.common.geo_location'
-const geoFptPath = '_source.gather.common.geo_footprint'
+const targetPath = ['_source', ...ES_PATHS.target]
+const geoLocPath = ['_source', ...ES_PATHS.geo_location]
+const geoFptPath = ['_source', ...ES_PATHS.geo_footprint]
+const matchesTarget = (result, target) => {
+    const value = getIn(result, targetPath)
+    const targets = Array.isArray(value) ? value : [value]
+    return targets.some((name) => typeof name === 'string' && name.toLowerCase() === target)
+}
 let hoverInfo = null
 let gridHoverInfo = null
 
@@ -50,10 +55,8 @@ const MapListener = (props) => {
             if (pos) {
                 let target = window.CartoCosmosMap._target || 'None'
                 target = target.toLowerCase()
-                const targetList = getIn(result, targetPath) || []
-                if (targetList.includes(target)) {
-                    const lng = pos[1]
-                    const lat = pos[0]
+                if (matchesTarget(result, target)) {
+                    const [lng, lat] = pos
                     window.circleMarker = L.circleMarker([lat, lng], {
                         radius: 5,
                         color: 'white',
@@ -67,9 +70,9 @@ const MapListener = (props) => {
             }
         }
     }
-    const updateClusters = (mapTarget) => {
+    const updateClusters = () => {
         // Add cluster results to Map
-        if (window.CartoCosmosMap && firstOpen) {
+        if (window.CartoCosmosMap) {
             if (window.clusterGroup != null) window.CartoCosmosMap.removeLayer(window.clusterGroup)
             window.clusterGroup = L.markerClusterGroup({ maxClusterRadius: 40 })
             const icon = L.divIcon({
@@ -79,31 +82,26 @@ const MapListener = (props) => {
                 iconAnchor: [6, 6],
             })
 
-            mapTarget = mapTarget.toLowerCase()
+            const mapTarget = window.CartoCosmosMap._target.toLowerCase()
             results.forEach((r) => {
                 const pos = getIn(r, geoLocPath)
-                if (pos) {
-                    const targetList = getIn(r, targetPath) || []
-                    if (targetList.includes(mapTarget)) {
-                        const lng = pos[0]
-                        const lat = pos[1]
-                        const marker = L.marker([lat, lng], { icon: icon })
-                            .on('click', handleClick)
-                            .on('add', bindMiddleClick)
-                            .on('mouseover', handleHover)
-                            .on('mouseout', handleLeave)
-                        marker.data = r
-                        window.clusterGroup.addLayer(marker)
-                    }
+                if (pos && matchesTarget(r, mapTarget)) {
+                    const [lng, lat] = pos
+                    const marker = L.marker([lat, lng], { icon: icon })
+                        .on('click', handleClick)
+                        .on('add', bindMiddleClick)
+                        .on('mouseover', handleHover)
+                        .on('mouseout', handleLeave)
+                    marker.data = r
+                    window.clusterGroup.addLayer(marker)
                 }
             })
             if (window.clusterGroupOn === true)
-                window.CartoCosmosMap.addLayer(window.footprintsLayer)
+                window.CartoCosmosMap.addLayer(window.clusterGroup)
         }
     }
-    const updateFootprints = (mapTarget) => {
-        // Add cluster results to Map
-        if (window.CartoCosmosMap && firstOpen) {
+    const updateFootprints = () => {
+        if (window.CartoCosmosMap) {
             if (window.footprintsLayer != null)
                 window.CartoCosmosMap.removeLayer(window.footprintsLayer)
 
@@ -111,9 +109,10 @@ const MapListener = (props) => {
                 type: 'FeatureCollection',
                 features: [],
             }
+            const mapTarget = window.CartoCosmosMap._target.toLowerCase()
             results.forEach((r) => {
                 const fpt = getIn(r, geoFptPath)
-                if (fpt) {
+                if (fpt && matchesTarget(r, mapTarget)) {
                     geojson.features.push({
                         type: 'Feature',
                         properties: {
@@ -168,7 +167,7 @@ const MapListener = (props) => {
 
     const updateGeoGrid = () => {
         // Add geo grid to Map
-        if (window.CartoCosmosMap && geoGrid && firstOpen) {
+        if (window.CartoCosmosMap && geoGrid) {
             if (window.geoGridLayer != null) window.CartoCosmosMap.removeLayer(window.geoGridLayer)
 
             const geojson = {
@@ -349,19 +348,24 @@ const MapListener = (props) => {
 
     useEffect(() => {
         sASubscribe(sAKeys.HOVERED_RESULT, 'MapListener_Hover', updateMarker)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_Cluster', updateClusters)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_Cluster', updateFootprints)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_GeoGrid', updateGeoGrid)
+        sASubscribe(sAKeys.MAP_READY, 'MapListener_MapReady', () => {
+            updateClusters()
+            updateFootprints()
+            updateGeoGrid()
+        })
+        return () => {
+            sAUnsubscribe('MapListener_Hover')
+            sAUnsubscribe('MapListener_MapReady')
+        }
     })
 
     useEffect(() => {
-        updateClusters(sAGet(sAKeys.MAP_TARGET))
+        if (!firstOpen) return
+        updateClusters()
+        updateFootprints()
     }, [results, firstOpen])
     useEffect(() => {
-        updateFootprints(sAGet(sAKeys.MAP_TARGET))
-    }, [results, firstOpen])
-    useEffect(() => {
-        updateGeoGrid()
+        if (firstOpen) updateGeoGrid()
     }, [geoGrid, firstOpen])
 
     return null

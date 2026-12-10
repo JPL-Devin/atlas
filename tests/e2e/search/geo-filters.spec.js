@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 const locationField = 'gather.common.geo_location'
 const footprintField = 'gather.common.geo_footprint'
 
-const mockAtlasSearch = async (page) => {
+const mockAtlasSearch = async (page, { resultHits = [], activeMissions = [], url = '/search' } = {}) => {
     await page.addInitScript(() => {
         let config = {}
         Object.defineProperty(window, 'APP_CONFIG', {
@@ -38,19 +38,96 @@ const mockAtlasSearch = async (page) => {
     await page.route('**/search/atlas/_search', (route) => {
         const request = route.request().postDataJSON()
         if (request.size > 0) resultQueries.push(request.query)
+        const hits = request.size ? resultHits.map((hit) => {
+            const common = { ...hit._source.gather.common }
+            if (!request._source.includes(locationField)) delete common.geo_location
+            if (!request._source.includes(footprintField)) delete common.geo_footprint
+            return { ...hit, _source: { ...hit._source, gather: { ...hit._source.gather, common } } }
+        }) : []
         return route.fulfill({
             json: {
-                hits: { total: { value: 0, relation: 'eq' }, hits: [] },
+                hits: { total: { value: resultHits.length, relation: 'eq' }, hits },
                 aggregations: Object.fromEntries(
-                    Object.keys(request.aggs || {}).map((key) => [key, { buckets: [] }])
+                    Object.keys(request.aggs || {}).map((key) => [key, {
+                        buckets: key === '_activeMissions' ? activeMissions : [],
+                    }])
                 ),
             },
         })
     })
-    await page.goto('/search')
+    await page.goto(url)
     await expect.poll(() => resultQueries.length).toBeGreaterThan(0)
     return resultQueries
 }
+
+test('Atlas plots MRO overlays on map creation and keeps them after sorting', async ({ page }) => {
+    const polygon = (lon, lat) => ({
+        type: 'polygon',
+        coordinates: [[[lon, lat], [lon + 1, lat], [lon + 1, lat + 1], [lon, lat]]],
+    })
+    const results = [
+        { target: 'MARS', geo_location: [-65, 15], geo_footprint: polygon(-65, 15) },
+        { target: ['Mars'], geo_location: [22, -30] },
+        { target: ['Deimos'], geo_location: [10, 20], geo_footprint: polygon(10, 20) },
+    ]
+    const queries = await mockAtlasSearch(page, {
+        resultHits: results.map((common, index) => ({
+            _id: `mro-${index}`,
+            _source: { gather: { uri: `mro-${index}`, common: { mission: 'mro', ...common } } },
+        })),
+        activeMissions: [{ key: 'mro', doc_count: results.length }],
+        url: '/search?gather.common.mission=mro',
+    })
+    await expect(page.getByText('3 of 3', { exact: true })).toBeVisible()
+    await expect(page.locator('.leaflet-container')).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+
+    const layers = () => page.evaluate(() => {
+        const { CartoCosmosMap: map, clusterGroup, footprintsLayer } = window
+        return {
+            target: map?._target,
+            centers: clusterGroup?.getLayers().map((marker) => {
+                const { lat, lng } = marker.getLatLng()
+                return [lng, lat]
+            }).sort(([left], [right]) => left - right),
+            footprints: footprintsLayer?.getLayers().length,
+            centersVisible: !!clusterGroup && map.hasLayer(clusterGroup),
+            footprintsVisible: !!footprintsLayer && map.hasLayer(footprintsLayer),
+        }
+    })
+    const mars = {
+        target: 'Mars',
+        centers: [[-65, 15], [22, -30]],
+        footprints: 1,
+        centersVisible: true,
+        footprintsVisible: true,
+    }
+    await expect.poll(layers).toEqual({ ...mars, centersVisible: false, footprintsVisible: false })
+    await page.getByTestId('GpsOffIcon').locator('..').click()
+    await page.getByTestId('MobileOffIcon').locator('..').click()
+    await expect.poll(layers).toEqual(mars)
+
+    const beforeSort = queries.length
+    const oldCenters = await page.evaluateHandle(() => window.clusterGroup)
+    const sort = page.getByRole('button', { name: /sort.*novelty/i })
+    await sort.click()
+    await expect.poll(() => queries.length).toBeGreaterThan(beforeSort)
+    await page.waitForFunction((old) =>
+        window.clusterGroup !== old && window.clusterGroup.getLayers().length === 2, oldCenters
+    )
+    await expect.poll(layers).toEqual(mars)
+
+    await page.getByTestId('PanoramaVerticalIcon').locator('..').click()
+    await page.getByRole('combobox', { name: 'Map target' }).click()
+    await page.getByRole('option', { name: 'Deimos', exact: true }).click()
+    await expect.poll(layers).toEqual({
+        target: 'Deimos',
+        centers: [[10, 20]],
+        footprints: 1,
+        centersVisible: true,
+        footprintsVisible: false,
+    })
+})
 
 test('Atlas map drawing synchronizes the rectangle and Geo Location', async ({ page }, testInfo) => {
     const pageErrors = []

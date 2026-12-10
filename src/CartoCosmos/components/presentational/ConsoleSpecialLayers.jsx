@@ -65,29 +65,18 @@ const useStyles = makeStyles((theme) => ({
  *
  * @component
  */
-export default function ConsoleSpecialButtons(props) {
-    const { target } = props
+export default function ConsoleSpecialButtons() {
     const c = useStyles()
 
     const [useClusters, setUseClusters] = useState(false)
     const [useFootprints, setUseFootprints] = useState(false)
     const [useGrid, setUseGrid] = useState(false)
 
-    useEffect(() => {
-        // When the target body changes, we need to refresh the layers on it
-        if (window.clusterGroup) {
-            if (useClusters) window.CartoCosmosMap.addLayer(window.clusterGroup)
-            else window.CartoCosmosMap.removeLayer(window.clusterGroup)
-        }
-        if (window.footprintsLayer) {
-            if (useFootprints) window.CartoCosmosMap.addLayer(window.footprintsLayer)
-            else window.CartoCosmosMap.removeLayer(window.footprintsLayer)
-        }
-        if (window.geoGridLayer) {
-            if (useGrid) window.CartoCosmosMap.addLayer(window.geoGridLayer)
-            else window.CartoCosmosMap.removeLayer(window.geoGridLayer)
-        }
-    }, [target])
+    useEffect(() => () => {
+        window.clusterGroupOn = false
+        window.footprintsLayerOn = false
+        window.geoGridLayerOn = false
+    }, [])
 
     const handleClustersClick = () => {
         if (window.clusterGroup == null) return

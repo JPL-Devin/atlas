@@ -1,6 +1,7 @@
 import React, { Component } from 'react'
 import AstroMap from '../../js/AstroMap'
 import AstroControlManager from '../../js/AstroControlManager'
+import { sAKeys, sASet } from '../../../core/redux/actions/subscribableActions'
 
 import ConsoleProjectionButtons from '../presentational/ConsoleProjectionButtons.jsx'
 import ConsoleSpecialLayers from '../presentational/ConsoleSpecialLayers.jsx'
@@ -61,11 +62,6 @@ export default class MapContainer extends Component {
             // create new map with updated target
             window.CartoCosmosMap = new AstroMap('map-container', this.props.target, {})
 
-            if (window.clusterGroup) {
-                window.CartoCosmosMap.removeLayer(window.clusterGroup)
-                window.CartoCosmosMap.addLayer(window.clusterGroup)
-            }
-
             this.controlManager = new AstroControlManager(window.CartoCosmosMap)
             this.controlManager.addTo(window.CartoCosmosMap)
             this.controlManager.setSearchBounds(this.props.searchBounds?.toJS())
@@ -75,6 +71,7 @@ export default class MapContainer extends Component {
                 window.CartoCosmosMap.invalidateSize()
             }, 30)
             this.firstUpdate = true
+            sASet(sAKeys.MAP_READY, window.CartoCosmosMap)
         } else if (oldProps.searchBounds !== this.props.searchBounds) {
             this.controlManager?.setSearchBounds(this.props.searchBounds?.toJS())
         }
@@ -83,6 +80,7 @@ export default class MapContainer extends Component {
     componentWillUnmount() {
         clearInterval(this.resizeInterval)
         this.controlManager?.removeDrawControl()
+        if (this.firstUpdate) window.CartoCosmosMap = null
     }
 
     render() {
@@ -90,7 +88,7 @@ export default class MapContainer extends Component {
             <div id="map-wrapper">
                 <div id="additional-map-tools">
                     <ConsoleProjectionButtons />
-                    <ConsoleSpecialLayers target={this.props.target} />
+                    <ConsoleSpecialLayers />
                     <ConsoleCoordinates />
                 </div>
                 <div id="map-container" />

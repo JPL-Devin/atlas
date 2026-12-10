@@ -15,7 +15,6 @@ import WellKnownTextInput from '../presentational/WellKnownTextInput.jsx'
 import { useSelector, useDispatch } from 'react-redux'
 import { MISSIONS_TO_BODIES } from '../../../core/constants'
 import { getMapBoundaryFilter } from '../../../core/geoFilters'
-import { sAKeys, sASet } from '../../../core/redux/actions/subscribableActions'
 import clsx from 'clsx'
 
 /**
@@ -241,6 +240,7 @@ function TargetDropdown(props) {
                     defaultValue={1}
                     onChange={handleChange}
                     value={targetPlanet}
+                    inputProps={{ 'aria-label': 'Map target' }}
                     input={<Input id="grouped-select" />}
                 >
                     {constructItems()}
@@ -289,7 +289,6 @@ export default function App(props) {
         if (!bodyLimits.includes(targetPlanet.toLowerCase())) {
             const nextTargetPlanet = mains[0] || 'None'
             if (nextTargetPlanet != targetPlanet) setTargetPlanet(nextTargetPlanet)
-            sASet(sAKeys.MAP_TARGET, mains[0] || 'None')
         }
     }
 
@@ -300,7 +299,6 @@ export default function App(props) {
      */
     const handleChange = (event) => {
         if (event.target.value != targetPlanet) setTargetPlanet(event.target.value)
-        sASet(sAKeys.MAP_TARGET, event.target.value)
     }
 
     return (

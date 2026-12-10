@@ -1283,6 +1283,10 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
             ES_PATHS.ml_novelty_score.join('.'),
         ]
 
+        if (getAppConfig().enableMap) {
+            source.push(ES_PATHS.geo_location.join('.'), ES_PATHS.geo_footprint.join('.'))
+        }
+
         if (resultsTable?.columns?.length > 0) {
             source = source.concat(resultsTable.columns)
         }
