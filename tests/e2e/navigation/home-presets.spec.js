@@ -145,6 +145,37 @@ test('Atlas homepage repeatedly opens distinct Search and Archive Explorer entri
     }
 })
 
+for (const destination of ['Search', 'Archive Explorer']) {
+    test(`Back restores the previous homepage ${destination} mission`, async ({ page }) => {
+        await mockAtlas(page)
+        await page.goto('/')
+        const open = (title) => page.getByRole('link', { name: `${destination} ${title}`, exact: true }).click()
+        await open('Mars 2020 · Perseverance')
+        await expect(page).toHaveURL(/mission=mars_2020/)
+        if (destination === 'Search') {
+            await expect(page.getByRole('button', { name: 'Filter preset: Mars 2020, change' })).toBeVisible()
+        }
+        await page.getByRole('button', { name: 'navigation', exact: true }).click()
+        await page.getByRole('link', { name: 'Atlas Home', exact: true }).click()
+        await open('Cassini')
+        await expect(page).toHaveURL(/mission=cas/)
+        if (destination === 'Search') {
+            await expect(page.getByRole('button', { name: 'Filter preset: Planetary imaging, change' })).toBeVisible()
+        } else {
+            await expect(page.getByText('/cas', { exact: true })).toBeVisible()
+        }
+        await page.goBack()
+        await expect(page.getByRole('heading', { name: 'Featured Missions' })).toBeVisible()
+        await page.goBack()
+        if (destination === 'Search') {
+            await expect(page.getByRole('button', { name: 'Filter preset: Mars 2020, change' })).toBeVisible()
+        } else {
+            await expect(page.getByText('/mars_2020', { exact: true })).toBeVisible()
+        }
+        await expect(page).toHaveURL(/mission=mars_2020/)
+    })
+}
+
 test('Search presets retain selected criteria, warn on removal, and support Reset', async ({ page }) => {
     await mockAtlas(page)
     await page.goto('/search?_preset=artemis-ii&gather.common.mission=artemis2&gather.flyby_missions.flight_day_number=4_to_6&gather.common.mission_phase_name=FLYBY')

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { useState, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
+import { useLocation } from 'react-router-dom'
 
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
@@ -20,6 +21,7 @@ import clsx from 'clsx'
 import Draggable from 'react-draggable'
 
 import { getAppConfig } from '../../core/appConfig'
+import { resetArchiveExplorer } from '../../core/redux/actions/actions'
 
 const initialPreviewWidth = 512
 
@@ -100,6 +102,16 @@ const FileExplorer = (props) => {
     const c = useStyles()
 
     const dispatch = useDispatch()
+    const location = useLocation()
+    const [ready, setReady] = useState(() => location.state?.fromHome !== true)
+
+    useEffect(() => {
+        if (!ready) {
+            dispatch(resetArchiveExplorer())
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- Mount the columns after Redux has reset.
+            setReady(true)
+        }
+    }, [dispatch, ready])
 
     const slideRef = useRef(null)
     const rightRef = useRef(null)
@@ -167,6 +179,10 @@ const FileExplorer = (props) => {
     })
 
     if (typeof modal.toJS === 'function') modal = modal.toJS()
+
+    if (!ready) {
+        return null
+    }
 
     // If mobile
     if (isMobile) {

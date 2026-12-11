@@ -111,10 +111,13 @@ const FilterList = (props) => {
     }).toJS()
     const desiredSearchUrl = getSearchURL(activeFilters, presetId)
     useEffect(() => {
-        if (location.pathname + location.search !== desiredSearchUrl || location.state?.fromHome) {
-            navigate(desiredSearchUrl, { replace: true })
+        if (location.pathname + location.search !== desiredSearchUrl) {
+            const state = location.state?.fromHome
+                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
+                : location.state
+            navigate(desiredSearchUrl, { replace: true, state })
         }
-    }, [desiredSearchUrl, location.pathname, location.search, location.state, navigate])
+    }, [desiredSearchUrl, location.key, location.pathname, location.search, location.state, navigate])
 
     const fixedQuery = getFilterPreset(presetId)?.query || {}
     const visibleKeys = Object.keys(activeFilters).filter((key) => !Object.hasOwn(fixedQuery, key))

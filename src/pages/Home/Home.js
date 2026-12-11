@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react'
 import PropTypes from 'prop-types'
-import { useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -8,26 +7,18 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 
 import { getAppConfig } from '../../core/appConfig'
 import { getPublicUrl } from '../../core/runtimeConfig'
-import { resetArchiveExplorer } from '../../core/redux/actions/actions'
 import { getHomeConfig } from '../../config/home'
 import { getHomeDestination } from './homeLinks'
 import './home.css'
 
 const fromHome = { fromHome: true }
 
-const HomeAction = ({ destination, to, label, card, secondary }) => {
-    const dispatch = useDispatch()
+const HomeAction = ({ to, label, card, secondary }) => {
     return (
         <Button
             component={Link}
             to={to}
-            state={destination === 'search' ? fromHome : undefined}
-            onClick={destination === 'archive' ? (event) => {
-                if (!event.defaultPrevented && event.button === 0 && !event.metaKey &&
-                    !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                    dispatch(resetArchiveExplorer())
-                }
-            } : undefined}
+            state={fromHome}
             variant={secondary ? 'outlined' : 'contained'}
             disableElevation
             aria-label={card ? `${label} ${card.title}` : undefined}
@@ -40,7 +31,6 @@ const HomeAction = ({ destination, to, label, card, secondary }) => {
 }
 
 HomeAction.propTypes = {
-    destination: PropTypes.string.isRequired,
     to: PropTypes.string.isRequired,
     label: PropTypes.string.isRequired,
     card: PropTypes.shape({ title: PropTypes.string.isRequired }),
@@ -62,8 +52,8 @@ const CuratedCard = ({ card, labels, archiveEnabled }) => {
                 <h3>{search ? <Link to={search} state={fromHome}>{card.title}</Link> : card.title}</h3>
                 <p className="home-card-description">{card.description}</p>
                 <div className="home-actions">
-                    {search && <HomeAction destination="search" to={search} label={labels.cardSearch} card={card} />}
-                    {archive && <HomeAction destination="archive" to={archive} label={labels.cardArchive} card={card} secondary />}
+                    {search && <HomeAction to={search} label={labels.cardSearch} card={card} />}
+                    {archive && <HomeAction to={archive} label={labels.cardArchive} card={card} secondary />}
                 </div>
             </div>
         </article>
@@ -101,8 +91,8 @@ const Home = () => {
                     <h1>{appTitle}</h1>
                     <p>{description}</p>
                     <div className="home-actions">
-                        <HomeAction destination="search" to={getHomeDestination('search')} label={labels.launchSearch} />
-                        {enableArchiveExplorer && <HomeAction destination="archive" to={getHomeDestination('archive')}
+                        <HomeAction to={getHomeDestination('search')} label={labels.launchSearch} />
+                        {enableArchiveExplorer && <HomeAction to={getHomeDestination('archive')}
                             label={labels.launchArchive} secondary />}
                     </div>
                 </div>

@@ -46,7 +46,7 @@ const Search = () => {
     const mappingReady = useSelector((state) => Boolean(state.getIn(['mappings', 'atlas'])?.groups))
     const initializedEntry = useSelector((state) => state.get('initializedSearchEntry'))
     const [entry] = useState(() => ({
-        key: location.key,
+        key: location.state?.searchEntryKey ?? location.key,
         query: Object.fromEntries(new URLSearchParams(location.search)),
         fromHome: location.state?.fromHome === true,
     }))

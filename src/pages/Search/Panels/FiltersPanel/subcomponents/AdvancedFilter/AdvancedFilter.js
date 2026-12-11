@@ -227,9 +227,12 @@ const AdvancedFilter = (props) => {
         (presetId ? `&${PRESET_PARAM}=${encodeURIComponent(presetId)}` : '')
     useEffect(() => {
         if (location.search !== desiredSearchUrl) {
-            navigate(desiredSearchUrl, { replace: true })
+            const state = location.state?.fromHome
+                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
+                : location.state
+            navigate(desiredSearchUrl, { replace: true, state })
         }
-    }, [desiredSearchUrl, location.search, navigate])
+    }, [desiredSearchUrl, location.key, location.search, location.state, navigate])
 
     useEffect(() => {
         // On Mount
