@@ -334,70 +334,84 @@ test('Atlas map drawing synchronizes the rectangle and Geo Location', async ({ p
     await expect(clearBoundary).toHaveClass(/leaflet-disabled/)
 })
 
-test('Atlas searches and redraws rectangles spanning or beyond the antimeridian', async ({ page }) => {
+test('Atlas keeps cylindrical panning and edge draws on one world', async ({ page }) => {
     const queries = await mockAtlasSearch(page)
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
-    const draw = (left, right, center) => page.evaluate(([west, east, longitude]) => {
+
+    const edge = await page.evaluate(() => {
         const map = window.CartoCosmosMap
-        map.setView([0, longitude], 0, { animate: false })
-        map.fire('draw:created', { layer: window.L.rectangle([[-5, west], [5, east]]) })
-    }, [left, right, center])
-    const expectQueryBounds = (west, east) => expect.poll(() => queries.at(-1).bool.must).toContainEqual({
-        geo_bounding_box: {
-            [locationField]: {
-                top_left: { lon: west, lat: 5 },
-                bottom_right: { lon: east, lat: -5 },
-            },
-        },
+        map.setView([0, 400], 3, { animate: false })
+        return map.getBounds().getEast()
     })
-    const longitudeSpans = () => page.evaluate(() => {
-        const spans = []
-        window.CartoCosmosMap.eachLayer((layer) => {
-            if (layer instanceof window.L.Rectangle) {
-                const bounds = layer.getBounds()
-                spans.push([bounds.getWest(), bounds.getEast()])
-            }
+    expect(edge).toBeCloseTo(180, 0)
+
+    await page.locator('.leaflet-draw-draw-rectangle').click()
+    const [start, end] = await page.evaluate(() => {
+        const map = window.CartoCosmosMap
+        const { left, top } = map.getContainer().getBoundingClientRect()
+        return [[5, 165], [-5, 179]].map((coords) => {
+            const { x, y } = map.latLngToContainerPoint(coords)
+            return [left + x, top + y]
         })
-        return spans
     })
-    await draw(170, 190, 30)
-    await expectQueryBounds(170, -170)
-    await expect.poll(longitudeSpans).toEqual([[170, 190]])
-    await draw(210, 230, 30)
-    await expectQueryBounds(-150, -130)
-    await expect.poll(longitudeSpans).toEqual([[210, 230]])
-    await page.evaluate(() => window.CartoCosmosMap.setView([0, 0], 4, { animate: false }))
-    await expect.poll(longitudeSpans).toEqual([[210, 230]])
-    await draw(-200, 200, 0)
-    await expectQueryBounds(-180, 180)
-    await expect.poll(longitudeSpans).toEqual([[-180, 180]])
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    await page.mouse.move(...end, { steps: 10 })
+    await page.mouse.up()
+
+    await expect.poll(() => queries.at(-1).bool?.must.find(
+        (clause) => clause.geo_bounding_box
+    )?.geo_bounding_box[locationField]).toBeDefined()
+    const box = queries.at(-1).bool.must.find((clause) => clause.geo_bounding_box).geo_bounding_box[locationField]
+    expect(box.top_left.lon).toBeCloseTo(165, 0)
+    expect(box.bottom_right.lon).toBeCloseTo(179, 0)
 })
 
-test('Atlas splits wide wrapped search outlines only in polar projection', async ({ page }) => {
-    await mockAtlasSearch(page, { url: '/search?gather.common.geo_location=10,70,-10,80' })
+test('Atlas keeps wrapped bounds on both edges when switching projections', async ({ page }) => {
+    const pageErrors = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+    const queries = await mockAtlasSearch(page, { url: '/search?gather.common.geo_location=10,70,-10,80' })
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
-    const spans = () => page.evaluate(() => {
+    const mapState = () => page.evaluate(() => {
         const map = window.CartoCosmosMap
-        const result = []
+        const bounds = map.options.maxBounds
+        const spans = []
         map.eachLayer((layer) => {
             if (layer instanceof window.L.Rectangle) {
-                const bounds = layer.getBounds()
-                result.push([bounds.getWest(), bounds.getEast()])
+                const box = layer.getBounds()
+                spans.push([box.getWest(), box.getEast()])
             }
         })
-        return result
+        return {
+            projection: map.projection(),
+            bounds: bounds ? [bounds.getWest(), bounds.getEast()] : null,
+            spans,
+        }
     })
-    await page.evaluate(() => window.CartoCosmosMap.setView([70, 180], 0, { animate: false }))
-    await expect.poll(spans).toEqual([[10, 350]])
+    const cylindrical = { projection: 'EPSG:4326', bounds: [-180, 180], spans: [[10, 180], [-180, -10]] }
+    await expect.poll(mapState).toEqual(cylindrical)
     await page.locator('#projectionNorthPole').click()
-    await expect.poll(spans).toEqual([[10, 180], [-180, -10]])
+    await expect.poll(mapState).toEqual({ ...cylindrical, projection: 'EPSG:32661', bounds: null })
     await page.locator('#projectionCylindrical').click()
-    await page.evaluate(() => window.CartoCosmosMap.setView([70, 180], 0, { animate: false }))
-    await expect.poll(spans).toEqual([[10, 350]])
+    await expect.poll(mapState).toEqual(cylindrical)
+    expect(pageErrors).toEqual([])
+
+    const filter = await expandGeoFilter(page, 'Geo Location')
+    await filter.getByRole('spinbutton', { name: 'West' }).fill('15')
+    await filter.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect.poll(mapState).toEqual({ ...cylindrical, spans: [[15, 180], [-180, -10]] })
+    await expect.poll(() => queries.at(-1).bool.must).toContainEqual({
+        geo_bounding_box: {
+            [locationField]: {
+                top_left: { lon: 15, lat: 80 },
+                bottom_right: { lon: -10, lat: 70 },
+            },
+        },
+    })
 })
 
 test('Atlas keeps result overlays interactive inside a split polar search outline', async ({ page }) => {

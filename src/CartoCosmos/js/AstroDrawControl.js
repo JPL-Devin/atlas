@@ -88,7 +88,6 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
         if (this.wktButton) L.DomEvent.on(this.wktButton, 'click', this.mapWKTString, this)
 
         map.on('draw:created', this.onDraw, this)
-        map.on('moveend', this.positionSearchBoundary, this)
 
         // map.on("projChange", this.reprojectFeature, this);
 
@@ -96,7 +95,6 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
     },
     onRemove: function (map) {
         map.off('draw:created', this.onDraw, this)
-        map.off('moveend', this.positionSearchBoundary, this)
         if (this.wktButton) L.DomEvent.off(this.wktButton, 'click', this.mapWKTString, this)
         this.myLayer.remove()
         L.Control.Draw.prototype.onRemove.call(this, map)
@@ -165,57 +163,31 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
     onDraw: function (e) {
         this.myLayer.clearLayers()
         const bounds = store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry))
-        if (bounds) {
-            this.drawnBoundary = { bounds, longitude: e.layer.getBounds().getCenter().lng }
-            this.setSearchBounds(bounds)
-        }
+        if (bounds) this.setSearchBounds(bounds)
     },
     setSearchBounds: function (bounds) {
         const draws = this.options.edit.featureGroup
         draws.clearLayers()
-        this.searchBoundary = null
         if (!hasGeoBounds(bounds)) {
-            this.drawnBoundary = null
             if (this.hasSearchBoundary && this.wktTextBox) this.wktTextBox.value = ''
             this.hasSearchBoundary = false
             return
         }
         this.hasSearchBoundary = true
         const { west, south, east, north } = getGeoBounds(bounds)
-        if (this.drawnBoundary && !Object.entries(this.drawnBoundary.bounds).every(([edge, value]) => bounds[edge] === value)) {
-            this.drawnBoundary = null
-        }
-        this.searchBoundary = { west, south, east, north, rectangles: [] }
+        const rectangles = getLongitudeSpans(west, east).map(([left, right], index) => {
+            const rectangle = L.rectangle([[south, left], [north, right]], this.options.draw.rectangle.shapeOptions).addTo(draws)
+            if (index > 0) rectangle.bringToBack()
+            return rectangle
+        })
         if (this.wktTextBox) {
-            const coordinates = getLongitudeSpans(west, east).map(([left, right]) =>
-                L.rectangle([[south, left], [north, right]]).toGeoJSON(false).geometry.coordinates
-            )
+            const coordinates = rectangles.map((rectangle) => rectangle.toGeoJSON(false).geometry.coordinates)
             const geometry = coordinates.length === 1
                 ? { type: 'Polygon', coordinates: coordinates[0] }
                 : { type: 'MultiPolygon', coordinates }
             this.wkt.read(JSON.stringify(geometry))
             this.wktTextBox.value = this.wkt.write()
         }
-        this.positionSearchBoundary()
-    },
-    positionSearchBoundary: function () {
-        if (!this.searchBoundary) return
-        const { west, south, east, north, rectangles } = this.searchBoundary
-        const wraps = this._map.options.crs.wrapLng
-        const spans = wraps ? [[west, east < west ? east + 360 : east]] : getLongitudeSpans(west, east)
-        const center = this.drawnBoundary?.longitude ?? this._map.getCenter().lng
-        const draws = this.options.edit.featureGroup
-        while (rectangles.length > spans.length) draws.removeLayer(rectangles.pop())
-        spans.forEach(([left, right], index) => {
-            const offset = wraps ? 360 * Math.round((center - (left + right) / 2) / 360) : 0
-            const bounds = [[south, left + offset], [north, right + offset]]
-            if (rectangles[index]) rectangles[index].setBounds(bounds)
-            else {
-                const rectangle = L.rectangle(bounds, this.options.draw.rectangle.shapeOptions).addTo(draws)
-                if (index > 0) rectangle.bringToBack()
-                rectangles[index] = rectangle
-            }
-        })
     },
 
     /**
