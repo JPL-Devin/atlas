@@ -269,7 +269,7 @@ const MapListener = (props) => {
     }
     const handleHover = (e) => {
         const map = window.CartoCosmosMap
-        if (!map) return
+        if (!map || e.originalEvent?.buttons || map.dragging?.moving()) return
 
         closePreview.current?.()
 

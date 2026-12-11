@@ -211,6 +211,19 @@ test('Atlas positions imagery previews clear of the hovered geometry and dismiss
     card = await previewBox.boundingBox()
     const footprint = await outline.boundingBox()
     expect(card.y + card.height).toBeLessThan(footprint.y)
+
+    const x = footprint.x + footprint.width / 2
+    const y = footprint.y + footprint.height / 2
+    await page.mouse.down()
+    await page.mouse.move(x + 15, y, { steps: 5 })
+    await expect(preview).toHaveCount(0)
+    await outline.dispatchEvent('mouseover', { buttons: 1, clientX: x + 15, clientY: y })
+    await expect(preview).toHaveCount(0)
+    await page.mouse.up()
+    await expect(preview).toHaveCount(0)
+    await page.mouse.move(740, 15)
+    await outline.hover()
+    await expect(preview).toBeVisible()
 })
 
 test('Atlas dismisses the heatmap tooltip when its cell is removed', async ({ page }) => {
