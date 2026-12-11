@@ -1072,6 +1072,14 @@ test('cart actions distinguish navigation, item details, remove and more', async
     const imageDetailActions = imageDetails.getByRole('group', { name: 'Item actions' })
     const openRecord = imageDetailActions.getByRole('link', { name: 'Open record' })
     const done = imageDetailActions.getByRole('button', { name: 'Done' })
+    await expect(imageDetails.getByRole('button', { name: 'Close item details' })).toHaveCSS('height', '36px')
+    await expect(imageDetails.getByRole('tab', { name: 'Overview' })).toHaveCSS('height', '36px')
+    await expect(imageDetails.getByRole('button', { name: 'Copy URI' })).toHaveCSS('height', '36px')
+    for (const control of [openRecord, done]) {
+        await expect(control).toHaveCSS('height', '36px')
+        await expect(control).toHaveCSS('padding-inline-start', '10px')
+    }
+    expect((await openRecord.boundingBox()).y).toBe((await done.boundingBox()).y)
     await expect(openRecord).toHaveAttribute('href', openRecordHref)
     await expect(openRecord).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(done).toHaveCSS('background-color', 'rgb(28, 103, 227)')
@@ -1183,6 +1191,9 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveText('Remove')
     await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveCSS('background-color', 'rgb(198, 40, 40)')
     await expect(confirmation.getByRole('button', { name: 'no button' })).toBeFocused()
+    for (const control of ['close modal', 'no button', 'yes button']) {
+        await expect(confirmation.getByRole('button', { name: control })).toHaveCSS('height', '36px')
+    }
     await confirmation.getByRole('button', { name: 'yes button' }).hover()
     await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveCSS('background-color', 'rgb(165, 29, 29)')
     await expect(confirmation.getByRole('button', { name: 'yes button' })).toHaveCSS('color', 'rgb(255, 255, 255)')
@@ -1197,12 +1208,25 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(info).toBeFocused()
     await page.setViewportSize({ width: 320, height: 568 })
     await info.click()
+    for (const control of [openRecord, openAlternatives, copyTrigger, done, imageDetails.getByRole('button', { name: 'Copy URI' })]) {
+        await expect(control).toHaveCSS('height', '44px')
+    }
+    expect((await openRecord.boundingBox()).y).toBe((await openAlternatives.boundingBox()).y)
+    expect((await openRecord.boundingBox()).y).toBe((await done.boundingBox()).y)
     await expect(done).toBeInViewport({ ratio: 1 })
     await openAlternatives.click()
     await expect(openMenu.getByRole('menuitem', { name: 'Open containing folder in Archive Explorer' })).toBeInViewport({ ratio: 1 })
     await page.keyboard.press('Escape')
     await done.click()
     await expect(info).toBeFocused()
+    await actions('sol-818').getByRole('button', { name: 'Item details' }).click()
+    const folderOpen = folder.getByRole('button', { name: 'Open folder in Archive Explorer' })
+    await expect(folderOpen).toHaveCSS('height', '44px')
+    const [folderOpenBounds, folderDoneBounds] = await Promise.all([
+        folderOpen.boundingBox(), folder.getByRole('button', { name: 'Done' }).boundingBox(),
+    ])
+    expect(folderOpenBounds.y).toBe(folderDoneBounds.y)
+    expect(folderOpenBounds.x + folderOpenBounds.width).toBeLessThan(folderDoneBounds.x)
     expect(filterCriticalJsErrors(errors)).toEqual([])
 })
 

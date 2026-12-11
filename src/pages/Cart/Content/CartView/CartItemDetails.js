@@ -20,6 +20,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import { contextMenuIcons } from '../../../../components/ContextMenu/ContextMenu'
 import { archiveRelativePath } from '../../../../core/downloaders/archiveLayout'
 import { copyToClipboard, humanFileSize } from '../../../../core/utils'
+import { controlHeight, dialogButton, dialogIconButton } from '../../cartDialogControls'
 import { getCartEntryType } from '../CartEntryType'
 import { describeSavedSearch, explainSavedRegex } from './itemDetailsModel'
 
@@ -42,9 +43,8 @@ const controlStates = {
     '&:active': { color: 'accent.secondary', bgcolor: '#d7e6fd' },
     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.main', outlineOffset: '-3px' },
 }
-const detailButton = { ...controlStates, textTransform: 'none', color: 'accent.secondary', borderRadius: '6px', fontWeight: 700,
-    minHeight: { xs: 44, sm: 36 }, maxWidth: '100%', lineHeight: 1.25, textAlign: 'start',
-    '& .MuiButton-startIcon': { flexShrink: 0 } }
+const doneWidth = 64
+const detailButton = { ...dialogButton, ...controlStates, color: 'accent.secondary', maxWidth: '100%', textAlign: 'start' }
 const neutralButton = {
     ...detailButton, color: ink, bgcolor: 'white', border: '1px solid #cbd5e1',
     '&:hover, &.Mui-focusVisible': { color: ink, bgcolor: '#e7ecf3' },
@@ -128,10 +128,8 @@ SearchOverview.propTypes = { query: queryShape, details: PropTypes.node.isRequir
 
 function CopyButton({ label, onClick }) {
     return <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={onClick}
-        sx={{ textTransform: 'none', color: 'accent.secondary', borderColor: '#9db6da', borderRadius: '6px',
-            px: '10px', minHeight: 40, flexShrink: 0, fontSize: 13, fontWeight: 700, ...controlStates,
-            '&:hover': { ...controlStates['&:hover, &.Mui-focusVisible'], borderColor: 'accent.secondary' },
-            '& .MuiButton-startIcon': { mr: '5px' } }}>{label}</Button>
+        sx={{ ...detailButton, borderColor: '#9db6da', flexShrink: 0,
+            '&:hover': { ...controlStates['&:hover, &.Mui-focusVisible'], borderColor: 'accent.secondary' } }}>{label}</Button>
 }
 
 CopyButton.propTypes = { label: PropTypes.string.isRequired, onClick: PropTypes.func.isRequired }
@@ -196,7 +194,7 @@ function ActionMenu({ label, items, onSelect, split = false }) {
             onClick={(event) => setAnchor(event.currentTarget)}
             startIcon={split ? undefined : <ContentCopyIcon />}
             endIcon={split ? undefined : <KeyboardArrowDownIcon />}
-            sx={split ? { ...neutralButton, minWidth: 44, flexShrink: 0, ml: '-1px',
+            sx={split ? { ...neutralButton, ...dialogIconButton, minWidth: controlHeight, ml: '-1px',
                 borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : neutralButton}>
             {split ? <KeyboardArrowDownIcon /> : label}
         </Button>
@@ -204,13 +202,14 @@ function ActionMenu({ label, items, onSelect, split = false }) {
             anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
             transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             MenuListProps={{ id: `${id}-menu`, 'aria-labelledby': id }}
-            PaperProps={{ sx: { bgcolor: 'white', color: ink, maxWidth: 'calc(100vw - 32px)' } }}>
+            PaperProps={{ sx: { bgcolor: 'white', color: ink, borderRadius: dialogButton.borderRadius, maxWidth: 'calc(100vw - 32px)' } }}>
             {items.map((item) => {
                 const Icon = contextMenuIcons[item.icon]
                 return <MenuItem key={item.label} onClick={() => { setAnchor(null); onSelect(item) }}
-                    sx={{ ...controlStates, whiteSpace: 'normal', gap: 2, minHeight: { xs: 44, sm: 36 },
-                        '& svg': { flexShrink: 0 } }}>
-                    <Icon fontSize="small" />{item.label}
+                    sx={{ ...controlStates, whiteSpace: 'normal', gap: '6px', minHeight: controlHeight,
+                        px: dialogButton.px, py: dialogButton.py, fontSize: dialogButton.fontSize, lineHeight: dialogButton.lineHeight,
+                        '& svg': { fontSize: 20, flexShrink: 0 } }}>
+                    <Icon />{item.label}
                 </MenuItem>
             })}
         </Menu>
@@ -246,8 +245,8 @@ function DetailActions({ primaryAction, actions, copy, onRemove, onClose }) {
                         sx={neutralButton}>{copies[0].label}</Button>
                     : <ActionMenu label="Copy" items={copies} onSelect={copyItem} />}
             </Box>}
-            {(primaryAction || alternatives.length > 0) && <Box sx={{ display: 'flex', minWidth: 0, gridColumn: { xs: 1, sm: 3 },
-                gridRow: { xs: 2, sm: 1 }, justifySelf: 'start' }}>
+            {(primaryAction || alternatives.length > 0) && <Box sx={{ display: 'flex', minWidth: 0, gridColumn: { xs: '1 / -1', sm: 3 },
+                gridRow: { xs: 2, sm: 1 }, justifySelf: 'start', mr: { xs: `${doneWidth + 8}px`, sm: 0 } }}>
                 {primaryAction && <Button size="small" href={primaryAction.href} onClick={primaryAction.onClick}
                     target={primaryAction.external ? '_blank' : undefined} rel={primaryAction.external ? 'noopener' : undefined}
                     startIcon={<OpenIcon />} sx={alternatives.length ? { ...neutralButton, minWidth: 0,
@@ -257,7 +256,7 @@ function DetailActions({ primaryAction, actions, copy, onRemove, onClose }) {
             </Box>}
             <Button size="small" variant="contained" disableElevation onClick={onClose} sx={{
                 ...detailButton, gridRow: { xs: 2, sm: 1 }, gridColumn: { xs: 2, sm: 4 }, justifySelf: 'end',
-                bgcolor: '#1c67e3', color: 'white', px: 3,
+                bgcolor: '#1c67e3', color: 'white', minWidth: doneWidth,
                 '&:hover, &.Mui-focusVisible': { color: 'white', bgcolor: '#144db0' },
                 '&:active': { color: 'white', bgcolor: '#123e89' },
             }}>Done</Button>
@@ -325,16 +324,16 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
                     <Typography component="h2" id={id} sx={{ mt: '7px', fontSize: { xs: 17, sm: 18 }, lineHeight: 1.3,
                         fontWeight: 600, overflowWrap: 'anywhere' }}>{title}</Typography>
                 </Box>
-                <IconButton aria-label="Close item details" onClick={onClose} sx={{ flexShrink: 0, width: 44, height: 44,
-                    color: muted, borderRadius: '6px', ...controlStates }}><CloseIcon fontSize="small" /></IconButton>
+                <IconButton aria-label="Close item details" onClick={onClose} sx={{ ...dialogIconButton,
+                    color: muted, ...controlStates }}><CloseIcon /></IconButton>
             </DialogTitle>
             <Tabs aria-label="Item details views" value={tab} selectionFollowsFocus onChange={(_, value) => {
                 setTab(value)
                 setCopyStatus('')
                 if (content.current) {content.current.scrollTop = 0}
-            }} sx={{ px: { xs: 3, sm: 5 }, bgcolor: surface, borderBlock: `1px solid ${line}`, flexShrink: 0, minHeight: 44,
+            }} sx={{ px: { xs: 4, sm: 6 }, bgcolor: surface, borderBlock: `1px solid ${line}`, flexShrink: 0, minHeight: controlHeight,
                 '& .MuiTabs-flexContainer': { gap: 1 },
-                '& .MuiTab-root': { minWidth: 0, minHeight: 44, px: '13px', py: 0, textTransform: 'none', fontWeight: 700, color: muted,
+                '& .MuiTab-root': { ...dialogButton, minWidth: 0, borderRadius: '6px 6px 0 0', color: muted,
                     opacity: 1, '&.Mui-selected': { color: 'accent.secondary', bgcolor: 'background.paper' }, ...controlStates },
                 '& .MuiTabs-indicator': { bgcolor: 'accent.main', height: 3 },
             }}>
