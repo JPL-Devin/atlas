@@ -220,7 +220,7 @@ const GeoBoundsFilter = ({ filterKey, facetId }) => {
                             value={draft.bounds?.[edge] ?? ''}
                             inputProps={{ min: -limit, max: limit, step: 'any' }}
                             error={!!invalidInput[edge]}
-                            onChange={({ target }) =>
+                            onInput={({ target }) =>
                                 changeBound(edge, target.value, target.validity.valid)
                             }
                         />
