@@ -205,7 +205,7 @@ const FiltersPanel = (props) => {
                             <h2 className={c.title}>{filterType === 'basic' ? 'Filters' : FILTER_TYPES[filterType]}</h2>
                         </div>
                         <div className={c.right}>
-                            <PresetReset disabled={!ready} />
+                            {filterType === 'basic' && <PresetReset disabled={!ready} />}
                             {filterType === 'basic' && getAppConfig().enableAddFilters && (
                                 <Button
                                     className={c.addFilter}

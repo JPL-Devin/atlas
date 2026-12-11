@@ -24,6 +24,8 @@ import Tooltip from '@mui/material/Tooltip'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import InfoIcon from '@mui/icons-material/Info'
 
+import { PresetReset } from '../../PresetControls'
+
 // Imported via the '@vendor/react-filter-box' alias (see vite.config.js)
 // rather than the relative path, so Vite's dependency pre-bundler
 // (optimizeDeps) — not its lighter per-file dev transform — handles this
@@ -383,6 +385,7 @@ const AdvancedFilter = (props) => {
                         <InfoIcon fontSize="inherit" />
                     </IconButton>
                 </Tooltip>
+                <PresetReset />
             </div>
             <ReactFilterBox
                 options={options}

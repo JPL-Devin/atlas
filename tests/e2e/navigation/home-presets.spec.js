@@ -176,6 +176,14 @@ for (const destination of ['Search', 'Archive Explorer']) {
     })
 }
 
+test('Advanced Filters Reset can be clicked when Run and Info are present', async ({ page }) => {
+    await mockAtlas(page)
+    await page.goto('/search?_adv=gather.common.mission%3Acas')
+    await expect(page.getByRole('button', { name: 'info for advanced filter' })).toBeVisible()
+    await page.getByRole('button', { name: 'reset filters' }).click({ timeout: 3000 })
+    await expect(page).toHaveURL(/_adv=$/)
+})
+
 test('Search presets retain selected criteria, warn on removal, and support Reset', async ({ page }) => {
     await mockAtlas(page)
     await page.goto('/search?_preset=artemis-ii&gather.common.mission=artemis2&gather.flyby_missions.flight_day_number=4_to_6&gather.common.mission_phase_name=FLYBY')
