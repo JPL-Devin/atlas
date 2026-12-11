@@ -1,12 +1,12 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { useLocation, useNavigate } from 'react-router-dom'
 
 import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
 import { getFilterPreset, PRESET_PARAM } from '../../../../../../config/filterPresets'
 import { getFilterDisplayGroups } from '../../../../../../facets/filterDisplayOrder'
+import { useSearchUrl } from '../../../../useSearchUrl'
 import { makeStyles } from '@mui/styles'
 
 const useStyles = makeStyles((theme) => ({
@@ -100,24 +100,13 @@ const getSearchURL = (activeFilters, presetId) => {
 const FilterList = (props) => {
     const c = useStyles()
 
-    const navigate = useNavigate()
-    const location = useLocation()
-
     const dispatch = useDispatch()
     const presetId = useSelector((state) => state.get('searchPresetId'))
     const expandedFilter = useSelector((state) => state.get('expandedFilter'))
     const activeFilters = useSelector((state) => {
         return state.getIn(['activeFilters'])
     }).toJS()
-    const desiredSearchUrl = getSearchURL(activeFilters, presetId)
-    useEffect(() => {
-        if (location.pathname + location.search !== desiredSearchUrl) {
-            const state = location.state?.fromHome
-                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
-                : location.state
-            navigate(desiredSearchUrl, { replace: true, state })
-        }
-    }, [desiredSearchUrl, location.key, location.pathname, location.search, location.state, navigate])
+    useSearchUrl(getSearchURL(activeFilters, presetId))
 
     const fixedQuery = getFilterPreset(presetId)?.query || {}
     const visibleKeys = Object.keys(activeFilters).filter((key) => !Object.hasOwn(fixedQuery, key))

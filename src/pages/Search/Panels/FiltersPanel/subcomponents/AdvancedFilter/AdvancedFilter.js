@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { useLocation, useNavigate } from 'react-router-dom'
 
 import clsx from 'clsx'
 
@@ -25,6 +24,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import InfoIcon from '@mui/icons-material/Info'
 
 import { PresetReset } from '../../PresetControls'
+import { useSearchUrl } from '../../../../useSearchUrl'
 
 // Imported via the '@vendor/react-filter-box' alias (see vite.config.js)
 // rather than the relative path, so Vite's dependency pre-bundler
@@ -205,8 +205,6 @@ const toHumanFriendlyErrorMessage = (errorMessage) => {
 const AdvancedFilter = (props) => {
     const c = useStyles()
     const dispatch = useDispatch()
-    const navigate = useNavigate()
-    const location = useLocation()
     const presetId = useSelector((state) => state.get('searchPresetId'))
 
     const activeFilters = useSelector((state) => {
@@ -227,14 +225,7 @@ const AdvancedFilter = (props) => {
 
     const desiredSearchUrl = `?_adv=${encodeURIComponent(removeComments(advancedFilters))}` +
         (presetId ? `&${PRESET_PARAM}=${encodeURIComponent(presetId)}` : '')
-    useEffect(() => {
-        if (location.search !== desiredSearchUrl) {
-            const state = location.state?.fromHome
-                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
-                : location.state
-            navigate(desiredSearchUrl, { replace: true, state })
-        }
-    }, [desiredSearchUrl, location.key, location.search, location.state, navigate])
+    useSearchUrl(desiredSearchUrl)
 
     useEffect(() => {
         // On Mount

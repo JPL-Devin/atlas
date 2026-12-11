@@ -176,6 +176,30 @@ for (const destination of ['Search', 'Archive Explorer']) {
     })
 }
 
+for (const [mode, query, value] of [
+    ['Basic', '_text', "rover's"],
+    ['Advanced', '_adv', 'gather.common.target:"rover\'s"'],
+]) {
+    test(`${mode} Search does not keep replacing a URL with an apostrophe`, async ({ page }) => {
+        await mockAtlas(page)
+        await page.addInitScript(() => {
+            window.searchReplacements = 0
+            const replace = history.replaceState.bind(history)
+            history.replaceState = (state, title, url) => {
+                if (/%27|'/.test(String(url))) {
+                    window.searchReplacements++
+                }
+                return replace(state, title, url)
+            }
+        })
+        await page.goto(`/search?${query}=${encodeURIComponent(value).replaceAll("'", '%27')}`)
+        await expect(page.getByRole('heading', { name: mode === 'Basic' ? 'Filters' : 'Advanced Filters', exact: true })).toBeVisible()
+        await expect(page.getByText('No Records Found', { exact: false })).toBeVisible()
+        expect(await page.evaluate(() => window.searchReplacements)).toBe(0)
+        expect(new URL(page.url()).searchParams.get(query)).toBe(value)
+    })
+}
+
 test('Advanced Filters Reset can be clicked when Run and Info are present', async ({ page }) => {
     await mockAtlas(page)
     await page.goto('/search?_adv=gather.common.mission%3Acas')
