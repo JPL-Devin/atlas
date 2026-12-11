@@ -185,9 +185,7 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
         if (this.drawnBoundary && !Object.entries(this.drawnBoundary.bounds).every(([edge, value]) => bounds[edge] === value)) {
             this.drawnBoundary = null
         }
-        const unwrappedEast = east < west ? east + 360 : east
-        const rectangle = L.rectangle([[south, west], [north, unwrappedEast]], this.options.draw.rectangle.shapeOptions)
-        this.searchBoundary = { west, south, east: unwrappedEast, north, rectangle }
+        this.searchBoundary = { west, south, east, north, rectangles: [] }
         if (this.wktTextBox) {
             const coordinates = getLongitudeSpans(west, east).map(([left, right]) =>
                 L.rectangle([[south, left], [north, right]]).toGeoJSON(false).geometry.coordinates
@@ -199,15 +197,21 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
             this.wktTextBox.value = this.wkt.write()
         }
         this.positionSearchBoundary()
-        rectangle.addTo(draws)
     },
     positionSearchBoundary: function () {
         if (!this.searchBoundary) return
-        const { west, south, east, north, rectangle } = this.searchBoundary
-        const center = this.drawnBoundary?.longitude ?? this._map.getCenter().lng
+        const { west, south, east, north, rectangles } = this.searchBoundary
         const wraps = this._map.options.crs.wrapLng
-        const offset = wraps ? 360 * Math.round((center - (west + east) / 2) / 360) : 0
-        rectangle.setBounds([[south, west + offset], [north, east + offset]])
+        const spans = wraps ? [[west, east < west ? east + 360 : east]] : getLongitudeSpans(west, east)
+        const center = this.drawnBoundary?.longitude ?? this._map.getCenter().lng
+        const draws = this.options.edit.featureGroup
+        while (rectangles.length > spans.length) draws.removeLayer(rectangles.pop())
+        spans.forEach(([left, right], index) => {
+            const offset = wraps ? 360 * Math.round((center - (left + right) / 2) / 360) : 0
+            const bounds = [[south, left + offset], [north, right + offset]]
+            if (rectangles[index]) rectangles[index].setBounds(bounds)
+            else rectangles[index] = L.rectangle(bounds, this.options.draw.rectangle.shapeOptions).addTo(draws)
+        })
     },
 
     /**

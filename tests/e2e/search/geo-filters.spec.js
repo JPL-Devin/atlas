@@ -375,6 +375,31 @@ test('Atlas searches and redraws rectangles spanning or beyond the antimeridian'
     await expect.poll(longitudeSpans).toEqual([[-180, 180]])
 })
 
+test('Atlas splits wide wrapped search outlines only in polar projection', async ({ page }) => {
+    await mockAtlasSearch(page, { url: '/search?gather.common.geo_location=10,70,-10,80' })
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    await page.getByRole('combobox').first().click()
+    await page.getByRole('option', { name: 'Mars', exact: true }).click()
+    const spans = () => page.evaluate(() => {
+        const map = window.CartoCosmosMap
+        const result = []
+        map.eachLayer((layer) => {
+            if (layer instanceof window.L.Rectangle) {
+                const bounds = layer.getBounds()
+                result.push([bounds.getWest(), bounds.getEast()])
+            }
+        })
+        return result
+    })
+    await page.evaluate(() => window.CartoCosmosMap.setView([70, 180], 0, { animate: false }))
+    await expect.poll(spans).toEqual([[10, 350]])
+    await page.locator('#projectionNorthPole').click()
+    await expect.poll(spans).toEqual([[10, 180], [-180, -10]])
+    await page.locator('#projectionCylindrical').click()
+    await page.evaluate(() => window.CartoCosmosMap.setView([70, 180], 0, { animate: false }))
+    await expect.poll(spans).toEqual([[10, 350]])
+})
+
 const addGeoFilters = async (page) => {
     await page.getByRole('button', { name: 'add filter' }).click()
     const dialog = page.getByRole('dialog')
