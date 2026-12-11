@@ -406,9 +406,10 @@ export const initializeSearchEntry = ({ key, query, fromHome }) => (dispatch, ge
     if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
         const presetId = preset && preset.id !== 'all' ? preset.id : null
         const defaults = makePresetFilters(mapping, preset)
-        const filters = query._adv ? defaults : applyBasicSearchParams(query, defaults, mapping)
-        dispatch(setFilterType(query._adv ? 'advanced' : 'basic', true))
-        dispatch(setAdvancedFilters(query._adv || null, true))
+        const advanced = Object.hasOwn(query, '_adv')
+        const filters = advanced ? defaults : applyBasicSearchParams(query, defaults, mapping)
+        dispatch(setFilterType(advanced ? 'advanced' : 'basic', true))
+        dispatch(setAdvancedFilters(query._adv ?? null, true))
         dispatch(setPresetState({
             presetId, filters: applyPresetQuery(preset, filters, mapping),
             entry: presetId ? { presetId, query: { ...query } } : null,
@@ -679,7 +680,7 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
  * @return {Object} nextActiveFilters
  */
 const applyUrlQuery = (dispatch, url, nextActiveFilters, atlasMapping) => {
-    if (url.query._adv) {
+    if (Object.hasOwn(url.query, '_adv')) {
         dispatch(setAdvancedFilters(url.query._adv, true))
         dispatch(setFilterType('advanced', true))
         return nextActiveFilters

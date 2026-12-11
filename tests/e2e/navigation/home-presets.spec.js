@@ -184,6 +184,18 @@ test('Advanced Filters Reset can be clicked when Run and Info are present', asyn
     await expect(page).toHaveURL(/_adv=$/)
 })
 
+for (const preset of ['', '&_preset=mars-2020']) {
+    test(`Reload preserves empty Advanced Filters ${preset ? 'with' : 'without'} a preset`, async ({ page }) => {
+        await mockAtlas(page)
+        await page.goto(`/search?_adv=gather.common.mission%3Acas${preset}`)
+        await expect(page.getByRole('heading', { name: 'Advanced Filters', exact: true })).toBeVisible()
+        await page.goto(`/search?_adv=${preset}`)
+        await page.reload()
+        await expect(page.getByRole('heading', { name: 'Advanced Filters', exact: true })).toBeVisible()
+        await expect(page).toHaveURL(new RegExp(`_adv=${preset}$`))
+    })
+}
+
 test('Search presets retain selected criteria, warn on removal, and support Reset', async ({ page }) => {
     await mockAtlas(page)
     await page.goto('/search?_preset=artemis-ii&gather.common.mission=artemis2&gather.flyby_missions.flight_day_number=4_to_6&gather.common.mission_phase_name=FLYBY')
