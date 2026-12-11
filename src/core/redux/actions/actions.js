@@ -15,6 +15,7 @@ import { getAppConfig } from '../../appConfig'
 import {
     buildGeoBoundsQuery,
     decodeGeoState,
+    GEO_LIMITS,
     getMapBoundaryFilter,
     normalizeDrawnLongitudes,
     normalizeGeoState,
@@ -1542,7 +1543,7 @@ export const setAdvancedFiltersExpression = (expression) => {
     }
 }
 
-export const setMapSearchBoundary = (geometry) => {
+export const setMapSearchBoundary = (geometry, { clampLongitudes = false } = {}) => {
     return (dispatch, getState) => {
         const state = getState()
         const filter = getMapBoundaryFilter(state.getIn(['mappings', 'atlas']))
@@ -1563,9 +1564,14 @@ export const setMapSearchBoundary = (geometry) => {
         }
         const longitudes = geometry.coordinates[0].map(([lon]) => lon)
         const latitudes = geometry.coordinates[0].map(([, lat]) => lat)
+        const left = Math.min(...longitudes)
+        const right = Math.max(...longitudes)
+        const clampLongitude = (lon) => Math.max(GEO_LIMITS.west, Math.min(GEO_LIMITS.east, lon))
         const boundaryState = normalizeGeoState({
             bounds: {
-                ...normalizeDrawnLongitudes(Math.min(...longitudes), Math.max(...longitudes)),
+                ...(clampLongitudes
+                    ? { west: clampLongitude(left), east: clampLongitude(right) }
+                    : normalizeDrawnLongitudes(left, right)),
                 south: Math.max(Math.min(...latitudes), -89.99999999),
                 north: Math.min(Math.max(...latitudes), 89.99999999),
             },

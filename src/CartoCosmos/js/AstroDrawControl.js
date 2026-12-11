@@ -162,7 +162,9 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
      */
     onDraw: function (e) {
         this.myLayer.clearLayers()
-        const bounds = store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry))
+        const { crs, maxBounds } = this._map.options
+        const clampLongitudes = Boolean(crs.wrapLng && maxBounds)
+        const bounds = store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry, { clampLongitudes }))
         if (bounds) this.setSearchBounds(bounds)
     },
     setSearchBounds: function (bounds) {

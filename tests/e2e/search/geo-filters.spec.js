@@ -369,6 +369,46 @@ test('Atlas keeps cylindrical panning and edge draws on one world', async ({ pag
     expect(box.bottom_right.lon).toBeCloseTo(179, 0)
 })
 
+test('Atlas clips a cylindrical draw that extends into the blank margin', async ({ page }) => {
+    const queries = await mockAtlasSearch(page)
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Map target' }).click()
+    await page.getByRole('option', { name: 'Mars', exact: true }).click()
+    await page.locator('.leaflet-draw-draw-rectangle').click()
+
+    const [start, end] = await page.evaluate(() => {
+        const map = window.CartoCosmosMap
+        map.setView([0, 0], 0, { animate: false })
+        const { left, top } = map.getContainer().getBoundingClientRect()
+        return [[5, -200], [-5, -150]].map((coords) => {
+            const { x, y } = map.latLngToContainerPoint(coords)
+            return [Math.round(left + x), Math.round(top + y)]
+        })
+    })
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    await page.mouse.move(...end, { steps: 10 })
+    await page.mouse.up()
+
+    const searchBox = () => queries.at(-1).bool?.must.find(
+        (clause) => clause.geo_bounding_box
+    )?.geo_bounding_box[locationField]
+    await expect.poll(searchBox).toBeDefined()
+    expect(searchBox().top_left.lon).toBe(-180)
+    expect(searchBox().bottom_right.lon).toBeCloseTo(-150, 0)
+    const outlines = await page.evaluate(() => {
+        const spans = []
+        window.CartoCosmosMap.eachLayer((layer) => {
+            if (layer instanceof window.L.Rectangle) {
+                const bounds = layer.getBounds()
+                spans.push([bounds.getWest(), bounds.getEast()])
+            }
+        })
+        return spans
+    })
+    expect(outlines).toEqual([[-180, searchBox().bottom_right.lon]])
+})
+
 test('Atlas keeps wrapped bounds on both edges when switching projections', async ({ page }) => {
     const pageErrors = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
