@@ -210,7 +210,11 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
             const offset = wraps ? 360 * Math.round((center - (left + right) / 2) / 360) : 0
             const bounds = [[south, left + offset], [north, right + offset]]
             if (rectangles[index]) rectangles[index].setBounds(bounds)
-            else rectangles[index] = L.rectangle(bounds, this.options.draw.rectangle.shapeOptions).addTo(draws)
+            else {
+                const rectangle = L.rectangle(bounds, this.options.draw.rectangle.shapeOptions).addTo(draws)
+                if (index > 0) rectangle.bringToBack()
+                rectangles[index] = rectangle
+            }
         })
     },
 

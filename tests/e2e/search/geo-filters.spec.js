@@ -400,6 +400,54 @@ test('Atlas splits wide wrapped search outlines only in polar projection', async
     await expect.poll(spans).toEqual([[10, 350]])
 })
 
+test('Atlas keeps result overlays interactive inside a split polar search outline', async ({ page }) => {
+    await mockAtlasSearch(page, {
+        resultHits: [{
+            _id: 'polar-overlay',
+            _source: {
+                uri: 'polar-overlay',
+                gather: {
+                    common: {
+                        mission: 'mro', target: 'Mars', geo_location: [-174.9, 74.97],
+                        geo_footprint: {
+                            type: 'polygon',
+                            coordinates: [[[-177, 74], [-173, 74], [-173, 76], [-177, 76], [-177, 74]]],
+                        },
+                    },
+                    pds_archive: { file_name: 'polar-overlay.img' },
+                },
+            },
+        }],
+        activeMissions: [{ key: 'mro', doc_count: 547 }],
+        geoGrid: [{ key: 'bj7d', doc_count: 547 }],
+        url: '/search?gather.common.mission=mro&gather.common.geo_location=170,70,-170,80',
+    })
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    const gridToggle = page.getByRole('button', { name: 'Plot center heatmap' })
+    const footprintsToggle = page.getByRole('button', { name: 'Plot footprints' })
+    await footprintsToggle.click()
+    await gridToggle.click()
+    await page.locator('#projectionNorthPole').click()
+
+    const point = await page.evaluate(() => {
+        const map = window.CartoCosmosMap
+        map.setView([74.97, -174.9], 5, { animate: false })
+        const { x, y } = map.latLngToContainerPoint([74.97, -174.9])
+        const { left, top } = map.getContainer().getBoundingClientRect()
+        return { x: left + x, y: top + y }
+    })
+    await page.mouse.move(point.x, point.y)
+    await expect(page.locator('.leaflet-tooltip')).toHaveText('547')
+    await gridToggle.click()
+    await page.mouse.move(point.x, point.y)
+    await expect(page.locator('#map-container').getByText('polar-overlay.img', { exact: true })).toBeVisible()
+    await page.route('**/search/atlas/_search', (route) => route.fulfill({
+        json: { hits: { total: { value: 0 }, hits: [] } },
+    }))
+    await page.mouse.click(point.x, point.y)
+    await expect(page).toHaveURL(/\/record\?uri=polar-overlay/)
+})
+
 const addGeoFilters = async (page) => {
     await page.getByRole('button', { name: 'add filter' }).click()
     const dialog = page.getByRole('dialog')
