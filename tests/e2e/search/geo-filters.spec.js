@@ -339,11 +339,11 @@ test('Atlas searches and redraws rectangles spanning or beyond the antimeridian'
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
     await page.getByRole('combobox').first().click()
     await page.getByRole('option', { name: 'Mars', exact: true }).click()
-    const draw = (left, right) => page.evaluate(([west, east]) => {
+    const draw = (left, right, center) => page.evaluate(([west, east, longitude]) => {
         const map = window.CartoCosmosMap
-        map.setView([0, (west + east) / 2], 4, { animate: false })
+        map.setView([0, longitude], 0, { animate: false })
         map.fire('draw:created', { layer: window.L.rectangle([[-5, west], [5, east]]) })
-    }, [left, right])
+    }, [left, right, center])
     const expectQueryBounds = (west, east) => expect.poll(() => queries.at(-1).bool.must).toContainEqual({
         geo_bounding_box: {
             [locationField]: {
@@ -362,15 +362,15 @@ test('Atlas searches and redraws rectangles spanning or beyond the antimeridian'
         })
         return spans
     })
-    await draw(170, 190)
+    await draw(170, 190, 30)
     await expectQueryBounds(170, -170)
-    await expect.poll(longitudeSpans).toEqual([[170, 180], [180, 190]])
-    await draw(200, 210)
-    await expectQueryBounds(-160, -150)
-    await expect.poll(longitudeSpans).toEqual([[200, 210]])
+    await expect.poll(longitudeSpans).toEqual([[170, 190]])
+    await draw(210, 230, 30)
+    await expectQueryBounds(-150, -130)
+    await expect.poll(longitudeSpans).toEqual([[210, 230]])
     await page.evaluate(() => window.CartoCosmosMap.setView([0, 0], 4, { animate: false }))
-    await expect.poll(longitudeSpans).toEqual([[-160, -150]])
-    await draw(-200, 200)
+    await expect.poll(longitudeSpans).toEqual([[210, 230]])
+    await draw(-200, 200, 0)
     await expectQueryBounds(-180, 180)
     await expect.poll(longitudeSpans).toEqual([[-180, 180]])
 })

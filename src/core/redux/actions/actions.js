@@ -1578,6 +1578,7 @@ export const setMapSearchBoundary = (geometry) => {
             dispatch(addActiveFilters({ [filterKey]: filter }))
         }
         dispatch(setFieldState(filterKey, 0, boundaryState))
+        return boundaryState.bounds
     }
 }
 

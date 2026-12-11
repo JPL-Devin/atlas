@@ -164,25 +164,34 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
      */
     onDraw: function (e) {
         this.myLayer.clearLayers()
-        store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry))
+        const bounds = store.dispatch(setMapSearchBoundary(e.layer.toGeoJSON().geometry))
+        if (bounds) {
+            this.drawnBoundary = { bounds, longitude: e.layer.getBounds().getCenter().lng }
+            this.setSearchBounds(bounds)
+        }
     },
     setSearchBounds: function (bounds) {
         const draws = this.options.edit.featureGroup
         draws.clearLayers()
-        this.searchBoundary = []
+        this.searchBoundary = null
         if (!hasGeoBounds(bounds)) {
+            this.drawnBoundary = null
             if (this.hasSearchBoundary && this.wktTextBox) this.wktTextBox.value = ''
             this.hasSearchBoundary = false
             return
         }
         this.hasSearchBoundary = true
         const { west, south, east, north } = getGeoBounds(bounds)
-        this.searchBoundary = getLongitudeSpans(west, east).map(([left, right]) => ({
-            bounds: L.latLngBounds([[south, left], [north, right]]),
-            rectangle: L.rectangle([[south, left], [north, right]], this.options.draw.rectangle.shapeOptions),
-        }))
+        if (this.drawnBoundary && !Object.entries(this.drawnBoundary.bounds).every(([edge, value]) => bounds[edge] === value)) {
+            this.drawnBoundary = null
+        }
+        const unwrappedEast = east < west ? east + 360 : east
+        const rectangle = L.rectangle([[south, west], [north, unwrappedEast]], this.options.draw.rectangle.shapeOptions)
+        this.searchBoundary = { west, south, east: unwrappedEast, north, rectangle }
         if (this.wktTextBox) {
-            const coordinates = this.searchBoundary.map(({ rectangle }) => rectangle.toGeoJSON(false).geometry.coordinates)
+            const coordinates = getLongitudeSpans(west, east).map(([left, right]) =>
+                L.rectangle([[south, left], [north, right]]).toGeoJSON(false).geometry.coordinates
+            )
             const geometry = coordinates.length === 1
                 ? { type: 'Polygon', coordinates: coordinates[0] }
                 : { type: 'MultiPolygon', coordinates }
@@ -190,19 +199,15 @@ export default L.Control.AstroDrawControl = L.Control.Draw.extend({
             this.wktTextBox.value = this.wkt.write()
         }
         this.positionSearchBoundary()
-        this.searchBoundary.forEach(({ rectangle }) => rectangle.addTo(draws))
+        rectangle.addTo(draws)
     },
     positionSearchBoundary: function () {
-        if (!this.searchBoundary?.length) return
-        const center = this._map.getCenter().lng
+        if (!this.searchBoundary) return
+        const { west, south, east, north, rectangle } = this.searchBoundary
+        const center = this.drawnBoundary?.longitude ?? this._map.getCenter().lng
         const wraps = this._map.options.crs.wrapLng
-        this.searchBoundary.forEach(({ bounds, rectangle }) => {
-            const offset = wraps ? 360 * Math.round((center - bounds.getCenter().lng) / 360) : 0
-            rectangle.setBounds([
-                [bounds.getSouth(), bounds.getWest() + offset],
-                [bounds.getNorth(), bounds.getEast() + offset],
-            ])
-        })
+        const offset = wraps ? 360 * Math.round((center - (west + east) / 2) / 360) : 0
+        rectangle.setBounds([[south, west + offset], [north, east + offset]])
     },
 
     /**
