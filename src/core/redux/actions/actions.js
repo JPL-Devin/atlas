@@ -12,6 +12,7 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     getHeader,
     getIn,
@@ -130,6 +131,8 @@ let flatActions = [
     // ================= CART RELATED =================
     'ADD_TO_CART',
     'CHECK_ITEM_IN_CART',
+    'RESTORE_CART',
+    'UPDATE_FOLDER_ESTIMATE',
     'REMOVE_FROM_CART',
     'QUERY_CART_AGGS',
 
@@ -382,6 +385,20 @@ export const resetFilters = () => {
     }
 }
 
+export const restoreCartSearch = ({ filters, advanced, query }) => {
+    return (dispatch, getState) => {
+        dispatch(clearActiveFilters())
+        dispatch(setFilterType(advanced == null ? 'basic' : 'advanced', true))
+        dispatch(setAdvancedFilters(advanced ?? null, true))
+        if (filters) {
+            const extra = getState().get('activeFilters').keySeq().filter((key) => !(key in filters))
+            dispatch(removeActiveFilters(extra.toArray()))
+            dispatch(updateActiveFilters(filters))
+        }
+        dispatch(search(0, true, true, query ? { query } : undefined))
+    }
+}
+
 /**
  * Updates active missions
  * A list of missions that have results based on the current filters
@@ -423,7 +440,7 @@ export const updateGeoGrid = (buckets) => {
 const handleSearchResponse = (
     dispatch,
     response,
-    { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+    { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
@@ -440,8 +457,9 @@ const handleSearchResponse = (
         type: ACTIONS.SET_LAST_QUERY,
         payload: {
             total: resultsTotal,
-            images: cartImages.reverse(),
+            images: cartImages,
             query: dsl.query,
+            cartSearch,
         },
     })
 
@@ -1417,7 +1435,17 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         const { signal } = resultsAbortController
         currentSearchSignature = signature
         const isSuperseded = () => currentSearchSignature !== signature
-        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+        const cartSearch = state.get('filterType') === 'advanced'
+            ? { advanced: state.get('advancedFilters') || '' }
+            : { filters: Object.fromEntries(Object.entries(activeFilters).map(([key, filter]) => [
+                key,
+                { ...filter, facets: filter.facets.map((facet) => {
+                    const snapshot = { ...facet }
+                    delete snapshot.fields
+                    return snapshot
+                }) },
+            ])) }
+        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
                 setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })
@@ -2955,7 +2983,7 @@ export const addToCart = (type, item) => {
 /**
  * Check item in cart
  *
- * @param {index} - cart item index
+ * @param {index} - cart item index, array of indices, or 'all'
  * @param {on} - default toggles | true | false
  * @return {Object} redux action
  */
@@ -2969,6 +2997,35 @@ export const checkItemInCart = (index, on) => {
             type: ACTIONS.CHECK_ITEM_IN_CART,
             payload: payload,
         })
+    }
+}
+
+export const restoreCart = (items, replace, selectOnly = false) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { items, replace, selectOnly },
+})
+
+export const undoCartRestore = (snapshot) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { snapshot },
+})
+
+export const retryFolderEstimate = (index, uri) => async (dispatch) => {
+    try {
+        const query = folderDownloadQuery(uri)
+        if (!query) {throw new Error('Missing folder query')}
+        const response = await axios.post(`${domain}${endpoints.search}`, {
+            query,
+            size: 0,
+            track_total_hits: true,
+            aggs: { count: { sum: { field: 'archive.size' } } },
+        }, { ...getHeader(), validateStatus: (status) => status >= 200 && status < 300 })
+        const count = response.data?.hits?.total?.value
+        const size = response.data?.aggregations?.count?.value
+        if (!Number.isFinite(count) || !Number.isFinite(size) || count < 0 || size < 0) {throw new Error('Missing folder estimate')}
+        dispatch({ type: ACTIONS.UPDATE_FOLDER_ESTIMATE, payload: { index, uri, count, size } })
+    } catch {
+        dispatch(setSnackBarText('Could not estimate the folder. Please try again.', 'error'))
     }
 }
 

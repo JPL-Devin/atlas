@@ -34,8 +34,9 @@ export const AppRoutes = () => {
                 future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
             >
                 <div className="routeMain">
+                    <a className="routeSkipLink" href="#atlas-main">Skip to main content</a>
                     <Topbar />
-                    <div className="routeContent">
+                    <main className="routeContent" id="atlas-main" tabIndex={-1}>
                         <Routes>
                             <Route path="/search" element={<Search />} />
                             <Route path="/record" element={<Record />} />
@@ -46,7 +47,7 @@ export const AppRoutes = () => {
                                 <Route path="/archive-explorer" element={<FileExplorer />} />
                             )}
                         </Routes>
-                    </div>
+                    </main>
                 </div>
             </Router>
             <InformationModal />

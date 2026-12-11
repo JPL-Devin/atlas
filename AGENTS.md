@@ -50,7 +50,7 @@ crossing that line.
 |---|---|---|
 | `/search` | `src/pages/Search/Search.js` | filter keys (`_text`, `mission`, `target`, etc.) — Atlas strips unknown params |
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
-| `/cart` | `src/pages/Cart/*` | none |
+| `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
 
 Root `/` 307-redirects to `/search`.

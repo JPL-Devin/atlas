@@ -1,6 +1,7 @@
 import { fromJS } from 'immutable'
 import { localStorageCart } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { readCart } from '../../cartStorage'
 
 /* Globals */
 /* These are general variables that DO NOT trigger component updates
@@ -10,20 +11,9 @@ window.atlasGlobal = {
     imageRotation: 0,
 }
 
-let storageCart = []
-if (window.localStorage) storageCart = window.localStorage.getItem(localStorageCart) || []
-if (typeof storageCart === 'string')
-    try {
-        storageCart = JSON.parse(storageCart)
-    } catch (err) {
-        storageCart = []
-    }
-if (!Array.isArray(storageCart)) storageCart = []
-
-// The saved cart checks tremendously annoy me so off they go...
-storageCart.forEach((item) => {
-    if (item.checked === true) item.checked = false
-})
+let cartStorageRecovered = false
+const storageCart = readCart(() => window.localStorage, localStorageCart, () => {cartStorageRecovered = true})
+    .map((entry) => ({ ...entry, checked: entry.checked !== false }))
 
 export const INITIAL = (() => {
     return fromJS({
@@ -144,6 +134,7 @@ export const INITIAL = (() => {
 
         // ================= CART RELATED =================
         cart: storageCart,
+        cartStorageRecovered,
 
         // ================= GENERAL =================
         // if text false, snackbar is hidden

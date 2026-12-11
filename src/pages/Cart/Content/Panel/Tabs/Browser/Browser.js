@@ -5,8 +5,7 @@ import { makeStyles, withStyles } from '@mui/styles'
 
 import clsx from 'clsx'
 
-import Typography from '@mui/material/Typography'
-import Button from '@mui/material/Button'
+import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 
@@ -14,17 +13,9 @@ import { ZipStreamCart } from '../../../../../../core/downloaders/ZipStream'
 import { setSnackBarText } from '../../../../../../core/redux/actions/actions.js'
 
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
+import PanelDownloadButton from '../../PanelDownloadButton'
 
 const useStyles = makeStyles((theme) => ({
-    button1: {
-        height: 30,
-        width: '100%',
-        margin: '7px 0px',
-        background: theme.palette.primary.light,
-    },
-    p: {
-        padding: `${theme.spacing(1.5)} 0px`,
-    },
     downloadingButton: {
         background: theme.palette.swatches.grey.grey300,
         color: theme.palette.text.primary,
@@ -52,7 +43,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 function BrowserTab(props) {
-    const { value, index, selectorRef, selectionCount, ...other } = props
+    const { value, index, selectorRef, selectionCount, union, ...other } = props
 
     const c = useStyles()
 
@@ -84,27 +75,23 @@ function BrowserTab(props) {
 
     return (
         <div
-            role="browser-tab"
             hidden={value !== index}
             id={`scrollable-auto-browsertabpanel-${index}`}
             {...other}
         >
             {value === index && (
                 <>
-                    <Box p={3}>
-                        <Typography variant="h5">Browser ZIP</Typography>
+                    <Box>
                         <Tooltip
                             title={selectionCount === 0 ? 'Select products above to download.' : ''}
                             arrow
                         >
                             <span>
-                                <Button
-                                    className={clsx(c.button1, {
-                                        [c.downloadingButton]: isDownloading,
-                                    })}
+                                <PanelDownloadButton
+                                    className={isDownloading ? c.downloadingButton : undefined}
                                     variant="contained"
-                                    aria-label="browser zip download button"
-                                    disabled={selectionCount === 0}
+                                    startIcon={<FileDownloadIcon />}
+                                    disabled={selectionCount === 0 || isDownloading}
                                     onClick={() => {
                                         if (selectorRef && selectorRef.current) {
                                             const sel = selectorRef.current.getSelected() || []
@@ -129,7 +116,8 @@ function BrowserTab(props) {
                                                         (err) => {
                                                             setError(err)
                                                             setIsDownloading(false)
-                                                        }
+                                                        },
+                                                        union
                                                     )
                                                 )
                                             }
@@ -137,7 +125,7 @@ function BrowserTab(props) {
                                     }}
                                 >
                                     {isDownloading ? 'Download in Progress' : 'Download ZIP'}
-                                </Button>
+                                </PanelDownloadButton>
                             </span>
                         </Tooltip>
                     </Box>
@@ -156,6 +144,6 @@ function BrowserTab(props) {
     )
 }
 
-BrowserTab.propTypes = {}
+BrowserTab.propTypes = { union: PropTypes.bool, }
 
 export default BrowserTab

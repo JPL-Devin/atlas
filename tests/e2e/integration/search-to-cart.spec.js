@@ -74,8 +74,8 @@ test.describe('E2E - search → record → cart', () => {
 
         // 7) The cart UI must render its destructive controls so we
         //    know the cart isn't empty.
-        await expect(page.getByRole('button', { name: 'remove selected items button' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'empty cart button' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Remove selected items' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Empty cart' })).toBeVisible()
 
         // 8) Final guardrail: no critical JS errors fired during the
         //    full flow. Network/Redux noise from the always-flaky

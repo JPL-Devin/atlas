@@ -3,6 +3,7 @@ import { fromJS } from 'immutable'
 import { getIn } from '../../utils'
 import { localStorageCart, ES_PATHS } from '../../constants'
 import { getFilterOrderValue } from '../../../facets/FacetBuilder'
+import { cartEntryIdentity } from '../../downloaders/downloadHistory'
 
 const reducerFuncs = {
     // ==================== SEARCH RELATED ====================
@@ -59,6 +60,8 @@ const reducerFuncs = {
     // ================= CART RELATED =================
     ADD_TO_CART: addToCart,
     CHECK_ITEM_IN_CART: checkItemInCart,
+    RESTORE_CART: restoreCart,
+    UPDATE_FOLDER_ESTIMATE: updateFolderEstimate,
     REMOVE_FROM_CART: removeFromCart,
 
     // GENERAL
@@ -476,7 +479,9 @@ function setResultsTableColumns(state, payload) {
 function setLastQuery(state, payload) {
     return state.setIn(
         ['lastQuery'],
-        fromJS({ images: payload.images, total: payload.total, query: payload.query })
+        fromJS({
+            images: payload.images, total: payload.total, query: payload.query, cartSearch: payload.cartSearch,
+        })
     )
 }
 
@@ -678,6 +683,17 @@ function setLastFilexFilterDoc(state, payload) {
 }
 
 // ================= CART RELATED =================
+function saveCart(state, cart) {
+    try {
+        window.localStorage?.setItem(localStorageCart, JSON.stringify(cart))
+        return state.set('cart', fromJS(cart))
+    } catch {
+        return setSnackBarText(state, {
+            text: 'Could not save changes to the cart. Check your browser storage and try again.',
+            severity: 'error',
+        })
+    }
+}
 /**
  * Add an item to the cart
  *
@@ -685,14 +701,14 @@ function setLastFilexFilterDoc(state, payload) {
  */
 function addToCart(state, payload) {
     let currentCart = state.getIn(['cart']).toJS()
+    const previousLength = currentCart.length
 
-    const time = new Date().getTime()
+    const addedAt = Date.now()
     if (payload.item === 'lastQuery') {
         const lastQuery = state.getIn(['lastQuery'])
         if (lastQuery) {
             currentCart.push({
                 type: payload.type,
-                time: time,
                 item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
             })
         }
@@ -701,7 +717,6 @@ function addToCart(state, payload) {
         if (lastQuery)
             currentCart.push({
                 type: payload.type,
-                time: time,
                 item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
             })
     } else if (payload.item === 'checkedResults') {
@@ -711,7 +726,6 @@ function addToCart(state, payload) {
             if (resultKeysChecked.includes(r.result_key)) {
                 const item = {
                     type: 'image',
-                    time: time,
                     item: {
                         uri: getIn(r._source, ES_PATHS.source),
                         related: getIn(r._source, ES_PATHS.related),
@@ -726,12 +740,14 @@ function addToCart(state, payload) {
                 currentCart.push(item)
             }
         })
-    } else currentCart.push({ type: payload.type, time: time, item: payload.item })
+    } else currentCart.push({ type: payload.type, item: payload.item })
 
-    if (window.localStorage)
-        window.localStorage.setItem(localStorageCart, JSON.stringify(currentCart))
+    for (let index = previousLength; index < currentCart.length; index++) {
+        currentCart[index].checked = true
+        currentCart[index].addedAt = addedAt
+    }
 
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
 }
 
 /**
@@ -740,12 +756,58 @@ function addToCart(state, payload) {
  * @return {Object} new state
  */
 function checkItemInCart(state, payload) {
-    let currentCart = state.getIn(['cart']).toJS()
+    const currentCart = state.get('cart').toJS()
+    if (payload.index === 'all') {
+        return saveCart(state, currentCart.map((entry) => ({ ...entry, checked: payload.on })))
+    }
+    if (Array.isArray(payload.index)) {
+        const indices = new Set(payload.index)
+        return saveCart(state, currentCart.map((entry, index) =>
+            indices.has(index) ? { ...entry, checked: payload.on } : entry))
+    }
 
     currentCart[payload.index].checked =
         payload.on == null ? !currentCart[payload.index].checked : payload.on
 
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
+}
+
+function restoreCart(state, { items, replace, selectOnly, snapshot }) {
+    if (snapshot) {return saveCart(state, snapshot)}
+    if (!items.length) {return state}
+    const addedAt = Date.now()
+    const remaining = new Map()
+    const restored = items.map((entry) => {
+        const identity = cartEntryIdentity(entry)
+        remaining.set(identity, (remaining.get(identity) || 0) + 1)
+        return { ...entry, checked: true, addedAt }
+    })
+    const cart = replace ? [] : state.get('cart').toJS()
+    const merged = cart.map((entry) => {
+        const identity = cartEntryIdentity(entry)
+        if (!remaining.get(identity)) {return selectOnly ? { ...entry, checked: false } : entry}
+        remaining.set(identity, remaining.get(identity) - 1)
+        return { ...entry, checked: true, addedAt }
+    }).concat(restored.filter((entry) => {
+        const identity = cartEntryIdentity(entry)
+        const count = remaining.get(identity)
+        if (!count) {return false}
+        remaining.set(identity, count - 1)
+        return true
+    }))
+    window.localStorage?.setItem(localStorageCart, JSON.stringify(merged))
+    return state.set('cart', fromJS(merged))
+}
+
+function updateFolderEstimate(state, { index, uri, count, size }) {
+    const cart = state.get('cart').toJS()
+    const entry = cart[index]
+    if (entry?.type !== 'directory' || entry.item.uri !== uri) {return state}
+    entry.item = {
+        ...entry.item, total: count,
+        related: { ...entry.item.related, src: { ...entry.item.related?.src, uri, count, value: size } },
+    }
+    return saveCart(state, cart)
 }
 
 /**
@@ -761,10 +823,7 @@ function removeFromCart(state, payload) {
         currentCart = currentCart.filter((item) => item.checked != true)
     else currentCart = currentCart.filter((item, i) => i != payload.index)
 
-    if (window.localStorage)
-        window.localStorage.setItem(localStorageCart, JSON.stringify(currentCart))
-
-    return state.setIn(['cart'], fromJS(currentCart))
+    return saveCart(state, currentCart)
 }
 
 // GENERAL

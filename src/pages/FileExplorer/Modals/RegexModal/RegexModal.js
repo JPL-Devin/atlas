@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React, { useCallback, useState, useEffect } from 'react'
+import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 
 import {
@@ -391,8 +392,6 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-let regexSearchValue = null
-
 const RegexModal = (props) => {
     const { modal } = props
     const c = useStyles()
@@ -402,39 +401,34 @@ const RegexModal = (props) => {
 
     const dispatch = useDispatch()
 
+    const [initial] = useState(() => ({
+        pattern: modal.pattern ?? (typeof modal.uri === 'string'
+            ? modal.uri.replace(/\//g, '\\/').replace(/:/g, '\\:') + '.*'
+            : ''),
+        caseSensitive: Boolean(modal.caseSensitive),
+        includeDirectories: Boolean(modal.includeDirectories),
+    }))
+    const [pattern, setPattern] = useState(initial.pattern)
     const [helpOpen, setHelpOpen] = useState(false)
-    const [caseSensitive, setCaseSensitive] = useState(false)
-    const [includeDirectories, setIncludeDirectories] = useState(false)
+    const [caseSensitive, setCaseSensitive] = useState(initial.caseSensitive)
+    const [includeDirectories, setIncludeDirectories] = useState(initial.includeDirectories)
     const [results, setResults] = useState(false)
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(Boolean(initial.pattern))
     const [total, setTotal] = useState(0)
     const [page, setPage] = useState(1)
     const [pageSize, setPageSize] = useState(200)
     const [selectedUri, setSelectedUri] = useState(false)
 
-    const open = modal !== false
-    if (regexSearchValue == null && modal?.uri && typeof modal.uri === 'string')
-        regexSearchValue = modal.uri.replace(/\//g, '\\/').replace(/:/g, '\\:') + '.*'
     const handleClose = () => {
-        // close modal
-        regexSearchValue = null
         dispatch(setModal(false))
     }
 
-    const regexSearch = () => {
-        if (!modal?.uri) return
-        setHelpOpen(false)
-        setPage(1)
-        setLoading(true)
+    const loadFirstPage = useCallback((value, options) => {
         dispatch(
             queryFilexRegex(
-                regexSearchValue,
+                value,
                 0,
-                {
-                    caseSensitive: caseSensitive,
-                    pageSize: pageSize,
-                    includeDirectories: includeDirectories,
-                },
+                { ...options, pageSize },
                 (res) => {
                     setLoading(false)
                     const newResults = getIn(res, ['data', 'hits', 'hits'], [])
@@ -444,15 +438,22 @@ const RegexModal = (props) => {
                 }
             )
         )
+    }, [dispatch, pageSize])
+
+    const regexSearch = () => {
+        if (!modal.uri && !modal.pattern) {return}
+        setHelpOpen(false)
+        setPage(1)
+        setLoading(true)
+        loadFirstPage(pattern, { caseSensitive, includeDirectories })
     }
 
     useEffect(() => {
-        if (open) {
-            regexSearch()
+        if (initial.pattern) {
+            loadFirstPage(initial.pattern, initial)
         }
-    }, [open])
+    }, [initial, loadFirstPage])
 
-    if (!open) return null
     return (
         <div className={c.RegexModal}>
             <div className={c.contents}>
@@ -506,7 +507,7 @@ const RegexModal = (props) => {
                                 <TextField
                                     className={c.regexSearchInput}
                                     placeholder="Enter a Regular Expression"
-                                    defaultValue={regexSearchValue}
+                                    value={pattern}
                                     variant="filled"
                                     InputProps={{
                                         startAdornment: (
@@ -516,7 +517,7 @@ const RegexModal = (props) => {
                                         ),
                                     }}
                                     onChange={(e) => {
-                                        regexSearchValue = e.target.value
+                                        setPattern(e.target.value)
                                     }}
                                     onKeyDown={(e) => {
                                         // Search when enter pressed
@@ -752,7 +753,7 @@ const RegexModal = (props) => {
                                         <div className={c.flexBetween}>
                                             <div className={c.flexBetween1}>
                                                 <div className={clsx(c.liName)} title={result.name}>
-                                                    {s.uri.replace(modal.uri, '')}
+                                                    {modal.uri ? s.uri.replace(modal.uri, '') : s.uri}
                                                 </div>
                                                 {result.fs_type === 'file' && (
                                                     <div
@@ -869,7 +870,7 @@ const RegexModal = (props) => {
                                     setLoading(true)
                                     dispatch(
                                         queryFilexRegex(
-                                            regexSearchValue,
+                                            pattern,
                                             value - 1,
                                             {
                                                 caseSensitive: caseSensitive,
@@ -916,6 +917,13 @@ const RegexModal = (props) => {
     );
 }
 
-RegexModal.propTypes = {}
+RegexModal.propTypes = {
+    modal: PropTypes.shape({
+        uri: PropTypes.string,
+        pattern: PropTypes.string,
+        caseSensitive: PropTypes.bool,
+        includeDirectories: PropTypes.bool,
+    }).isRequired,
+}
 
 export default RegexModal

@@ -1,30 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import React, { useState, useRef } from 'react'
 import PropTypes from 'prop-types'
+import { useSelector } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
 
 import Typography from '@mui/material/Typography'
+import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined'
 
 import ProductDownloadSelector from '../../../../components/ProductDownloadSelector/ProductDownloadSelector'
 import DownloadMethodTabs from './DownloadMethodTabs'
 
 const useStyles = makeStyles((theme) => ({
     Panel: {
-        width: '600px',
-        height: `100%`,
+        width: '100%',
+        height: '100%',
+        boxSizing: 'border-box',
         display: 'flex',
         flexFlow: 'column',
-        background: theme.palette.swatches.grey.grey100,
-        borderLeft: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        background: 'white',
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderRadius: 8,
+        overflow: 'hidden',
+        boxShadow: theme.shadows[1],
     },
+    embedded: { border: 0, borderRadius: 0, boxShadow: 'none' },
     header: {
-        height: theme.headHeights[2],
+        minHeight: 48,
         width: '100%',
-        padding: `0px ${theme.spacing(2)}`,
+        padding: `0px ${theme.spacing(4)}`,
+        display: 'flex',
+        alignItems: 'center',
         boxSizing: 'border-box',
         flexShrink: 0,
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        background: theme.palette.swatches.grey.grey100,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey150}`,
     },
     scrollableContent: {
         flex: 1,
@@ -34,58 +43,30 @@ const useStyles = makeStyles((theme) => ({
     panelTitle: {
         fontSize: '18px',
         fontWeight: 'bold',
-        lineHeight: `${theme.headHeights[2]}px`,
+        lineHeight: 1.3,
     },
-    panelBody: {
-        padding: `${theme.spacing(2)} ${theme.spacing(3)}`,
-        background: theme.palette.swatches.grey.grey100,
-        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+    emptySelection: {
+        display: 'flex', alignItems: 'flex-start', gap: 12, margin: 16, padding: 16, borderRadius: 8,
+        background: theme.palette.swatches.grey.grey50, border: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
-    introMessage: {
-        'position': 'relative',
-        'top': '100px',
-        'width': '280px',
-        'transform': 'translateY(-50%)',
-        'lineHeight': '20px',
-        'fontSize': '16px',
-        'color': theme.palette.text.main,
-        'background': theme.palette.swatches.yellow.yellow700,
-        'margin': theme.spacing(4),
-        'padding': theme.spacing(4),
-        'boxShadow': '0px 2px 4px 0px rgba(0, 0, 0, 0.2)',
-        '& > span': {
-            position: 'absolute',
-            top: '50%',
-            left: '-8px',
-            transform: 'translateY(-50%)',
-            width: 0,
-            height: 0,
-            borderTop: '8px solid transparent',
-            borderBottom: '8px solid transparent',
-            borderRight: `8px solid ${theme.palette.swatches.yellow.yellow800}`,
-        },
+    emptyIcon: {
+        display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 8,
+        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey150,
     },
+    emptyDescription: { color: theme.palette.swatches.grey.grey600 },
 }))
 
 const Panel = (props) => {
-    const {} = props
+    const { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, embedded, hiddenChecked } = props
     const c = useStyles()
 
-    const [selectedDownloadMethodIndex, setSelectedDownloadMethodIndex] = useState(null)
-    const [selectionCount, setSelectionCount] = useState(0)
+    const [summary, setSummary] = useState({ total: 0, size: 0 })
+    const activeProductKeys = summary.productKeys || []
+    const selectionCount = activeProductKeys.length
     const selectorRef = useRef()
 
-    const dispatch = useDispatch()
-
-    // Reset download method when no product types are selected
-    useEffect(() => {
-        if (selectionCount === 0) {
-            setSelectedDownloadMethodIndex(null)
-        }
-    }, [selectionCount])
-
     const handleChange = (event, newDownloadMethodIndex) => {
-        setSelectedDownloadMethodIndex(newDownloadMethodIndex)
+        setMethodIndex(newDownloadMethodIndex)
     }
 
     const cart = useSelector((state) => {
@@ -94,46 +75,50 @@ const Panel = (props) => {
     const checkedCart = cart.filter((v) => v.checked === true)
 
     return (
-        <div className={c.Panel}>
+        <div className={embedded ? `${c.Panel} ${c.embedded}` : c.Panel}>
+            {!embedded && <div className={c.header}>
+                <Typography className={c.panelTitle} component="h3">
+                    Download Your Products
+                </Typography>
+            </div>}
             {checkedCart.length === 0 ? (
-                <div className={c.introMessage}>
-                    <span></span>
+                <div className={c.emptySelection}>
+                    <div className={c.emptyIcon}><CheckBoxOutlinedIcon /></div>
                     <div>
-                        Select one or more items in your cart to begin the bulk download process.
+                        <Typography component="h4" sx={{ fontSize: 16, fontWeight: 700 }}>No items selected</Typography>
+                        <Typography className={c.emptyDescription} component="p" sx={{ fontSize: 13, mt: 0.25 }}>
+                            Select items in your cart to choose what to download.
+                        </Typography>
                     </div>
                 </div>
             ) : (
-                <>
-                    <div className={c.header}>
-                        <Typography className={c.panelTitle} variant="h4">
-                            Download Your Products
-                        </Typography>
-                    </div>
-                    <div className={c.scrollableContent}>
-                        <div className={c.panelBody}>
-                            <Typography className={c.panelBodyText}>
-                                Select the products to include in your download, choose your download method, then click the download button to start.
-                            </Typography>
-                        </div>
-                        <ProductDownloadSelector
-                            ref={selectorRef}
-                            onSelection={setSelectionCount}
+                <div className={c.scrollableContent}>
+                    <ProductDownloadSelector
+                        ref={selectorRef}
+                        onSelection={setProductKeys}
+                        onSummaryReady={setSummary}
+                        productKeys={productKeys}
+                    />
+                    {selectionCount > 0 && (
+                        <DownloadMethodTabs
+                            selectedDownloadMethodIndex={methodIndex}
+                            onChange={handleChange}
+                            selectorRef={selectorRef}
+                            selectionCount={selectionCount}
+                            union={union}
+                            setUnion={setUnion}
+                            items={checkedCart}
+                            productKeys={activeProductKeys}
+                            summary={summary}
+                            hiddenChecked={hiddenChecked}
                         />
-                        {selectionCount > 0 && (
-                            <DownloadMethodTabs
-                                selectedDownloadMethodIndex={selectedDownloadMethodIndex}
-                                onChange={handleChange}
-                                selectorRef={selectorRef}
-                                selectionCount={selectionCount}
-                            />
-                        )}
-                    </div>
-                </>
+                    )}
+                </div>
             )}
         </div>
     )
 }
 
-Panel.propTypes = {}
+Panel.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, embedded: PropTypes.bool, hiddenChecked: PropTypes.number, methodIndex: PropTypes.number, setMethodIndex: PropTypes.func, productKeys: PropTypes.arrayOf(PropTypes.string), setProductKeys: PropTypes.func, }
 
 export default Panel

@@ -74,14 +74,11 @@ test.describe('Cart - localStorage cold-start', () => {
         await expect(page.locator('[cart-index="0"]')).toBeVisible({ timeout: 20_000 })
         await expect(page.locator('[cart-index="1"]')).toBeVisible({ timeout: 20_000 })
 
-        // initial.js line 22-24 forcibly clears `checked: true` on
-        // every cart item. Verify: the first item we seeded was
-        // checked=true; the persisted state must come back unchecked.
-        // Targeting the per-item Checkbox inside ProductToolbar.
         const firstItemCheckbox = page
             .locator('[cart-index="0"] input[type="checkbox"]')
             .first()
-        await expect(firstItemCheckbox).not.toBeChecked()
+        await expect(firstItemCheckbox).toBeChecked()
+        await expect(page.locator('[cart-index="1"] input[type="checkbox"]')).toBeChecked()
 
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })

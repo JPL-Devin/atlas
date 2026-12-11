@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
+import { useLocation } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import Url from 'url-parse'
 import clsx from 'clsx'
@@ -23,7 +24,7 @@ import FilterListIcon from '@mui/icons-material/FilterList'
 import ViewModuleIcon from '@mui/icons-material/ViewModule'
 import PublicIcon from '@mui/icons-material/Public'
 
-import { search, setWorkspace } from '../../../../core/redux/actions/actions.js'
+import { restoreCartSearch, search, setWorkspace } from '../../../../core/redux/actions/actions.js'
 import { abbreviateNumber } from '../../../../core/utils.js'
 import { getAppConfig } from '../../../../core/appConfig'
 
@@ -217,6 +218,9 @@ const ResultsPanel = (props) => {
     const [mobileMap, setMobileMap] = useState(false)
     // Read during render, before FilterList's effect syncs the URL to the store
     const [initialUrl] = useState(() => new Url(window.location, true))
+    const location = useLocation()
+    const [cartSearch] = useState(() => location.state?.cartSearch)
+    const restoredCartSearch = useRef(null)
 
     const atlasMapping = useSelector((state) => {
         return state.getIn(['mappings', 'atlas'])
@@ -224,11 +228,15 @@ const ResultsPanel = (props) => {
 
     useEffect(() => {
         // Runs after the first render() lifecycle
-        if (!firstSearch && atlasMapping?.groups) {
+        if (cartSearch && atlasMapping?.groups && restoredCartSearch.current !== cartSearch) {
+            restoredCartSearch.current = cartSearch
+            firstSearch = true
+            dispatch(restoreCartSearch(cartSearch))
+        } else if (!firstSearch && atlasMapping?.groups) {
             dispatch(search(null, true, null, initialUrl))
             firstSearch = true
         }
-    }, [atlasMapping, dispatch, initialUrl])
+    }, [atlasMapping, cartSearch, dispatch, initialUrl])
 
     const w = useSelector((state) => {
         return state.getIn(['workspace', 'main'])

@@ -1,6 +1,5 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import PropTypes from 'prop-types'
 import clsx from 'clsx'
 
 import { makeStyles, withStyles } from '@mui/styles'
@@ -16,10 +15,8 @@ import ShoppingCartIcon from '@mui/icons-material/ShoppingCart'
 
 import {
     checkItemInResults,
-    checkItemInCart,
     addToCart,
     removeFromCart,
-    setModal,
     setSnackBarText,
 } from '../../core/redux/actions/actions.js'
 import { getIn, getPDSUrl, getFilename } from '../../core/utils.js'
@@ -148,7 +145,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const ProductToolbar = (props) => {
-    const { result, noHover, isCart, cartIndex } = props
+    const { result, noHover } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -159,27 +156,13 @@ const ProductToolbar = (props) => {
 
     const s = getIn(result, '_source', {})
 
-    let release_id = getIn(s, ES_PATHS.release_id)
-
-    let uri = getIn(s, ES_PATHS.source)
-
-    let cartIdx = cartIndex != null ? cartIndex : null
-    const isInCart = isCart
-        ? true
-        : cart.filter((c, idx) => {
-              if (uri === getIn(c, 'item.uri', 'unset')) {
-                  cartIdx = idx
-                  return true
-              }
-          }).length > 0
-
-    if (isCart && isInCart) {
-        uri = getIn(result, 'item.uri', null)
-        release_id = getIn(result, 'item.release_id', null)
-    }
+    const release_id = getIn(s, ES_PATHS.release_id)
+    const uri = getIn(s, ES_PATHS.source)
+    const cartIdx = cart.reduce((last, c, idx) => uri === getIn(c, 'item.uri', 'unset') ? idx : last, -1)
+    const isInCart = cartIdx !== -1
 
     const keysChecked = useSelector((state) => state.getIn(['resultKeysChecked'])).toJS()
-    const isChecked = isCart ? result.checked || false : keysChecked.includes(result.result_key)
+    const isChecked = keysChecked.includes(result.result_key)
 
     return (
         <div
@@ -204,18 +187,14 @@ const ProductToolbar = (props) => {
                     [c.noHoverInner]: noHover,
                 })}
             >
-                {(isCart || getAppConfig().enableCart) && (
+                {getAppConfig().enableCart && (
                 <Checkbox
                     className={clsx(c.checkbox, {
                         [c.noHoverCheckbox]: noHover,
                         [c.checkboxChecked]: isChecked,
                     })}
                     checked={isChecked || false}
-                    onClick={(e) => {
-                        isCart
-                            ? dispatch(checkItemInCart(cartIdx))
-                            : dispatch(checkItemInResults(result.result_key))
-                    }}
+                    onClick={() => dispatch(checkItemInResults(result.result_key))}
                 />
                 )}
                 {uri != null && result.type !== 'query' && result.type !== 'directory' ? (
@@ -241,7 +220,7 @@ const ProductToolbar = (props) => {
                         </IconButton>
                     </CenterTooltip>
                 ) : null}
-                {(isCart || getAppConfig().enableCart) && (
+                {getAppConfig().enableCart && (
                 <Tooltip
                     title={isInCart ? 'Remove from Cart' : 'Add to Cart'}
                     placement="top-end"
@@ -271,18 +250,9 @@ const ProductToolbar = (props) => {
                                     })
                                 )
                                 dispatch(setSnackBarText('Added to Cart!', 'success'))
-                            } else if (cartIdx != null) {
-                                if (isCart)
-                                    dispatch(
-                                        setModal('removeFromCart', {
-                                            type: 'single',
-                                            index: cartIdx,
-                                        })
-                                    )
-                                else {
-                                    dispatch(removeFromCart(cartIdx))
-                                    dispatch(setSnackBarText('Removed to Cart!', 'success'))
-                                }
+                            } else {
+                                dispatch(removeFromCart(cartIdx))
+                                dispatch(setSnackBarText('Removed to Cart!', 'success'))
                             }
                         }}
                     >
@@ -291,7 +261,7 @@ const ProductToolbar = (props) => {
                 </Tooltip>
                 )}
             </div>
-            {!isCart && getAppConfig().enableCart && <ShoppingCartIcon className={clsx(c.inCart, 'ProductToolbarInCart')} />}
+            {getAppConfig().enableCart && <ShoppingCartIcon className={clsx(c.inCart, 'ProductToolbarInCart')} />}
         </div>
     )
 }

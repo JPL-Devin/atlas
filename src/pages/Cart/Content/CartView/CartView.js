@@ -1,548 +1,667 @@
-import React, { useRef } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
+import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import {
-    HASH_PATHS,
-    AVAILABLE_URI_SIZES,
-    ES_PATHS,
-    MODEL_EXTENSIONS,
-} from '../../../../core/constants'
-
-import clsx from 'clsx'
-
-import { useResizeDetector } from 'react-resize-detector'
-import { useScroller } from 'mini-virtual-list'
-import {
-    usePositioner,
-    useResizeObserver,
-    useMasonry,
-    useInfiniteLoader,
-    useScrollToIndex,
-} from 'masonic'
-
-import Image from 'mui-image'
-
 import { makeStyles } from '@mui/styles'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
+import useMediaQuery from '@mui/material/useMediaQuery'
 
-import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
+import CheckIcon from '@mui/icons-material/Check'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import FolderIcon from '@mui/icons-material/Folder'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import PageviewIcon from '@mui/icons-material/Pageview'
+import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCartOutlined'
 
-import { setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
+import { getAppConfig } from '../../../../core/appConfig'
+import { compareCartAddedAt } from '../../../../core/cartStorage'
+import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
+import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
+import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
+import { archiveDownloadUrl, archiveFilename } from '../../../../core/downloaders/archiveLayout'
+import { getPDSUrl, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
 
-import {
-    getIn,
-    getPDSUrl,
-    getFilename,
-    getExtension,
-    abbreviateNumber,
-    copyToClipboard,
-} from '../../../../core/utils.js'
-
-import ProductToolbar from '../../../../components/ProductToolbar/ProductToolbar'
-import ProductIcons from '../../../../components/ProductIcons/ProductIcons'
 import ContextMenu, {
     useContextMenu,
     buildRecordMenuItems,
     archiveExplorerMenuItem,
     isNewTabClick,
-    openRecordInNewTab,
+    recordPageUrl,
 } from '../../../../components/ContextMenu/ContextMenu'
+import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
+import { cartEntryDisplay } from '../cartEntryDisplay'
+import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
+import { cardBarBackground, cardBarDivider } from '../cardBarColors'
+import CartItemDetails from './CartItemDetails'
 
-const gridItemHeight = 170
-const gridItemGap = 10
+const cartRenderLimit = 40
+const cartPagingThreshold = 200
+const cartSortKey = 'atlas-cart-sort'
+const listInset = 12
+const cardBorderWidth = 1
+const cardBarInset = 5
+const desktopRailWidth = 80
+const mobileRailWidth = 56
+const mobileBodyInset = 3
+const mobileRailTrack = mobileRailWidth + cardBarInset + mobileBodyInset
+const barDividerShadow = (theme) => `inset 0 -1px ${cardBarDivider(theme)}`
 
 const useStyles = makeStyles((theme) => ({
     CartView: {
-        width: '100%',
-        height: '100%',
-        padding: `${gridItemGap}px 0px 0px ${gridItemGap}px`,
-        boxSizing: 'border-box',
-        position: 'relative',
-        background: theme.palette.swatches.grey.grey100,
+        minWidth: 0, minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column',
+        background: theme.palette.swatches.grey.grey50, border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderRadius: 8, overflow: 'hidden', boxShadow: theme.shadows[1],
+        [theme.breakpoints.down('lg')]: {
+            '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
+        },
+    },
+    head: {
+        padding: `10px ${listInset + cardBorderWidth}px 12px`, borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
+    },
+    headingRow: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6,
+    },
+    heading: { fontSize: 18, fontWeight: 'bold', margin: 0 },
+    headerActions: { display: 'flex', gap: 6, flexShrink: 0 },
+    headerAction: {
+        'color': theme.palette.accent.secondary,
+        'border': `1px solid ${theme.palette.swatches.grey.grey300}`,
+        'borderRadius': 5,
+        'whiteSpace': 'nowrap',
+        '& svg': { display: 'none' },
+        '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
+        [theme.breakpoints.down('sm')]: {
+            'minWidth': 36, 'height': 32, 'padding': 4,
+            '& span': { display: 'none' },
+            '& svg': { display: 'block' },
+        },
+    },
+    toolbar: {
+        display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '6px 10px',
+        [theme.breakpoints.down('sm')]: { flexDirection: 'column', alignItems: 'stretch', rowGap: 10 },
+    },
+    controls: {
+        display: 'grid', gridTemplateColumns: `${desktopRailWidth}px minmax(0, 1fr)`, alignItems: 'center', columnGap: cardBarInset,
+        [theme.breakpoints.down('sm')]: {
+            gridTemplateColumns: `${mobileRailWidth}px minmax(0, 1fr)`,
+            paddingInlineStart: cardBarInset, columnGap: 2 * mobileBodyInset,
+        },
+    },
+    selection: {
+        'display': 'flex', 'alignItems': 'center', 'flexWrap': 'wrap', 'gap': 6,
+        '& output': { maxWidth: '100%', boxSizing: 'border-box', color: theme.palette.accent.secondary, background: theme.palette.swatches.blue.blue50, borderRadius: 12, padding: '2px 7px', fontSize: 12, fontWeight: 'bold' },
+    },
+    masterLabel: { display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 13 },
+    sortControl: {
+        'position': 'relative',
+        '& svg': {
+            position: 'absolute', insetInlineEnd: 4, top: '50%', transform: 'translateY(-50%)',
+            fontSize: 12, color: theme.palette.accent.secondary, pointerEvents: 'none',
+            [theme.breakpoints.down('sm')]: { insetInlineEnd: 2, fontSize: 10 },
+        },
+    },
+    sort: {
+        'appearance': 'none', 'display': 'block', 'width': '100%', 'boxSizing': 'border-box', 'minHeight': 28,
+        'border': `1px solid ${theme.palette.swatches.grey.grey300}`, 'borderRadius': 5,
+        'padding': '0 18px 0 6px', 'textAlign': 'center', 'color': theme.palette.accent.secondary, 'background': 'white',
+        'font': 'inherit', 'fontSize': 13,
+        '&:focus-visible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
+        '@media (pointer: coarse)': { minHeight: 44 },
+        [theme.breakpoints.down('sm')]: { fontSize: 11, padding: '0 12px 0 3px' },
+    },
+    filters: {
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 5, marginInlineStart: 'auto',
+        [theme.breakpoints.down('sm')]: { justifyContent: 'flex-start', marginInlineStart: 0 },
+    },
+    filter: {
+        'minWidth': 0, 'height': 26, 'gap': 4, 'padding': '2px 6px', 'fontSize': 13, 'lineHeight': 1.5, 'textTransform': 'none',
+        'color': 'var(--type-ink)', 'background': 'var(--type-fill)', 'border': '1px solid transparent',
+        '&:hover, &[aria-pressed=true]': { background: 'var(--type-fill)', borderColor: 'var(--type-ink)' },
+        '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.accent.secondary}`, outlineOffset: 1 },
+        '& svg': { fontSize: 14, flexShrink: 0 },
+        '& span': { fontVariantNumeric: 'tabular-nums' },
+        '@media (pointer: coarse)': { minHeight: 44, minWidth: 44 },
+    },
+    clearFilters: {
+        'minWidth': 0, 'height': 26, 'padding': '2px 6px', 'textTransform': 'none', 'color': theme.palette.accent.secondary,
+        '&:disabled': { display: 'none' },
+        [theme.breakpoints.down('sm')]: { order: 1 },
+        '@media (pointer: coarse)': { minHeight: 44, minWidth: 44 },
     },
     content: {
-        height: '100%',
-        overflowX: 'hidden',
-        overflowY: 'auto',
-    },
-    gridItem: {
-        'cursor': 'pointer',
-        //'box-shadow': '0 1px 5px rgba(0, 0, 0, 0.5)',
-        'user-select': 'none',
-        'line-height': '0',
-        'min-height': `${gridItemHeight}px`,
-        'max-height': `${gridItemHeight}px`,
-        'overflow': 'hidden',
-        'align-items': 'center',
-        'justify-content': 'center',
-        'display': 'flex',
-        'box-sizing': 'border-box',
-        'border-radius': '4px',
-        'position': 'relative',
-        'width': '100%',
-        'background': `linear-gradient(to bottom, #060606, ${theme.palette.swatches.black.black0})`,
-        '&:hover .selectionIndicator': {
-            boxShadow: `inset 0px 0px 0px 4px ${theme.palette.accent.main}`,
-        },
-        '&:hover .ProductToolbar': {
-            'opacity': 1,
-            '& .ProductToolbarInner': {
-                display: 'flex',
-            },
-            '& .ProductToolbarInCart': {
-                opacity: 0,
-            },
-        },
-        '& .mui-image-wrapper': {
-            height: '100%',
-            paddingTop: 'unset',
-            background: '#192028',
+        flex: 1, minHeight: 0, overflow: 'auto', padding: listInset, paddingBottom: 16,
+        [theme.breakpoints.down('lg')]: {
+            '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
     },
-    gridItemDirectory: {
-        '& svg': {
-            marginTop: '26px',
-            fontSize: '194px',
+    list: { display: 'grid', gap: 8 },
+    card: {
+        'minWidth': 0, 'display': 'grid', 'gridTemplateColumns': `${desktopRailWidth}px minmax(0,1fr)`, 'minHeight': desktopRailWidth,
+        'border': `${cardBorderWidth}px solid ${theme.palette.swatches.grey.grey200}`,
+        'borderRadius': 6, 'background': 'white', 'color': theme.palette.text.primary,
+        [theme.breakpoints.down('sm')]: { gridTemplateColumns: `${mobileRailTrack}px minmax(0,1fr)`, minHeight: 0, containerType: 'inline-size' },
+        '&[data-selected=true] $bar': { boxShadow: `inset 3px 0 ${theme.palette.accent.main}, ${barDividerShadow(theme)}` },
+    },
+    embedded: { border: 0 },
+    rowContent: {
+        minWidth: 0, containerType: 'inline-size', display: 'flex', flexDirection: 'column',
+        [theme.breakpoints.down('sm')]: { display: 'contents', containerType: 'normal' },
+    },
+    rail: {
+        'position': 'relative', 'display': 'grid', 'placeItems': 'center',
+        'borderRadius': '5px 0 0 5px', 'overflow': 'hidden',
+        '& svg': { fontSize: 24 },
+        '& img': { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+        [theme.breakpoints.down('sm')]: {
+            gridArea: '2 / 1', width: mobileRailWidth, height: mobileRailWidth, alignSelf: 'start',
+            margin: `4px 0 4px ${cardBarInset}px`, borderRadius: 4,
         },
     },
-    gridItemFile: {
-        '& svg': {
-            marginTop: '26px',
-            fontSize: '153px',
+    bar: {
+        display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 5,
+        padding: `0 ${cardBarInset}px`, borderRadius: '0 5px 0 0', background: cardBarBackground(theme),
+        boxShadow: barDividerShadow(theme),
+        '@container (max-width: 350px)': { minHeight: 40 },
+        [theme.breakpoints.down('sm')]: { gridArea: '1 / 1 / 2 / -1', borderRadius: '5px 5px 0 0' },
+    },
+    readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
+    compactBar: { gridTemplateColumns: 'minmax(0,1fr) auto' },
+    embeddedBar: { background: 'transparent', boxShadow: 'none', '& $itemBadges': { flexWrap: 'wrap' } },
+    itemBadges: {
+        'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
+        '@container (max-width: 350px)': { flexWrap: 'wrap' },
+        '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
+    },
+    itemBadgePair: {
+        'display': 'flex', 'alignItems': 'center', 'gap': 5, 'maxWidth': '100%', 'whiteSpace': 'normal',
+        '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
+    },
+    checkbox: {
+        width: 28, height: 28, flexShrink: 0, padding: 4, color: theme.palette.swatches.grey.grey600,
+        '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: theme.palette.accent.secondary },
+        '@media (pointer: coarse)': { width: 44, height: 44 },
+    },
+    body: {
+        'display': 'grid', 'flex': 1, 'alignItems': 'center', 'alignContent': 'center', 'gap': '2px 6px', 'padding': '5px 8px',
+        'gridTemplate': '"title metrics" 20px "detail metrics" 20px / minmax(0,1fr) auto',
+        '@container (max-width: 230px)': {
+            'gridTemplate': '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)',
+        },
+        [theme.breakpoints.down('sm')]: { gridArea: '2 / 2', minWidth: 0, padding: `4px 8px 4px ${mobileBodyInset}px` },
+        '@media (max-width: 360px)': { gridTemplate: '"title" 20px "detail" 20px "metrics" auto / minmax(0,1fr)' },
+    },
+    bodyWithCheckbox: {
+        gridTemplate: '"check title metrics" 20px "check detail metrics" 20px / auto minmax(0,1fr) auto',
+        '@media (max-width: 360px)': {
+            gridTemplate: '"title title" 20px "check detail" 20px "check metrics" auto / auto minmax(0,1fr)',
         },
     },
-    gridItemImage: {
-        'opacity': 1,
-        'background': theme.palette.swatches.black.black0,
-        'object-fit': 'cover !important',
-        'user-select': 'none',
-        'overflow': 'hidden',
-        'text-overflow': 'ellipsis',
-        'image-rendering': 'pixelated',
-        'width': '100%',
-        'height': `${gridItemHeight}px`,
+    bodyCheckbox: { gridArea: 'check' },
+    embeddedBody: {
+        gridTemplate: '"title" 20px "detail" 20px / minmax(0,1fr)',
     },
-    name: {
-        color: theme.palette.text.secondary,
-        borderRadius: '3px',
-        bottom: '56px',
-        height: '20px',
-        padding: '0px 5px',
-        boxSizing: 'inherit',
-        fontSize: '14px',
-        lineHeight: '21px',
-        position: 'absolute',
-        background: theme.palette.swatches.black.black0,
-        pointerEvents: 'none',
-        maxWidth: '100%',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
+    title: {
+        gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 14,
     },
-    nameRegex: {
-        padding: '7px',
-        color: theme.palette.text.secondary,
-        fontFamily: 'monospace',
-        overflow: 'hidden',
-        position: 'absolute',
-        fontSize: '14px',
-        maxWidth: '100%',
-        lineHeight: '21px',
-        whiteSpace: 'normal',
-        borderRadius: '3px',
-        wordBreak: 'break-all',
-        textOverflow: 'ellipsis',
-        pointerEvents: 'none',
-        maxHeight: '102px',
+    detail: {
+        'gridArea': 'detail', 'display': 'flex', 'alignItems': 'center', 'gap': 6, 'minWidth': 0,
+        '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     },
-    titleRegex: {
-        position: 'absolute',
-        top: '18px',
-        left: '0px',
-        width: '100%',
-        textAlign: 'center',
-        fontWeight: 'bold',
-        color: theme.palette.swatches.yellow.yellow800,
+    metrics: {
+        'gridArea': 'metrics', 'alignSelf': 'stretch', 'display': 'grid', 'gridTemplateRows': '1fr 1fr',
+        'gridTemplateColumns': 'minmax(0,1fr)', 'alignItems': 'center', 'justifyItems': 'end', 'gap': 2, 'whiteSpace': 'nowrap',
+        'color': theme.palette.swatches.grey.grey600, 'fontSize': 12, 'fontVariantNumeric': 'tabular-nums',
+        '& > *': { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' },
+        '& strong': { color: theme.palette.text.primary, fontSize: 13 },
     },
-    info: {
-        color: theme.palette.text.secondary,
-        position: 'absolute',
-        bottom: '5px',
-        left: '5px',
-        mixBlendMode: 'difference',
+    downloaded: {
+        display: 'inline-flex', minWidth: 0, alignItems: 'center', gap: 3, borderRadius: 4, padding: '1px 4px',
+        color: theme.palette.swatches.grey.grey600, background: theme.palette.swatches.grey.grey150, fontSize: 12, whiteSpace: 'nowrap',
+        '& svg': { fontSize: 13, flexShrink: 0 },
+        '@container (max-width: 300px)': { '& $downloadedText': { display: 'none' } },
+        [theme.breakpoints.down('sm')]: {
+            fontSize: 11, gap: 2, padding: '1px 3px',
+            '& $downloadDate': { display: 'none' },
+        },
     },
-    selectionIndicator: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-        transition: 'box-shadow 0.2s ease-out',
+    downloadDate: {},
+    downloadedText: { overflow: 'hidden', textOverflow: 'ellipsis' },
+    actions: {
+        'display': 'flex', 'alignItems': 'center',
+        '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
+        '@media (pointer: coarse)': { '& button, & a': { width: 44, height: 44 } },
+        '@container (max-width: 255px)': { gridColumn: '1 / -1', justifySelf: 'end' },
+        '@container (max-width: 380px)': {
+            '@media (pointer: coarse)': { gridColumn: '1 / -1', justifySelf: 'end' },
+        },
+        '& svg': { fontSize: 17 },
+        '& button[aria-label="remove from cart"]': { color: theme.palette.swatches.grey.grey600 },
+        '& button:hover, & a:hover': { background: theme.palette.swatches.blue.blue50, color: theme.palette.accent.secondary },
+        '& button[aria-label="remove from cart"]:hover, & button[aria-label="remove from cart"]:focus-visible': {
+            color: theme.palette.error.dark, background: theme.palette.error.light + '22',
+        },
     },
-    queryCount: {
-        'zIndex': 2,
-        'position': 'absolute',
-        'right': '7px',
-        'bottom': '7px',
-        'fontSize': '12px',
-        'height': '22px',
-        'lineHeight': '22px',
-        'padding': '0px 6px',
-        'fontWeight': 'bold',
-        'borderRadius': '3px',
-        'color': theme.palette.text.secondary,
-        'background': theme.palette.accent.main,
-        'box-shadow': '0 1px 3px rgba(0, 0, 0, 0.25)',
-    },
-    emptyContainer: {
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        transform: 'translateX(-50%) translateY(-50%)',
-        width: '30%',
-        minWidth: '300px',
-        padding: theme.spacing(4),
-    },
-    emptyMessage: {
-        width: '100%',
-        textAlign: 'center',
-        fontSize: '20px',
-        marginBottom: theme.spacing(1),
-    },
-    emptyButtons: {
-        display: 'flex',
-        justifyContent: 'center',
-    },
-    button1: {
-        height: 30,
-        margin: '7px 3px',
-        background: theme.palette.primary.light,
-    },
-    noBackground: {
-        background: 'none',
-    },
-    errorIcon: {
-        fontSize: '42px',
-    },
+    emptyContainer: { padding: theme.spacing(4), textAlign: 'center' },
+    emptyMessage: { fontSize: 20, marginBottom: theme.spacing(1) },
+    emptyButtons: { display: 'flex', gap: 6, justifyContent: 'center' },
+    button1: { height: 30 },
 }))
 
-const CartView = (props) => {
+const CartView = ({ badgeDates, filters, setFilters }) => {
     const c = useStyles()
-
+    const compact = useMediaQuery((theme) => theme.breakpoints.down('sm'))
     const navigate = useNavigate()
-
-    const cart = useSelector((state) => {
-        return state.get('cart').toJS() || []
-    })
-
-    const gridContainerRef = useRef(null)
-    const { width, height, ref } = useResizeDetector()
-    const positioner = usePositioner(
-        {
-            width: Math.max(width - gridItemGap, 0),
-            columnWidth: gridItemHeight,
-            columnGutter: gridItemGap,
-        },
-        [cart.length]
-    )
-
-    const { scrollTop, isScrolling } = useScroller(gridContainerRef, 2)
-    const resizeObserver = useResizeObserver(positioner)
-    const scrollToIndex = useScrollToIndex(positioner, {
-        element: gridContainerRef,
-        height,
-        offset: 0,
-        align: 'top',
-    })
-
-    return (
-        <div className={`${c.CartView} fade-in`} ref={ref}>
-            <div className={c.content} id="CartViewContent" ref={gridContainerRef}>
-                {useMasonry({
-                    id: 'CartViewMasonry',
-                    positioner,
-                    resizeObserver,
-                    items: cart.length > 0 ? cart : [],
-                    height,
-                    scrollTop,
-                    isScrolling,
-                    overscanBy: 3,
-                    render: GridCard,
-                })}
-            </div>
-            {cart.length == 0 ? (
-                <div className={c.emptyContainer}>
-                    <Typography className={c.emptyMessage} variant="h3">
-                        Your Cart's Empty
-                    </Typography>
-                    <div className={c.emptyButtons}>
-                        <Button
-                            className={c.button1}
-                            variant="contained"
-                            aria-label="search images button"
-                            size="small"
-                            onClick={() => {
-                                navigate(HASH_PATHS.search)
-                            }}
-                        >
-                            Search Images
-                        </Button>
-
-                        <Button
-                            className={c.button1}
-                            variant="contained"
-                            aria-label="search files button"
-                            size="small"
-                            onClick={() => {
-                                navigate(HASH_PATHS.fileExplorer)
-                            }}
-                        >
-                            Search Files
-                        </Button>
-                    </div>
-                </div>
-            ) : null}
-        </div>
-    )
-}
-
-const GridCard = ({ index, data, width }) => {
-    const c = useStyles()
-
     const dispatch = useDispatch()
-    const navigate = useNavigate()
-    const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
-    data.item = data.item || {}
-
-    let images
-    if (data.type === 'query' || data.type === 'image') {
-        images = data.type === 'query' ? data.item.images || [] : [data.item.related?.browse?.uri]
+    const stored = useSelector((state) => state.get('cart'))
+    const [sort, setSort] = useState(() => {
+        try {
+            return window.localStorage.getItem(cartSortKey) === 'oldest' ? 'oldest' : 'newest'
+        } catch {
+            return 'newest'
+        }
+    })
+    const [renderLimit, setRenderLimit] = useState(cartRenderLimit)
+    const [pageStart, setPageStart] = useState(0)
+    const nextFocus = useRef(null)
+    const list = useRef(null)
+    const master = useRef(null)
+    useLayoutEffect(() => {
+        if (nextFocus.current != null) {
+            list.current?.querySelector(`[cart-index="${nextFocus.current}"] input[type="checkbox"]`)?.focus()
+            nextFocus.current = null
+        }
+    }, [renderLimit, pageStart])
+    const cart = stored.toJS()
+    const typeCounts = new Map()
+    cart.forEach(({ type }) => typeCounts.set(type, (typeCounts.get(type) || 0) + 1))
+    const activeFilters = filters.filter((type) => typeCounts.has(type))
+    const visible = cart.map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => !activeFilters.length || activeFilters.includes(entry.type))
+        .sort((a, b) => sort === 'oldest' ? compareCartAddedAt(a, b) : compareCartAddedAt(b, a))
+    const paged = visible.length > cartPagingThreshold
+    const start = paged ? Math.min(pageStart, Math.floor((visible.length - 1) / cartRenderLimit) * cartRenderLimit) : 0
+    const end = Math.min(paged ? start + cartRenderLimit : renderLimit, visible.length)
+    const goToPage = (index) => {
+        nextFocus.current = visible[index].index
+        setPageStart(index)
     }
-
-    const imgAlt =
-        data.type === 'query' ? 'Collection of images' : getFilename(getIn(data, 'item.uri', ''))
-    // Icon fallback follows the source product's type, not the (missing) browse image's
-    const iconName = data.type === 'image' ? getIn(data, 'item.uri', '') : ''
-
-    let title
-    if (data.type === 'query' || data.type === 'regex')
-        title = JSON.stringify(data.item.query, null, 1)
-    else title = data.item.uri
-
-    // Detect if this directory is a bundle/volume (single dir in relative path)
-    // Pattern: atlas:{standard}:{mission}:{spacecraft}:/bundle_name/
-    const isBundleOrVolume = (uri) => {
-        if (!uri) return false
-        // Get the relative path part (after the last ':' before '/')
-        const parts = uri.split(':')
-        if (parts.length < 2) return false
-        const relativePath = parts[parts.length - 1]
-        // Check if it's a single directory: /dirname/ with no additional slashes
-        const match = relativePath.match(/^\/([^\/]+)\/$/)
-        return match !== null
-    }
-
-    const getBundleVolumeName = (uri) => {
-        if (!uri) return null
-        const parts = uri.split(':')
-        if (parts.length < 2) return null
-        const relativePath = parts[parts.length - 1]
-        const match = relativePath.match(/^\/([^\/]+)\/$/)
-        return match ? match[1] : null
-    }
-
-    const release_id = getIn(data, 'item.release_id', null)
-
-    const navigatesToRecord =
-        data.item?.uri && (data.type === 'query' || data.type === 'image')
-    const toRecord = (e) => {
-        if (!navigatesToRecord) return
-        if (isNewTabClick(e)) {
-            e.preventDefault()
-            openRecordInNewTab(data.item.uri)
-        } else {
-            // force a uri query
-            dispatch(setRecordData({}))
-            navigate(`${HASH_PATHS.record}?uri=${data.item.uri}`)
+    const checked = cart.filter((entry) => entry.checked).length
+    const visibleChecked = visible.filter(({ entry }) => entry.checked).length
+    const hiddenChecked = checked - visibleChecked
+    const allVisibleChecked = visible.length > 0 && visibleChecked === visible.length
+    const partiallyChecked = visibleChecked > 0 && !allVisibleChecked
+    const selectVisible = (on) => dispatch(checkItemInCart(
+        activeFilters.length ? visible.map(({ index }) => index) : 'all', on
+    ))
+    const changeSort = (event) => {
+        const order = event.target.value
+        setSort(order)
+        setRenderLimit(cartRenderLimit)
+        setPageStart(0)
+        list.current?.parentElement?.scrollTo(0, 0)
+        try {
+            window.localStorage.setItem(cartSortKey, order)
+        } catch {
+            return
         }
     }
 
-    let menuTitle
-    let menuItems
-    if (data.type === 'image' || data.type === 'file') {
-        menuTitle = getFilename(data.item.uri)
-        menuItems = buildRecordMenuItems({
-            sourceUri: data.item.uri,
-            labelUri: data.type === 'image' ? data.item.related?.label?.uri : null,
-            browseUri: data.type === 'image' ? data.item.related?.browse?.uri : null,
-            releaseId: release_id,
-            dispatch,
-            navigate,
-            openInNewTab: data.type === 'image',
-        })
-    } else if (data.type === 'directory') {
-        menuTitle = getBundleVolumeName(data.item.uri) || getFilename(data.item.uri) || title
-        menuItems = data.item.uri
-            ? [
-                  {
-                      label: 'Copy name',
-                      icon: 'copy',
-                      onClick: () => {
-                          copyToClipboard(menuTitle)
-                          dispatch(setSnackBarText('Copied name to clipboard!', 'success'))
-                      },
-                  },
-                  {
-                      label: 'Copy URI',
-                      icon: 'copy',
-                      onClick: () => {
-                          copyToClipboard(data.item.uri)
-                          dispatch(setSnackBarText('Copied URI to clipboard!', 'success'))
-                      },
-                  },
-                  archiveExplorerMenuItem(dispatch, navigate, data.item.uri),
-              ].filter(Boolean)
-            : []
-    } else {
-        menuTitle = data.type === 'regex' ? 'RegEx' : 'Query'
-        menuItems = [
-            {
-                label: 'Copy query',
-                icon: 'copy',
-                onClick: () => {
-                    copyToClipboard(title)
-                    dispatch(setSnackBarText('Copied query to clipboard!', 'success'))
-                },
-            },
-        ]
-    }
-
     return (
-        <div
-            cart-index={index}
-            key={index}
-            className={clsx(c.gridItem, 'CartViewMasonryItem', {
-                [c.noBackground]: data.type === 'directory' || data.type === 'file',
-            })}
-            style={data.type === 'query' ? { background: 'none' } : null}
-            onClick={toRecord}
-            onAuxClick={(e) => {
-                if (e.button === 1) toRecord(e)
-            }}
-            onContextMenu={openContextMenu}
-        >
-            {data.type === 'directory' ? (
-                <div className={c.gridItemDirectory}>
-                    {isBundleOrVolume(data.item?.uri) ? (
-                        <svg
-                            style={{
-                                width: '120px',
-                                height: '120px',
-                                marginTop: '26px',
-                            }}
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                fill="currentColor"
-                                d="M2,10.96C1.5,10.68 1.35,10.07 1.63,9.59L3.13,7C3.24,6.8 3.41,6.66 3.6,6.58L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.66,6.72 20.82,6.88 20.91,7.08L22.36,9.6C22.64,10.08 22.47,10.69 22,10.96L21,11.54V16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V10.96C2.7,11.13 2.32,11.14 2,10.96M12,4.15V4.15L12,10.85V10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V12.69L14,15.59C13.67,15.77 13.3,15.76 13,15.6V19.29L19,15.91M13.85,13.36L20.13,9.73L19.55,8.72L13.27,12.35L13.85,13.36Z"
-                            />
-                        </svg>
-                    ) : (
-                        <FolderIcon />
-                    )}
+        <div className={`${c.CartView} fade-in`}>
+            {cart.length > 0 && <div className={c.head} data-cart-header>
+                <div className={c.headingRow}>
+                    <h3 className={c.heading}>Cart items</h3>
+                    <div className={c.headerActions} role="group" aria-label="Cart actions">
+                        <Tooltip title="Remove selected items" arrow>
+                            <Button className={c.headerAction} variant="outlined" size="small" aria-label="Remove selected items"
+                                onClick={() => dispatch(setModal('removeFromCart', { type: 'selected', index: 'checked' }))}>
+                                <DeleteOutlineIcon fontSize="small" /><span>Remove selected items</span>
+                            </Button>
+                        </Tooltip>
+                        <Tooltip title="Empty cart" arrow>
+                            <Button className={c.headerAction} variant="outlined" size="small" aria-label="Empty cart"
+                                onClick={() => dispatch(setModal('removeFromCart', { type: 'all', index: 'all' }))}>
+                                <RemoveShoppingCartOutlinedIcon fontSize="small" /><span>Empty cart</span>
+                            </Button>
+                        </Tooltip>
+                    </div>
                 </div>
-            ) : null}
-            {data.type === 'file' ? (
-                <div className={c.gridItemFile}>
-                    <InsertDriveFileOutlinedIcon />
+                <div className={c.toolbar}>
+                    <div className={c.controls}>
+                        <div className={c.sortControl}>
+                            <select className={c.sort} aria-label="Sort cart by time added"
+                                title={sort === 'newest' ? 'Newest first' : 'Oldest first'} value={sort} onChange={changeSort}>
+                                <option value="newest">Newest</option>
+                                <option value="oldest">Oldest</option>
+                            </select>
+                            <ExpandMoreIcon />
+                        </div>
+                        <div className={c.selection}>
+                            <label className={c.masterLabel} htmlFor="cart-select-visible">
+                                <Checkbox
+                                    id="cart-select-visible"
+                                    className={c.checkbox}
+                                    size="small"
+                                    checked={allVisibleChecked}
+                                    indeterminate={partiallyChecked}
+                                    inputRef={(input) => {
+                                        master.current = input
+                                        if (input) { input.indeterminate = partiallyChecked }
+                                    }}
+                                    inputProps={{ 'aria-checked': partiallyChecked ? 'mixed' : undefined }}
+                                    onChange={() => selectVisible(!allVisibleChecked)}
+                                />
+                                {activeFilters.length ? 'Select all matching items' : 'Select all items'}
+                            </label>
+                            <output aria-live="polite">{checked} of {cart.length} selected{hiddenChecked > 0 && ` · ${hiddenChecked} hidden`}</output>
+                        </div>
+                    </div>
+                    <div className={c.filters} role="group" aria-label="Item types">
+                        <Button className={c.clearFilters} size="small" disabled={!activeFilters.length} aria-label="Clear item type filters" onClick={() => {
+                            master.current?.focus()
+                            setFilters([])
+                            setRenderLimit(cartRenderLimit)
+                            setPageStart(0)
+                        }}>Clear</Button>
+                        {cartEntryTypes.filter((type) => typeCounts.has(type)).map((type) => {
+                            const [label, Icon, color, background] = getCartEntryType(type)
+                            const pressed = activeFilters.includes(type)
+                            return <Button
+                                key={type}
+                                className={c.filter}
+                                size="small"
+                                aria-pressed={pressed}
+                                style={{ '--type-ink': color, '--type-fill': background }}
+                                onClick={() => {
+                                    setFilters(pressed ? activeFilters.filter((value) => value !== type) : [...activeFilters, type])
+                                    setRenderLimit(cartRenderLimit)
+                                    setPageStart(0)
+                                }}
+                            >
+                                {pressed ? <CheckIcon /> : <Icon />}{label} <span>{typeCounts.get(type)}</span>
+                            </Button>
+                        })}
+                    </div>
                 </div>
-            ) : null}
-            {images &&
-                images.map((image, idx) => {
-                    const imgURL = getPDSUrl(image, release_id, AVAILABLE_URI_SIZES.sm)
-                    return (
-                        <React.Fragment key={idx}>
-                            <Image
-                                className={c.gridItemImage}
-                                style={
-                                    data.type === 'query'
-                                        ? {
-                                              left: `-${idx * 16}px`,
-                                              borderRight: '1px solid #FFF',
-                                              height: `calc(100% - ${
-                                                  (images.length - (idx + 1)) * 3 * 2
-                                              }px)`,
-                                              boxShadow: '0 1px 5px rgba(0,0,0,0.5)',
-                                          }
-                                        : null
-                                }
-                                duration={250}
-                                iconWrapperStyle={{ opacity: 0.6 }}
-                                errorIcon={<ProductIcons filename={iconName || imgURL} />}
-                                src={imgURL || ''}
-                                alt={imgAlt}
-                                loading="lazy"
-                            />
-
-                            {MODEL_EXTENSIONS.includes(getExtension(imgURL, true)) && (
-                                <ProductIcons filename={imgURL} />
-                            )}
-                        </React.Fragment>
-                    )
-                })}
-            {data.item.total ? (
-                <div className={c.queryCount}>{`${abbreviateNumber(data.item.total)}`}</div>
-            ) : null}
-            <ProductToolbar result={data} isCart={true} cartIndex={index} />
-            {data.type === 'directory' || data.type === 'file' ? (
-                <div className={c.name}>{`${
-                    data.type === 'directory' && isBundleOrVolume(data.item?.uri)
-                        ? getBundleVolumeName(data.item?.uri)
-                        : getFilename(data.item?.uri)
-                }${data.type === 'directory' ? '/' : ''}`}</div>
-            ) : null}
-            {data.type === 'regex' ? (
-                <>
-                    <div className={c.titleRegex}>{`RegEx`}</div>
-                    <div className={c.nameRegex}>{`${getIn(data.item, [
-                        'query',
-                        'bool',
-                        'must',
-                        '0',
-                        'regexp',
-                        'uri',
-                        'value',
-                    ])}`}</div>
-                </>
-            ) : null}
-            <div className={`${c.selectionIndicator} selectionIndicator`}></div>
-
-            <Tooltip title={<pre style={{ margin: '3px 0px' }}>{title}</pre>} arrow>
-                <div
-                    className={c.info}
-                    onAuxClick={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        copyToClipboard(title)
-                        dispatch(setSnackBarText('Copied Cart Item Info to Clipboard!', 'success'))
+            </div>}
+            <div className={c.content} id="CartViewContent" hidden={!cart.length}>
+                <div ref={list} className={c.list}>
+                    {visible.slice(start, end).map(({ entry, index }) => {
+                        const identity = cartEntryIdentity(entry)
+                        return <CartRow key={`${identity}:${index}`} index={index} data={entry} downloaded={badgeDates.get(identity)} compact={compact} />
+                    })}
+                    {visible.length > cartRenderLimit && <Typography role="status" variant="caption">
+                        Showing {paged ? `${start + 1}–${end}` : end} of {visible.length} items
+                    </Typography>}
+                    {paged && <div role="group" aria-label="Cart pages">
+                        <Button disabled={!start} onClick={() => goToPage(start - cartRenderLimit)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Previous items</Button>
+                        <Button disabled={end === visible.length} onClick={() => goToPage(end)} sx={{ color: 'accent.secondary', minHeight: 44 }}>Next items</Button>
+                    </div>}
+                    {!paged && visible.length > renderLimit && <Button onClick={() => {
+                        nextFocus.current = visible[renderLimit].index
+                        setRenderLimit(renderLimit + cartRenderLimit)
                     }}
-                >
-                    <InfoOutlinedIcon />
+                        variant="outlined" sx={{ color: 'accent.secondary', minHeight: 44 }}>
+                        Show more cart items ({renderLimit} of {visible.length} shown)
+                    </Button>}
                 </div>
-            </Tooltip>
-            <ContextMenu
-                contextMenu={contextMenu}
-                onClose={closeContextMenu}
-                title={menuTitle}
-                items={menuItems}
-            />
+            </div>
+            {!cart.length && (
+                <div className={c.emptyContainer}>
+                    <Typography className={c.emptyMessage} component="h3">Your Cart&apos;s Empty</Typography>
+                    <p>Add products from Image Search or Archive Explorer.</p>
+                    <div className={c.emptyButtons}>
+                        <Button className={c.button1} variant="contained" aria-label="search images button" size="small" onClick={() => navigate(HASH_PATHS.search)}>Search Images</Button>
+                        <Button className={c.button1} variant="outlined" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Archive Explorer</Button>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }
 
-CartView.propTypes = {}
+export const CartRow = ({ index, data, downloaded, compact = false, readOnly = false, embedded = false, heading = 'h4', typeBadgeSuffix, badges }) => {
+    const Heading = heading
+    const c = useStyles()
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
+    const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
+    const [failedPreviews, setFailedPreviews] = useState([])
+    const [details, setDetails] = useState(null)
+    const [estimating, setEstimating] = useState(false)
+    const remove = () => dispatch(setModal('removeFromCart', { type: 'single', index }))
+    const { type, item } = data
+    const { title: name, detail, full } = cartEntryDisplay(type, item)
+    const { uri, release_id: releaseId, related } = item
+    const isProduct = type === 'image' || type === 'file'
+
+    let open
+    let menuItems
+    if (!readOnly && isProduct) {
+        const recordUri = type === 'file' ? related?.uri || uri : uri
+        const directFile = type === 'file' && /\.(?:xml|lbl)$/i.test(archiveFilename(uri) ?? '') &&
+            archiveDownloadUrl(uri, releaseId)
+        if (directFile) {
+            open = { label: 'Open file in new tab', href: directFile, external: true }
+        } else if (recordUri) {
+            open = {
+                label: 'Open record',
+                href: recordPageUrl(recordUri),
+                onClick: (event) => {
+                    if (isNewTabClick(event) || event.shiftKey || event.altKey) {return}
+                    event.preventDefault()
+                    dispatch(setRecordData({}))
+                    navigate(`${HASH_PATHS.record}?uri=${recordUri}`)
+                },
+            }
+        }
+        const parent = uri?.slice(0, uri.lastIndexOf('/') + 1)
+        const folder = archiveExplorerMenuItem(dispatch, navigate, parent)
+        menuItems = buildRecordMenuItems({
+            sourceUri: uri,
+            recordUri,
+            labelUri: type === 'image' ? related?.label?.uri : null,
+            browseUri: type === 'image' ? related?.browse?.uri : null,
+            releaseId,
+            dispatch,
+            navigate,
+            openInNewTab: Boolean(recordUri),
+        })
+        if (folder) {menuItems.unshift({ ...folder, label: 'Open containing folder in Archive Explorer' })}
+    } else if (!readOnly && type === 'directory') {
+        const folder = archiveExplorerMenuItem(dispatch, navigate, uri)
+        if (folder) {open = { ...folder, label: 'Open folder in Archive Explorer' }}
+        menuItems = uri ? [
+            {
+                label: 'Copy name',
+                icon: 'copy',
+                copyValue: name,
+                onClick: () => {
+                    copyToClipboard(name)
+                    dispatch(setSnackBarText('Copied name to clipboard!', 'success'))
+                },
+            },
+            {
+                label: 'Copy URI',
+                icon: 'copy',
+                onClick: () => {
+                    copyToClipboard(uri)
+                    dispatch(setSnackBarText('Copied URI to clipboard!', 'success'))
+                },
+            },
+            folder,
+        ].filter(Boolean) : []
+    } else if (!readOnly) {
+        const regex = type === 'regex' && savedCartRegex(item.query)
+        const search = type === 'query' && savedCartSearch(item)
+        if (regex && getAppConfig().enableArchiveExplorer) {
+            open = {
+                label: 'Open regex in Archive Explorer',
+                onClick: () => {
+                    navigate(HASH_PATHS.fileExplorer)
+                    dispatch(setModal('regex', regex))
+                },
+            }
+        } else if (search) {
+            open = { label: 'Open query in Search', onClick: () => navigate(HASH_PATHS.search, { state: { cartSearch: search } }) }
+        }
+        const serializeQuery = () => JSON.stringify(item.query, null, 1)
+        menuItems = [{
+            label: 'Copy query',
+            icon: 'copy',
+            copyValue: details ? serializeQuery() : undefined,
+            onClick: () => {
+                copyToClipboard(serializeQuery())
+                dispatch(setSnackBarText('Copied query to clipboard!', 'success'))
+            },
+        }]
+    }
+    const OpenIcon = open?.external ? OpenInNewIcon : PageviewIcon
+    const detailActions = details ? menuItems.filter((action) => ['archive', 'open', 'copy'].includes(action.icon) &&
+        (action.icon !== 'copy' || typeof action.copyValue === 'string') && action.onClick !== open?.onClick) : []
+
+    const [, TypeIcon, typeColor, typeBackground] = getCartEntryType(type)
+    const source = related?.src
+    const count = source?.count ?? (isProduct ? 1 : item.total)
+    const size = source?.value ?? source?.size ?? item.size
+    const fileCount = count == null ? 'Files unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`
+    const compactCount = count >= 1000000 ? `${count.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })} files` : fileCount
+    const browse = related?.browse?.uri
+    const storedPreviews = (item.images || [])
+        .filter((value) => value && !value.startsWith('null') && !value.startsWith('undefined'))
+        .map((value) => getPDSUrl(value, null, AVAILABLE_URI_SIZES.sm))
+    const browsePreviews = isProduct && browse
+        ? [getPDSUrl(browse, releaseId, AVAILABLE_URI_SIZES.sm), getPDSUrl(browse, releaseId)]
+        : []
+    const preview = [...browsePreviews, ...storedPreviews].find((url) => url && !failedPreviews.includes(url))
+    const downloadDate = downloaded && new Date(downloaded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    const Root = embedded ? 'div' : 'article'
+    const checkbox = !readOnly && <Checkbox
+        className={compact ? `${c.checkbox} ${c.bodyCheckbox}` : c.checkbox}
+        size="small"
+        checked={Boolean(data.checked)}
+        inputProps={{ 'aria-label': `Select ${name}` }}
+        onChange={() => dispatch(checkItemInCart(index))}
+    />
+
+    return (
+        <Root
+            cart-index={readOnly ? undefined : index}
+            className={embedded ? `${c.card} ${c.embedded}` : c.card}
+            data-type={type}
+            data-selected={readOnly ? undefined : Boolean(data.checked)}
+            onContextMenu={readOnly ? undefined : openContextMenu}
+        >
+            <div data-cart-preview className={c.rail} aria-hidden="true" style={{ color: typeColor, background: typeBackground }}>
+                <TypeIcon />
+                {preview && <img key={preview} src={preview} alt="" loading="lazy" onError={() => setFailedPreviews((urls) => urls.concat(preview))} />}
+            </div>
+            <div className={c.rowContent}>
+                <div className={[c.bar, readOnly && c.readOnlyBar, embedded && c.embeddedBar, compact && c.compactBar].filter(Boolean).join(' ')} data-cart-bar>
+                    {!compact && checkbox}
+                    <div className={c.itemBadges}>
+                        {typeBadgeSuffix ? <div className={c.itemBadgePair}>
+                            <CartEntryType type={type} />
+                            {typeBadgeSuffix}
+                        </div> : <CartEntryType type={type} />}
+                        {badges}
+                        {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
+                    </div>
+                    {!readOnly && <div className={c.actions} role="group" aria-label="Item actions">
+                        <Tooltip title="Item details" arrow>
+                            <IconButton aria-label="Item details" size="small" aria-haspopup="dialog" onClick={() => setDetails('open')}>
+                                <InfoOutlinedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        {open && <Tooltip title={open.label} arrow>
+                            <IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}
+                                target={open.external ? '_blank' : undefined} rel={open.external ? 'noopener' : undefined}>
+                                    <OpenIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>}
+                        <Tooltip title="Remove from Cart" arrow>
+                            <IconButton aria-label="remove from cart" size="small" onClick={remove}>
+                                <DeleteOutlineIcon />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip title="More actions" arrow>
+                            <IconButton aria-label="More actions" size="small" aria-haspopup="menu" aria-expanded={Boolean(contextMenu)}
+                                onClick={(event) => openContextMenu(event, null, event.currentTarget)}>
+                                <MoreVertIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    </div>}
+                </div>
+                <div className={[c.body, embedded && c.embeddedBody, compact && c.bodyWithCheckbox].filter(Boolean).join(' ')}>
+                    {compact && checkbox}
+                    <Heading className={c.title} title={name}>{name}</Heading>
+                    {!embedded && <div className={c.metrics} data-cart-metrics>
+                        <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
+                        <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
+                        {!readOnly && type === 'directory' && (count == null || size == null) && (
+                            <Button size="small" disabled={estimating} sx={{ color: 'accent.secondary', textTransform: 'none', p: 0 }}
+                                onClick={async () => {
+                                    setEstimating(true)
+                                    try {
+                                        await dispatch(retryFolderEstimate(index, uri))
+                                    } finally {
+                                        setEstimating(false)
+                                    }
+                                }}>
+                                {estimating ? 'Estimating…' : 'Retry estimate'}
+                            </Button>
+                        )}
+                    </div>}
+                    <div className={c.detail}>
+                        {detail && <code title={full}>{detail}</code>}
+                    </div>
+                </div>
+            </div>
+            {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
+            {details && <CartItemDetails entry={data} title={name} count={count} size={size} actions={detailActions}
+                primaryAction={open && { ...open, Icon: OpenIcon }}
+                open={details === 'open'} previews={[...browsePreviews].reverse().concat(storedPreviews)}
+                onClose={() => setDetails(null)} onRemove={() => setDetails('removing')} onExited={() => {
+                    setDetails(null)
+                    if (details === 'removing') {remove()}
+                }} />}
+        </Root>
+    )
+}
+
+CartView.propTypes = {
+    badgeDates: PropTypes.instanceOf(Map).isRequired,
+    filters: PropTypes.arrayOf(PropTypes.string).isRequired,
+    setFilters: PropTypes.func.isRequired,
+}
+CartRow.propTypes = {
+    badges: PropTypes.node,
+    typeBadgeSuffix: PropTypes.node,
+    heading: PropTypes.oneOf(['h4', 'h5']),
+    index: PropTypes.number,
+    compact: PropTypes.bool,
+    readOnly: PropTypes.bool,
+    embedded: PropTypes.bool,
+    downloaded: PropTypes.string,
+    data: PropTypes.shape({
+        type: PropTypes.string.isRequired,
+        checked: PropTypes.bool,
+        item: PropTypes.shape({
+            uri: PropTypes.string,
+            release_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            images: PropTypes.arrayOf(PropTypes.string),
+            related: PropTypes.object,
+            query: PropTypes.object,
+            total: PropTypes.number,
+            size: PropTypes.number,
+        }).isRequired,
+    }).isRequired,
+}
 
 export default CartView

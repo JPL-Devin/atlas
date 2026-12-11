@@ -18,6 +18,21 @@
     flex-flow: column;
 }
 
+.Routes .routeSkipLink {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 1201;
+    transform: translateY(calc(-100% - 8px));
+    padding: 8px 12px;
+    background: white;
+    color: #0B3D91;
+}
+
+.Routes .routeSkipLink:focus {
+    transform: none;
+}
+
 .Routes > .nav {
     position: absolute;
     bottom: 0px;
