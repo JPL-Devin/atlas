@@ -243,14 +243,17 @@ const cassiniBody = {
     ],
 }
 
+const mars2020Body = {
+    main: 'Mars',
+    planets: ['mars'],
+    moons: ['deimos', 'phobos'],
+}
+
 export const MISSIONS_TO_BODIES = {
     cas: cassiniBody,
     cassini: cassiniBody,
-    mars_2020: {
-        main: 'Mars',
-        planets: ['mars'],
-        moons: ['deimos', 'phobos'],
-    },
+    m20: mars2020Body,
+    mars_2020: mars2020Body,
     mro: {
         main: 'Mars',
         planets: ['mars'],
