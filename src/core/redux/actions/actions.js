@@ -26,6 +26,7 @@ import { getSortField } from '../../sortFields'
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
 import { applyBasicSearchParams, applyPresetQuery, makePresetFilters, planPresetSwitch } from '../../searchPresetState'
+import { clearDrawnMapBoundary } from '../../../CartoCosmos/js/mapBoundary'
 
 // Just a quick way to remember
 let lastDSL = {}
@@ -432,6 +433,9 @@ export const changeSearchPreset = (id, { reset = false, clearKeys = [] } = {}) =
     const { filters, kept: retainedKeys } = reset
         ? { filters: applyBasicSearchParams(entry?.presetId === presetId ? entry.query : {}, defaults, mapping), kept: [] }
         : planPresetSwitch(current, defaults, [...clearKeys, ...Object.keys(preset?.query || {})])
+    if (current.bounding_box && !filters.bounding_box) {
+        clearDrawnMapBoundary()
+    }
     dispatch(setPresetState({ filters: applyPresetQuery(preset, filters, mapping), presetId, entry, retainedKeys }))
     dispatch(clearResults())
     dispatch(search(0, true))

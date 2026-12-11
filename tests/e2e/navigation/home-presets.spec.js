@@ -196,6 +196,29 @@ for (const preset of ['', '&_preset=mars-2020']) {
     })
 }
 
+test('Clearing a Bounding Box in the preset picker also erases the map rectangle', async ({ page }) => {
+    const requests = await mockAtlas(page)
+    await page.goto('/search?_preset=mars-2020')
+    await page.getByRole('tab', { name: 'Map', exact: true }).click()
+    await page.locator('.leaflet-draw-draw-rectangle').click({ timeout: 5000 })
+    const box = await page.locator('.leaflet-container').first().boundingBox()
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 })
+    await page.mouse.up()
+    const geometry = page.locator('.leaflet-overlay-pane path[stroke="#62c6f5"]')
+    await expect(geometry).toHaveCount(1)
+    const bounded = () => requests.filter(({ size, query }) => size > 0 && JSON.stringify(query).includes('"geo_bounding_box"'))
+    await expect.poll(() => bounded().length).toBeGreaterThan(0)
+    await page.getByRole('button', { name: 'Filter preset: Mars 2020 (modified), change', exact: true }).click({ timeout: 5000 })
+    const picker = page.getByRole('dialog', { name: 'Choose a filter preset' })
+    await picker.getByRole('button', { name: /^Artemis II/ }).click()
+    await picker.getByRole('group', { name: 'Keep or clear Bounding Box' }).getByRole('button', { name: 'Clear' }).click()
+    await picker.getByRole('button', { name: 'Apply and keep 0 filters', exact: true }).click()
+    await expect(page.getByText(/^Map area:/)).toHaveCount(0)
+    await expect(geometry).toHaveCount(0)
+})
+
 test('Search presets retain selected criteria, warn on removal, and support Reset', async ({ page }) => {
     await mockAtlas(page)
     await page.goto('/search?_preset=artemis-ii&gather.common.mission=artemis2&gather.flyby_missions.flight_day_number=4_to_6&gather.common.mission_phase_name=FLYBY')
