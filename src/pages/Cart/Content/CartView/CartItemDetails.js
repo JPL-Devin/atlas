@@ -78,13 +78,9 @@ function Stats({ rows }) {
 Stats.propTypes = { rows: PropTypes.array.isRequired }
 
 function SearchOverview({ query, details }) {
-    const { summary, conditions, groups, incomplete } = describeSavedSearch(query)
-    if (summary) {
+    const { conditions, groups, incomplete } = describeSavedSearch(query)
+    if (conditions) {
         return <>
-            <Box component="section" sx={{ borderLeft: `3px solid ${typeColor}`, pl: '14px', py: 0.5, overflowWrap: 'anywhere' }}>
-                <Typography sx={{ fontSize: 'clamp(19px, 4vw, 24px)', lineHeight: 1.31,
-                    letterSpacing: '-0.02em', textWrap: 'pretty' }}>{summary}</Typography>
-            </Box>
             <Box component="section" sx={{ ...panel, ...sectionStack }}>
                 <SectionTitle>Search filters</SectionTitle>
                 <DetailList rows={conditions.map(({ label, value, kind, caseInsensitive }) =>
@@ -94,16 +90,9 @@ function SearchOverview({ query, details }) {
         </>
     }
     return <>
-        <Box component="section" sx={{ ...panel, bgcolor: typeTint, border: 0 }}>
-            <SectionTitle overline>Saved search conditions</SectionTitle>
-            <Typography variant="body2" sx={{ mt: 2 }}>{groups.length
-                ? `${incomplete ? 'Some conditions are not shown. ' : ''}Values are grouped by field. See Raw JSON for how they are combined or excluded.`
-                : 'No readable filter summary is available. See Raw JSON for the saved search.'}</Typography>
-        </Box>
-        {details}
-        {groups.length > 0 && <Box component="section" sx={sectionStack}>
+        <Box component="section" sx={sectionStack}>
             <SectionTitle>Search filters</SectionTitle>
-            <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0,1fr))' }}>
+            {groups.length > 0 && <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0,1fr))' }}>
                 {groups.map(({ label, values }, index) => <Box key={index} sx={{ ...panel, bgcolor: surface, px: '10px', py: 2 }}>
                     <Typography component="dt" fontSize={12} color={muted}>{label}</Typography>
                     <Box component="dd" sx={{ m: 0 }}>
@@ -113,8 +102,12 @@ function SearchOverview({ query, details }) {
                         </Box>
                     </Box>
                 </Box>)}
-            </Box>
-        </Box>}
+            </Box>}
+            <Typography variant="body2" color={muted}>{groups.length
+                ? `${incomplete ? 'Some conditions are not shown. ' : ''}See Raw JSON for how filters are combined or excluded.`
+                : 'No readable filters are available. See Raw JSON for the saved search.'}</Typography>
+        </Box>
+        {details}
     </>
 }
 

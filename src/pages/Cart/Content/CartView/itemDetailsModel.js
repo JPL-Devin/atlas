@@ -1,5 +1,5 @@
 import fields from '../../../../config/fields.json'
-import { ES_PATHS, getDisplayName } from '../../../../core/constants'
+import { ES_PATHS } from '../../../../core/constants'
 import { getFieldLabel } from '../../../../core/recordPresentation/resolve'
 import { savedCartRegex } from '../cartEntryNavigation'
 
@@ -106,21 +106,13 @@ function conditionGroups(query) {
     return { groups: [...groups.values()], incomplete }
 }
 
-const sentencePart = (condition) => {
-    const { path, label, kind, value, values, caseInsensitive } = condition
-    if (kind === 'range') {return `${label.toLowerCase()} ${value}`}
-    if (kind === 'contains') {return `${label.toLowerCase()} containing “${value}”${caseInsensitive ? ' (ignoring case)' : ''}`}
-    const names = values.map((item) => fields[path].format === 'vocabulary' ? getDisplayName(String(item)) : String(item))
-    return `${label.toLowerCase()} matching ${join(names.map((name) => `“${name}”`), 'disjunction')}`
-}
-
 export function describeSavedSearch(query) {
     const { bool } = query ?? {}
     if (only(query, ['bool']) && only(bool, ['must', 'filter', 'must_not']) && list(bool.must_not).every(standardExclusion)) {
         const required = [...list(bool.must), ...list(bool.filter)].filter((clause) => !standardExists(clause))
         const conditions = required.map(readRequired)
         if (conditions.length && conditions.every((condition) => condition?.kind && Object.hasOwn(fields, condition.path))) {
-            return { summary: `Finds products with ${join(conditions.map(sentencePart), 'conjunction')}.`, conditions }
+            return { conditions }
         }
     }
     return conditionGroups(query)
