@@ -233,7 +233,8 @@ export default function History({ entries, onRestore }) {
                         const names = isGroup ? entry.items.slice(0, 2)
                             .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
                         const remaining = entry.items.length - 2
-                        const products = entry.productKeys.map((key) => productNames[key] || key).join(', ')
+                        const fileOnly = singleItem?.type === 'file' && entry.productKeys.length === 1 && entry.productKeys[0] === 'src'
+                        const products = fileOnly ? '' : entry.productKeys.map((key) => productNames[key] || key).join(', ')
                         const metadata = [products, hasFolderLayout(entry) && usesIndividualFolders(entry) && 'Flat folders'].filter(Boolean).join(' · ')
                         const Icon =
                             entry.method === 'zip'
@@ -316,7 +317,7 @@ export default function History({ entries, onRestore }) {
                                     </Box>
                                 )}
                                 <Box sx={historyMeta}>
-                                    <Box component="span">{metadata}</Box>
+                                    {metadata && <Box component="span">{metadata}</Box>}
                                     <Box component="span" data-history-totals sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
                                         {partial && 'Requested: '}<strong>{size}</strong> · <span>{count == null ? 'File count unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
                                     </Box>

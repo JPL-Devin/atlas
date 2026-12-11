@@ -464,7 +464,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(row.getByText(/^\/long_archive_directory.*product\.img$/)).toBeVisible()
     await expect(row.getByText('File', { exact: true })).toBeVisible()
     await expect(row.locator('[data-history-totals]')).toHaveText('120.6 MiB · 1 file')
-    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
+    await expect(row.getByText('Primary Product / File', { exact: true })).toHaveCount(0)
     await expect(row.getByRole('checkbox')).toHaveCount(0)
     await expect(row.getByRole('link')).toHaveCount(0)
     await expect(row.getByRole('button')).toHaveCount(2)
@@ -1204,6 +1204,33 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await done.click()
     await expect(info).toBeFocused()
     expect(filterCriticalJsErrors(errors)).toEqual([])
+})
+
+test('source-only XML downloads omit the redundant product label from the History summary', async ({ page }) => {
+    await page.addInitScript(() => {
+        const entry = {
+            id: 'xml', name: 'metadata.zip', method: 'zip', filename: 'metadata.zip',
+            date: '2026-12-04T00:18:31Z', status: 'Completed', size: 1024, count: 1,
+            items: [{ type: 'file', item: { uri: '/archive/navcam.xml' } }],
+            productKeys: ['src'], union: false,
+        }
+        localStorage.setItem('atlas-download-history', JSON.stringify([entry, {
+            ...entry, id: 'image', date: '2026-12-03T00:18:31Z', union: true,
+            items: [{ type: 'image', item: { uri: '/archive/navcam.img' } }],
+        }]))
+    })
+    await page.goto('/cart?view=history')
+    const xml = page.getByRole('article', { name: /^ZIP download/ }).filter({ has: page.getByRole('heading', { name: 'navcam.xml' }) })
+    const image = page.getByRole('article', { name: /^ZIP download/ }).filter({ has: page.getByRole('heading', { name: 'navcam.img' }) })
+    for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        await expect(xml.getByText(/Primary Product \/ File/)).toHaveCount(0)
+        await expect(xml.getByText('Flat folders', { exact: true })).toBeVisible()
+        await expect(xml.locator('[data-history-totals]')).toHaveText('1.0 KiB · 1 file')
+        await expect(image.getByText('Primary Product / File', { exact: true })).toBeVisible()
+    }
+    await xml.getByRole('button', { name: /^Show details/ }).click()
+    await expect(xml.getByRole('region', { name: 'Download details' }).getByText('Product types: Primary Product / File')).toBeVisible()
 })
 
 test('shows chronological single and grouped downloads with read-only group details', async ({ page }) => {
