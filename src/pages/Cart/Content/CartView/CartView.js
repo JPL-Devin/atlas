@@ -27,7 +27,6 @@ import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
 import { archiveDownloadUrl, archiveFilename } from '../../../../core/downloaders/archiveLayout'
 import { getPDSUrl, humanFileSize, copyToClipboard } from '../../../../core/utils.js'
 
-import ProductToolbar from '../../../../components/ProductToolbar/ProductToolbar'
 import ContextMenu, {
     useContextMenu,
     buildRecordMenuItems,
@@ -231,8 +230,6 @@ const useStyles = makeStyles((theme) => ({
     downloadedText: { overflow: 'hidden', textOverflow: 'ellipsis' },
     actions: {
         'display': 'flex', 'alignItems': 'center',
-        '& .CartProductToolbar': { position: 'static', width: 'auto', height: 'auto', opacity: 1 },
-        '& .ProductToolbarInner': { background: 'transparent !important' },
         '& button, & a': { width: 28, height: 28, padding: 4, color: theme.palette.accent.secondary },
         '@media (pointer: coarse)': { '& button, & a': { width: 44, height: 44 } },
         '@container (max-width: 255px)': { gridColumn: '1 / -1', justifySelf: 'end' },
@@ -432,8 +429,9 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
     const navigate = useNavigate()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
     const [failedPreviews, setFailedPreviews] = useState([])
-    const [detailsOpen, setDetailsOpen] = useState(false)
+    const [details, setDetails] = useState(null)
     const [estimating, setEstimating] = useState(false)
+    const remove = () => dispatch(setModal('removeFromCart', { type: 'single', index }))
     const { type, item } = data
     const { title: name, detail, full } = cartEntryDisplay(type, item)
     const { uri, release_id: releaseId, related } = item
@@ -479,6 +477,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
             {
                 label: 'Copy name',
                 icon: 'copy',
+                copyValue: name,
                 onClick: () => {
                     copyToClipboard(name)
                     dispatch(setSnackBarText('Copied name to clipboard!', 'success'))
@@ -517,6 +516,12 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
             },
         }]
     }
+    const OpenIcon = open?.external ? OpenInNewIcon : PageviewIcon
+    const detailActions = details ? [
+        open && { ...open, Icon: OpenIcon },
+        ...menuItems.filter((action) => ['archive', 'open', 'copy'].includes(action.icon) &&
+            (action.icon !== 'copy' || typeof action.copyValue === 'string') && action.onClick !== open?.onClick),
+    ].filter(Boolean) : []
 
     const [, TypeIcon, typeColor, typeBackground] = getCartEntryType(type)
     const source = related?.src
@@ -562,19 +567,22 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                         {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
                     </div>
                     {!readOnly && <div className={c.actions} role="group" aria-label="Item actions">
-                        <ProductToolbar result={data} isCart cartIndex={index} noHover cartActionsBeforeRemove={<>
-                            {open && <Tooltip title={open.label} arrow>
-                                <IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}
-                                    target={open.external ? '_blank' : undefined} rel={open.external ? 'noopener' : undefined}>
-                                    {open.external ? <OpenInNewIcon fontSize="small" /> : <PageviewIcon fontSize="small" />}
-                                </IconButton>
-                            </Tooltip>}
-                            <Tooltip title="Item details" arrow>
-                                <IconButton aria-label="Item details" size="small" aria-haspopup="dialog" onClick={() => setDetailsOpen(true)}>
-                                    <InfoOutlinedIcon fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
-                        </>} />
+                        <Tooltip title="Item details" arrow>
+                            <IconButton aria-label="Item details" size="small" aria-haspopup="dialog" onClick={() => setDetails('open')}>
+                                <InfoOutlinedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        {open && <Tooltip title={open.label} arrow>
+                            <IconButton aria-label={open.label} size="small" href={open.href} onClick={open.onClick}
+                                target={open.external ? '_blank' : undefined} rel={open.external ? 'noopener' : undefined}>
+                                    <OpenIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>}
+                        <Tooltip title="Remove from Cart" arrow>
+                            <IconButton aria-label="remove from cart" size="small" onClick={remove}>
+                                <DeleteOutlineIcon />
+                            </IconButton>
+                        </Tooltip>
                         <Tooltip title="More actions" arrow>
                             <IconButton aria-label="More actions" size="small" aria-haspopup="menu" aria-expanded={Boolean(contextMenu)}
                                 onClick={(event) => openContextMenu(event, null, event.currentTarget)}>
@@ -609,8 +617,12 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                 </div>
             </div>
             {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
-            {detailsOpen && <CartItemDetails entry={data} title={name} count={count} size={size}
-                previews={[...browsePreviews].reverse().concat(storedPreviews)} onClose={() => setDetailsOpen(false)} />}
+            {details && <CartItemDetails entry={data} title={name} count={count} size={size} actions={detailActions}
+                open={details === 'open'} previews={[...browsePreviews].reverse().concat(storedPreviews)}
+                onClose={() => setDetails(null)} onRemove={() => setDetails('removing')} onExited={() => {
+                    setDetails(null)
+                    if (details === 'removing') {remove()}
+                }} />}
         </Root>
     )
 }

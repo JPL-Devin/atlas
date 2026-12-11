@@ -12,7 +12,9 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import CloseIcon from '@mui/icons-material/Close'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 
+import { contextMenuIcons } from '../../../../components/ContextMenu/ContextMenu'
 import { archiveRelativePath } from '../../../../core/downloaders/archiveLayout'
 import { copyToClipboard, humanFileSize } from '../../../../core/utils'
 import { getCartEntryType } from '../CartEntryType'
@@ -37,6 +39,9 @@ const controlStates = {
     '&:active': { color: 'accent.secondary', bgcolor: '#d7e6fd' },
     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.main', outlineOffset: '-3px' },
 }
+const detailButton = { ...controlStates, textTransform: 'none', color: 'accent.secondary', borderRadius: '6px', fontWeight: 700,
+    minHeight: { xs: 44, sm: 36 }, maxWidth: '100%', lineHeight: 1.25, textAlign: 'start',
+    '& .MuiButton-startIcon': { flexShrink: 0 } }
 const eyebrow = { fontSize: 11, lineHeight: 1.4, letterSpacing: '0.09em', textTransform: 'uppercase', color: typeColor }
 const detailList = {
     m: 0, fontSize: 14,
@@ -174,7 +179,32 @@ function RegexOverview({ query, copy }) {
 
 RegexOverview.propTypes = { query: queryShape, copy: PropTypes.func.isRequired }
 
-export default function CartItemDetails({ entry, title, count, size, previews, onClose }) {
+function DetailActions({ actions, copy, onRemove }) {
+    return (
+        <Box role="group" aria-label="Item actions" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center',
+            gap: 1, mb: 4, p: 1, border: `1px solid ${line}`, borderRadius: '8px', bgcolor: surface }}>
+            {actions.map(({ label, Icon, icon, href, external, onClick, copyValue }) => {
+                const ActionIcon = Icon ?? contextMenuIcons[icon]
+                const handleClick = icon === 'copy' ? () => {
+                    const name = label.slice('Copy '.length)
+                    copy(name[0].toUpperCase() + name.slice(1), copyValue)
+                } : onClick
+                return <Button key={label} size="small" href={href} onClick={handleClick}
+                    target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}
+                    startIcon={<ActionIcon />} sx={detailButton}>{label}</Button>
+            })}
+            <Button size="small" onClick={onRemove} startIcon={<DeleteOutlineIcon />} sx={{
+                ...detailButton, color: 'error.dark',
+                '&:hover, &.Mui-focusVisible': { color: 'error.dark', bgcolor: '#fbe9e7' },
+                '&:active': { color: 'error.dark', bgcolor: '#f8d7d4' },
+            }}>Remove from cart</Button>
+        </Box>
+    )
+}
+
+DetailActions.propTypes = { actions: PropTypes.array.isRequired, copy: PropTypes.func.isRequired, onRemove: PropTypes.func.isRequired }
+
+export default function CartItemDetails({ entry, title, count, size, previews, open, actions, onClose, onRemove, onExited }) {
     const id = useId()
     const fullScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'))
     const content = useRef(null)
@@ -213,7 +243,8 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
     const ariaPanel = (name) => ({ id: `${id}-panel-${name}`, 'aria-labelledby': `${id}-tab-${name}`, role: 'tabpanel', tabIndex: 0 })
 
     return (
-        <Dialog open fullScreen={fullScreen} fullWidth maxWidth="md" onClose={onClose} aria-labelledby={id}
+        <Dialog open={open} fullScreen={fullScreen} fullWidth maxWidth="md" onClose={onClose} aria-labelledby={id}
+            TransitionProps={{ onExited }}
             PaperProps={{ sx: { '--item-color': color, '--item-tint': bgcolor, color: ink, overflow: 'hidden',
                 border: { sm: `1px solid ${line}` }, borderRadius: { xs: 0, sm: '12px' }, maxWidth: fullScreen ? '100%' : 720,
                 boxShadow: { xs: 'none', sm: '0 20px 65px #15243842' } } }}>
@@ -246,6 +277,7 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
             </Tabs>
             <DialogContent ref={content} sx={{ px: { xs: 4, sm: 6 }, pt: { xs: 4, sm: 5 },
                 pb: { xs: 'max(16px, env(safe-area-inset-bottom))', sm: 6 } }}>
+                <DetailActions actions={actions} copy={copy} onRemove={onRemove} />
                 <Box {...ariaPanel('overview')} hidden={tab !== 'overview'}>
                     {tab === 'overview' && <Box sx={stack}>
                         {product ? <>
@@ -313,5 +345,9 @@ CartItemDetails.propTypes = {
     count: PropTypes.number,
     size: PropTypes.number,
     previews: PropTypes.arrayOf(PropTypes.string).isRequired,
+    open: PropTypes.bool.isRequired,
+    actions: PropTypes.array.isRequired,
     onClose: PropTypes.func.isRequired,
+    onRemove: PropTypes.func.isRequired,
+    onExited: PropTypes.func.isRequired,
 }

@@ -141,7 +141,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const ICONS = {
+export const contextMenuIcons = {
     copy: ContentCopyIcon,
     open: OpenInNewIcon,
     download: GetAppIcon,
@@ -224,27 +224,15 @@ export const buildRecordMenuItems = ({
     const download = (uri, rid = releaseId) => () => {
         streamDownloadFile(getPDSUrl(uri, rid), getFilename(uri))
     }
+    const copyItem = (what, copyValue) => ({
+        label: `Copy ${what}`, icon: 'copy', copyValue, onClick: copy(copyValue, what),
+    })
 
     const copyItems = []
-    if (name) {copyItems.push({ label: 'Copy filename', icon: 'copy', onClick: copy(name, 'filename') })}
-    if (labelUri)
-        {copyItems.push({
-            label: 'Copy label URL',
-            icon: 'copy',
-            onClick: copy(getPDSUrl(labelUri, releaseId), 'label URL'),
-        })}
-    if (browseUri)
-        {copyItems.push({
-            label: 'Copy browse URL',
-            icon: 'copy',
-            onClick: copy(getPDSUrl(browseUri, releaseId), 'browse URL'),
-        })}
-    if (sourceUri)
-        {copyItems.push({
-            label: 'Copy source URL',
-            icon: 'copy',
-            onClick: copy(getPDSUrl(sourceUri, sourceReleaseId), 'source URL'),
-        })}
+    if (name) {copyItems.push(copyItem('filename', name))}
+    if (labelUri) {copyItems.push(copyItem('label URL', getPDSUrl(labelUri, releaseId)))}
+    if (browseUri) {copyItems.push(copyItem('browse URL', getPDSUrl(browseUri, releaseId)))}
+    if (sourceUri) {copyItems.push(copyItem('source URL', getPDSUrl(sourceUri, sourceReleaseId)))}
 
     const openItems = []
     if (openInNewTab && recordUri)
@@ -354,7 +342,7 @@ const ContextMenu = (props) => {
             {title != null && items.length > 0 ? <Divider className={c.divider} /> : null}
             {items.map((item, idx) => {
                 if (item === '-') {return <Divider key={idx} className={c.divider} />}
-                const Icon = item.icon ? ICONS[item.icon] : null
+                const Icon = item.icon ? contextMenuIcons[item.icon] : null
                 return (
                     <MenuItem
                         key={idx}
