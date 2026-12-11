@@ -46,7 +46,7 @@ test.describe('Search - secondary (map) panel', () => {
         // body to get started" and Leaflet never mounts. Explicitly
         // pick Mars so the test doesn't depend on activeMissions
         // auto-selecting.
-        const targetSelect = page.locator('.MuiSelect-select').first()
+        const targetSelect = page.getByRole('combobox', { name: 'Map target' })
         await expect(targetSelect).toBeVisible({ timeout: 20_000 })
         await targetSelect.click()
 

@@ -86,6 +86,9 @@ export const basicToAdvancedFilters = (activeFilters) => {
 
         if (filter.facets?.length > 0) {
             filter.facets.forEach((facet) => {
+                if (facet.type === 'geo_bounds') {
+                    return
+                }
                 if (facet.state) {
                     for (let s in facet.state) {
                         const state = facet.state[s]

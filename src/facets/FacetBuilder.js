@@ -139,9 +139,21 @@ export const formatMappings = (schema) => {
                             ],
                         })
                         break
-                    default:
-                        // geo_point
-                        // Undo add
+                    case 'geo_point':
+                    case 'geo_shape':
+                        setIn(facets, nextPathSplit, {
+                            display_name: prettify(propName),
+                            facets: [
+                                {
+                                    field_name: propName,
+                                    field,
+                                    geoType: prop.type,
+                                    type: 'geo_bounds',
+                                    component: 'geo_bounds',
+                                    nestedPath: nestedPath || false,
+                                },
+                            ],
+                        })
                         break
                 }
             }

@@ -22,4 +22,36 @@ test.describe('formatMappings', () => {
         expect(facets.groups.common.groups.mission).toBeTruthy()
         expect(facets.groups.uri.description).toMatch(/uniform resource identifier/)
     })
+
+    test('mapped geometry fields expose a dedicated compass facet', () => {
+        const facets = formatMappings({
+            mappings: {
+                properties: {
+                    gather: {
+                        properties: {
+                            common: {
+                                properties: {
+                                    geo_location: { type: 'geo_point' },
+                                    geo_footprint: { type: 'geo_shape' },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        })
+        for (const [field, geoType] of [
+            ['geo_location', 'geo_point'],
+            ['geo_footprint', 'geo_shape'],
+        ]) {
+            expect(facets.groups.common.groups[field].facets).toMatchObject([
+                {
+                    field: `gather.common.${field}`,
+                    type: 'geo_bounds',
+                    component: 'geo_bounds',
+                    geoType,
+                },
+            ])
+        }
+    })
 })

@@ -214,7 +214,6 @@ const ResultsPanel = (props) => {
     const activeViews =
         mapEnabled && !mobile ? ['Grid', 'List', 'Table', 'Map'] : ['Grid', 'List', 'Table']
     const [split, setSplit] = useState(false)
-    const [mobileMap, setMobileMap] = useState(false)
     // Read during render, before FilterList's effect syncs the URL to the store
     const [initialUrl] = useState(() => new Url(window.location, true))
 
@@ -244,6 +243,7 @@ const ResultsPanel = (props) => {
     const paging = useSelector((state) => state.getIn(['resultsPaging'])).toJS()
 
     const mapView = activeView === 'Map'
+    const mobileMap = !!w.mobileMap
     const showMap = mapView || (mobile && mobileMap)
     const mobileTab = w.mobileFilters ? 'filters' : mobileMap ? 'map' : 'results'
     // Full-bleed map, or the active view beside a half-width map
@@ -324,8 +324,11 @@ const ResultsPanel = (props) => {
                         value={mobileTab}
                         showLabels
                         onChange={(e, v) => {
-                            dispatch(setWorkspace({ ...w, mobileFilters: v === 'filters' }))
-                            if (v !== 'filters') setMobileMap(v === 'map')
+                            dispatch(setWorkspace({
+                                ...w,
+                                mobileFilters: v === 'filters',
+                                mobileMap: v === 'filters' ? mobileMap : v === 'map',
+                            }))
                         }}
                     >
                         <BottomNavigationAction

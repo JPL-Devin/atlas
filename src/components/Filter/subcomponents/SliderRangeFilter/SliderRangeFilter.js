@@ -91,7 +91,7 @@ const SliderRangeFilter = (props) => {
     const fieldsLength = facet.fields?.length || 1
     const outliers = []
     // Find reasonable mins and ignore wild no-data outliers
-    let min = getIn(facet, 'fields.0.min', 0)
+    let min = facet.props?.min ?? getIn(facet, 'fields.0.min', 0)
     const trueMin = min
     let minOutlierCounter = 0
     while (min.toString().includes('e')) {
@@ -99,7 +99,7 @@ const SliderRangeFilter = (props) => {
         min = getIn(facet, `fields.${++minOutlierCounter}.min`, 0)
     }
     // Find reasonable maxes and ignore wild no-data outliers
-    let max = getIn(facet, `fields.${fieldsLength - 1}.max`, 100)
+    let max = facet.props?.max ?? getIn(facet, `fields.${fieldsLength - 1}.max`, 100)
     const trueMax = max
     let maxOutlierCounter = fieldsLength - 1
     while (max.toString().includes('e')) {
@@ -107,8 +107,7 @@ const SliderRangeFilter = (props) => {
         max = getIn(facet, `fields.${--maxOutlierCounter}.max`, 100)
     }
 
-    // Always step 1%
-    const step = Math.min((max - min) / 100, 1)
+    const step = facet.props?.step ?? Math.min((max - min) / 100, 1)
 
     let units = getIn(facet, 'units', '')
     if (units == 'degrees') units = '°'

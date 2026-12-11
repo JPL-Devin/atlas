@@ -253,10 +253,9 @@ export const theme = {
                     color: palette.swatches.grey.grey500,
                 },
                 valueLabel: {
-                    '& > span > span': {
-                        color: 'black',
-                        fontWeight: 'bold',
-                    },
+                    backgroundColor: palette.secondary.main,
+                    color: palette.text.secondary,
+                    fontWeight: 'bold',
                 },
             },
         },

@@ -13,6 +13,7 @@ import {
     loadFilterFacets,
 } from '../../core/redux/actions/actions.js'
 import { facetsStatuses } from '../../core/constants.js'
+import { encodeGeoState, normalizeGeoState } from '../../core/geoFilters.js'
 
 import MuiAccordion from '@mui/material/Accordion'
 import MuiAccordionSummary from '@mui/material/AccordionSummary'
@@ -40,6 +41,7 @@ import ListFilter from './subcomponents/ListFilter/ListFilter'
 import SliderRangeFilter from './subcomponents/SliderRangeFilter/SliderRangeFilter'
 import InputRangeFilter from './subcomponents/InputRangeFilter/InputRangeFilter'
 import DateRangeFilter from './subcomponents/DateRangeFilter/DateRangeFilter'
+import GeoBoundsFilter from './subcomponents/GeoBoundsFilter/GeoBoundsFilter'
 
 const Accordion = withStyles({
     root: {
@@ -327,6 +329,9 @@ const getSubFilters = (filter, filterKey, settingsActive) => {
 
     filter.facets.forEach((facet, i) => {
         switch (facet.component) {
+            case 'geo_bounds':
+                subFilters.push(<GeoBoundsFilter key={i} facetId={i} filterKey={filterKey} />)
+                break
             case 'text':
                 subFilters.push(
                     <InputFilter
@@ -525,6 +530,10 @@ const Filter = (props) => {
         // Clear all selections in this facet by setting all state values to false/null
         filter.facets.forEach((facet, i) => {
             if (facet.state) {
+                if (facet.type === 'geo_bounds') {
+                    dispatch(setFieldState(filterKey, i, normalizeGeoState({}, facet.geoType)))
+                    return
+                }
                 const clearedState = {}
                 Object.keys(facet.state).forEach((key) => {
                     if (key === 'exclude') {
@@ -552,6 +561,10 @@ const Filter = (props) => {
     let count = 0
     if (filter.facets)
         filter.facets.forEach((f) => {
+            if (f.type === 'geo_bounds') {
+                if (encodeGeoState(f.state)) count++
+                return
+            }
             if (f.state)
                 Object.keys(f.state).forEach((key) => {
                     if (key === 'exclude') return

@@ -1,5 +1,7 @@
 import L from 'leaflet'
 
+const WORLD_LAT_LNG_BOUNDS = L.latLngBounds([-90, -180], [90, 180])
+
 /**
  * @class LayerCollection
  * @aka L.Class.LayerCollection
@@ -44,6 +46,10 @@ export default L.LayerCollection = L.Class.extend({
             }
             let baseLayer = L.tileLayer.wms(String(layer['url']) + '?map=' + String(layer['map']), {
                 layers: String(layer['layer']),
+                noWrap: true,
+                bounds: WORLD_LAT_LNG_BOUNDS,
+                transparent: true,
+                format: 'image/png',
             })
             let name = String(layer['displayname'])
             this._baseLayers[name] = baseLayer
@@ -62,6 +68,8 @@ export default L.LayerCollection = L.Class.extend({
                 layers: String(layer['layer']),
                 transparent: true,
                 format: 'image/png',
+                noWrap: true,
+                bounds: WORLD_LAT_LNG_BOUNDS,
             })
             let name = String(layer['displayname'])
             this._overlays[name] = overlay
