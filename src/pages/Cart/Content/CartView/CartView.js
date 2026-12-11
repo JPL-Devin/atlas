@@ -507,21 +507,20 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         } else if (search) {
             open = { label: 'Open query in Search', onClick: () => navigate(HASH_PATHS.search, { state: { cartSearch: search } }) }
         }
+        const serializeQuery = () => JSON.stringify(item.query, null, 1)
         menuItems = [{
             label: 'Copy query',
             icon: 'copy',
+            copyValue: details ? serializeQuery() : undefined,
             onClick: () => {
-                copyToClipboard(JSON.stringify(item.query, null, 1))
+                copyToClipboard(serializeQuery())
                 dispatch(setSnackBarText('Copied query to clipboard!', 'success'))
             },
         }]
     }
     const OpenIcon = open?.external ? OpenInNewIcon : PageviewIcon
-    const detailActions = details ? [
-        open && { ...open, Icon: OpenIcon },
-        ...menuItems.filter((action) => ['archive', 'open', 'copy'].includes(action.icon) &&
-            (action.icon !== 'copy' || typeof action.copyValue === 'string') && action.onClick !== open?.onClick),
-    ].filter(Boolean) : []
+    const detailActions = details ? menuItems.filter((action) => ['archive', 'open', 'copy'].includes(action.icon) &&
+        (action.icon !== 'copy' || typeof action.copyValue === 'string') && action.onClick !== open?.onClick) : []
 
     const [, TypeIcon, typeColor, typeBackground] = getCartEntryType(type)
     const source = related?.src
@@ -618,6 +617,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
             </div>
             {!readOnly && <ContextMenu contextMenu={contextMenu} onClose={closeContextMenu} title={name} items={menuItems} />}
             {details && <CartItemDetails entry={data} title={name} count={count} size={size} actions={detailActions}
+                primaryAction={open && { ...open, Icon: OpenIcon }}
                 open={details === 'open'} previews={[...browsePreviews].reverse().concat(storedPreviews)}
                 onClose={() => setDetails(null)} onRemove={() => setDetails('removing')} onExited={() => {
                     setDetails(null)

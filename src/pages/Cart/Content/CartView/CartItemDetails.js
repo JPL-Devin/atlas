@@ -6,6 +6,8 @@ import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
@@ -13,6 +15,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import CloseIcon from '@mui/icons-material/Close'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 
 import { contextMenuIcons } from '../../../../components/ContextMenu/ContextMenu'
 import { archiveRelativePath } from '../../../../core/downloaders/archiveLayout'
@@ -42,6 +45,11 @@ const controlStates = {
 const detailButton = { ...controlStates, textTransform: 'none', color: 'accent.secondary', borderRadius: '6px', fontWeight: 700,
     minHeight: { xs: 44, sm: 36 }, maxWidth: '100%', lineHeight: 1.25, textAlign: 'start',
     '& .MuiButton-startIcon': { flexShrink: 0 } }
+const neutralButton = {
+    ...detailButton, color: ink, bgcolor: 'white', border: '1px solid #cbd5e1',
+    '&:hover, &.Mui-focusVisible': { color: ink, bgcolor: '#e7ecf3' },
+    '&:active': { color: ink, bgcolor: '#dce4ee' },
+}
 const eyebrow = { fontSize: 11, lineHeight: 1.4, letterSpacing: '0.09em', textTransform: 'uppercase', color: typeColor }
 const detailList = {
     m: 0, fontSize: 14,
@@ -179,32 +187,90 @@ function RegexOverview({ query, copy }) {
 
 RegexOverview.propTypes = { query: queryShape, copy: PropTypes.func.isRequired }
 
-function DetailActions({ actions, copy, onRemove }) {
-    return (
-        <Box role="group" aria-label="Item actions" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center',
-            gap: 1, mb: 4, p: 1, border: `1px solid ${line}`, borderRadius: '8px', bgcolor: surface }}>
-            {actions.map(({ label, Icon, icon, href, external, onClick, copyValue }) => {
-                const ActionIcon = Icon ?? contextMenuIcons[icon]
-                const handleClick = icon === 'copy' ? () => {
-                    const name = label.slice('Copy '.length)
-                    copy(name[0].toUpperCase() + name.slice(1), copyValue)
-                } : onClick
-                return <Button key={label} size="small" href={href} onClick={handleClick}
-                    target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}
-                    startIcon={<ActionIcon />} sx={detailButton}>{label}</Button>
+function ActionMenu({ label, items, onSelect, split = false }) {
+    const id = useId()
+    const [anchor, setAnchor] = useState(null)
+    return <>
+        <Button id={id} size="small" aria-label={label} aria-haspopup="menu"
+            aria-expanded={Boolean(anchor)} aria-controls={anchor ? `${id}-menu` : undefined}
+            onClick={(event) => setAnchor(event.currentTarget)}
+            startIcon={split ? undefined : <ContentCopyIcon />}
+            endIcon={split ? undefined : <KeyboardArrowDownIcon />}
+            sx={split ? { ...neutralButton, minWidth: 44, flexShrink: 0, ml: '-1px',
+                borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : neutralButton}>
+            {split ? <KeyboardArrowDownIcon /> : label}
+        </Button>
+        <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            MenuListProps={{ id: `${id}-menu`, 'aria-labelledby': id }}
+            PaperProps={{ sx: { bgcolor: 'white', color: ink, maxWidth: 'calc(100vw - 32px)' } }}>
+            {items.map((item) => {
+                const Icon = contextMenuIcons[item.icon]
+                return <MenuItem key={item.label} onClick={() => { setAnchor(null); onSelect(item) }}
+                    sx={{ ...controlStates, whiteSpace: 'normal', gap: 2, minHeight: { xs: 44, sm: 36 },
+                        '& svg': { flexShrink: 0 } }}>
+                    <Icon fontSize="small" />{item.label}
+                </MenuItem>
             })}
+        </Menu>
+    </>
+}
+
+ActionMenu.propTypes = {
+    label: PropTypes.string.isRequired, items: PropTypes.array.isRequired,
+    onSelect: PropTypes.func.isRequired, split: PropTypes.bool,
+}
+
+function DetailActions({ primaryAction, actions, copy, onRemove, onClose }) {
+    const alternatives = actions.filter((action) => action.icon !== 'copy')
+    const copies = actions.filter((action) => action.icon === 'copy')
+    const copyItem = ({ label, copyValue }) => {
+        const name = label.slice('Copy '.length)
+        copy(name[0].toUpperCase() + name.slice(1), copyValue)
+    }
+    const OpenIcon = primaryAction?.Icon
+    return (
+        <Box role="group" aria-label="Item actions" sx={{ display: 'grid', alignItems: 'center', flexShrink: 0,
+            gridTemplateColumns: { xs: 'minmax(0,1fr) auto', sm: '1fr auto auto auto' }, gap: 2,
+            px: { xs: 4, sm: 6 }, pt: 2, pb: { xs: 'max(8px, env(safe-area-inset-bottom))', sm: 2 },
+            borderTop: `1px solid ${line}`, bgcolor: surface }}>
             <Button size="small" onClick={onRemove} startIcon={<DeleteOutlineIcon />} sx={{
-                ...detailButton, color: 'error.dark',
+                ...detailButton, justifySelf: 'start', color: 'error.dark',
                 '&:hover, &.Mui-focusVisible': { color: 'error.dark', bgcolor: '#fbe9e7' },
                 '&:active': { color: 'error.dark', bgcolor: '#f8d7d4' },
             }}>Remove from cart</Button>
+            {copies.length > 0 && <Box sx={{ gridColumn: 2, justifySelf: 'end' }}>
+                {copies.length === 1
+                    ? <Button size="small" startIcon={<ContentCopyIcon />} onClick={() => copyItem(copies[0])}
+                        sx={neutralButton}>{copies[0].label}</Button>
+                    : <ActionMenu label="Copy" items={copies} onSelect={copyItem} />}
+            </Box>}
+            {(primaryAction || alternatives.length > 0) && <Box sx={{ display: 'flex', minWidth: 0, gridColumn: { xs: 1, sm: 3 },
+                gridRow: { xs: 2, sm: 1 }, justifySelf: 'start' }}>
+                {primaryAction && <Button size="small" href={primaryAction.href} onClick={primaryAction.onClick}
+                    target={primaryAction.external ? '_blank' : undefined} rel={primaryAction.external ? 'noopener' : undefined}
+                    startIcon={<OpenIcon />} sx={alternatives.length ? { ...neutralButton, minWidth: 0,
+                        borderTopRightRadius: 0, borderBottomRightRadius: 0 } : neutralButton}>{primaryAction.label}</Button>}
+                {alternatives.length > 0 && <ActionMenu label="Open alternatives" items={alternatives}
+                    onSelect={(item) => item.onClick()} split={Boolean(primaryAction)} />}
+            </Box>}
+            <Button size="small" variant="contained" disableElevation onClick={onClose} sx={{
+                ...detailButton, gridRow: { xs: 2, sm: 1 }, gridColumn: { xs: 2, sm: 4 }, justifySelf: 'end',
+                bgcolor: '#1c67e3', color: 'white', px: 3,
+                '&:hover, &.Mui-focusVisible': { color: 'white', bgcolor: '#144db0' },
+                '&:active': { color: 'white', bgcolor: '#123e89' },
+            }}>Done</Button>
         </Box>
     )
 }
 
-DetailActions.propTypes = { actions: PropTypes.array.isRequired, copy: PropTypes.func.isRequired, onRemove: PropTypes.func.isRequired }
+DetailActions.propTypes = {
+    primaryAction: PropTypes.object, actions: PropTypes.array.isRequired, copy: PropTypes.func.isRequired,
+    onRemove: PropTypes.func.isRequired, onClose: PropTypes.func.isRequired,
+}
 
-export default function CartItemDetails({ entry, title, count, size, previews, open, actions, onClose, onRemove, onExited }) {
+export default function CartItemDetails({ entry, title, count, size, previews, open, primaryAction, actions, onClose, onRemove, onExited }) {
     const id = useId()
     const fullScreen = useMediaQuery((theme) => theme.breakpoints.down('sm'))
     const content = useRef(null)
@@ -277,7 +343,6 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
             </Tabs>
             <DialogContent ref={content} sx={{ px: { xs: 4, sm: 6 }, pt: { xs: 4, sm: 5 },
                 pb: { xs: 'max(16px, env(safe-area-inset-bottom))', sm: 6 } }}>
-                <DetailActions actions={actions} copy={copy} onRemove={onRemove} />
                 <Box {...ariaPanel('overview')} hidden={tab !== 'overview'}>
                     {tab === 'overview' && <Box sx={stack}>
                         {product ? <>
@@ -333,8 +398,10 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
                         </Box>
                     </Box>}
                 </Box>
-                <Typography variant="body2" role="status" sx={{ mt: copyStatus ? 1 : 0 }}>{copyStatus}</Typography>
             </DialogContent>
+            <Typography variant="body2" role="status" sx={{ flexShrink: 0, color: muted,
+                px: { xs: 4, sm: 6 }, py: copyStatus ? 1 : 0 }}>{copyStatus}</Typography>
+            <DetailActions primaryAction={primaryAction} actions={actions} copy={copy} onRemove={onRemove} onClose={onClose} />
         </Dialog>
     )
 }
@@ -346,6 +413,7 @@ CartItemDetails.propTypes = {
     size: PropTypes.number,
     previews: PropTypes.arrayOf(PropTypes.string).isRequired,
     open: PropTypes.bool.isRequired,
+    primaryAction: PropTypes.object,
     actions: PropTypes.array.isRequired,
     onClose: PropTypes.func.isRequired,
     onRemove: PropTypes.func.isRequired,
