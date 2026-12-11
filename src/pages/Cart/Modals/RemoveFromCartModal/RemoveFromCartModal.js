@@ -15,6 +15,11 @@ import { setModal, removeFromCart } from '../../../../core/redux/actions/actions
 import { cartEntryDisplay } from '../../Content/cartEntryDisplay'
 
 const actionStyle = { minHeight: 44, px: 2, borderRadius: 1, textTransform: 'none', fontSize: 14, fontWeight: 700 }
+const neutralStates = {
+    '&:hover, &.Mui-focusVisible': { color: 'accent.secondary', bgcolor: '#e6efff' },
+    '&:active': { color: 'accent.secondary', bgcolor: '#d7e6fd' },
+    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.main', outlineOffset: '-3px' },
+}
 
 export default function RemoveFromCartModal() {
     const dispatch = useDispatch()
@@ -39,7 +44,8 @@ export default function RemoveFromCartModal() {
                     <DeleteOutlineIcon />
                 </Box>
                 <Box component="span" sx={{ flex: 1, lineHeight: 1.25 }}>{title}</Box>
-                <IconButton aria-label="close modal" onClick={close} sx={{ width: 44, height: 44, flexShrink: 0, mr: -1 }}>
+                <IconButton aria-label="close modal" onClick={close} sx={{ width: 44, height: 44, flexShrink: 0, mr: -1,
+                    color: 'swatches.grey.grey600', borderRadius: '6px', ...neutralStates }}>
                     <CloseIcon />
                 </IconButton>
             </DialogTitle>
@@ -53,9 +59,13 @@ export default function RemoveFromCartModal() {
             </DialogContent>
             <DialogActions disableSpacing sx={{ gap: 1, justifyContent: 'flex-end', bgcolor: 'background.paper', px: 2.5, pb: 2, pt: 0.5 }}>
                 <Button ref={cancel} variant="outlined" aria-label="no button" onClick={close}
-                    sx={{ ...actionStyle, color: 'text.primary', borderColor: 'divider' }}>Cancel</Button>
+                    sx={{ ...actionStyle, color: 'text.primary', borderColor: 'divider', ...neutralStates,
+                        '&:hover, &.Mui-focusVisible': { ...neutralStates['&:hover, &.Mui-focusVisible'], borderColor: 'accent.secondary' } }}>Cancel</Button>
                 <Button variant="contained" color="error" disableElevation aria-label="yes button"
-                    sx={{ ...actionStyle, bgcolor: 'error.dark', color: 'error.contrastText', '&:hover': { bgcolor: 'error.main' } }} onClick={() => {
+                    sx={{ ...actionStyle, bgcolor: 'error.dark', color: 'error.contrastText',
+                        '&:hover, &.Mui-focusVisible': { bgcolor: '#a51d1d', color: 'error.contrastText' },
+                        '&:active': { bgcolor: '#891717', color: 'error.contrastText' },
+                        '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'error.dark', outlineOffset: '2px' } }} onClick={() => {
                     dispatch(removeFromCart(index))
                     close()
                 }}>

@@ -32,6 +32,11 @@ const codeStyle = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', m: 0, p: 3
 const sectionStack = { display: 'grid', gap: 2, minWidth: 0 }
 const stack = { ...sectionStack, gap: { xs: '13px', sm: 4 } }
 const inlineBar = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }
+const controlStates = {
+    '&:hover, &.Mui-focusVisible': { color: 'accent.secondary', bgcolor: '#e6efff' },
+    '&:active': { color: 'accent.secondary', bgcolor: '#d7e6fd' },
+    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.main', outlineOffset: '-3px' },
+}
 const eyebrow = { fontSize: 11, lineHeight: 1.4, letterSpacing: '0.09em', textTransform: 'uppercase', color: typeColor }
 const detailList = {
     m: 0, fontSize: 14,
@@ -77,8 +82,7 @@ function SearchOverview({ query, details }) {
     if (summary) {
         return <>
             <Box component="section" sx={{ borderLeft: `3px solid ${typeColor}`, pl: '14px', py: 0.5, overflowWrap: 'anywhere' }}>
-                <SectionTitle overline>What this finds</SectionTitle>
-                <Typography sx={{ mt: '5px', fontSize: 'clamp(19px, 4vw, 24px)', lineHeight: 1.31,
+                <Typography sx={{ fontSize: 'clamp(19px, 4vw, 24px)', lineHeight: 1.31,
                     letterSpacing: '-0.02em', textWrap: 'pretty' }}>{summary}</Typography>
             </Box>
             <Box component="section" sx={{ ...panel, ...sectionStack }}>
@@ -119,7 +123,9 @@ SearchOverview.propTypes = { query: queryShape, details: PropTypes.node.isRequir
 function CopyButton({ label, onClick }) {
     return <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={onClick}
         sx={{ textTransform: 'none', color: 'accent.secondary', borderColor: '#9db6da', borderRadius: '6px',
-            px: '10px', minHeight: 40, flexShrink: 0, fontSize: 13, fontWeight: 700, '& .MuiButton-startIcon': { mr: '5px' } }}>{label}</Button>
+            px: '10px', minHeight: 40, flexShrink: 0, fontSize: 13, fontWeight: 700, ...controlStates,
+            '&:hover': { ...controlStates['&:hover, &.Mui-focusVisible'], borderColor: 'accent.secondary' },
+            '& .MuiButton-startIcon': { mr: '5px' } }}>{label}</Button>
 }
 
 CopyButton.propTypes = { label: PropTypes.string.isRequired, onClick: PropTypes.func.isRequired }
@@ -226,11 +232,11 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
                         <TypeIcon sx={{ fontSize: 16 }} />
                         {typeLabel}
                     </Box>
-                    <Typography component="h2" id={id} sx={{ mt: '7px', fontSize: 'clamp(21px, 4vw, 26px)', lineHeight: 1.16,
-                        fontWeight: 750, letterSpacing: '-0.035em', overflowWrap: 'anywhere' }}>{title}</Typography>
+                    <Typography component="h2" id={id} sx={{ mt: '7px', fontSize: { xs: 17, sm: 18 }, lineHeight: 1.3,
+                        fontWeight: 600, overflowWrap: 'anywhere' }}>{title}</Typography>
                 </Box>
                 <IconButton aria-label="Close item details" onClick={onClose} sx={{ flexShrink: 0, width: 44, height: 44,
-                    color: muted, borderRadius: '6px', '&:hover': { bgcolor: surface } }}><CloseIcon fontSize="small" /></IconButton>
+                    color: muted, borderRadius: '6px', ...controlStates }}><CloseIcon fontSize="small" /></IconButton>
             </DialogTitle>
             <Tabs aria-label="Item details views" value={tab} selectionFollowsFocus onChange={(_, value) => {
                 setTab(value)
@@ -238,9 +244,8 @@ export default function CartItemDetails({ entry, title, count, size, previews, o
                 if (content.current) {content.current.scrollTop = 0}
             }} sx={{ px: { xs: 3, sm: 5 }, bgcolor: surface, borderBlock: `1px solid ${line}`, flexShrink: 0, minHeight: 44,
                 '& .MuiTabs-flexContainer': { gap: 1 },
-                '& .MuiTab-root': { minWidth: 0, minHeight: 44, px: '13px', py: 0, textTransform: 'none', fontWeight: 700, color: muted },
-                '& .MuiTab-root.Mui-selected': { color: 'accent.secondary', bgcolor: 'background.paper' },
-                '& .MuiTab-root.Mui-focusVisible': { outline: '2px solid', outlineColor: 'accent.main', outlineOffset: '-3px' },
+                '& .MuiTab-root': { minWidth: 0, minHeight: 44, px: '13px', py: 0, textTransform: 'none', fontWeight: 700, color: muted,
+                    opacity: 1, '&.Mui-selected': { color: 'accent.secondary', bgcolor: 'background.paper' }, ...controlStates },
                 '& .MuiTabs-indicator': { bgcolor: 'accent.main', height: 3 },
             }}>
                 <Tab label="Overview" value="overview" {...ariaTab('overview')} />
