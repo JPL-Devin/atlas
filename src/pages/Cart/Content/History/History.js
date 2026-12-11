@@ -56,7 +56,7 @@ const badge = {
     fontSize: 12, fontWeight: 'bold', lineHeight: '20px',
 }
 const historyMeta = {
-    display: 'flex', flexWrap: 'wrap', columnGap: 1, p: '0 8px 6px',
+    display: 'flex', p: '0 8px 6px',
     color: 'swatches.grey.grey600', fontSize: 12, overflowWrap: 'anywhere',
 }
 
@@ -233,9 +233,13 @@ export default function History({ entries, onRestore }) {
                         const names = isGroup ? entry.items.slice(0, 2)
                             .map(({ type, item }) => cartEntryDisplay(type, item).title).join(', ') : ''
                         const remaining = entry.items.length - 2
-                        const fileOnly = singleItem?.type === 'file' && entry.productKeys.length === 1 && entry.productKeys[0] === 'src'
-                        const products = fileOnly ? '' : entry.productKeys.map((key) => productNames[key] || key).join(', ')
-                        const metadata = [products, hasFolderLayout(entry) && usesIndividualFolders(entry) && 'Flat folders'].filter(Boolean).join(' · ')
+                        const products = entry.productKeys.map((key) => productNames[key] || key).join(', ')
+                        const productBadge = products && (
+                            <Box component="span" sx={{ ...badge, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{products}</Box>
+                        )
+                        const folderBadge = hasFolderLayout(entry) && usesIndividualFolders(entry) && (
+                            <Box component="span" sx={badge}>Flat folders</Box>
+                        )
                         const Icon =
                             entry.method === 'zip'
                                 ? ArchiveIcon
@@ -297,7 +301,7 @@ export default function History({ entries, onRestore }) {
                                     </Stack>
                                 </Stack>
                                 {singleItem ? (
-                                    <CartRow data={singleItem} readOnly embedded />
+                                    <CartRow data={singleItem} readOnly embedded typeBadgeSuffix={productBadge} badges={folderBadge} />
                                 ) : (
                                     <Box sx={{ p: '6px 8px' }}>
                                         <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap">
@@ -305,6 +309,8 @@ export default function History({ entries, onRestore }) {
                                                 {isGroup ? `Group · ${entry.items.length.toLocaleString()} items` : 'No items recorded'}
                                             </Box>
                                             {types.map((type) => <CartEntryType key={type} type={type} />)}
+                                            {productBadge}
+                                            {folderBadge}
                                         </Stack>
                                         {isGroup && (
                                             <Stack direction="row" alignItems="baseline" gap={0.75} sx={{ mt: 0.5 }}>
@@ -317,7 +323,6 @@ export default function History({ entries, onRestore }) {
                                     </Box>
                                 )}
                                 <Box sx={historyMeta}>
-                                    {metadata && <Box component="span">{metadata}</Box>}
                                     <Box component="span" data-history-totals sx={{ ml: 'auto', textAlign: 'right', whiteSpace: 'nowrap' }}>
                                         {partial && 'Requested: '}<strong>{size}</strong> · <span>{count == null ? 'File count unknown' : `${count.toLocaleString()} ${count === 1 ? 'file' : 'files'}`}</span>
                                     </Box>

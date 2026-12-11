@@ -172,10 +172,14 @@ const useStyles = makeStyles((theme) => ({
     },
     readOnlyBar: { display: 'flex', minHeight: 28, paddingInline: 8 },
     compactBar: { gridTemplateColumns: 'minmax(0,1fr) auto' },
-    embeddedBar: { background: 'transparent', boxShadow: 'none' },
+    embeddedBar: { background: 'transparent', boxShadow: 'none', '& $itemBadges': { flexWrap: 'wrap' } },
     itemBadges: {
         'display': 'flex', 'alignItems': 'center', 'gap': 5, 'minWidth': 0,
         '@container (max-width: 350px)': { flexWrap: 'wrap' },
+        '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
+    },
+    itemBadgePair: {
+        'display': 'flex', 'alignItems': 'center', 'gap': 5, 'maxWidth': '100%', 'whiteSpace': 'normal',
         '& > :first-child': { flexShrink: 0, whiteSpace: 'nowrap' },
     },
     checkbox: {
@@ -422,7 +426,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
     )
 }
 
-export const CartRow = ({ index, data, downloaded, compact = false, readOnly = false, embedded = false, heading = 'h4' }) => {
+export const CartRow = ({ index, data, downloaded, compact = false, readOnly = false, embedded = false, heading = 'h4', typeBadgeSuffix, badges }) => {
     const Heading = heading
     const c = useStyles()
     const dispatch = useDispatch()
@@ -562,7 +566,11 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                 <div className={[c.bar, readOnly && c.readOnlyBar, embedded && c.embeddedBar, compact && c.compactBar].filter(Boolean).join(' ')} data-cart-bar>
                     {!compact && checkbox}
                     <div className={c.itemBadges}>
-                        <CartEntryType type={type} />
+                        {typeBadgeSuffix ? <div className={c.itemBadgePair}>
+                            <CartEntryType type={type} />
+                            {typeBadgeSuffix}
+                        </div> : <CartEntryType type={type} />}
+                        {badges}
                         {downloadDate && <span className={c.downloaded} title={`Downloaded ${downloadDate}`}><CheckIcon /><span className={c.downloadedText}>Downloaded<span className={c.downloadDate}> {downloadDate}</span></span></span>}
                     </div>
                     {!readOnly && <div className={c.actions} role="group" aria-label="Item actions">
@@ -633,6 +641,8 @@ CartView.propTypes = {
     setFilters: PropTypes.func.isRequired,
 }
 CartRow.propTypes = {
+    badges: PropTypes.node,
+    typeBadgeSuffix: PropTypes.node,
     heading: PropTypes.oneOf(['h4', 'h5']),
     index: PropTypes.number,
     compact: PropTypes.bool,

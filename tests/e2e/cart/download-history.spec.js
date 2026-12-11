@@ -464,7 +464,7 @@ test('restores history settings and cart selection without downloading', async (
     await expect(row.getByText(/^\/long_archive_directory.*product\.img$/)).toBeVisible()
     await expect(row.getByText('File', { exact: true })).toBeVisible()
     await expect(row.locator('[data-history-totals]')).toHaveText('120.6 MiB · 1 file')
-    await expect(row.getByText('Primary Product / File', { exact: true })).toHaveCount(0)
+    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
     await expect(row.getByRole('checkbox')).toHaveCount(0)
     await expect(row.getByRole('link')).toHaveCount(0)
     await expect(row.getByRole('button')).toHaveCount(2)
@@ -603,7 +603,8 @@ test('restoring an older split download turns on individual folders', async ({ p
     }])))
     await page.goto('/cart?view=history')
     const row = page.getByRole('article', { name: /^ZIP download,/ })
-    await expect(row.getByText('Primary Product / File · Flat folders')).toBeVisible()
+    await expect(row.getByText('Primary Product / File', { exact: true })).toBeVisible()
+    await expect(row.getByText('Flat folders', { exact: true })).toBeVisible()
     await row.getByRole('button', { name: 'Restore to cart' }).click()
     await page.getByRole('link', { name: 'View cart' }).click()
     await expect(page.getByRole('switch', { name: 'Flat folder per cart item' })).toBeChecked()
@@ -1230,7 +1231,7 @@ test('cart actions distinguish navigation, item details, remove and more', async
     expect(filterCriticalJsErrors(errors)).toEqual([])
 })
 
-test('source-only XML downloads omit the redundant product label from the History summary', async ({ page }) => {
+test('History shows the product label alongside the item type for XML and image downloads', async ({ page }) => {
     await page.addInitScript(() => {
         const entry = {
             id: 'xml', name: 'metadata.zip', method: 'zip', filename: 'metadata.zip',
@@ -1248,10 +1249,16 @@ test('source-only XML downloads omit the redundant product label from the Histor
     const image = page.getByRole('article', { name: /^ZIP download/ }).filter({ has: page.getByRole('heading', { name: 'navcam.img' }) })
     for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 844 })
-        await expect(xml.getByText(/Primary Product \/ File/)).toHaveCount(0)
-        await expect(xml.getByText('Flat folders', { exact: true })).toBeVisible()
         await expect(xml.locator('[data-history-totals]')).toHaveText('1.0 KiB · 1 file')
-        await expect(image.getByText('Primary Product / File', { exact: true })).toBeVisible()
+        await expect(xml.locator('[data-cart-bar]').getByText('Flat folders', { exact: true })).toBeVisible()
+        for (const [card, type] of [[xml, 'File'], [image, 'Single image']]) {
+            const bar = card.locator('[data-cart-bar]')
+            const itemType = bar.getByText(type, { exact: true })
+            const product = bar.getByText('Primary Product / File', { exact: true })
+            await expect(product).toBeInViewport({ ratio: 1 })
+            const [typeBox, productBox] = await Promise.all([itemType.boundingBox(), product.boundingBox()])
+            expect(Math.abs(typeBox.y + typeBox.height / 2 - productBox.y - productBox.height / 2)).toBeLessThan(1)
+        }
     }
     await xml.getByRole('button', { name: /^Show details/ }).click()
     await expect(xml.getByRole('region', { name: 'Download details' }).getByText('Product types: Primary Product / File')).toBeVisible()
