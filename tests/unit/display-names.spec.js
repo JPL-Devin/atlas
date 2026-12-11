@@ -4,7 +4,15 @@ import {
     getDisplayName,
     getDisplayNames,
     getShortDisplayName,
+    MISSIONS_TO_BODIES,
 } from '../../src/core/constants'
+
+test('maps the indexed Cassini mission code to Saturn and its moons', () => {
+    const cassini = MISSIONS_TO_BODIES.cas
+    expect(cassini).toBe(MISSIONS_TO_BODIES.cassini)
+    expect(cassini.main).toBe('Saturn')
+    expect(cassini.moons).toContain('dione')
+})
 
 test.describe('display names', () => {
     test('splits existing string mappings into short and long names', () => {
