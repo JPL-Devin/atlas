@@ -159,7 +159,9 @@ export const createArchiveLayout = ({ union = true, batch = false, metadata = un
             return null
         }
         const releaseKey = releaseId ?? uri.split('::')[1]
-        const identity = JSON.stringify([path, String(releaseKey ?? '')])
+        const namespaceEnd = /^https?:\/\//i.test(uri) || uri.startsWith('/') ? -1 : uri.indexOf(':/')
+        const namespace = namespaceEnd === -1 ? '' : uri.slice(0, namespaceEnd)
+        const identity = JSON.stringify([namespace, path, String(releaseKey ?? '')])
         if (union && products.has(identity)) {
             return { path: products.get(identity), duplicate: true }
         }

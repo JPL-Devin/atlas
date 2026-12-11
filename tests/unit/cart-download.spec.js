@@ -269,11 +269,21 @@ test('union deduplicates matching products and keeps conflicting releases', () =
     const uri = 'atlas:pds4:mission:craft:/bundle/product.img'
     expect(add(uri, 2)).toEqual({ path: 'bundle/product.img', duplicate: false })
     expect(add(uri + '::2')).toEqual({ path: 'bundle/product.img', duplicate: true })
-    expect(add('https://pds-imaging.jpl.nasa.gov/archive/bundle/product.img::2')).toEqual({ path: 'bundle/product.img', duplicate: true })
-    expect(add('/bundle/product.img', 2)).toEqual({ path: 'bundle/product.img', duplicate: true })
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: false })
     expect(add(uri, 1)).toEqual({ path: 'bundle/product__release_1.img', duplicate: true })
+    expect(add('https://pds-imaging.jpl.nasa.gov/archive/bundle/product.img::2')).toEqual({ path: 'bundle/product__release_2.img', duplicate: false })
+    expect(add('/bundle/product.img', 2)).toEqual({ path: 'bundle/product__release_2.img', duplicate: true })
     expect(add('/metadata.json', 1)).toEqual({ path: 'metadata__release_1.json', duplicate: false })
+})
+
+test('union keeps distinct Atlas namespaces that resolve to the same destination', () => {
+    const add = createArchiveLayout()
+    const first = 'atlas:pds4:mission_one:craft:/bundle/product.img'
+    const second = 'atlas:pds4:mission_two:craft:/bundle/product.img'
+    expect(archiveDownloadUrl(first, 2)).not.toBe(archiveDownloadUrl(second, 2))
+    expect(add(first, 2)).toEqual({ path: 'bundle/product.img', duplicate: false })
+    expect(add(second, 2)).toEqual({ path: 'bundle/product__release_2.img', duplicate: false })
+    expect(add(second + '::2')).toEqual({ path: 'bundle/product__release_2.img', duplicate: true })
 })
 
 test('separate destinations suffix collisions and match the Windows preview', () => {
