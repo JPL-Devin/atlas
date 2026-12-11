@@ -2,7 +2,7 @@ import axios from 'axios'
 
 import { domain, endpoints, ES_PATHS } from '../constants'
 import { getHeader, getRedirectedUrl, getFilename } from '../utils'
-import { downloadSearchScope } from './exportSearch'
+import { downloadSearchFilter, downloadSearchScope } from './exportSearch'
 import { archiveDownloadUrl, createArchiveLayout, downloadFilename, downloadTimestamp, itemProductUri, splitItemDirectory, splitItemPath } from './archiveLayout'
 import { recordDownload } from './downloadHistory'
 import { zipSearchPage } from './zipSearchPage'
@@ -400,12 +400,11 @@ const getQuery = async (item, previousResult, productKeys, signal, type) => {
         sort: [{ uri: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
         _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.'), ES_PATHS.archive.fs_type.join('.')],
     }
-    const filter = 'filter_path=hits.hits._source,hits.total,_scroll_id'
     const options = { ...getHeader(), signal, validateStatus: (status) => status >= 200 && status < 300 }
     try {
         const response = previousResult
-            ? await axios.post(`${domain}${endpoints.scroll}?${filter}`, { scroll: scrollTimeout, scroll_id: previousResult.scrollId }, options)
-            : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${filter}`, { ...query, query: downloadSearchScope(item, type) }, options)
+            ? await axios.post(`${domain}${endpoints.scroll}?${downloadSearchFilter}`, { scroll: scrollTimeout, scroll_id: previousResult.scrollId }, options)
+            : await axios.post(`${domain}${endpoints.search}?scroll=${scrollTimeout}&${downloadSearchFilter}`, { ...query, query: downloadSearchScope(item, type) }, options)
         const page = zipSearchPage(response.data, productKeys, null, type === 'directory' ? item.uri : null)
         const previousCompleted = previousResult?.completed ?? 0
         return { ...page, previousCompleted, completed: previousCompleted + page.files.length, total }

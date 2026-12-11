@@ -16,8 +16,11 @@ export const downloadSearchScope = (item, type) => {
     return query
 }
 
+export const downloadSearchFilter = 'filter_path=hits.hits._source,hits.total,_scroll_id,timed_out,_shards.failed,_shards.failures'
+
 export const searchPageHits = (data) => {
-    if (!data || typeof data !== 'object' || Array.isArray(data) || data.error != null) {return null}
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.error != null ||
+        data.timed_out === true || data._shards?.failed > 0 || data._shards?.failures?.length > 0) {return null}
     const hits = data.hits?.hits
     if (hits === undefined) {return []}
     return Array.isArray(hits) ? hits : null
@@ -46,13 +49,12 @@ export const searchExport = async (item, productKeys, signal, timeout, dedupe, o
         sort: [{ uri: 'desc', [ES_PATHS.release_id.join('.')]: 'desc' }],
         _source: ['uri', ES_PATHS.release_id.join('.'), ES_PATHS.related.join('.'), ES_PATHS.archive.fs_type.join('.'), ES_PATHS.archive.size.join('.')],
     }
-    const filter = 'filter_path=hits.hits._source,hits.total,_scroll_id'
     const options = { ...getHeader(), signal, validateStatus: (status) => status >= 200 && status < 300 }
     const seen = new Set()
     let received = 0
     return scrollExportPages(
-        () => axios.post(`${domain}${endpoints.search}?scroll=${timeout}&${filter}`, query, options),
-        (scrollId) => axios.post(`${domain}${endpoints.scroll}?${filter}`, { scroll: timeout, scroll_id: scrollId }, options),
+        () => axios.post(`${domain}${endpoints.search}?scroll=${timeout}&${downloadSearchFilter}`, query, options),
+        (scrollId) => axios.post(`${domain}${endpoints.scroll}?${downloadSearchFilter}`, { scroll: timeout, scroll_id: scrollId }, options),
         (hits, reportedTotal) => {
             received += hits.length
             for (const { _source: source } of hits) {

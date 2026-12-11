@@ -110,6 +110,41 @@ test('filtered terminal scroll pages preserve rows and end successfully', async 
     expect(zipSearchPage(terminal, ['src'])).toEqual({ files: [], scrollId: 'scroll', done: true })
 })
 
+for (const [reason, response] of [
+    ['timed out', { timed_out: true }],
+    ['failed shards', { _shards: { failed: 1 } }],
+    ['shard failure details', { _shards: { failures: [{ reason: { type: 'query_shard_exception' } }] } }],
+    ['partial hits', { _shards: { failed: 1 }, hits: { hits: [{ _source: { uri: '/partial.img' } }] } }],
+]) {
+    test(`incomplete scroll page (${reason}) fails exports and ZIP`, async () => {
+        const originalAdapter = axios.defaults.adapter
+        const requests = []
+        const paths = []
+        const failedPage = { _scroll_id: 'scroll', ...response }
+        axios.defaults.adapter = async ({ url }) => {
+            requests.push(url)
+            if (requests.length > 2) {throw new Error('Unexpected extra scroll')}
+            return { data: requests.length === 1
+                ? { _scroll_id: 'scroll', hits: { hits: [{ _source: { uri: '/a.img' } }] } }
+                : failedPage }
+        }
+        try {
+            await expect(searchExport({ query: { match_all: {} } }, ['src'],
+                new AbortController().signal, '1m', true, (uri) => paths.push(uri), () => {}
+            )).rejects.toThrow('Unexpected search response')
+            expect(paths).toEqual(['/a.img'])
+            expect(zipSearchPage(failedPage, ['src'])).toEqual({ files: [], done: true, failed: true })
+            expect(requests).toHaveLength(2)
+            for (const url of requests) {
+                expect(new URLSearchParams(url.split('?')[1]).get('filter_path').split(','))
+                    .toEqual(expect.arrayContaining(['timed_out', '_shards.failed', '_shards.failures']))
+            }
+        } finally {
+            axios.defaults.adapter = originalAdapter
+        }
+    })
+}
+
 test('ZIP keeps a query’s newest release across pages and terminates only at scroll exhaustion', () => {
     const seen = new Set()
     const hit = (uri, release_id_num) => ({ _source: { uri, release_id_num } })
