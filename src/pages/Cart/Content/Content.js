@@ -203,11 +203,11 @@ const Content = (props) => {
             {historyState.recovered && isHistory && <Alert severity="warning" onClose={() => setHistoryState((previous) => ({ ...previous, recovered: false }))}>
                 Some saved download history could not be loaded. Any valid entries are still available.
             </Alert>}
-            {!isHistory && <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')}>
-                <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />
-                {cartCount > 0 && (isMobile ? <MobileDownloadBar {...review} /> :
+            <div className={[c.workspace, isMobile && c.mobile].filter(Boolean).join(' ')} style={isHistory ? { display: 'none' } : undefined}>
+                {!isHistory && <CartView badgeDates={badgeDates} filters={filters} setFilters={setFilters} />}
+                {cartCount > 0 && (isMobile ? <MobileDownloadBar {...review} hidden={isHistory} /> :
                     <div className={c.side}><Panel {...review} /></div>)}
-            </div>}
+            </div>
             {isHistory && (
                 <div className={c.workspace}>
                     <History entries={history} onRestore={restore} />

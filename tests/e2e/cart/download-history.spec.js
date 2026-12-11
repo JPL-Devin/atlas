@@ -7,6 +7,30 @@ const navigation = (page) => page.getByRole('navigation', { name: 'Cart and down
 const cartLink = (page) => navigation(page).getByRole('link', { name: /^Cart/ })
 const historyLink = (page) => navigation(page).getByRole('link', { name: /^History/ })
 
+test('keeps the ZIP controls mounted but hidden while viewing History', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ATLAS_CART', JSON.stringify([
+        { type: 'file', checked: true, item: { uri: '/bundle/navcam.xml', size: 1024 } },
+    ])))
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 850 })
+        await page.goto('/cart')
+        if (width === 1440) {
+            await page.getByRole('checkbox', { name: 'Primary Product / File' }).check()
+            await page.getByRole('radio', { name: /^ZIP/ }).check()
+        }
+        const zip = page.getByRole('button', { name: 'Download ZIP', exact: true })
+        await expect(zip).toBeEnabled()
+        const original = await zip.elementHandle()
+        await historyLink(page).click()
+        await expect(zip).toHaveCount(0)
+        expect(await original.evaluate((button) => button.isConnected)).toBe(true)
+        await cartLink(page).click()
+        await expect(zip).toBeEnabled()
+        expect(await zip.evaluate((button, previous) => button === previous, original)).toBe(true)
+        await original.dispose()
+    }
+})
+
 test('large carts mount rows in batches and do not mount the cart list on History', async ({ page }) => {
     await page.addInitScript(() => {
         localStorage.setItem('ATLAS_CART', JSON.stringify(Array.from({ length: 125 }, (_, i) => ({

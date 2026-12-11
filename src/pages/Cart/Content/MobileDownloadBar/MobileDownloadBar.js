@@ -77,7 +77,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const MobileDownloadBar = (props) => {
-    const { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked } = props
+    const { union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked, hidden } = props
     const c = useStyles()
 
     const [isDownloading, setIsDownloading] = useState(false)
@@ -211,7 +211,7 @@ const MobileDownloadBar = (props) => {
                 display: 'none', color: 'accent.secondary', bgcolor: 'common.white', minHeight: 44,
                 '@media (max-height: 500px)': { display: checkedCart.length ? 'inline-flex' : 'none', position: 'fixed', right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 1 },
             }} onClick={() => setReviewOpen(true)}>Review download options</Button>
-            <Dialog fullScreen keepMounted open={reviewOpen} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
+            <Dialog fullScreen keepMounted open={reviewOpen && !hidden} onClose={() => setReviewOpen(false)} aria-labelledby="cart-download-review-title">
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, pl: 4, pr: 2 }}>
                     <Typography component="h3" id="cart-download-review-title" sx={{ fontWeight: 700 }}>Download review</Typography>
                     <IconButton aria-label="Close download review" onClick={() => setReviewOpen(false)}>
@@ -226,6 +226,6 @@ const MobileDownloadBar = (props) => {
     );
 }
 
-MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, hiddenChecked: PropTypes.number, methodIndex: PropTypes.number, setMethodIndex: PropTypes.func, productKeys: PropTypes.arrayOf(PropTypes.string), setProductKeys: PropTypes.func, }
+MobileDownloadBar.propTypes = { union: PropTypes.bool, setUnion: PropTypes.func, hiddenChecked: PropTypes.number, methodIndex: PropTypes.number, setMethodIndex: PropTypes.func, productKeys: PropTypes.arrayOf(PropTypes.string), setProductKeys: PropTypes.func, hidden: PropTypes.bool }
 
 export default MobileDownloadBar
