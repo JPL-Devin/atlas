@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import Url from 'url-parse'
 import clsx from 'clsx'
@@ -89,6 +89,7 @@ const Heading = (props) => {
 
     const dispatch = useDispatch()
     const navigate = useNavigate()
+    const location = useLocation()
 
     const preview = useSelector((state) => {
         const filexPreview = state.get('filexPreview')
@@ -143,12 +144,11 @@ const Heading = (props) => {
     useEffect(() => {
         if (url !== '') {
             const newPath = HASH_PATHS.fileExplorer + url
-            const currentURL = new Url(window.location, true)
-            if (currentURL.pathname !== newPath) {
-                navigate(newPath, { replace: true })
+            if (location.pathname + location.search !== newPath) {
+                navigate(newPath, { replace: true, state: location.state })
             }
         }
-    }, [url])
+    }, [location.pathname, location.search, location.state, navigate, url])
 
     const [openSnackbar, setOpenSnackbar] = useState(false)
 
@@ -185,7 +185,7 @@ const Heading = (props) => {
 
                                 dispatch(setFilexPreview({}))
                                 if (Object.keys(currentURL.query).length > 0)
-                                    navigate(newPath, { replace: true })
+                                    navigate(newPath, { replace: true, state: location.state })
                                 dispatch(removeFilexColumn(0))
                             }}
                             size="large"

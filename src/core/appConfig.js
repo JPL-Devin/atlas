@@ -3,6 +3,8 @@ import { buildEnv } from './runtimeConfig'
 const instances = {
     atlas: {
         appTitle: 'Atlas',
+        presetPickerMode: 'advanced',
+        presetPickerLabel: 'Select a filter preset',
         enableCart: true,
         enableArchiveExplorer: true,
         enableMap: true,
@@ -43,6 +45,8 @@ const instances = {
     },
     raws: {
         appTitle: 'Planetary Raws',
+        presetPickerMode: 'simple',
+        presetPickerLabel: 'Select a mission preset',
         enableCart: false,
         enableArchiveExplorer: false,
         enableMap: false,

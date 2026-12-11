@@ -1,5 +1,9 @@
 {
     "instance": "raws",
+    "sharedMissionKeys": {
+        "insight": "nsyt",
+        "cassini": "cas"
+    },
     "missions": {
         "mars_2020": {
             "tiles": [

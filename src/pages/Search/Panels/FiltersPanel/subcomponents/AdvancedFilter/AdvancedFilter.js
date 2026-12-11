@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
 
 import clsx from 'clsx'
-import Url from 'url-parse'
 
 import {
     setModal,
@@ -12,6 +10,7 @@ import {
     search,
 } from '../../../../../../core/redux/actions/actions.js'
 import { removeComments } from '../../../../../../core/utils.js'
+import { PRESET_PARAM } from '../../../../../../config/filterPresets'
 import {
     getAtlasMappingOptions,
     getAutocompleteValues,
@@ -23,6 +22,9 @@ import Tooltip from '@mui/material/Tooltip'
 
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import InfoIcon from '@mui/icons-material/Info'
+
+import { PresetReset } from '../../PresetControls'
+import { useSearchUrl } from '../../../../useSearchUrl'
 
 // Imported via the '@vendor/react-filter-box' alias (see vite.config.js)
 // rather than the relative path, so Vite's dependency pre-bundler
@@ -203,7 +205,7 @@ const toHumanFriendlyErrorMessage = (errorMessage) => {
 const AdvancedFilter = (props) => {
     const c = useStyles()
     const dispatch = useDispatch()
-    const navigate = useNavigate()
+    const presetId = useSelector((state) => state.get('searchPresetId'))
 
     const activeFilters = useSelector((state) => {
         return state.getIn(['activeFilters'])
@@ -221,13 +223,9 @@ const AdvancedFilter = (props) => {
     const [parsedExpression, setParsedExpression] = useState(null)
     const [firstPass, setFirstPass] = useState(true)
 
-    useEffect(() => {
-        const desiredSearchUrl = `?_adv=${encodeURI(removeComments(advancedFilters))}`
-        const currentURL = new Url(window.location)
-        if (currentURL.pathname + currentURL.query !== desiredSearchUrl) {
-            navigate(desiredSearchUrl, { replace: true })
-        }
-    }, [advancedFilters])
+    const desiredSearchUrl = `?_adv=${encodeURIComponent(removeComments(advancedFilters))}` +
+        (presetId ? `&${PRESET_PARAM}=${encodeURIComponent(presetId)}` : '')
+    useSearchUrl(desiredSearchUrl)
 
     useEffect(() => {
         // On Mount
@@ -378,6 +376,7 @@ const AdvancedFilter = (props) => {
                         <InfoIcon fontSize="inherit" />
                     </IconButton>
                 </Tooltip>
+                <PresetReset />
             </div>
             <ReactFilterBox
                 options={options}
