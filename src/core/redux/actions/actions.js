@@ -2064,10 +2064,8 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
         ) {
             // Clear all following columns
             if (stopPropagate !== true) dispatch(removeFilexColumn(columnId + 1))
-            if (options.active.fs_type === 'file') {
-                // We're selecting a file
-                dispatch(setFilexPreview(options.active))
-            } else {
+            dispatch(setFilexPreview(options.active))
+            if (options.active.fs_type !== 'file') {
                 // We're navigating!
                 // Then add a next one
                 if (stopPropagate !== true || forcePropagate) {
@@ -2169,7 +2167,6 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                         }
                     }
                 }
-                dispatch(setFilexPreview(options.active))
             }
         }
     }

@@ -19,7 +19,7 @@ const mapping = { mappings: { properties: {
     archive: { properties: { mission: keyword, bundle_id: keyword } },
 } } }
 
-const mockAtlas = async (page) => {
+const mockAtlas = async (page, archiveTree = false) => {
     const requests = []
     await page.route(/\/(?:atlas|raws-test)\/_mapping/, (route) =>
         route.fulfill({ json: { backing_index: mapping } }))
@@ -32,6 +32,21 @@ const mockAtlas = async (page) => {
             'gather.common.spacecraft': [{ key: 'perseverance', doc_count: 3 }, { key: 'ingenuity', doc_count: 1 }],
         }
         const isRaws = new URL(route.request().url()).pathname.endsWith('/raws-test/_search')
+        if (archiveTree && dsl.collapse?.field === 'uri') {
+            const parent = dsl.query.bool.must.find((clause) => clause.query_string)?.query_string.query
+            const folder = parent?.includes('\\/data') ? 'images' : 'data'
+            const uri = `atlas:pds4:mars_2020:perseverance:/example_bundle/${folder === 'images' ? 'data/' : ''}${folder}`
+            const hits = parent?.includes('\\/images') ? [] : [folder, 'other'].map((name) => {
+                const itemUri = uri.slice(0, -folder.length) + name
+                return { _source: { uri: itemUri, archive: { uri: itemUri, name, fs_type: 'directory' } } }
+            })
+            const aggregations = Object.fromEntries(Object.entries(dsl.aggs).map(([key, agg]) => [
+                key, { buckets: agg.terms.field === 'archive.bundle_id'
+                    ? [{ key: 'example_bundle', doc_count: 1 }]
+                    : agg.terms.field === 'archive.mission' ? buckets : [] },
+            ]))
+            return route.fulfill({ json: { hits: { total: { value: hits.length }, hits }, aggregations } })
+        }
         const aggs = Object.fromEntries(Object.entries(dsl.aggs || {}).map(([key, agg]) => [
             key, { buckets: isRaws ? (rawsBuckets[agg.terms?.field] ?? []) : buckets },
         ]))
@@ -175,6 +190,36 @@ for (const destination of ['Search', 'Archive Explorer']) {
         await expect(page).toHaveURL(/mission=mars_2020/)
     })
 }
+
+test('Back restores an Archive Explorer folder reached from Home', async ({ page }) => {
+    await mockAtlas(page, true)
+    await page.addInitScript(() => {
+        navigator.clipboard.writeText = async (text) => { window.copiedFilexUrl = text }
+    })
+    const home = async () => {
+        await page.getByRole('button', { name: 'navigation', exact: true }).click()
+        await page.getByRole('link', { name: 'Atlas Home', exact: true }).click()
+    }
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Archive Explorer Mars 2020 · Perseverance', exact: true }).click()
+    await page.getByRole('gridcell', { name: /^example_bundle/ }).click()
+    const folder = (name) => page.getByRole('listitem').locator(`[title="${name}"]`)
+    await folder('data').click()
+    await folder('images').click()
+    await expect(page).toHaveURL(/uri=.*\/example_bundle\/data\/images/)
+    const folderUrl = page.url()
+    await home()
+    await page.getByRole('link', { name: 'Archive Explorer Cassini', exact: true }).click()
+    await expect(page.getByText('/cas', { exact: true })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Featured Missions' })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: /data\/images/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'images', exact: true, level: 5 })).toBeVisible()
+    await expect(page).toHaveURL(folderUrl)
+    await page.getByRole('button', { name: 'copy link to file explorer' }).click()
+    expect(await page.evaluate(() => window.copiedFilexUrl)).toBe(folderUrl)
+})
 
 for (const [mode, query, value] of [
     ['Basic', '_text', "rover's"],
