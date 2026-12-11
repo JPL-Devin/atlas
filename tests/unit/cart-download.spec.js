@@ -5,7 +5,7 @@ import { csvRow } from '../../src/core/downloaders/csvFormat'
 import { compareCartAddedAt, readCart } from '../../src/core/cartStorage'
 import { cartEntryIdentity, historyLimit, historyStorageKey, readHistory, recordDownload, writeHistory } from '../../src/core/downloaders/downloadHistory'
 import { downloadPreviewTree, uniqueProductCount } from '../../src/core/downloaders/downloadPreviewTree'
-import { searchExport } from '../../src/core/downloaders/exportSearch'
+import { scrollExportPages, searchExport } from '../../src/core/downloaders/exportSearch'
 import { createExportFiles } from '../../src/core/downloaders/exportFiles'
 import { CSVCart } from '../../src/core/downloaders/CSV'
 import { CURLCart } from '../../src/core/downloaders/CURL'
@@ -94,6 +94,20 @@ test('all exports clear progress and show errors on rejected initial and scroll 
     } finally {
         axios.defaults.adapter = originalAdapter
     }
+})
+
+test('filtered terminal scroll pages preserve rows and end successfully', async () => {
+    const hit = { _source: { uri: '/a.img' } }
+    const rows = []
+    const terminal = { _scroll_id: 'scroll', hits: { total: { value: 1 } } }
+    await expect(scrollExportPages(
+        async () => ({ data: { _scroll_id: 'scroll', hits: { hits: [hit] } } }),
+        async () => ({ data: terminal }),
+        (hits) => rows.push(...hits),
+        new AbortController().signal
+    )).resolves.toBeUndefined()
+    expect(rows).toEqual([hit])
+    expect(zipSearchPage(terminal, ['src'])).toEqual({ files: [], scrollId: 'scroll', done: true })
 })
 
 test('ZIP keeps a query’s newest release across pages and terminates only at scroll exhaustion', () => {

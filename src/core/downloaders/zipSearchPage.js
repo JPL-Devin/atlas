@@ -1,11 +1,11 @@
 import { ES_PATHS } from '../constants'
 import { getFilename, getIn } from '../utils'
-import { isSearchFile } from './exportSearch'
+import { isSearchFile, searchPageHits } from './exportSearch'
 import { archiveDownloadUrl, inArchiveDirectory } from './archiveLayout'
 
 export const zipSearchPage = (data, productKeys, seen, directoryUri) => {
-    const hits = data?.hits?.hits
-    if (!Array.isArray(hits)) {return { files: [], done: true, failed: true }}
+    const hits = searchPageHits(data)
+    if (!hits) {return { files: [], done: true, failed: true }}
     const files = []
     for (const { _source: source } of hits) {
         for (const key of productKeys) {

@@ -16,12 +16,19 @@ export const downloadSearchScope = (item, type) => {
     return query
 }
 
+export const searchPageHits = (data) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.error != null) {return null}
+    const hits = data.hits?.hits
+    if (hits === undefined) {return []}
+    return Array.isArray(hits) ? hits : null
+}
+
 export async function scrollExportPages(firstPage, nextPage, onPage, signal) {
     try {
         let page = await firstPage()
         while (!signal.aborted) {
-            const hits = page?.data?.hits?.hits
-            if (!Array.isArray(hits)) {throw new Error('Unexpected search response')}
+            const hits = searchPageHits(page?.data)
+            if (!hits) {throw new Error('Unexpected search response')}
             if (!hits.length) {return}
             onPage(hits, page.data.hits.total)
             if (signal.aborted || !page.data._scroll_id) {return}
