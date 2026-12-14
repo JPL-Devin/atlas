@@ -9,12 +9,24 @@ import { formatMappings } from '../../src/facets/FacetBuilder'
 const MISSION = 'gather.common.mission'
 const SPACECRAFT = 'gather.common.spacecraft'
 const PHASE = 'gather.common.mission_phase_name'
+const LOCATION = 'gather.common.geo_location'
 const mapping = formatMappings({ mappings: { properties: {
     gather: { properties: {
-        common: { properties: { mission: { type: 'keyword' }, mission_phase_name: { type: 'keyword' } } },
+        common: { properties: {
+            mission: { type: 'keyword' }, mission_phase_name: { type: 'keyword' }, geo_location: { type: 'geo_point' },
+        } },
         flyby_missions: { properties: { flight_day_number: { type: 'integer' } } },
     } },
 } } })
+
+test('restores and retains mapped geo bounds in preset searches unless explicitly cleared', () => {
+    const current = applyBasicSearchParams({ [LOCATION]: '170,-10,-170,10' }, {}, mapping)
+    expect(current[LOCATION].facets[0].state.bounds).toEqual({ west: 170, south: -10, east: -170, north: 10 })
+    expect(planPresetSwitch(current, {}).kept).toContain(LOCATION)
+    expect(planPresetSwitch(current, {}, [LOCATION]).filters).not.toHaveProperty([LOCATION])
+    const zero = applyBasicSearchParams({ [LOCATION]: '0' }, {}, mapping)
+    expect(planPresetSwitch(zero, {}).kept).toContain(LOCATION)
+})
 
 test('home defines valid instance-local preset IDs and destination-specific queries', () => {
     for (const instance of ['atlas', 'raws']) {

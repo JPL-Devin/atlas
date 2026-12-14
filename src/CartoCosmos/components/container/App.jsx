@@ -14,7 +14,7 @@ import WellKnownTextInput from '../presentational/WellKnownTextInput.jsx'
 
 import { useSelector, useDispatch } from 'react-redux'
 import { MISSIONS_TO_BODIES } from '../../../core/constants'
-import { sAKeys, sASet } from '../../../core/redux/actions/subscribableActions'
+import { getMapBoundaryFilter } from '../../../core/geoFilters'
 import clsx from 'clsx'
 
 /**
@@ -240,6 +240,7 @@ function TargetDropdown(props) {
                     defaultValue={1}
                     onChange={handleChange}
                     value={targetPlanet}
+                    inputProps={{ 'aria-label': 'Map target' }}
                     input={<Input id="grouped-select" />}
                 >
                     {constructItems()}
@@ -261,6 +262,11 @@ export default function App(props) {
     const dispatch = useDispatch()
 
     const [targetPlanet, setTargetPlanet] = useState('None')
+    const searchBounds = useSelector((state) => {
+        if (state.get('filterType') === 'advanced') return null
+        const field = getMapBoundaryFilter(state.getIn(['mappings', 'atlas']))?.facets[0].field
+        return field ? state.getIn(['activeFilters', field, 'facets', 0, 'state', 'bounds']) : null
+    })
 
     const activeMissions = useSelector((state) => {
         return state.getIn(['activeMissions'])
@@ -283,7 +289,6 @@ export default function App(props) {
         if (!bodyLimits.includes(targetPlanet.toLowerCase())) {
             const nextTargetPlanet = mains[0] || 'None'
             if (nextTargetPlanet != targetPlanet) setTargetPlanet(nextTargetPlanet)
-            sASet(sAKeys.MAP_TARGET, mains[0] || 'None')
         }
     }
 
@@ -294,7 +299,6 @@ export default function App(props) {
      */
     const handleChange = (event) => {
         if (event.target.value != targetPlanet) setTargetPlanet(event.target.value)
-        sASet(sAKeys.MAP_TARGET, event.target.value)
     }
 
     return (
@@ -324,7 +328,11 @@ export default function App(props) {
                     />
                     <Paper className={c.paper} elevation={10}>
                         <ConsoleContainer target={targetPlanet} />
-                        <MapContainer target={targetPlanet} firstOpen={props.firstOpen} />
+                        <MapContainer
+                            target={targetPlanet}
+                            firstOpen={props.firstOpen}
+                            searchBounds={searchBounds}
+                        />
                         <WellKnownTextInput />
                     </Paper>
                 </React.Fragment>

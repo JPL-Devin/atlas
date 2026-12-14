@@ -8,6 +8,7 @@ const mapping = { mappings: { properties: {
         common: { properties: {
             mission: keyword, spacecraft: keyword, instrument: keyword, target: keyword,
             product_type: keyword, kind: keyword, mission_phase_name: keyword,
+            geo_location: { type: 'geo_point' },
         } },
         time: { properties: { start_time: { type: 'date' } } },
         flyby_missions: { properties: { flight_day_number: { type: 'integer' } } },
@@ -265,7 +266,7 @@ for (const preset of ['', '&_preset=mars-2020']) {
     })
 }
 
-test('Clearing a Bounding Box in the preset picker also erases the map rectangle', async ({ page }) => {
+test('Clearing Geo Location in the preset picker also erases the map rectangle', async ({ page }) => {
     const requests = await mockAtlas(page)
     await page.goto('/search?_preset=mars-2020')
     await page.getByRole('tab', { name: 'Map', exact: true }).click()
@@ -282,10 +283,11 @@ test('Clearing a Bounding Box in the preset picker also erases the map rectangle
     await page.getByRole('button', { name: 'Filter preset: Mars 2020 (modified), change', exact: true }).click({ timeout: 5000 })
     const picker = page.getByRole('dialog', { name: 'Choose a filter preset' })
     await picker.getByRole('button', { name: /^Artemis II/ }).click()
-    await picker.getByRole('group', { name: 'Keep or clear Bounding Box' }).getByRole('button', { name: 'Clear' }).click()
+    await picker.getByRole('group', { name: 'Keep or clear Geo Location' }).getByRole('button', { name: 'Clear' }).click()
     await picker.getByRole('button', { name: 'Apply and keep 0 filters', exact: true }).click()
-    await expect(page.getByText(/^Map area:/)).toHaveCount(0)
+    await expect(page.getByText(/^Geo Location:/)).toHaveCount(0)
     await expect(geometry).toHaveCount(0)
+    await expect(page).not.toHaveURL(/gather\.common\.geo_location=/)
 })
 
 test('Search presets retain selected criteria, warn on removal, and support Reset', async ({ page }) => {

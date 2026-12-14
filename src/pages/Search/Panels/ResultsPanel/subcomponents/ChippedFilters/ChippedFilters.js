@@ -1,10 +1,8 @@
 import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 
-import { setFieldState, setMapSearchBoundary } from '../../../../../../core/redux/actions/actions'
+import { setFieldState } from '../../../../../../core/redux/actions/actions'
 import { getFilterPreset } from '../../../../../../config/filterPresets'
-
-import { clearDrawnMapBoundary } from '../../../../../../CartoCosmos/js/mapBoundary'
 
 import { getActiveFilterChips } from './activeFilterChips'
 
@@ -51,13 +49,8 @@ const ChippedFilters = () => {
                     label={chip.label}
                     key={chip.id}
                     onDelete={Object.hasOwn(fixedQuery, chip.filterKey) ? undefined : () => {
-                        if (chip.isMapBoundary) {
-                            clearDrawnMapBoundary()
-                            dispatch(setMapSearchBoundary())
-                            return
-                        }
                         dispatch(
-                            setFieldState(chip.filterKey, chip.facetId, {
+                            setFieldState(chip.filterKey, chip.facetId, chip.clearedState ?? {
                                 [chip.stateKey]: !(chip.currentValue || false),
                             })
                         )
