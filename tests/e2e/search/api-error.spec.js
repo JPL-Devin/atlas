@@ -44,7 +44,7 @@ test.describe('Search - API error handling', () => {
         // Topbar and Toolbar must still be reachable even though the
         // search API is failing.
         await expect(page.getByRole('button', { name: 'navigation' })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to cart/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to cart/i })).toBeVisible()
 
         // Body has rendered content (no white screen).
         const bodyHasContent = await page.evaluate(
@@ -68,7 +68,7 @@ test.describe('Search - API error handling', () => {
         await waitForAppReady(page)
 
         // The Topbar cart button is the most reliable click-nav target.
-        await page.getByRole('button', { name: /go to cart/i }).click()
+        await page.getByRole('link', { name: /go to cart/i }).click()
         await page.waitForURL((u) => u.pathname.includes('/cart'), { timeout: 30_000 })
         expect(page.url()).toContain('/cart')
 
@@ -89,7 +89,7 @@ test.describe('Search - API error handling', () => {
         await waitForAppReady(page)
 
         await expect(page.getByRole('button', { name: 'navigation' })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to cart/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to cart/i })).toBeVisible()
     })
 
     test('forcing the search proxy to 500 does not white-screen /archive-explorer', async ({

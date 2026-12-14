@@ -31,6 +31,11 @@ import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined'
 import GridOnOutlinedIcon from '@mui/icons-material/GridOnOutlined'
 
 import {
+    isNewTabClick,
+    openRecordInNewTab,
+} from '../../../../../components/ContextMenu/ContextMenu'
+
+import {
     copyToClipboard,
     getIn,
     getPDSUrl,
@@ -853,7 +858,24 @@ const Overview = (props) => {
                                   value={activeVersion == null ? '' : activeVersion}
                               >
                                   {versions.map((v, idx) => (
-                                      <MenuItem key={idx} value={idx}>
+                                      <MenuItem
+                                          key={idx}
+                                          value={idx}
+                                          onClick={(e) => {
+                                              if (isNewTabClick(e)) {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                          onAuxClick={(e) => {
+                                              if (e.button === 1) {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                      >
                                           {v.versionRaw}
                                       </MenuItem>
                                   ))}

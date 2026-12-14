@@ -19,8 +19,14 @@ import MobileDownloadBar from './MobileDownloadBar/MobileDownloadBar'
 import RemoveFromCartModal from '../Modals/RemoveFromCartModal/RemoveFromCartModal'
 import { cartEntryIdentity, historyStorageKey, readHistory, subscribeHistory } from '../../../core/downloaders/downloadHistory'
 import { getAppConfig } from '../../../core/appConfig'
+import { getPublicUrl } from '../../../core/runtimeConfig'
 import { HASH_PATHS } from '../../../core/constants'
 import { restoreCart, setSnackBarText, undoCartRestore } from '../../../core/redux/actions/actions'
+import {
+    isModifiedClick,
+    isNewTabClick,
+    openUrlInNewTab,
+} from '../../../components/ContextMenu/ContextMenu'
 
 const downloadColumn = 'min(42%, 520px)'
 const cartPath = HASH_PATHS.cart
@@ -172,20 +178,31 @@ const Content = (props) => {
     }
     const segment = (label, count, to, active) => (
         <Link className={c.segment} to={to} aria-current={active ? 'page' : undefined}
-            onClick={active ? (event) => event.preventDefault() : undefined}>
+            onClick={active ? (event) => { if (!isModifiedClick(event)) { event.preventDefault() } } : undefined}>
             {label} <span className={c.count}>{count}</span>
         </Link>
     )
 
+    const fallbackBackUrl = `${getPublicUrl()}${isHistory ? cartPath : HASH_PATHS.search}`
     const review = { union: checkedCount <= 1 || union, setUnion, methodIndex, setMethodIndex, productKeys, setProductKeys, hiddenChecked }
     return (
         <div className={c.Content}>
             <header className={c.header}>
                 <div className={c.headingGroup}>
                     <Tooltip title="Back" arrow>
-                        <IconButton aria-label="return" className={c.back} onClick={() => {
+                        <IconButton aria-label="return" className={c.back} onClick={(e) => {
+                            if (isNewTabClick(e)) {
+                                e.preventDefault()
+                                openUrlInNewTab(fallbackBackUrl)
+                                return
+                            }
                             if (window.history.state?.idx > 0) { navigate(-1) }
                             else { navigate(isHistory ? cartPath : HASH_PATHS.search, { replace: true }) }
+                        }} onAuxClick={(e) => {
+                            if (e.button === 1) {
+                                e.preventDefault()
+                                openUrlInNewTab(fallbackBackUrl)
+                            }
                         }}>
                             <ChevronLeftIcon />
                         </IconButton>

@@ -21,7 +21,7 @@ test.describe('Topbar shell controls', () => {
         await expect(info).toBeVisible()
 
         const infoBox = await info.boundingBox()
-        const cartBox = await page.getByRole('button', { name: /go to cart/i }).boundingBox()
+        const cartBox = await page.getByRole('link', { name: /go to cart/i }).boundingBox()
         expect(infoBox.x).toBeGreaterThan(cartBox.x)
     })
 
@@ -50,9 +50,9 @@ test.describe('Topbar shell controls', () => {
     test('topbar exposes route navigation links to all main routes', async ({ page }) => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {})
-        await expect(page.getByRole('button', { name: /go to image search/i })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to archive explorer/i })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to cart/i })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to api documentation/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to image search/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to archive explorer/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to cart/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to api documentation/i })).toBeVisible()
     })
 })

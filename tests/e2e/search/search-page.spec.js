@@ -29,9 +29,9 @@ test.describe('Search Page', () => {
 
     test('Topbar exposes navigation buttons to other routes', async ({ page }) => {
         await navigateToSearch(page)
-        await expect(page.getByRole('button', { name: /go to image search/i })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to archive explorer/i })).toBeVisible()
-        await expect(page.getByRole('button', { name: /go to cart/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to image search/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to archive explorer/i })).toBeVisible()
+        await expect(page.getByRole('link', { name: /go to cart/i })).toBeVisible()
     })
 
     test('no critical JS errors during search page load', async ({ page }) => {
