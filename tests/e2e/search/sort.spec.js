@@ -120,6 +120,37 @@ test.describe('Search - sort control', () => {
             .toBe('desc')
     })
 
+    test('mobile sort changes update _sort and _order while FiltersPanel is closed', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 375, height: 667 })
+
+        await page.route(/_search/, async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ hits: { total: { value: 0 }, hits: [] } }),
+            })
+        })
+
+        await page.goto('/search?gather.common.mission=mars_2020', {
+            waitUntil: 'domcontentloaded',
+        })
+        await waitForAppReady(page)
+
+        const sortGroup = page.getByRole('group', { name: 'split button' }).first()
+        const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
+        await expect(sortBtn).toBeVisible({ timeout: 20_000 })
+        await sortBtn.click()
+
+        await expect
+            .poll(() => new URL(page.url()).searchParams.get('_order'), { timeout: 10_000 })
+            .toBe('asc')
+        const updatedUrl = new URL(page.url())
+        expect(updatedUrl.searchParams.get('gather.common.mission')).toBe('mars_2020')
+        expect(updatedUrl.searchParams.get('_sort')).toBe('gather.machine_learning.novelty.score')
+    })
+
     test('sort options show friendly field labels, not raw paths', async ({ page }) => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)

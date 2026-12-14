@@ -1,4 +1,7 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
+import { useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
+import Url from 'url-parse'
 
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
@@ -14,6 +17,8 @@ import AdvancedFilterModal from './Modals/AdvancedFilterModal/AdvancedFilterModa
 import AdvancedFilterReturnModal from './Modals/AdvancedFilterReturnModal/AdvancedFilterReturnModal'
 
 import { getAppConfig } from '../../core/appConfig'
+import { HASH_PATHS, URL_SORT_PARAMS } from '../../core/constants'
+import { getSortURLParams } from '../../core/utils'
 
 const useStyles = makeStyles((theme) => ({
     Search: {
@@ -38,9 +43,39 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Search = () => {
+    const navigate = useNavigate()
+    const resultSorting = useSelector((state) => state.getIn(['resultSorting'])).toJS()
+    const isInitialSortSync = useRef(true)
+
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Search | PDS-IMG`
     }, [])
+
+    // Keep sort params in sync even when FiltersPanel is unmounted (e.g. mobile results view)
+    useEffect(() => {
+        if (isInitialSortSync.current) {
+            isInitialSortSync.current = false
+            return
+        }
+        const currentURL = new Url(window.location)
+        const existingParams = window.location.search
+            ? window.location.search
+                  .slice(1)
+                  .split('&')
+                  .filter(
+                      (p) =>
+                          p !== '' &&
+                          !p.startsWith(`${URL_SORT_PARAMS.field}=`) &&
+                          !p.startsWith(`${URL_SORT_PARAMS.direction}=`)
+                  )
+            : []
+        const params = existingParams.concat(getSortURLParams(resultSorting))
+        const desiredSearchUrl =
+            HASH_PATHS.search + (params.length > 0 ? `?${params.join('&')}` : '')
+        if (currentURL.pathname + currentURL.query !== desiredSearchUrl) {
+            navigate(desiredSearchUrl, { replace: true })
+        }
+    }, [resultSorting.field, resultSorting.direction])
 
     const c = useStyles()
 
