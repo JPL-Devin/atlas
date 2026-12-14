@@ -47,6 +47,11 @@ body > #root > div:first-child {
 .fade-in {
     animation: fadeIn ease-in-out 0.3s;
 }
+@media (prefers-reduced-motion: reduce) {
+    .fade-in {
+        animation: none;
+    }
+}
 @keyframes fadeIn {
     0% {
         opacity: 0;

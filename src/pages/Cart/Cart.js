@@ -1,26 +1,22 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
-import { getAppConfig } from '../../core/appConfig'
-import Title from './Title/Title'
 import Content from './Content/Content'
 
 const useStyles = makeStyles((theme) => ({
     Cart: {
-        width: '100%',
-        height: '100%',
-        color: theme.palette.text.primary,
-        overflow: 'hidden',
+        'width': '100%',
+        'height': '100%',
+        'color': theme.palette.text.primary,
+        'background': theme.palette.swatches.grey.grey100,
+        'overflow': 'hidden',
+        '& .MuiButton-root, & .MuiToggleButton-root': { textTransform: 'none' },
     },
 }))
 
-const Cart = (props) => {
-    useEffect(() => {
-        document.title = `${getAppConfig().appTitle} - Cart | PDS-IMG`
-    }, [])
-
+const Cart = () => {
     const c = useStyles()
 
     const theme = useTheme()
@@ -28,7 +24,6 @@ const Cart = (props) => {
 
     return (
         <div className={c.Cart}>
-            <Title />
             <Content isMobile={isMobile} />
         </div>
     )

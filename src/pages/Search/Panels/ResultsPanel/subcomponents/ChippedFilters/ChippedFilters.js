@@ -2,6 +2,7 @@ import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 
 import { setFieldState } from '../../../../../../core/redux/actions/actions'
+import { getFilterPreset } from '../../../../../../config/filterPresets'
 
 import { getActiveFilterChips } from './activeFilterChips'
 
@@ -36,6 +37,8 @@ const ChippedFilters = () => {
         return state.getIn(['activeFilters'])
     }).toJS()
 
+    const presetId = useSelector((state) => state.get('searchPresetId'))
+    const fixedQuery = getFilterPreset(presetId)?.query || {}
     const chips = getActiveFilterChips(activeFilters)
 
     return (
@@ -45,7 +48,7 @@ const ChippedFilters = () => {
                     className={c.chip}
                     label={chip.label}
                     key={chip.id}
-                    onDelete={() => {
+                    onDelete={Object.hasOwn(fixedQuery, chip.filterKey) ? undefined : () => {
                         dispatch(
                             setFieldState(chip.filterKey, chip.facetId, chip.clearedState ?? {
                                 [chip.stateKey]: !(chip.currentValue || false),

@@ -42,4 +42,6 @@ export const filenameSpecs = {
     ody,
     phx,
     scalpss,
+    'insight.raws': nsyt,
+    'cassini.raws': cas,
 }
