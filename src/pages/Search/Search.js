@@ -1,7 +1,6 @@
-import React, { useEffect, useRef } from 'react'
-import { useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
-import Url from 'url-parse'
+import React, { useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
@@ -17,8 +16,9 @@ import AdvancedFilterModal from './Modals/AdvancedFilterModal/AdvancedFilterModa
 import AdvancedFilterReturnModal from './Modals/AdvancedFilterReturnModal/AdvancedFilterReturnModal'
 
 import { getAppConfig } from '../../core/appConfig'
-import { HASH_PATHS } from '../../core/constants'
+import { initializeSearchEntry } from '../../core/redux/actions/actions'
 import { getSortURLParams, removeComments } from '../../core/utils'
+import { PRESET_PARAM } from '../../config/filterPresets'
 import { getSearchURL } from './Panels/FiltersPanel/subcomponents/FilterList/FilterList'
 
 const useStyles = makeStyles((theme) => ({
@@ -44,12 +44,29 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Search = () => {
+    const location = useLocation()
     const navigate = useNavigate()
+    const dispatch = useDispatch()
+    const mappingReady = useSelector((state) => Boolean(state.getIn(['mappings', 'atlas'])?.groups))
+    const initializedEntry = useSelector((state) => state.get('initializedSearchEntry'))
+    const presetId = useSelector((state) => state.get('searchPresetId'))
     const filterType = useSelector((state) => state.getIn(['filterType']))
     const activeFilters = useSelector((state) => state.getIn(['activeFilters'])).toJS()
     const advancedFilters = useSelector((state) => state.getIn(['advancedFilters']))
     const resultSorting = useSelector((state) => state.getIn(['resultSorting'])).toJS()
     const isInitialSortSync = useRef(true)
+    const [entry] = useState(() => ({
+        key: location.state?.searchEntryKey ?? location.key,
+        query: Object.fromEntries(new URLSearchParams(location.search)),
+        fromHome: location.state?.fromHome === true,
+    }))
+    const ready = initializedEntry != null && (!entry.fromHome || initializedEntry === entry.key)
+
+    useEffect(() => {
+        if (mappingReady && !ready) {
+            dispatch(initializeSearchEntry(entry))
+        }
+    }, [dispatch, entry, mappingReady, ready])
 
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Search | PDS-IMG`
@@ -61,15 +78,22 @@ const Search = () => {
             isInitialSortSync.current = false
             return
         }
-        const currentURL = new Url(window.location)
+        if (!ready) {
+            return
+        }
         const desiredSearchUrl =
             filterType === 'advanced'
-                ? `${HASH_PATHS.search}?${[`_adv=${encodeURI(removeComments(advancedFilters))}`]
+                ? `?${[`_adv=${encodeURIComponent(removeComments(advancedFilters))}`]
+                      .concat(presetId ? [`${PRESET_PARAM}=${encodeURIComponent(presetId)}`] : [])
                       .concat(getSortURLParams(resultSorting))
                       .join('&')}`
-                : getSearchURL(activeFilters, resultSorting)
-        if (currentURL.pathname + currentURL.query !== desiredSearchUrl) {
-            navigate(desiredSearchUrl, { replace: true })
+                : getSearchURL(activeFilters, presetId, resultSorting)
+        const search = new URL(desiredSearchUrl, window.location.href).search
+        if (location.search !== search) {
+            const state = location.state?.fromHome
+                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
+                : location.state
+            navigate({ search }, { replace: true, state })
         }
     }, [resultSorting.field, resultSorting.direction])
 
@@ -81,7 +105,7 @@ const Search = () => {
     return (
         <div className={c.Search}>
             <div className={`${c.mainWorkspace} ${c.workspace}`}>
-                <FiltersPanel mobile={isMobile} />
+                <FiltersPanel mobile={isMobile} ready={ready} />
                 <ResultsPanel mobile={isMobile} />
             </div>
             <AddFilterModal />

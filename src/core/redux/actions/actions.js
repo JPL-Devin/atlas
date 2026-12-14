@@ -19,12 +19,16 @@ import {
     getPDSUrl,
     splitUri,
     mergeFields,
+    mergeKeywordValues,
     removeComments,
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
+import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
+import { applyBasicSearchParams, applyPresetQuery, makePresetFilters, planPresetSwitch } from '../../searchPresetState'
+import { clearDrawnMapBoundary } from '../../../CartoCosmos/js/mapBoundary'
 
 // Just a quick way to remember
 let lastDSL = {}
@@ -89,6 +93,8 @@ let flatActions = [
     'SET_INITIAL_ACTIVE_FILTERS',
     'ADD_ACTIVE_FILTERS',
     'UPDATE_ACTIVE_FILTERS',
+    'SET_SEARCH_PRESET_STATE',
+    'SET_INITIALIZED_SEARCH_ENTRY',
     'REMOVE_ACTIVE_FILTERS',
     'CLEAR_ACTIVE_FILTERS',
     'UPDATE_ACTIVE_MISSIONS',
@@ -367,6 +373,13 @@ export const clearActiveFilters = () => {
 
 export const resetFilters = () => {
     return (dispatch, getState) => {
+        const state = getState()
+        const presetId = state.get('searchPresetId')
+        if (presetId && state.get('filterType') === 'basic') {
+            dispatch(setAdvancedFilters(null, true))
+            dispatch(changeSearchPreset(presetId, { reset: true }))
+            return
+        }
         dispatch(clearActiveFilters())
 
         const defaultFilterValues = getAppConfig().defaultFilterValues
@@ -381,6 +394,72 @@ export const resetFilters = () => {
         dispatch(clearResults())
         dispatch(search(0, true))
     }
+}
+
+const setPresetState = (payload) => ({ type: ACTIONS.SET_SEARCH_PRESET_STATE, payload })
+
+const applyUrlSort = (dispatch, state, query) => {
+    const urlSortField = query?.[URL_SORT_PARAMS.field]
+    const urlSortDirection = query?.[URL_SORT_PARAMS.direction]
+    const validUrlDirection =
+        urlSortDirection === 'asc' || urlSortDirection === 'desc' ? urlSortDirection : null
+    if (urlSortField || validUrlDirection) {
+        const currentSorting = state.getIn(['resultSorting']).toJS()
+        dispatch({
+            type: ACTIONS.SET_RESULT_SORTING,
+            payload: {
+                ...currentSorting,
+                ...(urlSortField ? { field: urlSortField } : {}),
+                ...(validUrlDirection ? { direction: validUrlDirection } : {}),
+            },
+        })
+    }
+}
+
+export const initializeSearchEntry = ({ key, query, fromHome }) => (dispatch, getState) => {
+    const state = getState()
+    const initialized = state.get('initializedSearchEntry')
+    if (initialized != null && (!fromHome || initialized === key)) {
+        return
+    }
+    const mapping = state.getIn(['mappings', 'atlas'])
+    const preset = getFilterPreset(query[PRESET_PARAM])
+    if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
+        applyUrlSort(dispatch, state, query)
+        const presetId = preset && preset.id !== 'all' ? preset.id : null
+        const defaults = makePresetFilters(mapping, preset)
+        const advanced = getAppConfig().enableAdvancedFilters && Object.hasOwn(query, '_adv')
+        const filters = advanced ? defaults : applyBasicSearchParams(query, defaults, mapping)
+        dispatch(setFilterType(advanced ? 'advanced' : 'basic', true))
+        dispatch(setAdvancedFilters(advanced ? query._adv : null, true))
+        dispatch(setPresetState({
+            presetId, filters: applyPresetQuery(preset, filters, mapping),
+            entry: presetId ? { presetId, query: { ...query } } : null,
+        }))
+        dispatch(search(0, true))
+    } else {
+        dispatch(search(0, true, null, { query }))
+    }
+    dispatch({ type: ACTIONS.SET_INITIALIZED_SEARCH_ENTRY, payload: key })
+}
+
+export const changeSearchPreset = (id, { reset = false, clearKeys = [] } = {}) => (dispatch, getState) => {
+    const state = getState()
+    const current = state.get('activeFilters').toJS()
+    const mapping = state.getIn(['mappings', 'atlas'])
+    const preset = getFilterPreset(id)
+    const presetId = preset && preset.id !== 'all' ? preset.id : null
+    const entry = state.get('searchPresetEntry')
+    const defaults = makePresetFilters(mapping, preset)
+    const { filters, kept: retainedKeys } = reset
+        ? { filters: applyBasicSearchParams(entry?.presetId === presetId ? entry.query : {}, defaults, mapping), kept: [] }
+        : planPresetSwitch(current, defaults, [...clearKeys, ...Object.keys(preset?.query || {})])
+    if (current.bounding_box && !filters.bounding_box) {
+        clearDrawnMapBoundary()
+    }
+    dispatch(setPresetState({ filters: applyPresetQuery(preset, filters, mapping), presetId, entry, retainedKeys }))
+    dispatch(clearResults())
+    dispatch(search(0, true))
 }
 
 /**
@@ -567,11 +646,16 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                         buckets.push(newBucket)
                     })
                 }
-                // We merge on keywords so that users can always see the full list
-                activeFilters[filter].facets[i].fields = mergeFields(
-                    activeFilters[filter].facets[i].fields,
-                    buckets
-                )
+                if (facet.component === 'list' && getState().get('filterType') !== 'advanced') {
+                    keywordCounts.set(filter, { queryKey: currentFacetsQueryKey, buckets })
+                    activeFilters[filter].facets[i].fields = mergeKeywordValues(
+                        keywordBaselines.get(filter)?.values || [], buckets, facet.state
+                    )
+                } else {
+                    activeFilters[filter].facets[i].fields = mergeFields(
+                        activeFilters[filter].facets[i].fields, buckets
+                    )
+                }
             } else if (facet.type == 'geo_bounding_box') {
                 if (geoLngLatBuckets != null)
                     if (facet.term == 'lat') {
@@ -626,70 +710,12 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
  * @return {Object} nextActiveFilters
  */
 const applyUrlQuery = (dispatch, url, nextActiveFilters, atlasMapping) => {
-    let isAdvancedFilter = false
-    Object.keys(url.query).forEach((q) => {
-        // In case coming from record page
-        if (q === 'id') return
-        if (q === URL_SORT_PARAMS.field || q === URL_SORT_PARAMS.direction) {
-            return
-        }
-        // skip the rest if the url is advanced
-        if (isAdvancedFilter) return
-        if (q === '_adv') {
-            isAdvancedFilter = true
-            dispatch(setAdvancedFilters(decodeURI(url.query[q]), true))
-            dispatch(setFilterType('advanced'))
-        } else {
-            let qSplit = q.split('.')
-            const q2 = qSplit[qSplit.length - 1].split('-')
-            const qMain = q
-            const qIdx = parseInt(q2[1] || '0')
-            qSplit = qSplit.join('..groups..').split('..')
-            if (qSplit.length === 2) qSplit.unshift('default')
-            const addFilter = getIn(atlasMapping.groups, qSplit) || {}
-
-            let filterState = {}
-            if (q[0] === '_') {
-                filterState.input = url.query[q]
-            } else {
-                url.query[q].split(',').forEach((v) => {
-                    // Check if this is a range parameter (contains _to_)
-                    if (v.includes('_to_')) {
-                        const [min, max] = v.split('_to_').map(decodeURI)
-                        const filter = nextActiveFilters?.[qMain] || addFilter
-                        const facet = filter?.facets?.[qIdx]
-
-                        if (facet?.component === 'date_range') {
-                            // Date range format
-                            filterState.daterange = {
-                                start: min || '',
-                                end: max || '',
-                            }
-                        } else if (
-                            facet?.component === 'input_range' ||
-                            facet?.component === 'slider_range'
-                        ) {
-                            // Numeric range format
-                            filterState.range = [
-                                min !== '' ? parseFloat(min) : null,
-                                max !== '' ? parseFloat(max) : null,
-                            ]
-                        }
-                    } else {
-                        // Regular keyword filter
-                        filterState[v] = true
-                    }
-                })
-            }
-            if (nextActiveFilters[qMain] == null && addFilter?.facets?.[qIdx] != null) {
-                addFilter.facets[qIdx].state = filterState
-                nextActiveFilters[qMain] = addFilter
-            } else if (nextActiveFilters?.[qMain]?.facets?.[qIdx] != null) {
-                nextActiveFilters[qMain].facets[qIdx].state = filterState
-            }
-        }
-    })
-    return nextActiveFilters
+    if (getAppConfig().enableAdvancedFilters && Object.hasOwn(url.query, '_adv')) {
+        dispatch(setAdvancedFilters(url.query._adv, true))
+        dispatch(setFilterType('advanced', true))
+        return nextActiveFilters
+    }
+    return applyBasicSearchParams(url.query, nextActiveFilters, atlasMapping)
 }
 
 const getSecondaryAggs = () => {
@@ -717,6 +743,8 @@ const FACETS_ES_TIMEOUT = '20s'
 let currentFacetsQuery = null
 let currentFacetsQueryKey = null
 const facetsRequests = { secondary: null, filter: null }
+const keywordBaselines = new Map()
+const keywordCounts = new Map()
 // The query the mission and map aggs were last requested for
 let secondaryQueryKey = null
 
@@ -733,11 +761,11 @@ const abortFacetsRequest = (dispatch, slot) => {
     }
 }
 
-const requestFacets = (dispatch, getState, slot, aggs, filterKeys) => {
+const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = currentFacetsQuery) => {
     abortFacetsRequest(dispatch, slot)
 
     const dsl = {
-        query: currentFacetsQuery,
+        query,
         size: 0,
         track_total_hits: false,
         timeout: FACETS_ES_TIMEOUT,
@@ -836,7 +864,52 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     if (!force && status != null && status !== facetsStatuses.ERROR) {
         return
     }
-    requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey])
+    const filter = state.getIn(['activeFilters', filterKey]).toJS()
+    const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
+    const query = isKeywordList && state.get('filterType') !== 'advanced'
+        ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
+        : currentFacetsQuery
+    requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey], query)
+    if (isKeywordList && state.get('filterType') !== 'advanced') {
+        loadKeywordBaseline(dispatch, getState, filterKey, filterAggs[filterKey])
+    }
+}
+
+const loadKeywordBaseline = (dispatch, getState, filterKey, agg) => {
+    if (keywordBaselines.has(filterKey)) {
+        return
+    }
+    const baseline = { values: [] }
+    keywordBaselines.set(filterKey, baseline)
+    const dsl = {
+        query: buildSearchQuery(getState(), {}).query,
+        size: 0,
+        track_total_hits: false,
+        timeout: FACETS_ES_TIMEOUT,
+        aggs: { [filterKey]: agg },
+    }
+    axios.post(`${domain}${endpoints.search}`, dsl, getHeader()).then((response) => {
+        if (!isCacheableSearchResponse(response)) {
+            throw new Error('Incomplete filter baseline')
+        }
+        const result = response.data.aggregations?.[filterKey]
+        baseline.values = result?.nested
+            ? result.nested.buckets.map((bucket) => ({ key: bucket.key, doc_count: bucket.reverse_nested?.doc_count ?? bucket.doc_count }))
+            : result?.buckets || []
+        const counts = keywordCounts.get(filterKey)
+        const filter = getState().getIn(['activeFilters', filterKey])?.toJS()
+        if (!filter || counts?.queryKey !== currentFacetsQueryKey || getState().get('filterType') === 'advanced') {
+            return
+        }
+        filter.facets.forEach((facet) => {
+            if (facet.type === 'keyword' && facet.component === 'list') {
+                facet.fields = mergeKeywordValues(baseline.values, counts.buckets, facet.state)
+            }
+        })
+        dispatch(updateActiveFilters({ [filterKey]: filter }))
+    }).catch(() => {
+        keywordBaselines.delete(filterKey)
+    })
 }
 
 /**
@@ -938,7 +1011,7 @@ export const loadFilterFacets = (force) => {
  * @param {Object} activeFilters
  * @return {{query: Object, aggs: Object}}
  */
-const buildSearchQuery = (state, activeFilters) => {
+export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {}) => {
     const filterType = state.getIn(['filterType'])
 
     // Make aggs from filter.field and filter.props.fields
@@ -1242,7 +1315,9 @@ const buildSearchQuery = (state, activeFilters) => {
                                             },
                                         },
                                     })
-                                } else if (facet.state[value]) {
+                                } else if (facet.state[value] && !(
+                                    filter === skipCheckedFilter && facet.type === 'keyword' && facet.component === 'list'
+                                )) {
                                     query.bool = query.bool || {
                                         must: [],
                                     }
@@ -1337,21 +1412,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         // Capture a search url's state into the filters first so that one search covers it
         if (url != null && Object.keys(url.query).length > 0) {
             const urlState = getState()
-            const urlSortField = url.query[URL_SORT_PARAMS.field]
-            const urlSortDirection = url.query[URL_SORT_PARAMS.direction]
-            const validUrlDirection =
-                urlSortDirection === 'asc' || urlSortDirection === 'desc' ? urlSortDirection : null
-            if (urlSortField || validUrlDirection) {
-                const currentSorting = urlState.getIn(['resultSorting']).toJS()
-                dispatch({
-                    type: ACTIONS.SET_RESULT_SORTING,
-                    payload: {
-                        ...currentSorting,
-                        ...(urlSortField ? { field: urlSortField } : {}),
-                        ...(validUrlDirection ? { direction: validUrlDirection } : {}),
-                    },
-                })
-            }
+            applyUrlSort(dispatch, urlState, url.query)
             const nextActiveFilters = applyUrlQuery(
                 dispatch,
                 url,
@@ -2070,10 +2131,8 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
         ) {
             // Clear all following columns
             if (stopPropagate !== true) dispatch(removeFilexColumn(columnId + 1))
-            if (options.active.fs_type === 'file') {
-                // We're selecting a file
-                dispatch(setFilexPreview(options.active))
-            } else {
+            dispatch(setFilexPreview(options.active))
+            if (options.active.fs_type !== 'file') {
                 // We're navigating!
                 // Then add a next one
                 if (stopPropagate !== true || forcePropagate) {
@@ -2175,7 +2234,6 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                         }
                     }
                 }
-                dispatch(setFilexPreview(options.active))
             }
         }
     }
@@ -2519,14 +2577,18 @@ export const getArchiveExplorerPath = (uri) => {
  * @param {string} uri
  * @param {function} navigate - react-router navigate
  */
+export const resetArchiveExplorer = () => (dispatch) => {
+    usedURLState = false
+    dispatch(removeFilexColumn(0))
+    dispatch(setFilexPreview({}))
+    dispatch({ type: ACTIONS.SET_LAST_FILEX_FILTER_DOC, payload: null })
+}
+
 export const openInArchiveExplorer = (uri, navigate) => {
     return (dispatch) => {
         const path = getArchiveExplorerPath(uri)
         if (path == null) return
-        usedURLState = false
-        dispatch(removeFilexColumn(0))
-        dispatch(setFilexPreview({}))
-        dispatch({ type: ACTIONS.SET_LAST_FILEX_FILTER_DOC, payload: null })
+        dispatch(resetArchiveExplorer())
         navigate(path)
     }
 }
