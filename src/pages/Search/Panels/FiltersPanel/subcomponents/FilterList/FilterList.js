@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
 import { getSortURLParams } from '../../../../../../core/utils'
+import { encodeGeoState } from '../../../../../../core/geoFilters'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
 import { getFilterPreset, PRESET_PARAM } from '../../../../../../config/filterPresets'
 import { getFilterDisplayGroups } from '../../../../../../facets/filterDisplayOrder'
@@ -47,6 +48,13 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
         if (activeFilters[filter].facets) {
             activeFilters[filter].facets.forEach((f, idx) => {
                 switch (f.type) {
+                    case 'geo_bounds': {
+                        const value = encodeGeoState(f.state)
+                        if (value) {
+                            values.push(value)
+                        }
+                        break
+                    }
                     case 'query_string':
                         if (f.state && f.state.input) values.push(encodeURIComponent(f.state.input))
                         break

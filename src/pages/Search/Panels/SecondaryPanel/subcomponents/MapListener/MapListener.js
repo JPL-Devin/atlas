@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import PropTypes from 'prop-types'
 import { useNavigate } from 'react-router-dom'
@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import {
     sAKeys,
     sASubscribe,
-    sAGet,
+    sAUnsubscribe,
 } from '../../../../../../core/redux/actions/subscribableActions.js'
 import { HASH_PATHS, ES_PATHS, AVAILABLE_URI_SIZES } from '../../../../../../core/constants'
 import { getIn, getPDSUrl } from '../../../../../../core/utils'
@@ -21,16 +21,47 @@ import {
 window.clusterGroup = null
 window.footprintsLayer = null
 window.geoGridLayer = null
-const targetPath = '_source.gather.common.target'
-const geoLocPath = '_source.gather.common.geo_location'
-const geoFptPath = '_source.gather.common.geo_footprint'
-let hoverInfo = null
-let gridHoverInfo = null
+const targetPath = ['_source', ...ES_PATHS.target]
+const geoLocPath = ['_source', ...ES_PATHS.geo_location]
+const geoFptPath = ['_source', ...ES_PATHS.geo_footprint]
+const matchesTarget = (result, target) => {
+    const value = getIn(result, targetPath)
+    const targets = Array.isArray(value) ? value : [value]
+    return targets.some((name) => typeof name === 'string' && name.toLowerCase() === target)
+}
+
+const previewCaptionHeight = 27
+const previewGap = 10
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
+
+const getPreviewPlacement = (viewport, bounds, anchor) => {
+    const candidates = [
+        { side: 'above', size: bounds.top - previewGap - previewCaptionHeight },
+        { side: 'below', size: viewport.height - bounds.bottom - previewGap - previewCaptionHeight },
+        { side: 'left', size: bounds.left - previewGap },
+        { side: 'right', size: viewport.width - bounds.right - previewGap },
+    ]
+    const preferredSize = Math.min(180, viewport.width)
+    const { side, size } = candidates.find(({ size }) => size >= preferredSize)
+        || candidates.reduce((best, candidate) => candidate.size > best.size ? candidate : best)
+    const width = Math.max(0, Math.min(size, preferredSize, viewport.height - previewCaptionHeight))
+    const height = width + previewCaptionHeight
+    const left = {
+        left: bounds.left - previewGap - width,
+        right: bounds.right + previewGap,
+    }[side] ?? clamp(anchor.x - width / 2, 0, viewport.width - width)
+    const top = {
+        above: bounds.top - previewGap - height,
+        below: bounds.bottom + previewGap,
+    }[side] ?? clamp(anchor.y - height / 2, 0, viewport.height - height)
+    return { side, width, height, left, top }
+}
 
 const MapListener = (props) => {
-    const { parentClass, firstOpen } = props
+    const { firstOpen, visible } = props
 
     const navigate = useNavigate()
+    const closePreview = useRef(null)
 
     const results = useSelector((state) => {
         const r = state.getIn(['results'])
@@ -50,10 +81,8 @@ const MapListener = (props) => {
             if (pos) {
                 let target = window.CartoCosmosMap._target || 'None'
                 target = target.toLowerCase()
-                const targetList = getIn(result, targetPath) || []
-                if (targetList.includes(target)) {
-                    const lng = pos[1]
-                    const lat = pos[0]
+                if (matchesTarget(result, target)) {
+                    const [lng, lat] = pos
                     window.circleMarker = L.circleMarker([lat, lng], {
                         radius: 5,
                         color: 'white',
@@ -67,9 +96,9 @@ const MapListener = (props) => {
             }
         }
     }
-    const updateClusters = (mapTarget) => {
+    const updateClusters = () => {
         // Add cluster results to Map
-        if (window.CartoCosmosMap && firstOpen) {
+        if (window.CartoCosmosMap) {
             if (window.clusterGroup != null) window.CartoCosmosMap.removeLayer(window.clusterGroup)
             window.clusterGroup = L.markerClusterGroup({ maxClusterRadius: 40 })
             const icon = L.divIcon({
@@ -79,31 +108,25 @@ const MapListener = (props) => {
                 iconAnchor: [6, 6],
             })
 
-            mapTarget = mapTarget.toLowerCase()
+            const mapTarget = window.CartoCosmosMap._target.toLowerCase()
             results.forEach((r) => {
                 const pos = getIn(r, geoLocPath)
-                if (pos) {
-                    const targetList = getIn(r, targetPath) || []
-                    if (targetList.includes(mapTarget)) {
-                        const lng = pos[0]
-                        const lat = pos[1]
-                        const marker = L.marker([lat, lng], { icon: icon })
-                            .on('click', handleClick)
-                            .on('add', bindMiddleClick)
-                            .on('mouseover', handleHover)
-                            .on('mouseout', handleLeave)
-                        marker.data = r
-                        window.clusterGroup.addLayer(marker)
-                    }
+                if (pos && matchesTarget(r, mapTarget)) {
+                    const [lng, lat] = pos
+                    const marker = L.marker([lat, lng], { icon: icon })
+                        .on('click', handleClick)
+                        .on('add', bindMiddleClick)
+                        .on('mouseover', handleHover)
+                    marker.data = r
+                    window.clusterGroup.addLayer(marker)
                 }
             })
             if (window.clusterGroupOn === true)
-                window.CartoCosmosMap.addLayer(window.footprintsLayer)
+                window.CartoCosmosMap.addLayer(window.clusterGroup)
         }
     }
-    const updateFootprints = (mapTarget) => {
-        // Add cluster results to Map
-        if (window.CartoCosmosMap && firstOpen) {
+    const updateFootprints = () => {
+        if (window.CartoCosmosMap) {
             if (window.footprintsLayer != null)
                 window.CartoCosmosMap.removeLayer(window.footprintsLayer)
 
@@ -111,18 +134,17 @@ const MapListener = (props) => {
                 type: 'FeatureCollection',
                 features: [],
             }
+            const mapTarget = window.CartoCosmosMap._target.toLowerCase()
             results.forEach((r) => {
                 const fpt = getIn(r, geoFptPath)
-                if (fpt) {
+                if (fpt && matchesTarget(r, mapTarget)) {
                     geojson.features.push({
                         type: 'Feature',
                         properties: {
                             uri: getIn(r._source, ES_PATHS.source),
-                            pds_archive: {
-                                file_name: getIn(r._source, ES_PATHS.file_name),
-                            },
                             gather: {
                                 pds_archive: {
+                                    file_name: getIn(r._source, ES_PATHS.file_name),
                                     related: { browse: { uri: getIn(r._source, ES_PATHS.thumb) } },
                                 },
                             },
@@ -145,15 +167,7 @@ const MapListener = (props) => {
                     }
                 },
                 onEachFeature: function (feature, layer) {
-                    layer.on('mouseover', function (e) {
-                        layer.setStyle({ fillOpacity: 0.15, weight: '3' })
-                        handleHover(e)
-                    })
-                    layer.on('mouseout', function (e) {
-                        layer.setStyle({ fillOpacity: 0.05, weight: '2' })
-                        if (gridHoverInfo) gridHoverInfo.remove()
-                        handleLeave()
-                    })
+                    layer.on('mouseover', handleHover)
                     layer.on('click', handleClick)
                     layer.on('add', bindMiddleClick)
                 },
@@ -168,7 +182,7 @@ const MapListener = (props) => {
 
     const updateGeoGrid = () => {
         // Add geo grid to Map
-        if (window.CartoCosmosMap && geoGrid && firstOpen) {
+        if (window.CartoCosmosMap && geoGrid) {
             if (window.geoGridLayer != null) window.CartoCosmosMap.removeLayer(window.geoGridLayer)
 
             const geojson = {
@@ -208,28 +222,13 @@ const MapListener = (props) => {
                     }
                 },
                 onEachFeature: function (feature, layer) {
-                    layer.on('mouseover', function (e) {
-                        layer.setStyle({ weight: '2' })
-                        gridHoverInfo = document.createElement('div')
-                        gridHoverInfo.textContent = feature.properties.count
-                        gridHoverInfo.style.background = '#f7f7f7'
-                        gridHoverInfo.style.height = '20px'
-                        gridHoverInfo.style.lineHeight = '20px'
-                        gridHoverInfo.style.position = 'fixed'
-                        gridHoverInfo.style.top = `${e.originalEvent.y - 10}px`
-                        gridHoverInfo.style.left = `${e.originalEvent.x + 30}px`
-                        gridHoverInfo.style.padding = '0px 10px'
-                        gridHoverInfo.style.textAlign = 'center'
-                        gridHoverInfo.style.color = 'black'
-                        gridHoverInfo.style.boxShadow = '0px 1px 3px 0px rgba(0,0,0,0.2)'
-                        gridHoverInfo.style.borderRadius = '2px'
-                        gridHoverInfo.style.zIndex = 99999
-                        document.body.appendChild(gridHoverInfo)
+                    layer.bindTooltip(String(feature.properties.count), {
+                        sticky: true,
+                        direction: 'right',
+                        offset: [20, 0],
                     })
-                    layer.on('mouseout', function () {
-                        layer.setStyle({ weight: '0' })
-                        if (gridHoverInfo) gridHoverInfo.remove()
-                    })
+                    layer.on('tooltipopen', () => layer.setStyle({ weight: '2' }))
+                    layer.on('tooltipclose', () => layer.setStyle({ weight: '0' }))
                 },
             }
 
@@ -269,40 +268,41 @@ const MapListener = (props) => {
         }, 200)
     }
     const handleHover = (e) => {
-        const parentDiv = document.getElementsByClassName(parentClass)[0]
-        if (!parentDiv) return
+        const map = window.CartoCosmosMap
+        if (!map || e.originalEvent?.buttons || map.dragging?.moving()) return
 
-        const s = e.target.data
-            ? getIn(e.target, 'data._source')
-            : getIn(e.target, 'feature.properties')
+        closePreview.current?.()
 
-        handleLeave()
-
-        if (e.target._icon) e.target._icon.children[0].style.background = 'red'
-
-        if (hoverInfo == null) {
-            hoverInfo = document.createElement('div')
-            hoverInfo.id = '_MapListener_hover_info'
-        }
-
+        const layer = e.target
+        const element = layer.getElement()
+        const pin = element?.querySelector('.marker-pin')
+        if (pin) pin.style.background = 'red'
+        else layer.setStyle({ fillOpacity: 0.15, weight: '3' })
+        const s = layer.data ? getIn(layer, 'data._source') : getIn(layer, 'feature.properties')
         const release_id = getIn(s, ES_PATHS.release_id)
-
         const thumb_id = getIn(s, ES_PATHS.thumb)
-
         const imgURL = getPDSUrl(thumb_id, release_id, AVAILABLE_URI_SIZES.sm)
 
-        const width = 180
-        /*
-        let markup = [
-            `<img src="${imgURL}" width="${width}" height="${width}" style="object-fit: contain;" />`,
-            `<div style="padding: 4px 8px; text-align: center; overflow: hidden; text-overflow: ellipsis;">`,
-            getIn(s, 'pds_archive.file_name'),
-            '</div>',
-        ].join('\n')
-        hoverInfo.innerHTML = markup
-        */
+        const container = map.getContainer()
+        const viewport = container.getBoundingClientRect()
+        const rect = (pin || element)?.getBoundingClientRect()
+        const anchor = pin ? {
+            x: rect.left + rect.width / 2 - viewport.left,
+            y: rect.top + rect.height / 2 - viewport.top,
+        } : e.containerPoint
+        const anchorBounds = { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y }
+        const bounds = rect ? {
+            left: rect.left - viewport.left,
+            right: rect.right - viewport.left,
+            top: rect.top - viewport.top,
+            bottom: rect.bottom - viewport.top,
+        } : anchorBounds
+        let placement = getPreviewPlacement(viewport, bounds, anchor)
+        if (!pin && placement.width === 0) placement = getPreviewPlacement(viewport, anchorBounds, anchor)
+        const { side, width, height, left, top } = placement
 
-        hoverInfo.replaceChildren();
+        const hoverInfo = document.createElement('div')
+        hoverInfo.id = '_MapListener_hover_info'
 
         const hoverInfoImg = document.createElement('img')
         hoverInfoImg.src = imgURL
@@ -316,12 +316,12 @@ const MapListener = (props) => {
         hoverInfoDiv.style.textAlign = 'center'
         hoverInfoDiv.style.overflow = 'hidden'
         hoverInfoDiv.style.textOverflow = 'ellipsis'
-        hoverInfoDiv.textContent = getIn(s, 'gather.pds_archive.file_name')
+        hoverInfoDiv.textContent = getIn(s, ES_PATHS.file_name)
         hoverInfo.appendChild(hoverInfoDiv)
 
         hoverInfo.style.position = 'absolute'
         hoverInfo.style.width = `${width}px`
-        hoverInfo.style.height = `${width + 27}px`
+        hoverInfo.style.height = `${height}px`
         hoverInfo.style.display = 'flex'
         hoverInfo.style.flexFlow = 'column'
         hoverInfo.style.background = '#000000'
@@ -330,45 +330,76 @@ const MapListener = (props) => {
         hoverInfo.style.boxShadow = '0px 2px 2px 0px rgba(0,0,0,0.2)'
         hoverInfo.style.borderRadius = '2px'
         hoverInfo.style.zIndex = 9001
-        hoverInfo.style.opacity = 1
         hoverInfo.style.pointerEvents = 'none'
-        hoverInfo.style.transition = 'opacity 0.2s ease-in'
-        hoverInfo.style.transform = 'translateX(-50%)'
-        hoverInfo.style.left = `${e.containerPoint.x + 0}px`
-        hoverInfo.style.top = `${e.containerPoint.y - width + 6}px`
+        hoverInfo.style.left = `${left}px`
+        hoverInfo.style.top = `${top}px`
 
-        parentDiv.appendChild(hoverInfo)
-    }
-    const handleLeave = (e) => {
-        if (e) e.target._icon.children[0].style.background = '#ffd400'
-
-        if (hoverInfo) {
-            hoverInfo.style.opacity = 0
+        const caret = document.createElement('div')
+        const caretSize = 6
+        caret.style.position = 'absolute'
+        const edge = { above: 'top', below: 'bottom', left: 'left', right: 'right' }[side]
+        caret.style[edge] = '100%'
+        caret.style.setProperty(`border-${edge}`, `${caretSize}px solid #000`)
+        if (side === 'above' || side === 'below') {
+            caret.style.left = `${clamp(anchor.x - left, caretSize, width - caretSize)}px`
+            caret.style.transform = 'translateX(-50%)'
+            caret.style.borderLeft = caret.style.borderRight = `${caretSize}px solid transparent`
+        } else {
+            caret.style.top = `${clamp(anchor.y - top, caretSize, height - caretSize)}px`
+            caret.style.transform = 'translateY(-50%)'
+            caret.style.borderTop = caret.style.borderBottom = `${caretSize}px solid transparent`
         }
+        hoverInfo.appendChild(caret)
+        container.appendChild(hoverInfo)
+
+        const dismiss = () => {
+            layer.off('mouseout remove', dismiss)
+            map.off('zoomstart movestart', dismiss)
+            hoverInfo.remove()
+            if (pin) pin.style.background = '#ffd400'
+            else layer.setStyle({ fillOpacity: 0.05, weight: '2' })
+            closePreview.current = null
+        }
+        closePreview.current = dismiss
+        layer.on('mouseout remove', dismiss)
+        map.on('zoomstart movestart', dismiss)
     }
 
     useEffect(() => {
         sASubscribe(sAKeys.HOVERED_RESULT, 'MapListener_Hover', updateMarker)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_Cluster', updateClusters)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_Cluster', updateFootprints)
-        sASubscribe(sAKeys.MAP_TARGET, 'MapListener_GeoGrid', updateGeoGrid)
+        sASubscribe(sAKeys.MAP_READY, 'MapListener_MapReady', () => {
+            closePreview.current?.()
+            updateClusters()
+            updateFootprints()
+            updateGeoGrid()
+        })
+        return () => {
+            sAUnsubscribe('MapListener_Hover')
+            sAUnsubscribe('MapListener_MapReady')
+        }
     })
 
     useEffect(() => {
-        updateClusters(sAGet(sAKeys.MAP_TARGET))
+        if (!firstOpen) return
+        updateClusters()
+        updateFootprints()
     }, [results, firstOpen])
     useEffect(() => {
-        updateFootprints(sAGet(sAKeys.MAP_TARGET))
-    }, [results, firstOpen])
-    useEffect(() => {
-        updateGeoGrid()
+        if (firstOpen) updateGeoGrid()
     }, [geoGrid, firstOpen])
+    useEffect(() => {
+        if (!visible) {
+            closePreview.current?.()
+            window.geoGridLayer?.eachLayer((layer) => layer.closeTooltip())
+        }
+    }, [visible])
+    useEffect(() => () => closePreview.current?.(), [])
 
     return null
 }
 
 MapListener.propTypes = {
-    parentClass: PropTypes.string,
+    visible: PropTypes.bool,
 }
 
 export default MapListener

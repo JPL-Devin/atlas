@@ -52,7 +52,7 @@ test.describe('Cart - empty cart confirm path', () => {
         await page.goto('/cart', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        const emptyCartBtn = page.getByRole('button', { name: 'empty cart button' })
+        const emptyCartBtn = page.getByRole('button', { name: 'Empty cart' })
         await expect(emptyCartBtn).toBeVisible()
         await emptyCartBtn.click()
 
@@ -92,7 +92,7 @@ test.describe('Cart - item selection', () => {
         await waitForAppReady(page)
 
         await expect(
-            page.getByRole('button', { name: 'remove selected items button' }),
+            page.getByRole('button', { name: 'Remove selected items' }),
         ).toBeVisible()
     })
 })

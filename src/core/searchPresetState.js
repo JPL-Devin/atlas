@@ -1,6 +1,7 @@
 import { Map as ImmutableMap } from 'immutable'
 
 import { getAppConfig } from './appConfig'
+import { decodeGeoState, hasGeoBounds } from './geoFilters'
 import { SPACECRAFT } from '../config/filterPresets'
 import { getInitialActiveFilters, getMappedFilter } from '../facets/FacetBuilder'
 import { getFilterDisplayGroups } from '../facets/filterDisplayOrder'
@@ -30,8 +31,9 @@ export const makePresetFilters = (mapping, preset, defaultValues = getAppConfig(
 }
 
 export const hasFilterValue = (filter) =>
-    filter?.facets.some(({ state = {} }) =>
-        Object.values(state || {}).some((value) => {
+    filter?.facets.some(({ type, state = {} }) => {
+        if (type === 'geo_bounds') return hasGeoBounds(state?.bounds)
+        return Object.values(state || {}).some((value) => {
             if (Array.isArray(value)) {
                 return value.some((item) => item != null && item !== '')
             }
@@ -40,7 +42,7 @@ export const hasFilterValue = (filter) =>
             }
             return value === true || typeof value === 'number' || (typeof value === 'string' && value !== '')
         })
-    ) || false
+    }) || false
 
 export const sameFilterLayout = (filters, defaults, retainedKeys = []) => {
     const keys = Object.keys(filters).filter((key) => !retainedKeys.includes(key))
@@ -111,7 +113,10 @@ export const applyBasicSearchParams = (query, current, mapping) => {
             return
         }
         let state
-        if (['query_string', 'text', 'number'].includes(facet.type)) {
+        if (facet.type === 'geo_bounds') {
+            state = decodeGeoState(value, facet.geoType)
+            if (!state) return
+        } else if (['query_string', 'text', 'number'].includes(facet.type)) {
             state = { input: value }
         } else if (['date_range', 'input_range', 'slider_range'].includes(facet.type)) {
             if (!value.includes('_to_')) {

@@ -8,7 +8,7 @@ export const useSearchUrl = (desiredUrl) => {
 
     useEffect(() => {
         if (location.search !== search) {
-            const state = location.state?.fromHome
+            const state = location.state?.fromHome || location.state?.cartSearch
                 ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
                 : location.state
             navigate({ search }, { replace: true, state })

@@ -8,6 +8,8 @@ import AstroProj from './AstroProj'
 import LayerCollection from './LayerCollection'
 import { MY_JSON_MAPS } from './layers'
 
+const CYLINDRICAL_MAX_BOUNDS = [[-90, -180], [90, 180]]
+
 /**
  * @class AstroMap
  * @aka L.Map.AstroMap
@@ -36,6 +38,9 @@ export default L.Map.AstroMap = L.Map.extend({
         maxZoom: 11,
         attributionControl: false,
         zoomControl: false,
+        worldCopyJump: false,
+        maxBounds: CYLINDRICAL_MAX_BOUNDS,
+        maxBoundsViscosity: 1,
     },
 
     initialize: function (mapDiv, target, options) {
@@ -189,12 +194,14 @@ export default L.Map.AstroMap = L.Map.extend({
             this._currentProj = proj['code']
             this.setMaxZoom(6)
         }
+        this.setMaxBounds(null)
         this.options.crs = newCRS
 
         // Reset the view again because the map refreshses after changing
         // the projection and you start to zoom in/out. This makes the map do a
         // weird flashing transition.
         this.setView(center, 1, true)
+        if (name === 'cylindrical') this.setMaxBounds(CYLINDRICAL_MAX_BOUNDS)
         this.loadLayerCollection(name)
 
         // this.fire("projChange", { proj: this._currentProj });

@@ -7,7 +7,7 @@ const store = {}
 
 export const sAKeys = {
     HOVERED_RESULT: 'HOVERED_RESULT',
-    MAP_TARGET: 'MAP_TARGET',
+    MAP_READY: 'MAP_READY',
 }
 
 export const sASubscribe = (key, tag, func) => {

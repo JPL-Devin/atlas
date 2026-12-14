@@ -59,8 +59,9 @@ const Search = () => {
         key: location.state?.searchEntryKey ?? location.key,
         query: Object.fromEntries(new URLSearchParams(location.search)),
         fromHome: location.state?.fromHome === true,
+        cartSearch: location.state?.cartSearch,
     }))
-    const ready = initializedEntry != null && (!entry.fromHome || initializedEntry === entry.key)
+    const ready = initializedEntry != null && (!(entry.fromHome || entry.cartSearch) || initializedEntry === entry.key)
 
     useEffect(() => {
         if (mappingReady && !ready) {

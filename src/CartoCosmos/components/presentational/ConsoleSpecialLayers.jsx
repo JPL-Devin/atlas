@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import clsx from 'clsx'
+import { useSelector } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
 
@@ -22,26 +23,30 @@ const useStyles = makeStyles((theme) => ({
         'display': 'flex',
         'zIndex': 500,
         'position': 'absolute',
-        '& > a': {
+        '& > button': {
             width: '36px',
             height: '36px',
-            lineHeight: '46px',
-            textAlign: 'center',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 0,
             boxSizing: 'border-box',
             color: '#fdfdfd',
             background: '#000000',
             border: '1px solid #232323',
             transition: 'all 0.2s ease-in-out',
+            '& > svg': {
+                pointerEvents: 'none',
+            },
         },
-        '& > a:hover': {
+        '& > button:hover': {
             cursor: 'pointer',
             background: '#222',
         },
-        '& > a:first-child': {
+        '& > button:first-child': {
             borderTopLeftRadius: '2px',
             borderBottomLeftRadius: '2px',
         },
-        '& > a:last-child': {
+        '& > button:last-child': {
             borderTopRightRadius: '2px',
             borderBottomRightRadius: '2px',
         },
@@ -65,93 +70,69 @@ const useStyles = makeStyles((theme) => ({
  *
  * @component
  */
-export default function ConsoleSpecialButtons(props) {
-    const { target } = props
+export default function ConsoleSpecialButtons() {
     const c = useStyles()
 
+    const mapVisible = useSelector((state) => state.get('mapVisible'))
+    const [tooltip, setTooltip] = useState(null)
     const [useClusters, setUseClusters] = useState(false)
     const [useFootprints, setUseFootprints] = useState(false)
     const [useGrid, setUseGrid] = useState(false)
 
+    useEffect(() => () => {
+        window.clusterGroupOn = false
+        window.footprintsLayerOn = false
+        window.geoGridLayerOn = false
+    }, [])
+
     useEffect(() => {
-        // When the target body changes, we need to refresh the layers on it
-        if (window.clusterGroup) {
-            if (useClusters) window.CartoCosmosMap.addLayer(window.clusterGroup)
-            else window.CartoCosmosMap.removeLayer(window.clusterGroup)
-        }
-        if (window.footprintsLayer) {
-            if (useFootprints) window.CartoCosmosMap.addLayer(window.footprintsLayer)
-            else window.CartoCosmosMap.removeLayer(window.footprintsLayer)
-        }
-        if (window.geoGridLayer) {
-            if (useGrid) window.CartoCosmosMap.addLayer(window.geoGridLayer)
-            else window.CartoCosmosMap.removeLayer(window.geoGridLayer)
-        }
-    }, [target])
+        if (!mapVisible) setTooltip(null)
+    }, [mapVisible])
 
-    const handleClustersClick = () => {
-        if (window.clusterGroup == null) return
-        if (useClusters) {
-            // then turn off
-            window.CartoCosmosMap.removeLayer(window.clusterGroup)
-            window.clusterGroupOn = false
-        } else {
-            // else turn on
-            window.CartoCosmosMap.addLayer(window.clusterGroup)
-            window.clusterGroupOn = true
+    const renderToggle = (layerKey, label, title, enabled, setEnabled, icon) => {
+        const toggle = () => {
+            setTooltip(null)
+            const next = !enabled
+            window[`${layerKey}On`] = next
+            setEnabled(next)
+            const layer = window[layerKey]
+            const map = window.CartoCosmosMap
+            if (layer && map) {
+                if (next) map.addLayer(layer)
+                else map.removeLayer(layer)
+            }
         }
-        setUseClusters(!useClusters)
-    }
-
-    const handleFootprintsClick = () => {
-        if (window.footprintsLayer == null) return
-        if (useFootprints) {
-            // then turn off
-            window.CartoCosmosMap.removeLayer(window.footprintsLayer)
-            window.footprintsLayerOn = false
-        } else {
-            // else turn on
-            window.CartoCosmosMap.addLayer(window.footprintsLayer)
-            window.footprintsLayerOn = true
-        }
-        setUseFootprints(!useFootprints)
-    }
-
-    const handleGridClick = () => {
-        if (window.geoGridLayer == null) return
-        if (useGrid) {
-            // then turn off
-            window.CartoCosmosMap.removeLayer(window.geoGridLayer)
-            window.geoGridLayerOn = false
-        } else {
-            // else turn on
-            window.CartoCosmosMap.addLayer(window.geoGridLayer)
-            window.geoGridLayerOn = true
-        }
-        setUseGrid(!useGrid)
+        return (
+            <Tooltip
+                title={title}
+                arrow
+                placement="bottom-end"
+                disableInteractive
+                open={mapVisible && tooltip === layerKey}
+                onOpen={() => setTooltip(layerKey)}
+                onClose={() => setTooltip((current) => current === layerKey ? null : current)}
+            >
+                <button
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={enabled}
+                    onClick={toggle}
+                    className={clsx({ [c.off]: !enabled })}
+                >
+                    {icon}
+                </button>
+            </Tooltip>
+        )
     }
 
     return (
         <div className={c.root}>
-            <Tooltip title="Plotted imagery centers from the results panel." arrow placement="bottom-end">
-                <a onClick={handleClustersClick} className={clsx({ [c.off]: !useClusters })}>
-                    {useClusters ? <GpsOnIcon /> : <GpsOffIcon />}
-                </a>
-            </Tooltip>
-            <Tooltip title="Plotted imagery footprints from the results panel." arrow placement="bottom-end">
-                <a onClick={handleFootprintsClick} className={clsx({ [c.off]: !useFootprints })}>
-                    {useFootprints ? <PanoramaVerticalIcon /> : <MobileOffIcon />}
-                </a>
-            </Tooltip>
-            <Tooltip
-                title="A heatmap of all query result center points."
-                arrow
-                placement="bottom-end"
-            >
-                <a onClick={handleGridClick} className={clsx({ [c.off]: !useGrid })}>
-                    {useGrid ? <GridOnIcon /> : <GridOffIcon />}
-                </a>
-            </Tooltip>
+            {renderToggle('clusterGroup', 'Plot centers', 'Plotted imagery centers from the results panel.',
+                useClusters, setUseClusters, useClusters ? <GpsOnIcon /> : <GpsOffIcon />)}
+            {renderToggle('footprintsLayer', 'Plot footprints', 'Plotted imagery footprints from the results panel.',
+                useFootprints, setUseFootprints, useFootprints ? <PanoramaVerticalIcon /> : <MobileOffIcon />)}
+            {renderToggle('geoGridLayer', 'Plot center heatmap', 'A heatmap of all query result center points.',
+                useGrid, setUseGrid, useGrid ? <GridOnIcon /> : <GridOffIcon />)}
         </div>
     )
 }
