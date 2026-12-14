@@ -67,6 +67,57 @@ test.describe('Search - sort control', () => {
             order: 'desc',
             missing: '_last',
         })
+        expect(novelty[0]['gather.time.start_time']).toMatchObject({
+            order: 'desc',
+            missing: '_last',
+            unmapped_type: 'date',
+        })
+        const url = new URL(page.url())
+        expect(url.searchParams.has('_sort')).toBe(false)
+        expect(url.searchParams.has('_order')).toBe(false)
+    })
+
+    test('deep-linked _sort and _order restore sort state and sync on direction toggle', async ({
+        page,
+    }) => {
+        const sorts = []
+
+        await page.route(/_search/, async (route) => {
+            const body = route.request().postDataJSON()
+            if (body?.sort) {
+                sorts.push(body.sort)
+            }
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ hits: { total: { value: 0 }, hits: [] } }),
+            })
+        })
+
+        await page.goto(
+            '/search?gather.common.mission=mars_2020&_sort=gather.time.start_time&_order=asc',
+            { waitUntil: 'domcontentloaded' }
+        )
+        await waitForAppReady(page)
+
+        await expect.poll(() => sorts.length, { timeout: 20_000 }).toBeGreaterThan(0)
+        expect(sorts[0][0]['gather.time.start_time']).toMatchObject({
+            order: 'asc',
+            missing: '_last',
+        })
+        expect(sorts[0][0]['gather.machine_learning.novelty.score']).toBeUndefined()
+
+        const initialUrl = new URL(page.url())
+        expect(initialUrl.searchParams.get('_sort')).toBe('gather.time.start_time')
+        expect(initialUrl.searchParams.get('_order')).toBe('asc')
+
+        const sortGroup = page.getByRole('group', { name: 'split button' }).first()
+        const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
+        await sortBtn.click()
+
+        await expect
+            .poll(() => new URL(page.url()).searchParams.get('_order'), { timeout: 10_000 })
+            .toBe('desc')
     })
 
     test('sort options show friendly field labels, not raw paths', async ({ page }) => {

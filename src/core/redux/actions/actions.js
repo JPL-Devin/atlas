@@ -10,6 +10,7 @@ import {
     facetsStatuses,
     ES_PATHS,
     HASH_PATHS,
+    URL_SORT_PARAMS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
 import {
@@ -21,7 +22,7 @@ import {
     removeComments,
     copyToClipboard,
 } from '../../utils'
-import { getSortField } from '../../sortFields'
+import { getSortField, buildSearchSortSpec } from '../../sortFields'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 
@@ -629,6 +630,9 @@ const applyUrlQuery = (dispatch, url, nextActiveFilters, atlasMapping) => {
     Object.keys(url.query).forEach((q) => {
         // In case coming from record page
         if (q === 'id') return
+        if (q === URL_SORT_PARAMS.field || q === URL_SORT_PARAMS.direction) {
+            return
+        }
         // skip the rest if the url is advanced
         if (isAdvancedFilter) return
         if (q === '_adv') {
@@ -1333,6 +1337,21 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         // Capture a search url's state into the filters first so that one search covers it
         if (url != null && Object.keys(url.query).length > 0) {
             const urlState = getState()
+            const urlSortField = url.query[URL_SORT_PARAMS.field]
+            const urlSortDirection = url.query[URL_SORT_PARAMS.direction]
+            const validUrlDirection =
+                urlSortDirection === 'asc' || urlSortDirection === 'desc' ? urlSortDirection : null
+            if (urlSortField || validUrlDirection) {
+                const currentSorting = urlState.getIn(['resultSorting']).toJS()
+                dispatch({
+                    type: ACTIONS.SET_RESULT_SORTING,
+                    payload: {
+                        ...currentSorting,
+                        ...(urlSortField ? { field: urlSortField } : {}),
+                        ...(validUrlDirection ? { direction: validUrlDirection } : {}),
+                    },
+                })
+            }
             const nextActiveFilters = applyUrlQuery(
                 dispatch,
                 url,
@@ -1378,27 +1397,18 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         }
 
         const mappingAll = state.getIn(['mappings', 'all'])
-        const sortField =
-            getSortField(mappingAll, resultSorting.field) ??
-            getSortField(mappingAll, resultSorting.defaultField)
+        const sortSpec = buildSearchSortSpec(mappingAll, resultSorting, {
+            noveltyField: ES_PATHS.ml_novelty_score.join('.'),
+            startTimeField: ES_PATHS.start_time.join('.'),
+            uriField: ES_PATHS.uri.join('.'),
+            releaseIdField: ES_PATHS.release_id.join('.'),
+        })
 
         const dsl = {
             query,
             from,
             size: resultsPerPage,
-            sort: [
-                {
-                    ...(sortField != null && {
-                        [sortField]: {
-                            order: resultSorting.direction,
-                            missing: '_last',
-                            unmapped_type: 'keyword',
-                        },
-                    }),
-                    [ES_PATHS.uri.join('.')]: 'asc',
-                    [ES_PATHS.release_id.join('.')]: 'desc',
-                },
-            ],
+            sort: [sortSpec],
             collapse: {
                 field: ES_PATHS.uri.join('.'),
             },

@@ -40,3 +40,42 @@ export const getSortField = (mapping, field) => {
     }
     return resolveSortField(properties, SORT_FIELD_FALLBACKS[field])
 }
+
+/**
+ * Builds the OpenSearch sort object for a search query.
+ * When sorting by novelty, adds start_time as a secondary sort key so records
+ * without a novelty score don't tie at null and fall through to uri asc.
+ * Avoids overwriting a primary sort on uri or release_id with fixed tie-breakers.
+ */
+export const buildSearchSortSpec = (
+    mapping,
+    resultSorting,
+    { noveltyField, startTimeField, uriField, releaseIdField }
+) => {
+    const sortField =
+        getSortField(mapping, resultSorting.field) ??
+        getSortField(mapping, resultSorting.defaultField)
+
+    const sortSpec = {}
+    if (sortField != null) {
+        sortSpec[sortField] = {
+            order: resultSorting.direction,
+            missing: '_last',
+            unmapped_type: 'keyword',
+        }
+    }
+    if (sortField === noveltyField) {
+        sortSpec[startTimeField] = {
+            order: resultSorting.direction,
+            missing: '_last',
+            unmapped_type: 'date',
+        }
+    }
+    if (sortField !== uriField) {
+        sortSpec[uriField] = 'asc'
+    }
+    if (sortField !== releaseIdField) {
+        sortSpec[releaseIdField] = 'desc'
+    }
+    return sortSpec
+}
