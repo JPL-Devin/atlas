@@ -167,14 +167,7 @@ app.get(['/streamsaver/ping.html', pingPath], (req, res) => {
 // Pug is used to render atlas pages.
 app.set('view engine', 'pug')
 
-// Redirect root to /search
 const rootPath = runtimeConfig.PUBLIC_URL || '/'
-app.get(rootPath, (req, res) => {
-    const searchRedirectPath = runtimeConfig.PUBLIC_URL
-        ? `${runtimeConfig.PUBLIC_URL}/search`
-        : '/search'
-    res.redirect(307, searchRedirectPath)
-})
 
 // Build route array with PUBLIC_URL prefix (excluding root)
 const baseRoutes = [
@@ -187,7 +180,7 @@ const appRoutes = runtimeConfig.PUBLIC_URL
     ? [...baseRoutes, ...baseRoutes.map((route) => `${runtimeConfig.PUBLIC_URL}${route}`)]
     : baseRoutes
 
-app.get(appRoutes, (req, res) => {
+app.get([rootPath, ...appRoutes], (req, res) => {
     res.setHeader('Cache-Control', 'no-cache')
     res.render(path.join(paths.appBuild, 'index.pug'), {
         nonce: res.locals.nonce,
@@ -232,9 +225,11 @@ const docBasePath = runtimeConfig.PUBLIC_URL
     : '/documentation'
 
 // Resolve docBuild once at startup for path traversal checks
+const instanceDocBuild = path.join(paths.docBuild, currentInstance === instanceConfigs.raws ? 'raws' : 'atlas')
+const docBuild = fs.existsSync(instanceDocBuild) ? instanceDocBuild : path.join(paths.docBuild, 'atlas')
 let docBuildReal = null
 try {
-    docBuildReal = fs.realpathSync(paths.docBuild)
+    docBuildReal = fs.realpathSync(docBuild)
 } catch (_e) {
     // docBuild directory may not exist (e.g. docs not built); skip middleware
 }
@@ -292,7 +287,7 @@ if (runtimeConfig.PUBLIC_URL && docBuildReal) {
     })
 }
 
-app.use([docBasePath], express.static(paths.docBuild))
+app.use([docBasePath], express.static(docBuild))
 
 app.use((err, _req, res, _next) =>
     res.status(404).json({

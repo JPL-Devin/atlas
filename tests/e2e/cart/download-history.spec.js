@@ -1009,10 +1009,13 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
             ] } } } },
         ]))
     }, { uri, pattern })
-    await page.goto('/cart')
+    await page.goto('/search?_preset=ml')
+    await expect.poll(() => requests.some((body) => body?.size > 0)).toBe(true)
+    await expect(page).toHaveURL(/_preset=ml/)
+    await page.getByRole('button', { name: 'go to cart' }).click()
     await page.getByRole('button', { name: 'Open query in Search' }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/search' &&
-        url.searchParams.get('gather.common.mission') === 'mars_2020')
+        !url.searchParams.has('_preset') && url.searchParams.get('gather.common.mission') === 'mars_2020')
     await expect.poll(() => requests.some((body) => body?.size > 0 &&
         JSON.stringify(body.query).includes('"gather.common.mission":"mars_2020"'))).toBe(true)
 
