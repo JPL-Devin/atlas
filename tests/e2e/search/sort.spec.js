@@ -205,6 +205,110 @@ test.describe('Search - sort control', () => {
         expect(clearedUrl.searchParams.has('gather.common.mission')).toBe(false)
     })
 
+    test('Back to a homepage search with default sort resets a newer non-default sort', async ({
+        page,
+    }) => {
+        const searchBodies = []
+        await page.route(/_mapping/, (route) =>
+            route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    atlas: {
+                        mappings: {
+                            properties: {
+                                gather: {
+                                    properties: {
+                                        common: {
+                                            properties: {
+                                                mission: { type: 'keyword' },
+                                            },
+                                        },
+                                        machine_learning: {
+                                            properties: {
+                                                novelty: {
+                                                    properties: {
+                                                        score: { type: 'float' },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                        time: {
+                                            properties: {
+                                                start_time: { type: 'date' },
+                                            },
+                                        },
+                                    },
+                                },
+                                uri: { type: 'keyword' },
+                                release_id_num: { type: 'integer' },
+                            },
+                        },
+                    },
+                }),
+            })
+        )
+        await page.route(/_search/, (route) => {
+            const raw = route.request().postData()
+            if (raw) {
+                try {
+                    const body = JSON.parse(raw)
+                    if (body.size !== 0) {
+                        searchBodies.push(body)
+                    }
+                } catch {}
+            }
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ hits: { total: { value: 0 }, hits: [] } }),
+            })
+        })
+
+        await page.goto('/', { waitUntil: 'domcontentloaded' })
+        await page.getByRole('link', { name: 'Search Mars 2020 · Perseverance', exact: true }).click()
+        await expect(page).toHaveURL(/mission=mars_2020/)
+        await expect(
+            page.getByRole('button', { name: 'Filter preset: Mars 2020, change' })
+        ).toBeVisible({ timeout: 10_000 })
+
+        // Navigate home, open another mission, and change sort to non-default (asc)
+        await page.getByRole('button', { name: 'navigation', exact: true }).click()
+        await page.getByRole('link', { name: 'Atlas Home', exact: true }).click()
+        await page.getByRole('link', { name: 'Search Cassini', exact: true }).click()
+        await expect(page).toHaveURL(/mission=cas/)
+
+        const sortBtn = page.getByRole('button', { name: /sort/i }).first()
+        await expect(sortBtn).toBeVisible({ timeout: 10_000 })
+        await sortBtn.click()
+        await expect
+            .poll(() => new URL(page.url()).searchParams.get('_order'), { timeout: 10_000 })
+            .toBe('asc')
+
+        // Go back to Home, then back to the Mars 2020 search saved with default sort
+        await page.goBack()
+        await expect(page.getByRole('heading', { name: 'Featured Missions' })).toBeVisible()
+        await page.goBack()
+        await expect(
+            page.getByRole('button', { name: 'Filter preset: Mars 2020, change' })
+        ).toBeVisible({ timeout: 10_000 })
+
+        // Restored URL must not inherit _sort/_order from the newer Cassini search
+        await expect
+            .poll(() => {
+                const u = new URL(page.url())
+                return u.searchParams.has('_sort') || u.searchParams.has('_order')
+            }, { timeout: 5_000 })
+            .toBe(false)
+
+        // Toggling sort from the restored state should flip desc -> asc, proving default desc was restored
+        const restoredSortBtn = page.getByRole('button', { name: /sort/i }).first()
+        await restoredSortBtn.click()
+        await expect
+            .poll(() => new URL(page.url()).searchParams.get('_order'), { timeout: 10_000 })
+            .toBe('asc')
+    })
+
     test('sort options show friendly field labels, not raw paths', async ({ page }) => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)

@@ -398,19 +398,24 @@ export const resetFilters = () => {
 
 const setPresetState = (payload) => ({ type: ACTIONS.SET_SEARCH_PRESET_STATE, payload })
 
-const applyUrlSort = (dispatch, state, query) => {
+const applyUrlSort = (dispatch, state, query, { resetMissing = false } = {}) => {
     const urlSortField = query?.[URL_SORT_PARAMS.field]
     const urlSortDirection = query?.[URL_SORT_PARAMS.direction]
     const validUrlDirection =
         urlSortDirection === 'asc' || urlSortDirection === 'desc' ? urlSortDirection : null
-    if (urlSortField || validUrlDirection) {
-        const currentSorting = state.getIn(['resultSorting']).toJS()
+    const currentSorting = state.getIn(['resultSorting']).toJS()
+    const nextField =
+        urlSortField || (resetMissing ? currentSorting.defaultField : currentSorting.field)
+    const nextDirection =
+        validUrlDirection ||
+        (resetMissing ? getAppConfig().defaultSortDirection : currentSorting.direction)
+    if (nextField !== currentSorting.field || nextDirection !== currentSorting.direction) {
         dispatch({
             type: ACTIONS.SET_RESULT_SORTING,
             payload: {
                 ...currentSorting,
-                ...(urlSortField ? { field: urlSortField } : {}),
-                ...(validUrlDirection ? { direction: validUrlDirection } : {}),
+                field: nextField,
+                direction: nextDirection,
             },
         })
     }
@@ -425,7 +430,7 @@ export const initializeSearchEntry = ({ key, query, fromHome }) => (dispatch, ge
     const mapping = state.getIn(['mappings', 'atlas'])
     const preset = getFilterPreset(query[PRESET_PARAM])
     if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
-        applyUrlSort(dispatch, state, query)
+        applyUrlSort(dispatch, state, query, { resetMissing: true })
         const presetId = preset && preset.id !== 'all' ? preset.id : null
         const defaults = makePresetFilters(mapping, preset)
         const advanced = getAppConfig().enableAdvancedFilters && Object.hasOwn(query, '_adv')
