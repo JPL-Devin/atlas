@@ -248,7 +248,9 @@ const makeTree = (
 
             // After flattening gather, add 'gather.' prefix to its former children
             // to maintain filter key compatibility (e.g., 'gather.common.mission')
-            const topLevelNonGatherGroups = ['archive', 'pds4_label', 'groups', 'facets']
+            const topLevelNonGatherGroups = [
+                'archive', 'pds4_label', 'raws_label', 'related', 'groups', 'facets',
+            ]
             const pathParts = nextPath.split('.')
             if (pathParts.length > 0 && !topLevelNonGatherGroups.includes(pathParts[0])) {
                 // This is a former gather child that needs the prefix
@@ -427,7 +429,7 @@ const FilterTree = (props) => {
     const { preset, keys } = usePresetFilterKeys()
     const recommended = preset?.recommended.filter((key) => !keys.includes(key)) || []
     const featured = preset ? getInitialActiveFilters(atlasMapping, [...keys, ...recommended]) : {}
-    const excluded = new Set(Object.keys(featured))
+    const excluded = new Set([...Object.keys(featured), ...Object.keys(preset?.query || {})])
     const renderSection = (title, ids) => {
         const rows = ids.filter((key) => featured[key] &&
             `${fields[key]?.label || featured[key].display_name} ${key}`.toLowerCase().includes(filterString.toLowerCase()))

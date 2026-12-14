@@ -117,6 +117,10 @@ const useStyles = makeStyles((theme) => ({
             marginLeft: '3px',
         },
     },
+    addFilterText: {
+        color: theme.palette.primary.light,
+        padding: '4px 6px',
+    },
     buttonMore: {
         '& .MuiIconButton-root': {
             color: theme.palette.swatches.grey.grey600,
@@ -135,6 +139,8 @@ const FiltersPanel = (props) => {
     const { mobile, ready } = props
     const c = useStyles()
     const dispatch = useDispatch()
+    const { enableAdvancedFilters, addFilterButtonVariant } = getAppConfig()
+    const textAddFilter = addFilterButtonVariant === 'text'
 
     const w = useSelector((state) => {
         return state.getIn(['workspace', 'main'])
@@ -208,33 +214,36 @@ const FiltersPanel = (props) => {
                             {filterType === 'basic' && <PresetReset disabled={!ready} />}
                             {filterType === 'basic' && getAppConfig().enableAddFilters && (
                                 <Button
-                                    className={c.addFilter}
+                                    className={clsx(c.addFilter, { [c.addFilterText]: textAddFilter })}
                                     aria-label="add filter"
                                     size="small"
                                     onClick={() => dispatch(setModal('addFilter'))}
-                                    variant="contained"
-                                    endIcon={<AddIcon />}
+                                    variant={addFilterButtonVariant}
+                                    startIcon={textAddFilter ? <AddIcon fontSize="small" /> : undefined}
+                                    endIcon={textAddFilter ? undefined : <AddIcon />}
                                 >
-                                    Add
+                                    {textAddFilter ? 'Add filter' : 'Add'}
                                 </Button>
                             )}
-                            <div className={c.buttonMore}>
-                                <MenuButton
-                                    options={[
-                                        FILTER_TYPES.basic,
-                                        FILTER_TYPES.advanced,
-                                        '-',
-                                        'Copy Query',
-                                        'Copy Python Command',
-                                        'Copy CURL Command',
-                                        'Copy Node Fetch Command',
-                                    ]}
-                                    checkboxIndices={[0, 1]}
-                                    active={FILTER_TYPES[filterType]}
-                                    buttonComponent={<MoreVertIcon fontSize="inherit" />}
-                                    onChange={handleMenuChange}
-                                />
-                            </div>
+                            {enableAdvancedFilters && (
+                                <div className={c.buttonMore}>
+                                    <MenuButton
+                                        options={[
+                                            FILTER_TYPES.basic,
+                                            FILTER_TYPES.advanced,
+                                            '-',
+                                            'Copy Query',
+                                            'Copy Python Command',
+                                            'Copy CURL Command',
+                                            'Copy Node Fetch Command',
+                                        ]}
+                                        checkboxIndices={[0, 1]}
+                                        active={FILTER_TYPES[filterType]}
+                                        buttonComponent={<MoreVertIcon fontSize="inherit" />}
+                                        onChange={handleMenuChange}
+                                    />
+                                </div>
+                            )}
                         </div>
                     </div>
                     {ready && filterType === 'basic' && <PresetIndicator />}

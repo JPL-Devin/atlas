@@ -663,7 +663,7 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
     const trigger = subtitle.getByRole('button', { name: 'Mission preset: Mars 2020, change', exact: true })
     await expect(trigger).toBeVisible()
     await expect(page.getByRole('button', { name: 'information about spacecraft filter', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'add filter', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'add filter', exact: true })).toBeVisible()
     await expect(missionFilter).toHaveCount(0)
     await expect(trigger).toHaveText('Mars 2020')
     await expect(page.getByText('Mission: mars_2020', { exact: true })).toBeVisible()
@@ -693,6 +693,41 @@ test('Planetary Raws home opens its curated preset without exposing Atlas-only a
     await expect(missionFilter).toHaveCount(0)
     await capture(page, 'raws-mission-mobile')
 })
+
+test('Raws Add Filter excludes the fixed Mission only in named presets', async ({ page }) => {
+    await mockAtlas(page)
+    await mockRawsInstance(page, '**/search?*')
+    const dialog = page.getByRole('dialog')
+    const mission = dialog.getByRole('treeitem', { name: /info mission$/ })
+
+    for (const preset of ['mars-2020', 'all']) {
+        await page.goto(`/search?_preset=${preset}&gather.common.mission=mars_2020`)
+        await page.getByRole('button', { name: 'add filter', exact: true }).click()
+        await dialog.getByRole('treeitem', { name: 'Common' }).click()
+        if (preset === 'all') {
+            const checkbox = mission.getByRole('checkbox')
+            await expect(checkbox).toBeChecked()
+            await checkbox.click()
+            await expect(checkbox).not.toBeChecked()
+        } else {
+            await expect(dialog.getByRole('treeitem', { name: /info mission_phase_name$/ })).toBeVisible()
+            await expect(mission).toHaveCount(0)
+            await expect(page).toHaveURL(/mission=mars_2020/)
+        }
+    }
+})
+
+for (const preset of ['', '&_preset=mars-2020']) {
+    test(`Raws ignores Advanced Search URLs ${preset ? 'with' : 'without'} a preset`, async ({ page }) => {
+        await mockAtlas(page)
+        await mockRawsInstance(page, '**/search?*')
+        await page.goto(`/search?_adv=example${preset}&gather.common.mission=mars_2020`)
+        await expect(page.getByRole('heading', { name: 'Filters', exact: true })).toBeVisible()
+        await expect(page.getByText('No Records Found', { exact: false })).toBeVisible()
+        await expect(page).not.toHaveURL(/_adv=/)
+        await expect(page).toHaveURL(/mission=mars_2020/)
+    })
+}
 
 for (const mobile of [false, true]) {
     test(`Planetary Raws applies a preset immediately on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }, testInfo) => {
