@@ -124,8 +124,48 @@ test.describe('Search - sort control', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 375, height: 667 })
+        let searchCount = 0
+
+        await page.route(/_mapping/, async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    atlas: {
+                        mappings: {
+                            properties: {
+                                gather: {
+                                    properties: {
+                                        common: {
+                                            properties: {
+                                                mission: { type: 'keyword' },
+                                            },
+                                        },
+                                        time: {
+                                            properties: {
+                                                start_time: { type: 'date' },
+                                            },
+                                        },
+                                        machine_learning: {
+                                            properties: {
+                                                novelty: {
+                                                    properties: {
+                                                        score: { type: 'float' },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                }),
+            })
+        })
 
         await page.route(/_search/, async (route) => {
+            searchCount += 1
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -137,6 +177,7 @@ test.describe('Search - sort control', () => {
             waitUntil: 'domcontentloaded',
         })
         await waitForAppReady(page)
+        await expect.poll(() => searchCount, { timeout: 20_000 }).toBeGreaterThan(0)
 
         const sortGroup = page.getByRole('group', { name: 'split button' }).first()
         const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
@@ -149,6 +190,19 @@ test.describe('Search - sort control', () => {
         const updatedUrl = new URL(page.url())
         expect(updatedUrl.searchParams.get('gather.common.mission')).toBe('mars_2020')
         expect(updatedUrl.searchParams.get('_sort')).toBe('gather.machine_learning.novelty.score')
+
+        // Removing the mission chip on mobile while FiltersPanel is closed and toggling sort
+        // must not retain the removed filter in the URL.
+        const removeMissionChip = page.locator('[aria-label="delete"], .MuiChip-deleteIcon').first()
+        await expect(removeMissionChip).toBeVisible({ timeout: 5_000 })
+        await removeMissionChip.click()
+        await sortBtn.click()
+
+        await expect
+            .poll(() => new URL(page.url()).searchParams.has('_order'), { timeout: 10_000 })
+            .toBe(false)
+        const clearedUrl = new URL(page.url())
+        expect(clearedUrl.searchParams.has('gather.common.mission')).toBe(false)
     })
 
     test('sort options show friendly field labels, not raw paths', async ({ page }) => {

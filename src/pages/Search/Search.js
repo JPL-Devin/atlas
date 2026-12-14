@@ -17,8 +17,9 @@ import AdvancedFilterModal from './Modals/AdvancedFilterModal/AdvancedFilterModa
 import AdvancedFilterReturnModal from './Modals/AdvancedFilterReturnModal/AdvancedFilterReturnModal'
 
 import { getAppConfig } from '../../core/appConfig'
-import { HASH_PATHS, URL_SORT_PARAMS } from '../../core/constants'
-import { getSortURLParams } from '../../core/utils'
+import { HASH_PATHS } from '../../core/constants'
+import { getSortURLParams, removeComments } from '../../core/utils'
+import { getSearchURL } from './Panels/FiltersPanel/subcomponents/FilterList/FilterList'
 
 const useStyles = makeStyles((theme) => ({
     Search: {
@@ -44,6 +45,9 @@ const useStyles = makeStyles((theme) => ({
 
 const Search = () => {
     const navigate = useNavigate()
+    const filterType = useSelector((state) => state.getIn(['filterType']))
+    const activeFilters = useSelector((state) => state.getIn(['activeFilters'])).toJS()
+    const advancedFilters = useSelector((state) => state.getIn(['advancedFilters']))
     const resultSorting = useSelector((state) => state.getIn(['resultSorting'])).toJS()
     const isInitialSortSync = useRef(true)
 
@@ -58,20 +62,12 @@ const Search = () => {
             return
         }
         const currentURL = new Url(window.location)
-        const existingParams = window.location.search
-            ? window.location.search
-                  .slice(1)
-                  .split('&')
-                  .filter(
-                      (p) =>
-                          p !== '' &&
-                          !p.startsWith(`${URL_SORT_PARAMS.field}=`) &&
-                          !p.startsWith(`${URL_SORT_PARAMS.direction}=`)
-                  )
-            : []
-        const params = existingParams.concat(getSortURLParams(resultSorting))
         const desiredSearchUrl =
-            HASH_PATHS.search + (params.length > 0 ? `?${params.join('&')}` : '')
+            filterType === 'advanced'
+                ? `${HASH_PATHS.search}?${[`_adv=${encodeURI(removeComments(advancedFilters))}`]
+                      .concat(getSortURLParams(resultSorting))
+                      .join('&')}`
+                : getSearchURL(activeFilters, resultSorting)
         if (currentURL.pathname + currentURL.query !== desiredSearchUrl) {
             navigate(desiredSearchUrl, { replace: true })
         }

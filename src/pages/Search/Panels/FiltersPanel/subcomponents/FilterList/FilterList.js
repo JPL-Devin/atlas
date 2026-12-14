@@ -59,7 +59,7 @@ const GROUP_ORDER = [
     'pds3_label',
 ]
 
-const getSearchURL = (activeFilters, resultSorting) => {
+export const getSearchURL = (activeFilters, resultSorting) => {
     let params = []
     Object.keys(activeFilters).forEach((filter) => {
         let values = []
