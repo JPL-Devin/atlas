@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
@@ -17,6 +17,9 @@ import AdvancedFilterReturnModal from './Modals/AdvancedFilterReturnModal/Advanc
 
 import { getAppConfig } from '../../core/appConfig'
 import { initializeSearchEntry } from '../../core/redux/actions/actions'
+import { getSortURLParams, removeComments } from '../../core/utils'
+import { PRESET_PARAM } from '../../config/filterPresets'
+import { getSearchURL } from './Panels/FiltersPanel/subcomponents/FilterList/FilterList'
 
 const useStyles = makeStyles((theme) => ({
     Search: {
@@ -42,9 +45,16 @@ const useStyles = makeStyles((theme) => ({
 
 const Search = () => {
     const location = useLocation()
+    const navigate = useNavigate()
     const dispatch = useDispatch()
     const mappingReady = useSelector((state) => Boolean(state.getIn(['mappings', 'atlas'])?.groups))
     const initializedEntry = useSelector((state) => state.get('initializedSearchEntry'))
+    const presetId = useSelector((state) => state.get('searchPresetId'))
+    const filterType = useSelector((state) => state.getIn(['filterType']))
+    const activeFilters = useSelector((state) => state.getIn(['activeFilters'])).toJS()
+    const advancedFilters = useSelector((state) => state.getIn(['advancedFilters']))
+    const resultSorting = useSelector((state) => state.getIn(['resultSorting'])).toJS()
+    const isInitialSortSync = useRef(true)
     const [entry] = useState(() => ({
         key: location.state?.searchEntryKey ?? location.key,
         query: Object.fromEntries(new URLSearchParams(location.search)),
@@ -62,6 +72,31 @@ const Search = () => {
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Search | PDS-IMG`
     }, [])
+
+    // Keep sort params in sync even when FiltersPanel is unmounted (e.g. mobile results view)
+    useEffect(() => {
+        if (isInitialSortSync.current) {
+            isInitialSortSync.current = false
+            return
+        }
+        if (!ready) {
+            return
+        }
+        const desiredSearchUrl =
+            filterType === 'advanced'
+                ? `?${[`_adv=${encodeURIComponent(removeComments(advancedFilters))}`]
+                      .concat(presetId ? [`${PRESET_PARAM}=${encodeURIComponent(presetId)}`] : [])
+                      .concat(getSortURLParams(resultSorting))
+                      .join('&')}`
+                : getSearchURL(activeFilters, presetId, resultSorting)
+        const search = new URL(desiredSearchUrl, window.location.href).search
+        if (location.search !== search) {
+            const state = location.state?.fromHome
+                ? { ...location.state, searchEntryKey: location.state.searchEntryKey ?? location.key }
+                : location.state
+            navigate({ search }, { replace: true, state })
+        }
+    }, [resultSorting.field, resultSorting.direction])
 
     const c = useStyles()
 

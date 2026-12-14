@@ -53,6 +53,12 @@ export const HASH_PATHS = {
 export const localStorageCart = 'ATLAS_CART'
 export const localStorageReleaseNotesSeen = 'ATLAS_RELEASE_NOTES_SEEN'
 
+// /search url params that carry the result sort (not filters)
+export const URL_SORT_PARAMS = {
+    field: '_sort',
+    direction: '_order',
+}
+
 export const ES_PATHS = {
     source: ['uri'],
     uri: ['uri'],

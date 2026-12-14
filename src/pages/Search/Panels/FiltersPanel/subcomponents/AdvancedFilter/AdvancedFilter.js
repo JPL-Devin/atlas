@@ -9,7 +9,7 @@ import {
     setAdvancedFiltersExpression,
     search,
 } from '../../../../../../core/redux/actions/actions.js'
-import { removeComments } from '../../../../../../core/utils.js'
+import { removeComments, getSortURLParams } from '../../../../../../core/utils.js'
 import { PRESET_PARAM } from '../../../../../../config/filterPresets'
 import {
     getAtlasMappingOptions,
@@ -216,6 +216,9 @@ const AdvancedFilter = (props) => {
     const allMappings = useSelector((state) => {
         return state.getIn(['mappings', 'all']) || {}
     })
+    const resultSorting = useSelector((state) => {
+        return state.getIn(['resultSorting'])
+    }).toJS()
 
     const options = getAtlasMappingOptions(allMappings)
 
@@ -223,9 +226,12 @@ const AdvancedFilter = (props) => {
     const [parsedExpression, setParsedExpression] = useState(null)
     const [firstPass, setFirstPass] = useState(true)
 
-    const desiredSearchUrl = `?_adv=${encodeURIComponent(removeComments(advancedFilters))}` +
-        (presetId ? `&${PRESET_PARAM}=${encodeURIComponent(presetId)}` : '')
-    useSearchUrl(desiredSearchUrl)
+    const urlParams = [`_adv=${encodeURIComponent(removeComments(advancedFilters))}`]
+    if (presetId) {
+        urlParams.push(`${PRESET_PARAM}=${encodeURIComponent(presetId)}`)
+    }
+    urlParams.push(...getSortURLParams(resultSorting))
+    useSearchUrl(`?${urlParams.join('&')}`)
 
     useEffect(() => {
         // On Mount

@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 
 import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
+import { getSortURLParams } from '../../../../../../core/utils'
 import { encodeGeoState } from '../../../../../../core/geoFilters'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
 import { getFilterPreset, PRESET_PARAM } from '../../../../../../config/filterPresets'
@@ -40,7 +41,7 @@ const GROUP_DISPLAY_NAMES = {
     pds3_label: 'PDS3 Label',
 }
 
-const getSearchURL = (activeFilters, presetId) => {
+export const getSearchURL = (activeFilters, presetId, resultSorting) => {
     const params = presetId ? [`${PRESET_PARAM}=${encodeURIComponent(presetId)}`] : []
     Object.keys(activeFilters).forEach((filter) => {
         let values = []
@@ -98,6 +99,7 @@ const getSearchURL = (activeFilters, presetId) => {
         }
         if (values.length > 0) params.push(`${filter}=${values.join(',')}`)
     })
+    params.push(...getSortURLParams(resultSorting))
     let paramString = ''
     if (params.length > 0) {
         paramString = `?${params.join('&')}`
@@ -114,7 +116,10 @@ const FilterList = (props) => {
     const activeFilters = useSelector((state) => {
         return state.getIn(['activeFilters'])
     }).toJS()
-    useSearchUrl(getSearchURL(activeFilters, presetId))
+    const resultSorting = useSelector((state) => {
+        return state.getIn(['resultSorting'])
+    }).toJS()
+    useSearchUrl(getSearchURL(activeFilters, presetId, resultSorting))
 
     const fixedQuery = getFilterPreset(presetId)?.query || {}
     const visibleKeys = Object.keys(activeFilters).filter((key) => !Object.hasOwn(fixedQuery, key))

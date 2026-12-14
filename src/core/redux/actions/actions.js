@@ -10,6 +10,7 @@ import {
     facetsStatuses,
     ES_PATHS,
     HASH_PATHS,
+    URL_SORT_PARAMS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
 import { folderDownloadQuery } from '../../downloaders/archiveLayout'
@@ -30,7 +31,7 @@ import {
     removeComments,
     copyToClipboard,
 } from '../../utils'
-import { getSortField } from '../../sortFields'
+import { getSortField, buildSearchSortSpec } from '../../sortFields'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -406,6 +407,29 @@ export const resetFilters = () => {
 
 const setPresetState = (payload) => ({ type: ACTIONS.SET_SEARCH_PRESET_STATE, payload })
 
+const applyUrlSort = (dispatch, state, query, { resetMissing = false } = {}) => {
+    const urlSortField = query?.[URL_SORT_PARAMS.field]
+    const urlSortDirection = query?.[URL_SORT_PARAMS.direction]
+    const validUrlDirection =
+        urlSortDirection === 'asc' || urlSortDirection === 'desc' ? urlSortDirection : null
+    const currentSorting = state.getIn(['resultSorting']).toJS()
+    const nextField =
+        urlSortField || (resetMissing ? currentSorting.defaultField : currentSorting.field)
+    const nextDirection =
+        validUrlDirection ||
+        (resetMissing ? getAppConfig().defaultSortDirection : currentSorting.direction)
+    if (nextField !== currentSorting.field || nextDirection !== currentSorting.direction) {
+        dispatch({
+            type: ACTIONS.SET_RESULT_SORTING,
+            payload: {
+                ...currentSorting,
+                field: nextField,
+                direction: nextDirection,
+            },
+        })
+    }
+}
+
 export const initializeSearchEntry = ({ key, query, fromHome, cartSearch }) => (dispatch, getState) => {
     const state = getState()
     const initialized = state.get('initializedSearchEntry')
@@ -416,6 +440,7 @@ export const initializeSearchEntry = ({ key, query, fromHome, cartSearch }) => (
     const preset = getFilterPreset(query[PRESET_PARAM])
     if (cartSearch) {
         const { filters, advanced, query: savedQuery } = cartSearch
+        applyUrlSort(dispatch, state, savedQuery || {}, { resetMissing: true })
         dispatch(setFilterType(advanced == null ? 'basic' : 'advanced', true))
         dispatch(setAdvancedFilters(advanced ?? null, true))
         dispatch(setPresetState({
@@ -425,6 +450,7 @@ export const initializeSearchEntry = ({ key, query, fromHome, cartSearch }) => (
         }))
         dispatch(search(0, true, true, savedQuery ? { query: savedQuery } : undefined))
     } else if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
+        applyUrlSort(dispatch, state, query, { resetMissing: true })
         const presetId = preset && preset.id !== 'all' ? preset.id : null
         const defaults = makePresetFilters(mapping, preset)
         const advanced = getAppConfig().enableAdvancedFilters && Object.hasOwn(query, '_adv')
@@ -1307,6 +1333,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         // Capture a search url's state into the filters first so that one search covers it
         if (url != null && Object.keys(url.query).length > 0) {
             const urlState = getState()
+            applyUrlSort(dispatch, urlState, url.query)
             const nextActiveFilters = applyUrlQuery(
                 dispatch,
                 url,
@@ -1356,27 +1383,18 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         }
 
         const mappingAll = state.getIn(['mappings', 'all'])
-        const sortField =
-            getSortField(mappingAll, resultSorting.field) ??
-            getSortField(mappingAll, resultSorting.defaultField)
+        const sortSpec = buildSearchSortSpec(mappingAll, resultSorting, {
+            noveltyField: ES_PATHS.ml_novelty_score.join('.'),
+            startTimeField: ES_PATHS.start_time.join('.'),
+            uriField: ES_PATHS.uri.join('.'),
+            releaseIdField: ES_PATHS.release_id.join('.'),
+        })
 
         const dsl = {
             query,
             from,
             size: resultsPerPage,
-            sort: [
-                {
-                    ...(sortField != null && {
-                        [sortField]: {
-                            order: resultSorting.direction,
-                            missing: '_last',
-                            unmapped_type: 'keyword',
-                        },
-                    }),
-                    [ES_PATHS.uri.join('.')]: 'asc',
-                    [ES_PATHS.release_id.join('.')]: 'desc',
-                },
-            ],
+            sort: [sortSpec],
             collapse: {
                 field: ES_PATHS.uri.join('.'),
             },
