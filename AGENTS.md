@@ -51,7 +51,7 @@ crossing that line.
 | `/` | `src/pages/Home/Home.js` | none — instance-specific homepage |
 | `/search` | `src/pages/Search/Search.js` | filter keys (e.g. `gather.common.mission`) and optional `_preset` — Atlas strips unknown params |
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
-| `/cart` | `src/pages/Cart/*` | none |
+| `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
 
 Root `/` serves the SPA homepage.

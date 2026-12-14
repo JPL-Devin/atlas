@@ -187,8 +187,8 @@ const useStyles = makeStyles((theme) => ({
     },
     cartBadge: {
         '& .MuiBadge-badge': {
-            background: theme.palette.swatches.red.red500,
-            color: theme.palette.text.secondary,
+            background: theme.palette.swatches.red.red600,
+            color: 'white',
             right: 4,
             top: 1,
             border: `1px solid ${theme.palette.swatches.grey.grey100}`,
@@ -288,7 +288,7 @@ const Topbar = () => {
                             <>
                                 <div className={c.titleDivider}>/</div>
                                 <div className={c.appPageDiv}>
-                                    <h2 className={c.appPage}>{pageName}</h2>
+                                    {pageName === 'Cart' ? <div className={c.appPage}>{pageName}</div> : <h2 className={c.appPage}>{pageName}</h2>}
                                 </div>
                             </>
                         )}

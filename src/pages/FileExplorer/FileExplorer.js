@@ -195,7 +195,7 @@ const FileExplorer = (props) => {
                         setSort={setSort}
                         setShowMobilePreview={setShowMobilePreviewWrapper}
                     />
-                    <RegexModal modal={modal} />
+                    {modal && <RegexModal modal={modal} />}
                     <Preview
                         isMobile={true}
                         showMobilePreview={showMobilePreview}
@@ -234,7 +234,7 @@ const FileExplorer = (props) => {
                         forceNColumns={isLarge ? 2 : false}
                         hasModalOver={modal != false}
                     />
-                    <RegexModal modal={modal} />
+                    {modal && <RegexModal modal={modal} />}
                 </div>
                 <div className={c.rightWrapper}>
                     <Draggable

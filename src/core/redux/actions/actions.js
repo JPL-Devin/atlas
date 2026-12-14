@@ -12,6 +12,7 @@ import {
     HASH_PATHS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     getHeader,
     getIn,
@@ -136,6 +137,8 @@ let flatActions = [
     // ================= CART RELATED =================
     'ADD_TO_CART',
     'CHECK_ITEM_IN_CART',
+    'RESTORE_CART',
+    'UPDATE_FOLDER_ESTIMATE',
     'REMOVE_FROM_CART',
     'QUERY_CART_AGGS',
 
@@ -397,15 +400,25 @@ export const resetFilters = () => {
 
 const setPresetState = (payload) => ({ type: ACTIONS.SET_SEARCH_PRESET_STATE, payload })
 
-export const initializeSearchEntry = ({ key, query, fromHome }) => (dispatch, getState) => {
+export const initializeSearchEntry = ({ key, query, fromHome, cartSearch }) => (dispatch, getState) => {
     const state = getState()
     const initialized = state.get('initializedSearchEntry')
-    if (initialized != null && (!fromHome || initialized === key)) {
+    if (initialized != null && (!(fromHome || cartSearch) || initialized === key)) {
         return
     }
     const mapping = state.getIn(['mappings', 'atlas'])
     const preset = getFilterPreset(query[PRESET_PARAM])
-    if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
+    if (cartSearch) {
+        const { filters, advanced, query: savedQuery } = cartSearch
+        dispatch(setFilterType(advanced == null ? 'basic' : 'advanced', true))
+        dispatch(setAdvancedFilters(advanced ?? null, true))
+        dispatch(setPresetState({
+            filters: filters ?? state.get('initialActiveFilters').toJS(),
+            presetId: null,
+            entry: null,
+        }))
+        dispatch(search(0, true, true, savedQuery ? { query: savedQuery } : undefined))
+    } else if (fromHome || Object.hasOwn(query, PRESET_PARAM)) {
         const presetId = preset && preset.id !== 'all' ? preset.id : null
         const defaults = makePresetFilters(mapping, preset)
         const advanced = getAppConfig().enableAdvancedFilters && Object.hasOwn(query, '_adv')
@@ -483,7 +496,7 @@ export const updateGeoGrid = (buckets) => {
 const handleSearchResponse = (
     dispatch,
     response,
-    { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+    { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
@@ -500,8 +513,9 @@ const handleSearchResponse = (
         type: ACTIONS.SET_LAST_QUERY,
         payload: {
             total: resultsTotal,
-            images: cartImages.reverse(),
+            images: cartImages,
             query: dsl.query,
+            cartSearch,
         },
     })
 
@@ -1476,7 +1490,17 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         const { signal } = resultsAbortController
         currentSearchSignature = signature
         const isSuperseded = () => currentSearchSignature !== signature
-        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl }
+        const cartSearch = state.get('filterType') === 'advanced'
+            ? { advanced: state.get('advancedFilters') || '' }
+            : { filters: Object.fromEntries(Object.entries(activeFilters).map(([key, filter]) => [
+                key,
+                { ...filter, facets: filter.facets.map((facet) => {
+                    const snapshot = { ...facet }
+                    delete snapshot.fields
+                    return snapshot
+                }) },
+            ])) }
+        const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
                 setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })
@@ -3015,7 +3039,7 @@ export const addToCart = (type, item) => {
 /**
  * Check item in cart
  *
- * @param {index} - cart item index
+ * @param {index} - cart item index, array of indices, or 'all'
  * @param {on} - default toggles | true | false
  * @return {Object} redux action
  */
@@ -3029,6 +3053,35 @@ export const checkItemInCart = (index, on) => {
             type: ACTIONS.CHECK_ITEM_IN_CART,
             payload: payload,
         })
+    }
+}
+
+export const restoreCart = (items, replace, selectOnly = false) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { items, replace, selectOnly },
+})
+
+export const undoCartRestore = (snapshot) => ({
+    type: ACTIONS.RESTORE_CART,
+    payload: { snapshot },
+})
+
+export const retryFolderEstimate = (index, uri) => async (dispatch) => {
+    try {
+        const query = folderDownloadQuery(uri)
+        if (!query) {throw new Error('Missing folder query')}
+        const response = await axios.post(`${domain}${endpoints.search}`, {
+            query,
+            size: 0,
+            track_total_hits: true,
+            aggs: { count: { sum: { field: 'archive.size' } } },
+        }, { ...getHeader(), validateStatus: (status) => status >= 200 && status < 300 })
+        const count = response.data?.hits?.total?.value
+        const size = response.data?.aggregations?.count?.value
+        if (!Number.isFinite(count) || !Number.isFinite(size) || count < 0 || size < 0) {throw new Error('Missing folder estimate')}
+        dispatch({ type: ACTIONS.UPDATE_FOLDER_ESTIMATE, payload: { index, uri, count, size } })
+    } catch {
+        dispatch(setSnackBarText('Could not estimate the folder. Please try again.', 'error'))
     }
 }
 
