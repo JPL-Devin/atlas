@@ -52,7 +52,7 @@ test.describe('Navigation - entering /search from another route', () => {
             await page.goto(path, { waitUntil: 'domcontentloaded' })
             await waitForAppReady(page)
 
-            await page.getByRole('button', { name: 'go to image search' }).click()
+            await page.getByRole('link', { name: 'go to image search' }).click()
             await page.waitForURL(/\/search/)
             await waitForSearchSettled(page)
 
@@ -76,11 +76,11 @@ test.describe('Navigation - entering /search from another route', () => {
         await expect(page).toHaveURL(/[?&]_text=mars/)
         const settledSearchURL = page.url()
 
-        await page.getByRole('button', { name: 'go to archive explorer' }).click()
+        await page.getByRole('link', { name: 'go to archive explorer' }).click()
         await page.waitForURL(/\/archive-explorer/)
         await waitForAppReady(page)
 
-        await page.getByRole('button', { name: 'go to image search' }).click()
+        await page.getByRole('link', { name: 'go to image search' }).click()
         await expect(page).toHaveURL(settledSearchURL)
 
         expect(filterCriticalJsErrors(errors)).toEqual([])

@@ -105,11 +105,22 @@ export const applyBasicSearchParams = (query, current, mapping) => {
         if (key[0] === '_' && key !== '_text') {
             return
         }
-        const [, mainKey, facetIndex] = /^(.*?)(?:-(\d+))?$/.exec(key)
+        const isKeywordFilter = key.endsWith('__filter')
+        const rawKey = isKeywordFilter ? key.slice(0, -'__filter'.length) : key
+        const [, mainKey, facetIndex] = /^(.*?)(?:-(\d+))?$/.exec(rawKey)
         const index = Number(facetIndex || 0)
         const filter = Object.hasOwn(filters, mainKey) ? filters[mainKey] : getMappedFilter(mapping, mainKey)
         const facet = filter?.facets?.[index]
         if (!facet || !value) {
+            return
+        }
+        if (isKeywordFilter) {
+            if (facet.type !== 'keyword') {
+                return
+            }
+            const next = structuredClone(filter)
+            next.facets[index].state = { ...(facet.state || {}), __filter: value }
+            filters[mainKey] = next
             return
         }
         let state
@@ -136,7 +147,11 @@ export const applyBasicSearchParams = (query, current, mapping) => {
         }
 
         const next = structuredClone(filter)
-        next.facets[index].state = { ...(facet.state?.exclude ? { exclude: facet.state.exclude } : {}), ...state }
+        next.facets[index].state = {
+            ...(facet.state?.exclude ? { exclude: facet.state.exclude } : {}),
+            ...(facet.state?.__filter ? { __filter: facet.state.__filter } : {}),
+            ...state,
+        }
         filters[mainKey] = next
     })
     return filters

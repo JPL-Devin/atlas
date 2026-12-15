@@ -63,7 +63,7 @@ test.describe('Cart - multi-item behavior', () => {
 
         // Topbar badge text should now contain "2" (or higher if some
         // existed already — but in a fresh context it's the count).
-        const cartButton = page.getByRole('button', { name: /go to cart/i })
+        const cartButton = page.getByRole('link', { name: /go to cart/i })
         await expect(cartButton).toContainText(/\d/, { timeout: SHORT_RESULT_WAIT_MS })
 
         // Open /cart and assert at least 2 cart items render.

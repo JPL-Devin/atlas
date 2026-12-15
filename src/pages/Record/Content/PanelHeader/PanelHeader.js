@@ -25,6 +25,13 @@ import {
 } from '../../../../core/redux/actions/actions'
 import { getDownloadProducts } from '../../../../core/recordDownloads'
 import { getAppConfig } from '../../../../core/appConfig'
+import { getPublicUrl } from '../../../../core/runtimeConfig'
+import {
+    archiveExplorerUrl,
+    isModifiedClick,
+    isNewTabClick,
+    openUrlInNewTab,
+} from '../../../../components/ContextMenu/ContextMenu'
 import SplitButton from '../../../../components/SplitButton/SplitButton'
 import ViewTabs from '../ViewTabs/ViewTabs'
 import { getVisibleViewTabs } from '../../viewTabs'
@@ -179,6 +186,10 @@ const PanelHeader = (props) => {
 
     const filename = getIn(recordData, ES_PATHS.file_name, '--')
 
+    const recordUri = getIn(recordData, ES_PATHS.uri)
+    const archiveHref = archiveExplorerUrl(recordUri)
+    const searchUrl = `${getPublicUrl()}${HASH_PATHS.search}`
+
     // `back=page` only means "go back" while this tab holds the page that set it.
     const canGoBack =
         new URLSearchParams(window.location.search).get('back') === 'page' &&
@@ -193,11 +204,22 @@ const PanelHeader = (props) => {
                             className={c.backButton}
                             aria-label={canGoBack ? 'go back a page' : 'return to search'}
                             size="small"
-                            onClick={() => {
+                            onClick={(e) => {
+                                if (isNewTabClick(e)) {
+                                    e.preventDefault()
+                                    openUrlInNewTab(searchUrl)
+                                    return
+                                }
                                 if (canGoBack) {
                                     navigate(-1)
                                 } else {
                                     navigate(HASH_PATHS.search)
+                                }
+                            }}
+                            onAuxClick={(e) => {
+                                if (e.button === 1) {
+                                    e.preventDefault()
+                                    openUrlInNewTab(searchUrl)
                                 }
                             }}
                         >
@@ -273,7 +295,7 @@ const PanelHeader = (props) => {
                         })
                     }}
                 />
-                {getAppConfig().enableArchiveExplorer && getIn(recordData, ES_PATHS.uri) && (
+                {getAppConfig().enableArchiveExplorer && recordUri && (
                     <Tooltip title="Open this file in the Archive Explorer" arrow>
                         <Button
                             className={c.copyAction}
@@ -281,13 +303,11 @@ const PanelHeader = (props) => {
                             size="small"
                             aria-label="open record in archive explorer"
                             startIcon={<FolderOpenIcon fontSize="small" />}
-                            onClick={() => {
-                                dispatch(
-                                    openInArchiveExplorer(
-                                        getIn(recordData, ES_PATHS.uri),
-                                        navigate
-                                    )
-                                )
+                            href={archiveHref || undefined}
+                            onClick={(e) => {
+                                if (archiveHref && isModifiedClick(e)) {return}
+                                if (archiveHref) {e.preventDefault()}
+                                dispatch(openInArchiveExplorer(recordUri, navigate))
                             }}
                         >
                             Archive Explorer

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
@@ -29,6 +29,11 @@ import CodeOutlinedIcon from '@mui/icons-material/CodeOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined'
 import GridOnOutlinedIcon from '@mui/icons-material/GridOnOutlined'
+
+import {
+    isNewTabClick,
+    openRecordInNewTab,
+} from '../../../../../components/ContextMenu/ContextMenu'
 
 import {
     copyToClipboard,
@@ -727,6 +732,7 @@ const Overview = (props) => {
     const { recordData, versions, activeVersion, loading } = props
     const c = useStyles()
     const navigate = useNavigate()
+    const skipVersionChangeRef = useRef(false)
     const dispatch = useDispatch()
     const theme = useTheme()
     const isNarrow = useMediaQuery(theme.breakpoints.down('md'))
@@ -838,6 +844,10 @@ const Overview = (props) => {
                                   }
                                   displayEmpty
                                   onChange={(e) => {
+                                      if (skipVersionChangeRef.current) {
+                                          skipVersionChangeRef.current = false
+                                          return
+                                      }
                                       // Replace, so File Explorer's `back=page` still points at File Explorer.
                                       const backToPage =
                                           new URLSearchParams(window.location.search).get(
@@ -853,7 +863,25 @@ const Overview = (props) => {
                                   value={activeVersion == null ? '' : activeVersion}
                               >
                                   {versions.map((v, idx) => (
-                                      <MenuItem key={idx} value={idx}>
+                                      <MenuItem
+                                          key={idx}
+                                          value={idx}
+                                          onClick={(e) => {
+                                              if (isNewTabClick(e)) {
+                                                  skipVersionChangeRef.current = true
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                          onAuxClick={(e) => {
+                                              if (e.button === 1) {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                      >
                                           {v.versionRaw}
                                       </MenuItem>
                                   ))}

@@ -63,7 +63,7 @@ test.describe('Cart - localStorage cold-start', () => {
 
         // Badge text on the "go to cart" button should contain the
         // length we seeded (2).
-        const cartButton = page.getByRole('button', { name: /go to cart/i })
+        const cartButton = page.getByRole('link', { name: /go to cart/i })
         await expect(cartButton).toContainText(/2/, { timeout: 20_000 })
 
         // Drill into /cart — both items should render.

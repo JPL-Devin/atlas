@@ -17,7 +17,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 
-import { contextMenuIcons } from '../../../../components/ContextMenu/ContextMenu'
+import { contextMenuIcons, isModifiedClick } from '../../../../components/ContextMenu/ContextMenu'
 import { archiveRelativePath } from '../../../../core/downloaders/archiveLayout'
 import { copyToClipboard, humanFileSize } from '../../../../core/utils'
 import { controlHeight, dialogButton, dialogIconButton } from '../../cartDialogControls'
@@ -205,7 +205,21 @@ function ActionMenu({ label, items, onSelect, split = false }) {
             PaperProps={{ sx: { bgcolor: 'white', color: ink, borderRadius: dialogButton.borderRadius, maxWidth: 'calc(100vw - 32px)' } }}>
             {items.map((item) => {
                 const Icon = contextMenuIcons[item.icon]
-                return <MenuItem key={item.label} onClick={() => { setAnchor(null); onSelect(item) }}
+                return <MenuItem
+                    key={item.label}
+                    component={item.href ? 'a' : 'li'}
+                    href={item.href}
+                    target={item.target}
+                    rel={item.rel}
+                    onClick={(event) => {
+                        if (item.href && (item.target === '_blank' || isModifiedClick(event))) {
+                            setAnchor(null)
+                            return
+                        }
+                        if (item.href) {event.preventDefault()}
+                        setAnchor(null)
+                        onSelect(item)
+                    }}
                     sx={{ ...controlStates, whiteSpace: 'normal', gap: '6px', minHeight: controlHeight,
                         px: dialogButton.px, py: dialogButton.py, fontSize: dialogButton.fontSize, lineHeight: dialogButton.lineHeight,
                         '& svg': { fontSize: 20, flexShrink: 0 } }}>
