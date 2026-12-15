@@ -68,7 +68,9 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                                 if (f.state[s] === true) values.push(encodeURIComponent(s))
                             })
                             if (f.state.__filter) {
-                                values.push(`__filter:${encodeURIComponent(f.state.__filter)}`)
+                                params.push(
+                                    `${filter}__filter=${encodeURIComponent(f.state.__filter)}`
+                                )
                             }
                         }
                         break
