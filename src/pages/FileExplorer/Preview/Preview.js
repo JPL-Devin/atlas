@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useRef, useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 
@@ -621,6 +621,7 @@ const Preview = (props) => {
 
     const c = useStyles()
     const dispatch = useDispatch()
+    const skipVersionChangeRef = useRef(false)
 
     const [related, setRelated] = useState(null)
     const [versions, setVersions] = useState([])
@@ -1125,6 +1126,10 @@ const Preview = (props) => {
                                                         <Select
                                                             className={c.select}
                                                             onChange={(e) => {
+                                                                if (skipVersionChangeRef.current) {
+                                                                    skipVersionChangeRef.current = false
+                                                                    return
+                                                                }
                                                                 dispatch(
                                                                     goToFilexURI(
                                                                         versions[e.target.value].uri
@@ -1147,6 +1152,7 @@ const Preview = (props) => {
                                                                         value={idx}
                                                                         onClick={(e) => {
                                                                             if (isNewTabClick(e)) {
+                                                                                skipVersionChangeRef.current = true
                                                                                 e.preventDefault()
                                                                                 e.stopPropagation()
                                                                                 openUrlInNewTab(

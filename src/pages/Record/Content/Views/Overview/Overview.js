@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
@@ -732,6 +732,7 @@ const Overview = (props) => {
     const { recordData, versions, activeVersion, loading } = props
     const c = useStyles()
     const navigate = useNavigate()
+    const skipVersionChangeRef = useRef(false)
     const dispatch = useDispatch()
     const theme = useTheme()
     const isNarrow = useMediaQuery(theme.breakpoints.down('md'))
@@ -843,6 +844,10 @@ const Overview = (props) => {
                                   }
                                   displayEmpty
                                   onChange={(e) => {
+                                      if (skipVersionChangeRef.current) {
+                                          skipVersionChangeRef.current = false
+                                          return
+                                      }
                                       // Replace, so File Explorer's `back=page` still points at File Explorer.
                                       const backToPage =
                                           new URLSearchParams(window.location.search).get(
@@ -863,6 +868,7 @@ const Overview = (props) => {
                                           value={idx}
                                           onClick={(e) => {
                                               if (isNewTabClick(e)) {
+                                                  skipVersionChangeRef.current = true
                                                   e.preventDefault()
                                                   e.stopPropagation()
                                                   openRecordInNewTab(v.uri)

@@ -20,6 +20,7 @@ const mockRecordHit = (uri, version = '1.0') => ({
                 product_type: 'EDR',
             },
             pds_archive: {
+                pds_standard: 'pds4',
                 file_name: uri.split('/').pop(),
                 size: 2048,
                 release_id: '1',
@@ -250,6 +251,18 @@ test.describe('Ctrl+click and middle-click navigation', () => {
             page.getByRole('button', { name: 'return to search' }),
             /\/search/
         )
+
+        // Version dropdown Ctrl+click opens the other version in a new tab without switching this tab
+        const versionSelect = page.getByLabel('record version').locator('[role="combobox"]')
+        await expect(versionSelect).toBeVisible({ timeout: 10000 })
+        await versionSelect.click()
+        await expectPopupOnCtrlClick(
+            page,
+            page.getByRole('option', { name: '2.0' }),
+            new RegExp(`/record\\?uri=${encodeURIComponent(RECORD_V2_URI).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|navcam_001_v2\\.img`)
+        )
+        expect(page.url()).toContain('navcam_001.img')
+        expect(page.url()).not.toContain('navcam_001_v2.img')
     })
 
     test('Archive Explorer column rows open deep-link URL in new tab on Ctrl+click', async ({
