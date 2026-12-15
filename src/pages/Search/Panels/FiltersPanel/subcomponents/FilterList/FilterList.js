@@ -63,10 +63,14 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                             values.push(encodeURIComponent(f.state.input || f.state.text))
                         break
                     case 'keyword':
-                        if (f.state)
+                        if (f.state) {
                             Object.keys(f.state).forEach((s) => {
                                 if (f.state[s] === true) values.push(encodeURIComponent(s))
                             })
+                            if (f.state.__filter) {
+                                values.push(`__filter:${encodeURIComponent(f.state.__filter)}`)
+                            }
+                        }
                         break
                     case 'input_range':
                     case 'slider_range':

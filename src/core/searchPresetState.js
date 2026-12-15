@@ -130,7 +130,20 @@ export const applyBasicSearchParams = (query, current, mapping) => {
                 return
             }
         } else if (facet.type === 'keyword') {
-            state = Object.fromEntries(value.split(',').filter(Boolean).map((item) => [item, true]))
+            state = {}
+            value
+                .split(',')
+                .filter(Boolean)
+                .forEach((item) => {
+                    if (item.startsWith('__filter:')) {
+                        const text = item.slice('__filter:'.length)
+                        if (text) {
+                            state.__filter = text
+                        }
+                    } else {
+                        state[item] = true
+                    }
+                })
         } else {
             return
         }

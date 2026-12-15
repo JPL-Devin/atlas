@@ -212,3 +212,14 @@ test('preview uses sidebar order, with removed filters inline and populated extr
         [FLIGHT_DAY, 'unchanged'], [bundle, 'unchanged'],
     ])
 })
+
+test('keyword facet text filters round-trip through search URL params', () => {
+    const initial = makePresetFilters(mapping, undefined, {})
+    const current = applyBasicSearchParams(
+        { [MISSION]: 'artemis2,__filter:mars', [PHASE]: '__filter:fly' },
+        initial,
+        mapping
+    )
+    expect(current[MISSION].facets[0].state).toEqual({ artemis2: true, __filter: 'mars' })
+    expect(current[PHASE].facets[0].state).toEqual({ __filter: 'fly' })
+})
