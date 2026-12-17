@@ -1281,5 +1281,436 @@
             "blurb": "XYZ Z-band.",
             "type": "XYZ"
         }
+    },
+    "kinds": {
+        "regular": {
+            "name": "Regular",
+            "type": "Product kind",
+            "blurb": "Standard full-resolution science or engineering data product."
+        },
+        "thumbnail": {
+            "name": "Thumbnail",
+            "type": "Product kind",
+            "blurb": "Reduced-resolution preview or sub-sampled thumbnail image downlinked for rapid tactical assessment."
+        },
+        "miscellaneous": {
+            "name": "Miscellaneous",
+            "type": "Product kind",
+            "blurb": "Ancillary, calibration, diagnostic, or non-standard data product outside the primary image series."
+        },
+        "model": {
+            "name": "Model",
+            "type": "Product kind",
+            "blurb": "Derived 3D terrain mesh, elevation model, or geometric surface reconstruction product."
+        }
+    },
+    "objectTypes": {
+        "image_single_frame": {
+            "name": "Single-frame image",
+            "type": "Object type",
+            "blurb": "Individual image frame acquired in a single camera exposure or observation."
+        },
+        "image_mosaic": {
+            "name": "Image mosaic",
+            "type": "Object type",
+            "blurb": "Composite image assembled by stitching multiple overlapping frames into a panorama or map tile."
+        }
+    },
+    "targets": {
+        "MERCURY": {
+            "name": "Mercury",
+            "type": "Planet",
+            "blurb": "Innermost rocky planet of the Solar System, mapped globally by MESSENGER."
+        },
+        "VENUS": {
+            "name": "Venus",
+            "type": "Planet",
+            "blurb": "Second planet from the Sun, mapped through its cloud deck by Magellan synthetic aperture radar."
+        },
+        "EARTH": {
+            "name": "Earth",
+            "type": "Planet",
+            "blurb": "Home planet, imaged during spacecraft flybys, lunar missions, and camera calibration."
+        },
+        "MARS": {
+            "name": "Mars",
+            "type": "Planet",
+            "blurb": "Fourth planet from the Sun, imaged by NASA orbiters, landers, and rovers from Viking through Mars 2020."
+        },
+        "JUPITER": {
+            "name": "Jupiter",
+            "type": "Planet",
+            "blurb": "Largest gas giant in the Solar System, imaged by Voyager, Galileo, Cassini, and Juno."
+        },
+        "SATURN": {
+            "name": "Saturn",
+            "type": "Planet",
+            "blurb": "Ringed gas giant explored in detail by Voyager and the Cassini orbiter."
+        },
+        "URANUS": {
+            "name": "Uranus",
+            "type": "Planet",
+            "blurb": "Ice giant visited by Voyager 2 during its 1986 flyby."
+        },
+        "NEPTUNE": {
+            "name": "Neptune",
+            "type": "Planet",
+            "blurb": "Outermost major planet of the Solar System, visited by Voyager 2 in 1989."
+        },
+        "SUN": {
+            "name": "Sun",
+            "type": "Star",
+            "blurb": "Solar observations used for atmospheric opacity (tau) measurements, solar-navigation, and radiometric calibration."
+        },
+        "MOON": {
+            "name": "Moon",
+            "type": "Natural satellite",
+            "blurb": "Earth's natural satellite, mapped by Lunar Orbiter, Clementine, Chandrayaan-1, LCROSS, LRO, SCALPSS, and Artemis II."
+        },
+        "PHOBOS": {
+            "name": "Phobos",
+            "type": "Martian moon",
+            "blurb": "Larger, inner moon of Mars, imaged by Viking, Mars Global Surveyor, MRO, and surface rovers."
+        },
+        "DEIMOS": {
+            "name": "Deimos",
+            "type": "Martian moon",
+            "blurb": "Smaller, outer moon of Mars, observed by Mars orbiters and surface cameras."
+        },
+        "IO": {
+            "name": "Io",
+            "type": "Jovian moon",
+            "blurb": "Innermost Galilean moon of Jupiter and the most volcanically active body in the Solar System."
+        },
+        "EUROPA": {
+            "name": "Europa",
+            "type": "Jovian moon",
+            "blurb": "Ice-crusted Galilean moon of Jupiter harboring a global subsurface liquid water ocean."
+        },
+        "GANYMEDE": {
+            "name": "Ganymede",
+            "type": "Jovian moon",
+            "blurb": "Largest moon in the Solar System and the only known moon with an intrinsic magnetic field."
+        },
+        "CALLISTO": {
+            "name": "Callisto",
+            "type": "Jovian moon",
+            "blurb": "Outermost, heavily cratered Galilean moon of Jupiter."
+        },
+        "AMALTHEA": {
+            "name": "Amalthea",
+            "type": "Jovian moon",
+            "blurb": "Small, irregularly shaped inner moon of Jupiter."
+        },
+        "TITAN": {
+            "name": "Titan",
+            "type": "Saturnian moon",
+            "blurb": "Largest moon of Saturn, featuring a dense nitrogen-methane atmosphere and liquid hydrocarbon seas mapped by Cassini RADAR and VIMS."
+        },
+        "ENCELADUS": {
+            "name": "Enceladus",
+            "type": "Saturnian moon",
+            "blurb": "Bright, icy moon of Saturn venting water-ice plumes from its south polar tiger stripes."
+        },
+        "RHEA": {
+            "name": "Rhea",
+            "type": "Saturnian moon",
+            "blurb": "Second-largest moon of Saturn, an icy, heavily cratered satellite."
+        },
+        "IAPETUS": {
+            "name": "Iapetus",
+            "type": "Saturnian moon",
+            "blurb": "Two-toned moon of Saturn with a dramatic equatorial ridge and contrasting dark/bright hemispheres."
+        },
+        "DIONE": {
+            "name": "Dione",
+            "type": "Saturnian moon",
+            "blurb": "Icy moon of Saturn crossed by bright tectonic ice cliffs (wispy terrain)."
+        },
+        "TETHYS": {
+            "name": "Tethys",
+            "type": "Saturnian moon",
+            "blurb": "Mid-sized icy moon of Saturn dominated by the giant Odysseus crater and Ithaca Chasma."
+        },
+        "MIMAS": {
+            "name": "Mimas",
+            "type": "Saturnian moon",
+            "blurb": "Innermost major moon of Saturn, marked by the giant Herschel impact crater."
+        },
+        "HYPERION": {
+            "name": "Hyperion",
+            "type": "Saturnian moon",
+            "blurb": "Chaotically rotating, sponge-like porous moon of Saturn."
+        },
+        "PHOEBE": {
+            "name": "Phoebe",
+            "type": "Saturnian moon",
+            "blurb": "Dark, retrograde outer moon of Saturn thought to be a captured Kuiper Belt object."
+        },
+        "PROMETHEUS": {
+            "name": "Prometheus",
+            "type": "Saturnian moon",
+            "blurb": "Inner shepherd moon that sculpts the inner edge of Saturn's F ring."
+        },
+        "PANDORA": {
+            "name": "Pandora",
+            "type": "Saturnian moon",
+            "blurb": "Small inner moon orbiting just outside Saturn's F ring."
+        },
+        "JANUS": {
+            "name": "Janus",
+            "type": "Saturnian moon",
+            "blurb": "Co-orbital inner moon of Saturn that periodically swaps orbits with Epimetheus."
+        },
+        "EPIMETHEUS": {
+            "name": "Epimetheus",
+            "type": "Saturnian moon",
+            "blurb": "Co-orbital inner moon of Saturn sharing an orbit with Janus."
+        },
+        "HELENE": {
+            "name": "Helene",
+            "type": "Saturnian moon",
+            "blurb": "Leading Trojan moon sharing Dione's orbit around Saturn."
+        },
+        "PAN": {
+            "name": "Pan",
+            "type": "Saturnian moon",
+            "blurb": "Walnut-shaped inner moon orbiting inside the Encke Gap of Saturn's A ring."
+        },
+        "ATLAS": {
+            "name": "Atlas",
+            "type": "Saturnian moon",
+            "blurb": "Flying-saucer-shaped inner moon orbiting near the outer edge of Saturn's A ring."
+        },
+        "DAPHNIS": {
+            "name": "Daphnis",
+            "type": "Saturnian moon",
+            "blurb": "Tiny moon orbiting within the Keeler Gap of Saturn's A ring, raising waves along the gap edges."
+        },
+        "CALYPSO": {
+            "name": "Calypso",
+            "type": "Saturnian moon",
+            "blurb": "Trailing Trojan moon sharing Tethys's orbit around Saturn."
+        },
+        "TELESTO": {
+            "name": "Telesto",
+            "type": "Saturnian moon",
+            "blurb": "Leading Trojan moon sharing Tethys's orbit around Saturn."
+        },
+        "MIRANDA": {
+            "name": "Miranda",
+            "type": "Uranian moon",
+            "blurb": "Innermost major moon of Uranus, noted for giant fault canyons and coronae."
+        },
+        "ARIEL": {
+            "name": "Ariel",
+            "type": "Uranian moon",
+            "blurb": "Brightest and most geologically resurfaced major moon of Uranus."
+        },
+        "UMBRIEL": {
+            "name": "Umbriel",
+            "type": "Uranian moon",
+            "blurb": "Dark, heavily cratered major moon of Uranus."
+        },
+        "TITANIA": {
+            "name": "Titania",
+            "type": "Uranian moon",
+            "blurb": "Largest moon of Uranus, incised by huge fault valleys."
+        },
+        "OBERON": {
+            "name": "Oberon",
+            "type": "Uranian moon",
+            "blurb": "Outermost major moon of Uranus."
+        },
+        "TRITON": {
+            "name": "Triton",
+            "type": "Neptunian moon",
+            "blurb": "Largest moon of Neptune, a retrograde captured Kuiper Belt object with active nitrogen geysers."
+        },
+        "NEREID": {
+            "name": "Nereid",
+            "type": "Neptunian moon",
+            "blurb": "Outer moon of Neptune with one of the most eccentric orbits in the Solar System."
+        },
+        "PSYCHE": {
+            "name": "16 Psyche",
+            "type": "Asteroid",
+            "blurb": "Metal-rich main-belt asteroid targeted by NASA's Psyche mission."
+        },
+        "S RINGS": {
+            "name": "Saturn Rings",
+            "type": "Planetary rings",
+            "blurb": "Saturn's icy ring system observed by Voyager and Cassini."
+        },
+        "S_RINGS": {
+            "name": "Saturn Rings",
+            "type": "Planetary rings",
+            "blurb": "Saturn's icy ring system observed by Voyager and Cassini."
+        },
+        "U RINGS": {
+            "name": "Uranus Rings",
+            "type": "Planetary rings",
+            "blurb": "Narrow, dark ring system of Uranus observed by Voyager 2."
+        },
+        "U_RINGS": {
+            "name": "Uranus Rings",
+            "type": "Planetary rings",
+            "blurb": "Narrow, dark ring system of Uranus observed by Voyager 2."
+        },
+        "N RINGS": {
+            "name": "Neptune Rings",
+            "type": "Planetary rings",
+            "blurb": "Faint ring system and ring arcs of Neptune observed by Voyager 2."
+        },
+        "N_RINGS": {
+            "name": "Neptune Rings",
+            "type": "Planetary rings",
+            "blurb": "Faint ring system and ring arcs of Neptune observed by Voyager 2."
+        },
+        "SKY": {
+            "name": "Sky",
+            "type": "Atmospheric / sky",
+            "blurb": "Sky observation used for atmospheric dust, cloud, twilight, or flat-field calibration studies."
+        },
+        "DARK SKY": {
+            "name": "Dark Sky",
+            "type": "Calibration",
+            "blurb": "Deep-space or dark-sky exposure used for background, stray-light, and dark-current calibration."
+        },
+        "BLACK_SKY": {
+            "name": "Black Sky",
+            "type": "Calibration",
+            "blurb": "Blank deep-space sky exposure used for background and noise calibration."
+        },
+        "SPACE": {
+            "name": "Space",
+            "type": "Calibration / sky",
+            "blurb": "Deep-space pointing used for calibration, star-field, or cruise checkout imaging."
+        },
+        "STAR": {
+            "name": "Star",
+            "type": "Astronomical target",
+            "blurb": "Stellar observation used for geometric pointing, focus, or photometric calibration."
+        },
+        "COMET": {
+            "name": "Comet",
+            "type": "Small body",
+            "blurb": "Cometary observation captured by planetary spacecraft cameras."
+        },
+        "CAL": {
+            "name": "Calibration",
+            "type": "Calibration",
+            "blurb": "Instrument calibration observation (flat-field, dark frame, or onboard calibration target)."
+        },
+        "CALIBRATION": {
+            "name": "Calibration",
+            "type": "Calibration",
+            "blurb": "Instrument calibration observation used to characterize radiometric or geometric response."
+        },
+        "CALIMG": {
+            "name": "Calibration Image",
+            "type": "Calibration",
+            "blurb": "Calibration image frame used for detector flat-fielding, bias, or radiometric characterization."
+        },
+        "CAL_TARGET": {
+            "name": "Calibration Target",
+            "type": "Calibration",
+            "blurb": "Onboard spacecraft radiometric or color calibration target image."
+        },
+        "CALTARGET": {
+            "name": "Calibration Target",
+            "type": "Calibration",
+            "blurb": "Onboard spacecraft radiometric or color calibration target image."
+        },
+        "CAL LAMPS": {
+            "name": "Calibration Lamps",
+            "type": "Calibration",
+            "blurb": "Internal calibration lamp exposure used to measure detector response."
+        },
+        "CALLAMPS": {
+            "name": "Calibration Lamps",
+            "type": "Calibration",
+            "blurb": "Internal calibration lamp exposure used to measure detector response."
+        },
+        "DARK": {
+            "name": "Dark",
+            "type": "Calibration",
+            "blurb": "Closed-shutter or zero-illumination dark frame measuring detector dark current and bias."
+        },
+        "CHECKOUT": {
+            "name": "Checkout",
+            "type": "Engineering",
+            "blurb": "Instrument checkout or commissioning observation verifying camera health and configuration."
+        },
+        "TEST_IMAGE": {
+            "name": "Test Image",
+            "type": "Engineering",
+            "blurb": "Engineering or diagnostic test image frame."
+        },
+        "ROVER": {
+            "name": "Rover",
+            "type": "Spacecraft hardware",
+            "blurb": "Engineering or self-inspection image of rover deck, wheels, arm, or hardware."
+        },
+        "SPACECRAFT_DECK": {
+            "name": "Spacecraft Deck",
+            "type": "Spacecraft hardware",
+            "blurb": "Image of the lander or rover deck for hardware inspection or calibration."
+        },
+        "SPACECRAFTDECK": {
+            "name": "Spacecraft Deck",
+            "type": "Spacecraft hardware",
+            "blurb": "Image of the lander or rover deck for hardware inspection or calibration."
+        },
+        "SUNSET": {
+            "name": "Sunset",
+            "type": "Atmospheric / sky",
+            "blurb": "Sunset observation measuring high-altitude atmospheric dust and twilight scattering."
+        },
+        "SUNRISE": {
+            "name": "Sunrise",
+            "type": "Atmospheric / sky",
+            "blurb": "Sunrise observation measuring atmospheric scattering and morning frost/haze."
+        },
+        "LIMB": {
+            "name": "Limb",
+            "type": "Atmospheric / geometry",
+            "blurb": "Planetary limb observation viewing the horizon and atmospheric profile."
+        },
+        "TERMINATOR": {
+            "name": "Terminator",
+            "type": "Geometry",
+            "blurb": "Observation along the day-night terminator where low sun angles accentuate topography."
+        },
+        "OUTER PLANETS": {
+            "name": "Outer Planets",
+            "type": "Calibration / cruise",
+            "blurb": "Outer-planet system or cruise observation."
+        },
+        "NON SCIENCE": {
+            "name": "Non-Science",
+            "type": "Engineering",
+            "blurb": "Engineering, housekeeping, or diagnostic image not intended as a primary science observation."
+        },
+        "NON_SCIENCE": {
+            "name": "Non-Science",
+            "type": "Engineering",
+            "blurb": "Engineering, housekeeping, or diagnostic image not intended as a primary science observation."
+        },
+        "UNK": {
+            "name": "Unknown",
+            "type": "Unspecified",
+            "blurb": "Target not identified or recorded as unknown in the source archival label."
+        },
+        "NONE": {
+            "name": "None",
+            "type": "Unspecified",
+            "blurb": "No target body assigned in the source archival label."
+        },
+        "N/A": {
+            "name": "N/A",
+            "type": "Unspecified",
+            "blurb": "Target field not applicable for this product."
+        }
     }
 }

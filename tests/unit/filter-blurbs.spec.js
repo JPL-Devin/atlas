@@ -20,6 +20,13 @@ test.describe('filterBlurbs registry', () => {
             expect(entry.blurb, `spacecraft ${key} blurb`).toBeTruthy()
         })
 
+        ;['kinds', 'objectTypes', 'targets'].forEach((section) => {
+            Object.entries(filterBlurbsConfig[section]).forEach(([key, entry]) => {
+                expect(entry.name, `${section} ${key} name`).toBeTruthy()
+                expect(entry.blurb, `${section} ${key} blurb`).toBeTruthy()
+            })
+        })
+
         Object.entries(filterBlurbsConfig.productTypes).forEach(([key, entry]) => {
             if (entry.byMission) {
                 const missions = Object.keys(entry.byMission)
@@ -63,11 +70,15 @@ test.describe('filterBlurbs registry', () => {
         expect(ruhNsyt[0].blurb).toContain('HP3')
     })
 
-    test('getFilterBlurbInfos dispatches across all four supported filter keys', () => {
+    test('getFilterBlurbInfos dispatches across all seven supported filter keys', () => {
         expect(getFilterBlurbInfos('gather.common.mission', 'mro').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.spacecraft', 'curiosity').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.product_type', 'RDR').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.instrument', 'CTX').length).toBe(1)
-        expect(getFilterBlurbInfos('gather.common.target', 'mars')).toEqual([])
+        expect(getFilterBlurbInfos('gather.common.kind', 'thumbnail').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.object_type', 'image_mosaic').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'mars').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'OBSCURE_CRATER_99')).toEqual([])
+        expect(getFilterBlurbInfos('gather.common.filter', 'RED')).toEqual([])
     })
 })

@@ -6,6 +6,9 @@ export const SUPPORTED_BLURB_FILTERS = new Set([
     'gather.common.mission',
     'gather.common.spacecraft',
     'gather.common.product_type',
+    'gather.common.kind',
+    'gather.common.object_type',
+    'gather.common.target',
 ])
 
 const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [value])
@@ -22,24 +25,24 @@ const indexSection = (section) => {
 const missionMap = indexSection(filterBlurbsConfig.missions)
 const spacecraftMap = indexSection(filterBlurbsConfig.spacecraft)
 const productTypeMap = indexSection(filterBlurbsConfig.productTypes)
+const kindMap = indexSection(filterBlurbsConfig.kinds)
+const objectTypeMap = indexSection(filterBlurbsConfig.objectTypes)
+const targetMap = indexSection(filterBlurbsConfig.targets)
 
-export const getMissionBlurb = (mission) => {
-    const upper = normalizeKey(mission)
+const lookupSimple = (map, rawKey) => {
+    const upper = normalizeKey(rawKey)
     if (!upper) {
         return null
     }
-    const entry = missionMap.get(upper)
-    return entry ? { ...entry, matchedKey: String(mission) } : null
+    const entry = map.get(upper)
+    return entry ? { ...entry, matchedKey: String(rawKey) } : null
 }
 
-export const getSpacecraftBlurb = (spacecraft) => {
-    const upper = normalizeKey(spacecraft)
-    if (!upper) {
-        return null
-    }
-    const entry = spacecraftMap.get(upper)
-    return entry ? { ...entry, matchedKey: String(spacecraft) } : null
-}
+export const getMissionBlurb = (mission) => lookupSimple(missionMap, mission)
+export const getSpacecraftBlurb = (spacecraft) => lookupSimple(spacecraftMap, spacecraft)
+export const getKindBlurb = (kind) => lookupSimple(kindMap, kind)
+export const getObjectTypeBlurb = (objectType) => lookupSimple(objectTypeMap, objectType)
+export const getTargetBlurb = (target) => lookupSimple(targetMap, target)
 
 export const getProductTypeBlurbs = (productType, activeMissions = null) => {
     const upper = normalizeKey(productType)
@@ -88,6 +91,18 @@ export const getFilterBlurbInfos = (filterKey, rawKey, activeMissions = null) =>
     }
     if (filterKey === 'gather.common.product_type') {
         return getProductTypeBlurbs(rawKey, activeMissions)
+    }
+    if (filterKey === 'gather.common.kind') {
+        const info = getKindBlurb(rawKey)
+        return info ? [info] : []
+    }
+    if (filterKey === 'gather.common.object_type') {
+        const info = getObjectTypeBlurb(rawKey)
+        return info ? [info] : []
+    }
+    if (filterKey === 'gather.common.target') {
+        const info = getTargetBlurb(rawKey)
+        return info ? [info] : []
     }
     return []
 }
