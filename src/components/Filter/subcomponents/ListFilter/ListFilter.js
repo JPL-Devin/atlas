@@ -7,10 +7,15 @@ import clsx from 'clsx'
 
 import Checkbox from '@mui/material/Checkbox'
 import Skeleton from '@mui/material/Skeleton'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
 import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../../core/constants.js'
 import { getIn } from '../../../../core/utils.js'
+import { getAppInstanceKey } from '../../../../core/appConfig.js'
+import { getSharedMissionKey } from '../../../../config/recordDetail'
+import { getInstrumentInfos } from '../../../../core/instruments.js'
+import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
 
 const useStyles = makeStyles((theme) => ({
     ListFilter: {
@@ -24,6 +29,7 @@ const useStyles = makeStyles((theme) => ({
     listItem: {
         'padding': `0px ${theme.spacing(2)}`,
         'display': 'flex',
+        'alignItems': 'center',
         'height': '24px',
         'lineHeight': '24px',
         'cursor': 'pointer',
@@ -33,6 +39,34 @@ const useStyles = makeStyles((theme) => ({
         'overflow': 'hidden',
         '&:hover': {
             background: theme.palette.swatches.grey.grey150,
+        },
+        '&:hover $infoButton, &:focus-within $infoButton': {
+            opacity: 1,
+        },
+    },
+    infoButton: {
+        flexShrink: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '20px',
+        height: '20px',
+        marginLeft: '2px',
+        padding: 0,
+        border: 'none',
+        background: 'transparent',
+        borderRadius: '50%',
+        color: theme.palette.swatches.grey.grey400,
+        cursor: 'help',
+        opacity: 0,
+        transition: 'opacity 0.15s ease, color 0.15s ease',
+        '&:hover, &:focus-visible': {
+            opacity: 1,
+            color: theme.palette.swatches.blue.blue700,
+            outline: 'none',
+        },
+        '@media (hover: none)': {
+            opacity: 0.65,
         },
     },
     listStale: {
@@ -105,6 +139,28 @@ const ListFilter = (props) => {
     facet = facet ? facet.toJS() : {}
     const facetsStatus = useSelector((state) => state.getIn(['facetsStatus', filterKey]))
 
+    const isInstrumentFilter = filterKey === 'gather.common.instrument'
+    const missionFacets = useSelector((state) =>
+        isInstrumentFilter ? state.getIn(['activeFilters', 'gather.common.mission', 'facets']) : null
+    )
+    const selectedMissions = React.useMemo(() => {
+        if (!isInstrumentFilter || !missionFacets) {
+            return []
+        }
+        const list = missionFacets.toJS ? missionFacets.toJS() : missionFacets
+        const instanceKey = getAppInstanceKey()
+        const active = []
+        ;(Array.isArray(list) ? list : []).forEach((f) => {
+            const stateObj = f?.state || {}
+            Object.keys(stateObj).forEach((k) => {
+                if (stateObj[k]) {
+                    active.push(getSharedMissionKey(k, instanceKey))
+                }
+            })
+        })
+        return active
+    }, [isInstrumentFilter, missionFacets])
+
     const visibleFields = facet.fields || []
     // Values from a previous search are shown dimmed until this search's counts arrive
     const isStale = facetsStatus == null || facetsStatus === facetsStatuses.LOADING
@@ -122,6 +178,13 @@ const ListFilter = (props) => {
                 {visibleFields.length > 0
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
+                          const short = getShortDisplayName(field.key)
+                          const instrumentInfos = isInstrumentFilter
+                              ? getInstrumentInfos(
+                                    field.key,
+                                    selectedMissions.length ? selectedMissions : null
+                                )
+                              : []
                           return (
                               <li
                                   className={clsx(c.listItem, {
@@ -150,10 +213,27 @@ const ListFilter = (props) => {
                                   />
                                   <span className={c.label}>
                                       <div className={c.name} title={long}>
-                                          {getShortDisplayName(field.key)}
+                                          {short}
                                       </div>
                                       <div className={c.count}>({field.doc_count})</div>
                                   </span>
+                                  {instrumentInfos.length > 0 && (
+                                      <InstrumentTooltip
+                                          infos={instrumentInfos}
+                                          showMission={selectedMissions.length === 0}
+                                          placement="right"
+                                          enterDelay={120}
+                                      >
+                                          <button
+                                              type="button"
+                                              className={c.infoButton}
+                                              aria-label={`About ${short}`}
+                                              onClick={(e) => e.stopPropagation()}
+                                          >
+                                              <InfoOutlinedIcon style={{ fontSize: 14 }} />
+                                          </button>
+                                      </InstrumentTooltip>
+                                  )}
                               </li>
                           )
                       })

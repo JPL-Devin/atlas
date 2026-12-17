@@ -44,6 +44,9 @@ import {
 import { streamDownloadFile } from '../../../../../core/downloaders/ZipStream.js'
 import { HASH_PATHS, ES_PATHS } from '../../../../../core/constants.js'
 import { getAppConfig, getAppInstanceKey } from '../../../../../core/appConfig.js'
+import { getSharedMissionKey } from '../../../../../config/recordDetail'
+import { getInstrumentInfo, getInstrumentsForRecord } from '../../../../../core/instruments.js'
+import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb.js'
 import {
     parseRecordFilename,
     readProductType,
@@ -767,6 +770,32 @@ const Overview = (props) => {
     const productTypeColor = productType == null ? null : LIGHT_COLORS[productType.color]
     const isProductType = (value) => productType != null && value === productType.code
 
+    const recordMission = getSharedMissionKey(
+        getIn(recordData, ES_PATHS.mission),
+        getAppInstanceKey()
+    )
+    const rawInstrument = getIn(recordData, ES_PATHS.instrument)
+    const rawInstrumentName = getIn(recordData, 'gather.common.instrument_name')
+    const recordInstruments = getInstrumentsForRecord(recordMission, rawInstrument)
+    const primaryInstrumentInfo = recordInstruments[0] || null
+    const getInstrumentTooltipInfo = (value, isInstrumentField = false) => {
+        if (value == null) {
+            return null
+        }
+        const direct = getInstrumentInfo(recordMission, value)
+        if (direct) {
+            return direct
+        }
+        if (
+            primaryInstrumentInfo &&
+            (isInstrumentField ||
+                (rawInstrumentName != null && String(value) === String(rawInstrumentName)))
+        ) {
+            return primaryInstrumentInfo
+        }
+        return null
+    }
+
     // Only confident classifications are worth a chip, best confidence first.
     const mlChips = []
     const classifications = getIn(recordData, ES_PATHS.ml_classifications, [])
@@ -788,6 +817,9 @@ const Overview = (props) => {
     const renderTileHalf = (part, paired = false) => {
         const Icon = tileIcons[part.icon]
         const explained = isProductType(part.value)
+        const instrumentInfo = !explained
+            ? getInstrumentTooltipInfo(part.value, part.label === 'Instrument')
+            : null
         return (
             <div className={`${c.tileHalf} ${paired ? c.tileHalfPaired : ''}`}>
                 <div className={c.tileLabel}>
@@ -805,6 +837,10 @@ const Overview = (props) => {
                             {part.value}
                         </div>
                     </Tooltip>
+                ) : instrumentInfo ? (
+                    <InstrumentTooltip infos={instrumentInfo} placement="top">
+                        <div className={`${c.tileValue} ${c.explained}`}>{part.value}</div>
+                    </InstrumentTooltip>
                 ) : (
                     <div className={c.tileValue} title={part.value}>
                         {part.value}
@@ -1036,22 +1072,39 @@ const Overview = (props) => {
                     {caption != null && <div className={c.captionText}>{caption}</div>}
                     {(presentation.captionChips.length > 0 || mlChips.length > 0) && (
                         <div className={c.captionChips}>
-                            {presentation.captionChips.map((chip, idx) =>
-                                isProductType(chip) ? (
-                                    <Tooltip title={productTypeTitle} arrow key={idx}>
-                                        <span
-                                            className={`${c.chip} ${c.chipExplained}`}
-                                            style={{ color: productTypeColor }}
+                            {presentation.captionChips.map((chip, idx) => {
+                                if (isProductType(chip)) {
+                                    return (
+                                        <Tooltip title={productTypeTitle} arrow key={idx}>
+                                            <span
+                                                className={`${c.chip} ${c.chipExplained}`}
+                                                style={{ color: productTypeColor }}
+                                            >
+                                                {chip}
+                                            </span>
+                                        </Tooltip>
+                                    )
+                                }
+                                const chipInstrument = getInstrumentTooltipInfo(chip)
+                                if (chipInstrument) {
+                                    return (
+                                        <InstrumentTooltip
+                                            infos={chipInstrument}
+                                            placement="top"
+                                            key={idx}
                                         >
-                                            {chip}
-                                        </span>
-                                    </Tooltip>
-                                ) : (
+                                            <span className={`${c.chip} ${c.chipExplained}`}>
+                                                {chip}
+                                            </span>
+                                        </InstrumentTooltip>
+                                    )
+                                }
+                                return (
                                     <span className={c.chip} key={idx}>
                                         {chip}
                                     </span>
                                 )
-                            )}
+                            })}
                             {mlChips.length > 0 && (
                                 <div className={c.mlChips}>
                                     {mlChips.map((chip) => (

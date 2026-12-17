@@ -44,6 +44,9 @@ import ContextMenu, {
 
 import ProductIcons from '../../../components/ProductIcons/ProductIcons'
 import SisResources from '../../../components/SisResources/SisResources'
+import { InstrumentCard } from '../../../components/InstrumentBlurb/InstrumentBlurb'
+import { getAppInstanceKey } from '../../../core/appConfig'
+import { getSharedMissionKey } from '../../../config/recordDetail'
 
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
@@ -1158,6 +1161,12 @@ const Preview = (props) => {
                             </ul>
                         </div>
                     </div>
+
+                    <InstrumentCard
+                        mission={getSharedMissionKey(mission, getAppInstanceKey())}
+                        instruments={preview.instrument}
+                        headingClassName={c.heading}
+                    />
 
                     <SisResources
                         mission={mission}
