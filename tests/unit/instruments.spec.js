@@ -58,6 +58,10 @@ test.describe('getInstrumentInfo', () => {
         const lampLower = getInstrumentInfo('lro', 'lamp')
         expect(lampLower).not.toBe(null)
         expect(lampLower.name).toBe('LAMP')
+
+        const navById = getInstrumentInfo('mars_2020', 'navcam')
+        expect(navById).not.toBe(null)
+        expect(navById.name).toBe('Navcam')
     })
 
     test('works with Raws shared mission keys', () => {

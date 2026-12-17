@@ -113,8 +113,7 @@ const ListFilter = (props) => {
     const facetsStatus = useSelector((state) => state.getIn(['facetsStatus', filterKey]))
 
     const hasBlurbSupport = SUPPORTED_BLURB_FILTERS.has(filterKey)
-    const needsMissionScope =
-        filterKey === 'gather.common.instrument' || filterKey === 'gather.common.product_type'
+    const needsMissionScope = hasBlurbSupport && filterKey !== 'gather.common.mission'
     const missionFacets = useSelector((state) =>
         needsMissionScope ? state.getIn(['activeFilters', 'gather.common.mission', 'facets']) : null
     )

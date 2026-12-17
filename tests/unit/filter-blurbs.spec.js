@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test'
-import filterBlurbsConfig from '../../src/config/filterBlurbs.json' with { type: 'json' }
+import missionsConfig from '../../src/config/missions.json' with { type: 'json' }
+import spacecraftConfig from '../../src/config/spacecraft.json' with { type: 'json' }
+import productTypesConfig from '../../src/config/productTypes.json' with { type: 'json' }
+import kindsConfig from '../../src/config/kinds.json' with { type: 'json' }
+import objectTypesConfig from '../../src/config/objectTypes.json' with { type: 'json' }
+import targetsConfig from '../../src/config/targets.json' with { type: 'json' }
 import {
     getMissionBlurb,
     getSpacecraftBlurb,
@@ -8,26 +13,30 @@ import {
 } from '../../src/core/filterBlurbs.js'
 
 test.describe('filterBlurbs registry', () => {
-    test('every mission, spacecraft, and productType entry has required fields', () => {
-        Object.entries(filterBlurbsConfig.missions).forEach(([key, entry]) => {
+    test('every mission, spacecraft, kind, objectType, target, and productType entry has required fields', () => {
+        Object.entries(missionsConfig).forEach(([key, entry]) => {
             expect(entry.name, `mission ${key} name`).toBeTruthy()
             expect(entry.blurb, `mission ${key} blurb`).toBeTruthy()
         })
 
-        Object.entries(filterBlurbsConfig.spacecraft).forEach(([key, entry]) => {
+        Object.entries(spacecraftConfig).forEach(([key, entry]) => {
             expect(entry.name, `spacecraft ${key} name`).toBeTruthy()
             expect(entry.mission, `spacecraft ${key} mission`).toBeTruthy()
             expect(entry.blurb, `spacecraft ${key} blurb`).toBeTruthy()
         })
 
-        ;['kinds', 'objectTypes', 'targets'].forEach((section) => {
-            Object.entries(filterBlurbsConfig[section]).forEach(([key, entry]) => {
+        ;[
+            ['kinds', kindsConfig],
+            ['objectTypes', objectTypesConfig],
+            ['targets', targetsConfig],
+        ].forEach(([section, config]) => {
+            Object.entries(config).forEach(([key, entry]) => {
                 expect(entry.name, `${section} ${key} name`).toBeTruthy()
                 expect(entry.blurb, `${section} ${key} blurb`).toBeTruthy()
             })
         })
 
-        Object.entries(filterBlurbsConfig.productTypes).forEach(([key, entry]) => {
+        Object.entries(productTypesConfig).forEach(([key, entry]) => {
             if (entry.byMission) {
                 const missions = Object.keys(entry.byMission)
                 expect(missions.length, `productType ${key} byMission`).toBeGreaterThan(1)
@@ -78,6 +87,11 @@ test.describe('filterBlurbs registry', () => {
         expect(getFilterBlurbInfos('gather.common.kind', 'thumbnail').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.object_type', 'image_mosaic').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.target', 'mars').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'KIVIUQ').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'orientale basin').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'SIRIUS').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'PLAQUE').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'C/ISON (2012 S1)').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.target', 'OBSCURE_CRATER_99')).toEqual([])
         expect(getFilterBlurbInfos('gather.common.filter', 'RED')).toEqual([])
     })

@@ -46,6 +46,14 @@ import { HASH_PATHS, ES_PATHS } from '../../../../../core/constants.js'
 import { getAppConfig, getAppInstanceKey } from '../../../../../core/appConfig.js'
 import { getSharedMissionKey } from '../../../../../config/recordDetail'
 import { getInstrumentInfo, getInstrumentsForRecord } from '../../../../../core/instruments.js'
+import {
+    getMissionBlurb,
+    getSpacecraftBlurb,
+    getProductTypeBlurbs,
+    getKindBlurb,
+    getObjectTypeBlurb,
+    getTargetBlurb,
+} from '../../../../../core/filterBlurbs.js'
 import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb.js'
 import {
     parseRecordFilename,
@@ -770,10 +778,16 @@ const Overview = (props) => {
     const productTypeColor = productType == null ? null : LIGHT_COLORS[productType.color]
     const isProductType = (value) => productType != null && value === productType.code
 
+    const firstValue = (value) => (Array.isArray(value) ? value[0] : value)
     const recordMission = getSharedMissionKey(
-        getIn(recordData, ES_PATHS.mission),
+        firstValue(getIn(recordData, ES_PATHS.mission)),
         getAppInstanceKey()
     )
+    const rawSpacecraft = firstValue(getIn(recordData, 'gather.common.spacecraft'))
+    const rawTarget = firstValue(getIn(recordData, ES_PATHS.target))
+    const rawProductType = firstValue(getIn(recordData, 'gather.common.product_type'))
+    const rawKind = firstValue(getIn(recordData, 'gather.common.kind'))
+    const rawObjectType = firstValue(getIn(recordData, 'gather.common.object_type'))
     const rawInstrument = getIn(recordData, ES_PATHS.instrument)
     const rawInstrumentName = getIn(recordData, 'gather.common.instrument_name')
     const recordInstruments = getInstrumentsForRecord(recordMission, rawInstrument)
@@ -792,6 +806,61 @@ const Overview = (props) => {
                 (rawInstrumentName != null && String(value) === String(rawInstrumentName)))
         ) {
             return primaryInstrumentInfo
+        }
+        return null
+    }
+
+    const missionFilter = recordMission ? [recordMission] : null
+    const getFieldTooltipInfo = (label, value) => {
+        if (value == null) {
+            return null
+        }
+        switch (label) {
+            case 'Instrument':
+                return getInstrumentTooltipInfo(value, true)
+            case 'Mission':
+                return getMissionBlurb(recordMission) || getMissionBlurb(value)
+            case 'Spacecraft':
+                return getSpacecraftBlurb(value) || getSpacecraftBlurb(rawSpacecraft)
+            case 'Product type': {
+                const matches = getProductTypeBlurbs(value, missionFilter)
+                if (matches.length > 0) {
+                    return matches[0]
+                }
+                const rawMatches = getProductTypeBlurbs(rawProductType, missionFilter)
+                return rawMatches[0] || null
+            }
+            case 'Target':
+                return getTargetBlurb(value) || getTargetBlurb(rawTarget)
+            case 'Kind':
+                return getKindBlurb(value) || getKindBlurb(rawKind)
+            case 'Object type':
+                return getObjectTypeBlurb(value) || getObjectTypeBlurb(rawObjectType)
+            default:
+                return null
+        }
+    }
+
+    const getChipTooltipInfo = (chip) => {
+        const inst = getInstrumentTooltipInfo(chip)
+        if (inst) {
+            return inst
+        }
+        const target = getTargetBlurb(chip)
+        if (target) {
+            return target
+        }
+        const spacecraft = getSpacecraftBlurb(chip)
+        if (spacecraft) {
+            return spacecraft
+        }
+        const mission = getMissionBlurb(chip)
+        if (mission) {
+            return mission
+        }
+        const productTypeMatches = getProductTypeBlurbs(chip, missionFilter)
+        if (productTypeMatches.length > 0) {
+            return productTypeMatches[0]
         }
         return null
     }
@@ -817,9 +886,7 @@ const Overview = (props) => {
     const renderTileHalf = (part, paired = false) => {
         const Icon = tileIcons[part.icon]
         const explained = isProductType(part.value)
-        const instrumentInfo = !explained
-            ? getInstrumentTooltipInfo(part.value, part.label === 'Instrument')
-            : null
+        const blurbInfo = !explained ? getFieldTooltipInfo(part.label, part.value) : null
         return (
             <div className={`${c.tileHalf} ${paired ? c.tileHalfPaired : ''}`}>
                 <div className={c.tileLabel}>
@@ -837,8 +904,8 @@ const Overview = (props) => {
                             {part.value}
                         </div>
                     </Tooltip>
-                ) : instrumentInfo ? (
-                    <InstrumentTooltip infos={instrumentInfo} placement="top">
+                ) : blurbInfo ? (
+                    <InstrumentTooltip infos={blurbInfo} placement="top">
                         <div className={`${c.tileValue} ${c.explained}`}>{part.value}</div>
                     </InstrumentTooltip>
                 ) : (
@@ -925,25 +992,41 @@ const Overview = (props) => {
         dispatch(setSnackBarText(message, 'success'))
     }
 
-    const renderRow = (row, idx) => (
-        <div className={c.row} key={idx}>
-            <div className={c.rowLabel}>{row.label}</div>
-            <div className={c.rowValue}>
-                {row.value}
-                {row.node}
-                <Tooltip title="Copy value" arrow>
-                    <IconButton
-                        className={c.rowCopy}
-                        aria-label={`copy ${row.label}`}
-                        size="small"
-                        onClick={() => copy(row.value, 'Copied value to clipboard!')}
-                    >
-                        <ContentCopyIcon />
-                    </IconButton>
-                </Tooltip>
+    const renderRow = (row, idx) => {
+        const explainedProductType = row.label === 'Product type' && isProductType(row.value)
+        const rowBlurb = !explainedProductType ? getFieldTooltipInfo(row.label, row.value) : null
+        return (
+            <div className={c.row} key={idx}>
+                <div className={c.rowLabel}>{row.label}</div>
+                <div className={c.rowValue}>
+                    {explainedProductType ? (
+                        <Tooltip title={productTypeTitle} arrow>
+                            <span className={c.explained} style={{ color: productTypeColor }}>
+                                {row.value}
+                            </span>
+                        </Tooltip>
+                    ) : rowBlurb ? (
+                        <InstrumentTooltip infos={rowBlurb} placement="top">
+                            <span className={c.explained}>{row.value}</span>
+                        </InstrumentTooltip>
+                    ) : (
+                        row.value
+                    )}
+                    {row.node}
+                    <Tooltip title="Copy value" arrow>
+                        <IconButton
+                            className={c.rowCopy}
+                            aria-label={`copy ${row.label}`}
+                            size="small"
+                            onClick={() => copy(row.value, 'Copied value to clipboard!')}
+                        >
+                            <ContentCopyIcon />
+                        </IconButton>
+                    </Tooltip>
+                </div>
             </div>
-        </div>
-    )
+        )
+    }
 
     // One card per downloadable product: source plus its related assets.
     const renderFiles = () => {
@@ -1085,11 +1168,11 @@ const Overview = (props) => {
                                         </Tooltip>
                                     )
                                 }
-                                const chipInstrument = getInstrumentTooltipInfo(chip)
-                                if (chipInstrument) {
+                                const chipBlurb = getChipTooltipInfo(chip)
+                                if (chipBlurb) {
                                     return (
                                         <InstrumentTooltip
-                                            infos={chipInstrument}
+                                            infos={chipBlurb}
                                             placement="top"
                                             key={idx}
                                         >

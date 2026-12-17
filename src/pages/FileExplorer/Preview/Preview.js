@@ -1164,7 +1164,7 @@ const Preview = (props) => {
 
                     <InstrumentCard
                         mission={getSharedMissionKey(mission, getAppInstanceKey())}
-                        instruments={preview.instrument}
+                        instruments={getIn(related, 'gather.common.instrument') || preview.instrument}
                         headingClassName={c.heading}
                     />
 

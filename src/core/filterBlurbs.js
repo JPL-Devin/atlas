@@ -1,4 +1,9 @@
-import filterBlurbsConfig from '../config/filterBlurbs.json'
+import missionsConfig from '../config/missions.json'
+import spacecraftConfig from '../config/spacecraft.json'
+import productTypesConfig from '../config/productTypes.json'
+import kindsConfig from '../config/kinds.json'
+import objectTypesConfig from '../config/objectTypes.json'
+import targetsConfig from '../config/targets.json'
 import { getInstrumentInfos } from './instruments'
 
 export const SUPPORTED_BLURB_FILTERS = new Set([
@@ -22,12 +27,12 @@ const indexSection = (section) => {
     return map
 }
 
-const missionMap = indexSection(filterBlurbsConfig.missions)
-const spacecraftMap = indexSection(filterBlurbsConfig.spacecraft)
-const productTypeMap = indexSection(filterBlurbsConfig.productTypes)
-const kindMap = indexSection(filterBlurbsConfig.kinds)
-const objectTypeMap = indexSection(filterBlurbsConfig.objectTypes)
-const targetMap = indexSection(filterBlurbsConfig.targets)
+const missionMap = indexSection(missionsConfig)
+const spacecraftMap = indexSection(spacecraftConfig)
+const productTypeMap = indexSection(productTypesConfig)
+const kindMap = indexSection(kindsConfig)
+const objectTypeMap = indexSection(objectTypesConfig)
+const targetMap = indexSection(targetsConfig)
 
 const lookupSimple = (map, rawKey) => {
     const upper = normalizeKey(rawKey)

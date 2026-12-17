@@ -1,0 +1,182 @@
+{
+  "2001_mars_odyssey": {
+    "name": "2001 Mars Odyssey",
+    "mission": "ody",
+    "type": "Mars orbiter",
+    "blurb": "NASA orbiter at Mars since 2001, operating the THEMIS thermal-IR/visible imager and serving as a communications relay for surface missions."
+  },
+  "artemis2": {
+    "name": "Orion (Artemis II)",
+    "mission": "artemis2",
+    "type": "Crewed spacecraft",
+    "blurb": "NASA Orion crew vehicle for the Artemis II lunar flyby, equipped with the Optical Navigation camera and four solar-array wing engineering cameras."
+  },
+  "cassini_orbiter": {
+    "name": "Cassini Orbiter",
+    "mission": "cas",
+    "type": "Saturn orbiter",
+    "blurb": "Flagship NASA orbiter that completed 294 orbits of Saturn from 2004 to 2017, imaging the planet, rings, and moons before its Grand Finale plunge."
+  },
+  "chandrayaan_1": {
+    "name": "Chandrayaan-1",
+    "mission": "ch1",
+    "type": "Lunar orbiter",
+    "blurb": "ISRO lunar orbiter that operated from 2008 to 2009 in a polar lunar orbit, hosting NASA's Moon Mineralogy Mapper (M3)."
+  },
+  "clementine": {
+    "name": "Clementine",
+    "mission": "clem",
+    "type": "Lunar orbiter",
+    "blurb": "Deep Space Program Science Experiment spacecraft that spent two months in lunar polar orbit in 1994 mapping the Moon across 11 spectral bands."
+  },
+  "csms": {
+    "name": "Carl Sagan Memorial Station",
+    "mission": "mpf",
+    "type": "Mars lander",
+    "blurb": "Mars Pathfinder stationary lander in Ares Vallis (1997), carrying the stereo Imager for Mars Pathfinder (IMP) and deploying the Sojourner rover."
+  },
+  "curiosity": {
+    "name": "Curiosity",
+    "mission": "msl",
+    "type": "Mars rover",
+    "blurb": "Nuclear-powered Mars Science Laboratory rover exploring Gale Crater and Mount Sharp since August 2012 with 17 cameras including Mastcam, MAHLI, MARDI, Navcam, and Hazcam."
+  },
+  "firefly-bg1": {
+    "name": "Blue Ghost Mission 1",
+    "mission": "scalpss",
+    "type": "Commercial lunar lander",
+    "blurb": "Firefly Aerospace CLPS lunar lander that landed in Mare Crisium carrying NASA's six-camera SCALPSS 1.1 plume-surface stereo imaging suite."
+  },
+  "galileo_orbiter": {
+    "name": "Galileo Orbiter",
+    "mission": "go",
+    "type": "Jupiter orbiter",
+    "blurb": "NASA spacecraft that orbited Jupiter from 1995 to 2003, making 35 close flybys of the Galilean moons and capturing high-resolution SSI and NIMS observations."
+  },
+  "insight_lander": {
+    "name": "InSight Lander",
+    "mission": "nsyt",
+    "type": "Mars lander",
+    "blurb": "Stationary Mars geophysical lander in Elysium Planitia (2018–2022) equipped with the robotic-arm IDC camera and deck-mounted ICC context camera."
+  },
+  "juno": {
+    "name": "Juno",
+    "mission": "juno",
+    "type": "Jupiter orbiter",
+    "blurb": "Solar-powered spinning NASA orbiter in polar orbit around Jupiter since 2016, capturing close-up perijove and moon imagery with JunoCam."
+  },
+  "lcross": {
+    "name": "LCROSS Shepherding Spacecraft",
+    "mission": "lcro",
+    "type": "Lunar impactor",
+    "blurb": "Shepherding spacecraft that guided the Centaur upper stage into Cabeus crater and flew through the resulting lunar impact plume while imaging and measuring spectra."
+  },
+  "lunar_orbiters": {
+    "name": "Lunar Orbiters 1–5",
+    "mission": "lo",
+    "type": "Lunar orbiter series",
+    "blurb": "Five NASA photographic reconnaissance orbiters (1966–1967) that exposed, developed, and radio-scanned high- and medium-resolution film frames of the lunar surface."
+  },
+  "lunar_reconnaissance_orbiter": {
+    "name": "Lunar Reconnaissance Orbiter",
+    "mission": "lro",
+    "type": "Lunar orbiter",
+    "blurb": "NASA polar orbiter at the Moon since 2009 carrying seven science instruments, including the LAMP far-ultraviolet imaging spectrograph."
+  },
+  "magellan": {
+    "name": "Magellan",
+    "mission": "mgn",
+    "type": "Venus orbiter",
+    "blurb": "NASA Venus radar mapper (1990–1994) that used a 3.7-meter high-gain antenna for synthetic aperture radar imaging, altimetry, and radiometry."
+  },
+  "mars_global_surveyor": {
+    "name": "Mars Global Surveyor",
+    "mission": "mgs",
+    "type": "Mars orbiter",
+    "blurb": "NASA Mars orbiter (1997–2006) that captured over 240,000 narrow- and wide-angle Mars Orbiter Camera (MOC) images."
+  },
+  "mars_reconnaissance_orbiter": {
+    "name": "Mars Reconnaissance Orbiter",
+    "mission": "mro",
+    "type": "Mars orbiter",
+    "blurb": "NASA orbiter operating at Mars since 2006, carrying HiRISE, CTX, and MARCI cameras alongside CRISM, SHARAD, and MCS."
+  },
+  "messenger": {
+    "name": "MESSENGER",
+    "mission": "mess",
+    "type": "Mercury orbiter",
+    "blurb": "First spacecraft to orbit Mercury (2011–2015), carrying the dual-camera MDIS imaging system and MASCS spectrometer."
+  },
+  "opportunity": {
+    "name": "Opportunity (MER-B)",
+    "mission": "mer",
+    "type": "Mars rover",
+    "blurb": "Mars Exploration Rover that drove 45.16 km across Meridiani Planum from 2004 to 2018, documenting ancient water-laid hematite and sedimentary rocks."
+  },
+  "perseverance": {
+    "name": "Perseverance",
+    "mission": "mars_2020",
+    "type": "Mars rover",
+    "blurb": "NASA Mars 2020 rover exploring Jezero Crater since February 2021 with 23 cameras including Mastcam-Z, SuperCam RMI, SHERLOC/WATSON, Navcam, Hazcam, and CacheCam."
+  },
+  "phoenix_lander": {
+    "name": "Phoenix Lander",
+    "mission": "phx",
+    "type": "Mars lander",
+    "blurb": "Solar-powered Mars polar lander that operated in Vastitas Borealis in 2008 with the stereo SSI mast camera, robotic-arm RAC, and MARDI descent imager."
+  },
+  "psyche": {
+    "name": "Psyche",
+    "mission": "psyche",
+    "type": "Asteroid orbiter",
+    "blurb": "Solar-electric NASA spacecraft launched in 2023 to orbit asteroid 16 Psyche, carrying twin Multispectral Imagers."
+  },
+  "sojourner": {
+    "name": "Sojourner",
+    "mission": "mpf",
+    "type": "Mars rover",
+    "blurb": "First planetary rover on Mars (1997), a 10.6 kg six-wheeled rover that operated around the Mars Pathfinder lander with front stereo and rear monochrome cameras."
+  },
+  "spirit": {
+    "name": "Spirit (MER-A)",
+    "mission": "mer",
+    "type": "Mars rover",
+    "blurb": "Mars Exploration Rover that explored Gusev Crater and the Columbia Hills from 2004 to 2010, uncovering evidence of ancient hydrothermal silica and carbonate deposits."
+  },
+  "viking_lander_1": {
+    "name": "Viking Lander 1",
+    "mission": "vik",
+    "type": "Mars lander",
+    "blurb": "First spacecraft to successfully operate long-term on Mars (1976–1982 in Chryse Planitia), capturing panoramic surface imagery with twin facsimile cameras."
+  },
+  "viking_lander_2": {
+    "name": "Viking Lander 2",
+    "mission": "vik",
+    "type": "Mars lander",
+    "blurb": "NASA lander that operated in Utopia Planitia from 1976 to 1980, imaging frost-covered northern plains and conducting soil biology experiments."
+  },
+  "viking_orbiter_1": {
+    "name": "Viking Orbiter 1",
+    "mission": "vik",
+    "type": "Mars orbiter",
+    "blurb": "NASA Mars orbiter (1976–1980) that imaged landing sites, moons Phobos and Deimos, and global Martian geology with dual Visual Imaging Subsystem (VIS) vidicon cameras."
+  },
+  "viking_orbiter_2": {
+    "name": "Viking Orbiter 2",
+    "mission": "vik",
+    "type": "Mars orbiter",
+    "blurb": "NASA Mars orbiter (1976–1978) that operated in high-inclination orbit to image Mars's polar regions and northern plains with its dual VIS cameras."
+  },
+  "voyager_1": {
+    "name": "Voyager 1",
+    "mission": "vgr",
+    "type": "Outer planets probe",
+    "blurb": "NASA spacecraft launched in 1977 that flew past Jupiter (1979) and Saturn (1980), capturing iconic imagery of Io's volcanoes, Titan, and Saturn's rings before entering interstellar space."
+  },
+  "voyager_2": {
+    "name": "Voyager 2",
+    "mission": "vgr",
+    "type": "Outer planets probe",
+    "blurb": "Only spacecraft to visit all four giant planets—Jupiter (1979), Saturn (1981), Uranus (1986), and Neptune (1989)—imaging their atmospheres, rings, and moons."
+  }
+}

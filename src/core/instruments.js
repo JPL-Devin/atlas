@@ -31,6 +31,10 @@ Object.keys(missions).forEach((mission) => {
             }
             byKey.get(upper).push(indexed)
         })
+        const idUpper = normalizeKey(entry.id)
+        if (idUpper && !map.has(idUpper)) {
+            map.set(idUpper, indexed)
+        }
     })
     byMission[mission] = map
 })
