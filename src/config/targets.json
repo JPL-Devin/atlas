@@ -47,7 +47,7 @@
   "MOON": {
     "name": "Moon",
     "type": "Natural satellite",
-    "blurb": "Earth's natural satellite, mapped by Lunar Orbiter, Clementine, Chandrayaan-1, LCROSS, LRO, SCALPSS, and Artemis II."
+    "blurb": "Earth's natural satellite, imaged and mapped by Lunar Orbiter, Clementine, Chandrayaan-1, LCROSS, LRO, SCALPSS, and Artemis II."
   },
   "PHOBOS": {
     "name": "Phobos",
@@ -532,7 +532,7 @@
   "POLYDEUCES": {
     "name": "Polydeuces",
     "type": "Saturnian moon",
-    "blurb": "Small ~3 km Trojan moon trailing Dione at Saturn's L5 Lagrange point."
+    "blurb": "Small ~3 km Trojan moon trailing Dione at the Saturn–Dione L5 Lagrange point."
   },
   "PLAQUE": {
     "name": "Calibration plaque",

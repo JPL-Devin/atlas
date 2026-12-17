@@ -51,7 +51,7 @@
     "name": "Galileo Orbiter",
     "mission": "go",
     "type": "Jupiter orbiter",
-    "blurb": "NASA spacecraft that orbited Jupiter from 1995 to 2003, making 35 close flybys of the Galilean moons and capturing high-resolution SSI and NIMS observations."
+    "blurb": "NASA spacecraft that orbited Jupiter from 1995 to 2003, making 35 close flybys of Jupiter's moons (34 Galilean moon encounters plus Amalthea) and capturing high-resolution SSI and NIMS observations."
   },
   "insight_lander": {
     "name": "InSight Lander",
@@ -87,7 +87,7 @@
     "name": "Magellan",
     "mission": "mgn",
     "type": "Venus orbiter",
-    "blurb": "NASA Venus radar mapper (1990–1994) that used a 3.7-meter high-gain antenna for synthetic aperture radar imaging, altimetry, and radiometry."
+    "blurb": "NASA Venus radar mapper (1990–1994) that used a 3.7-meter high-gain antenna for synthetic aperture radar imaging and radiometry alongside a separate nadir-pointing altimeter horn antenna."
   },
   "mars_global_surveyor": {
     "name": "Mars Global Surveyor",
@@ -123,7 +123,7 @@
     "name": "Phoenix Lander",
     "mission": "phx",
     "type": "Mars lander",
-    "blurb": "Solar-powered Mars polar lander that operated in Vastitas Borealis in 2008 with the stereo SSI mast camera, robotic-arm RAC, and MARDI descent imager."
+    "blurb": "Solar-powered Mars polar lander that operated in Vastitas Borealis in 2008 with the stereo SSI mast camera, robotic-arm RAC, and MECA Optical Microscope (OM)."
   },
   "psyche": {
     "name": "Psyche",
@@ -135,7 +135,7 @@
     "name": "Sojourner",
     "mission": "mpf",
     "type": "Mars rover",
-    "blurb": "First planetary rover on Mars (1997), a 10.6 kg six-wheeled rover that operated around the Mars Pathfinder lander with front stereo and rear monochrome cameras."
+    "blurb": "First planetary rover on Mars (1997), a 10.6 kg six-wheeled rover that operated around the Mars Pathfinder lander with front monochrome stereo cameras and a rear color camera."
   },
   "spirit": {
     "name": "Spirit (MER-A)",

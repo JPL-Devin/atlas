@@ -7,9 +7,9 @@
   },
   "ABR": {
     "name": "ABR",
-    "fullName": "Albedo / Brightness Record",
+    "fullName": "Apparent Brightness Record",
     "type": "THEMIS visible",
-    "blurb": "Odyssey THEMIS calibrated visible-wavelength radiance/albedo product."
+    "blurb": "Odyssey THEMIS single-band visible apparent brightness image derived from the VIS RDR (typically band V-3)."
   },
   "AGS": {
     "name": "AGS",
@@ -304,8 +304,9 @@
   },
   "FDR": {
     "name": "FDR",
-    "blurb": "full data record, reassembled image.",
-    "type": "FDR"
+    "blurb": "Base image product (reassembled from tiles for Mars 2020 ECAM) from which all derived RDRs are generated.",
+    "type": "FDR",
+    "fullName": "Fundamental Data Record"
   },
   "FIXED": {
     "name": "Fixed",
@@ -428,15 +429,15 @@
   },
   "MD3": {
     "name": "MD3",
-    "fullName": "3-Color Enhanced Color Map",
+    "fullName": "3-Color Map Projected Multispectral RDR",
     "type": "MESSENGER MDIS",
     "blurb": "MESSENGER MDIS 3-band enhanced color mosaic (1000, 750, and 430 nm) of Mercury."
   },
   "MDR": {
     "name": "MDR",
-    "fullName": "Monochrome Data Record",
+    "fullName": "Map Projected Multispectral RDR",
     "type": "MESSENGER MDIS",
-    "blurb": "MESSENGER MDIS global or regional monochrome map mosaic of Mercury."
+    "blurb": "MESSENGER MDIS 8-color global multispectral map mosaic of Mercury illuminated at minimized solar incidence angle."
   },
   "MDS": {
     "name": "MDS",
@@ -480,15 +481,15 @@
   },
   "MP5": {
     "name": "MP5",
-    "fullName": "5-Color Polar / Multispectral Map",
+    "fullName": "5-Color North-Polar Map",
     "type": "MESSENGER MDIS",
-    "blurb": "MESSENGER MDIS 5-band multispectral map mosaic of Mercury."
+    "blurb": "MESSENGER MDIS regional 5-color multispectral map mosaic of Mercury's north-polar region illuminated at minimized solar phase angle."
   },
   "MPEC": {
     "name": "MPEC",
-    "fullName": "Mars Polar/Equatorial Compilation",
+    "fullName": "Multispectral DIM (mspec)",
     "type": "Map mosaic",
-    "blurb": "Regional map-projected Viking Orbiter image compilation."
+    "blurb": "Map-projected Viking Orbiter single-orbit multispectral (red/green/violet) Digital Image Model mosaic (archived under /mspec/)."
   },
   "MPG": {
     "name": "MPG",
@@ -518,12 +519,12 @@
   "NSP1_FL_CAL_M": {
     "name": "NSP1_FL_CAL_M",
     "type": "LCROSS NSP1",
-    "blurb": "LCROSS Near-Infrared Spectrometer 1 calibrated flash/impact-event spectrum."
+    "blurb": "Companion metadata table for LCROSS Near-Infrared Spectrometer 1 calibrated Flash-mode (high-cadence 6-pixel) spectra."
   },
   "NSP1_FL_RAW_M": {
     "name": "NSP1_FL_RAW_M",
     "type": "LCROSS NSP1",
-    "blurb": "LCROSS Near-Infrared Spectrometer 1 raw flash/impact-event spectrum."
+    "blurb": "Companion metadata table for LCROSS Near-Infrared Spectrometer 1 raw Flash-mode (high-cadence 6-pixel) spectra."
   },
   "NSP1_PREHAD": {
     "name": "NSP1_PREHAD",
@@ -533,7 +534,7 @@
   "NSP2_FL_RAW_M": {
     "name": "NSP2_FL_RAW_M",
     "type": "LCROSS NSP2",
-    "blurb": "LCROSS Near-Infrared Spectrometer 2 raw flash/impact-event spectrum."
+    "blurb": "Companion metadata table for LCROSS Near-Infrared Spectrometer 2 raw Flash-mode (high-cadence 6-pixel) spectra."
   },
   "NSP2_PREHAD": {
     "name": "NSP2_PREHAD",
@@ -635,8 +636,8 @@
   },
   "RGS": {
     "name": "RGS",
-    "type": "Roughness",
-    "blurb": "Mars 2020 surface roughness goodness/summary product."
+    "type": "Mosaic",
+    "blurb": "Mars 2020 radiometrically/gamma-stretched mosaic image product."
   },
   "RNE": {
     "name": "RNE",
@@ -660,9 +661,9 @@
   },
   "RTM": {
     "name": "RTM",
-    "fullName": "Regional Topographic / Reflectance Map",
+    "fullName": "Regional Targeted Mosaic",
     "type": "MESSENGER MDIS",
-    "blurb": "MESSENGER MDIS derived regional map product of Mercury."
+    "blurb": "MESSENGER MDIS regional map mosaic compiled from targeted NAC monochrome or WAC color observations of Mercury."
   },
   "RUC": {
     "name": "RUC",
@@ -750,9 +751,9 @@
   },
   "SNU": {
     "name": "SNU",
-    "fullName": "Standardized Non-Uniformity",
-    "type": "THEMIS IR",
-    "blurb": "Odyssey THEMIS infrared product with detector non-uniformity correction applied."
+    "fullName": "Sinusoidal Projected RDR",
+    "type": "THEMIS map",
+    "blurb": "Odyssey THEMIS reduced data record projected into Sinusoidal map coordinates."
   },
   "SOURCE": {
     "name": "Source",
@@ -766,14 +767,15 @@
   },
   "STDR": {
     "name": "STDR",
-    "fullName": "Scatterometry Data Record",
+    "fullName": "SARTopo Data Record",
     "type": "Cassini RADAR",
-    "blurb": "Cassini RADAR scatterometry product measuring surface radar cross-section across incidence angles."
+    "blurb": "Cassini RADAR SARTopo topography profile derived between two overlapping beams of a single Titan SAR pass."
   },
   "TDR": {
     "name": "TDR",
-    "blurb": "terrain-corrected data record.",
-    "type": "FDR"
+    "blurb": "Individual Mars 2020 image tile segment from which an ECAM Fundamental Data Record (FDR) is reassembled.",
+    "type": "FDR",
+    "fullName": "Tile Data Record"
   },
   "TDS": {
     "name": "TDS",
@@ -807,12 +809,12 @@
   "TLP_CAL_M": {
     "name": "TLP_CAL_M",
     "type": "LCROSS TLP",
-    "blurb": "LCROSS Total Luminance Photometer calibrated impact-flash luminance time series."
+    "blurb": "Companion metadata and housekeeping table for LCROSS Total Luminance Photometer calibrated time series."
   },
   "TLP_RAW_M": {
     "name": "TLP_RAW_M",
     "type": "LCROSS TLP",
-    "blurb": "LCROSS Total Luminance Photometer raw high-rate impact-flash time series."
+    "blurb": "Companion metadata and housekeeping table for LCROSS Total Luminance Photometer raw time series."
   },
   "UIH": {
     "byMission": {
