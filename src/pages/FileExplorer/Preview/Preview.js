@@ -688,7 +688,12 @@ const Preview = (props) => {
                     },
                 },
                 size: 1,
-                _source: ['uri', 'gather.pds_archive.related', ES_PATHS.release_id.join('.')],
+                _source: [
+                    'uri',
+                    'gather.common.instrument',
+                    'gather.pds_archive.related',
+                    ES_PATHS.release_id.join('.'),
+                ],
                 sort: [{ [ES_PATHS.release_id.join('.')]: 'desc' }],
                 collapse: {
                     field: 'uri',
