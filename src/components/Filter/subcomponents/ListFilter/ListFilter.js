@@ -13,7 +13,10 @@ import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../..
 import { getIn } from '../../../../core/utils.js'
 import { getAppInstanceKey } from '../../../../core/appConfig.js'
 import { getSharedMissionKey } from '../../../../config/recordDetail'
-import { getInstrumentInfos } from '../../../../core/instruments.js'
+import {
+    SUPPORTED_BLURB_FILTERS,
+    getFilterBlurbInfos,
+} from '../../../../core/filterBlurbs.js'
 import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
 
 const useStyles = makeStyles((theme) => ({
@@ -109,12 +112,14 @@ const ListFilter = (props) => {
     facet = facet ? facet.toJS() : {}
     const facetsStatus = useSelector((state) => state.getIn(['facetsStatus', filterKey]))
 
-    const isInstrumentFilter = filterKey === 'gather.common.instrument'
+    const hasBlurbSupport = SUPPORTED_BLURB_FILTERS.has(filterKey)
+    const needsMissionScope =
+        filterKey === 'gather.common.instrument' || filterKey === 'gather.common.product_type'
     const missionFacets = useSelector((state) =>
-        isInstrumentFilter ? state.getIn(['activeFilters', 'gather.common.mission', 'facets']) : null
+        needsMissionScope ? state.getIn(['activeFilters', 'gather.common.mission', 'facets']) : null
     )
     const selectedMissions = React.useMemo(() => {
-        if (!isInstrumentFilter || !missionFacets) {
+        if (!needsMissionScope || !missionFacets) {
             return []
         }
         const list = missionFacets.toJS ? missionFacets.toJS() : missionFacets
@@ -129,7 +134,7 @@ const ListFilter = (props) => {
             })
         })
         return active
-    }, [isInstrumentFilter, missionFacets])
+    }, [needsMissionScope, missionFacets])
 
     const visibleFields = facet.fields || []
     // Values from a previous search are shown dimmed until this search's counts arrive
@@ -149,20 +154,28 @@ const ListFilter = (props) => {
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
                           const short = getShortDisplayName(field.key)
-                          const instrumentInfos = isInstrumentFilter
-                              ? getInstrumentInfos(
-                                    field.key,
+                          const lookupKey =
+                              filterKey === 'gather.common.mission'
+                                  ? getSharedMissionKey(field.key, getAppInstanceKey())
+                                  : field.key
+                          const resolvedInfos = hasBlurbSupport
+                              ? getFilterBlurbInfos(
+                                    filterKey,
+                                    lookupKey,
                                     selectedMissions.length ? selectedMissions : null
                                 )
                               : []
-                          const tooltipInfos = isInstrumentFilter
-                              ? instrumentInfos.length > 0
-                                  ? instrumentInfos
+                          const tooltipInfos = hasBlurbSupport
+                              ? resolvedInfos.length > 0
+                                  ? resolvedInfos
                                   : [
                                         {
                                             id: field.key,
                                             name: long,
-                                            missions: selectedMissions,
+                                            missions:
+                                                filterKey === 'gather.common.mission'
+                                                    ? []
+                                                    : selectedMissions,
                                             matchedKey: field.key,
                                         },
                                     ]
@@ -206,7 +219,10 @@ const ListFilter = (props) => {
                               <InstrumentTooltip
                                   key={idx}
                                   infos={tooltipInfos}
-                                  showMission={selectedMissions.length === 0}
+                                  showMission={
+                                      selectedMissions.length === 0 ||
+                                      filterKey === 'gather.common.spacecraft'
+                                  }
                                   placement="right"
                                   enterDelay={250}
                               >

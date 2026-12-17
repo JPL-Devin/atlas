@@ -1,0 +1,1285 @@
+{
+    "missions": {
+        "artemis2": {
+            "name": "Artemis II",
+            "type": "Crewed lunar flyby",
+            "blurb": "NASA's first crewed Artemis mission around the Moon aboard the Orion spacecraft, capturing Earth, Moon, and spacecraft imagery with optical navigation and external engineering cameras."
+        },
+        "cas": {
+            "name": "Cassini-Huygens",
+            "type": "Saturn orbiter",
+            "blurb": "NASA/ESA/ASI mission that orbited Saturn from 2004 to 2017, imaging Saturn, its rings, Titan, Enceladus, and icy satellites with ISS, VIMS, and RADAR."
+        },
+        "ch1": {
+            "name": "Chandrayaan-1",
+            "type": "Lunar orbiter",
+            "blurb": "ISRO's first lunar orbiter (2008–2009), carrying NASA's Moon Mineralogy Mapper (M3) imaging spectrometer to map lunar surface composition and water-bearing minerals."
+        },
+        "clem": {
+            "name": "Clementine",
+            "type": "Lunar orbiter",
+            "blurb": "1994 BMDO/NASA lunar mapping mission that produced the first global multispectral digital map of the Moon across ultraviolet, visible, near-infrared, and long-wave infrared bands."
+        },
+        "go": {
+            "name": "Galileo",
+            "type": "Jupiter orbiter",
+            "blurb": "NASA mission that orbited Jupiter from 1995 to 2003, studying the Jovian atmosphere, rings, and Galilean moons (Io, Europa, Ganymede, and Callisto) with SSI and NIMS."
+        },
+        "juno": {
+            "name": "Juno",
+            "type": "Jupiter orbiter",
+            "blurb": "NASA New Frontiers polar orbiter studying Jupiter's interior, magnetosphere, polar cyclones, and Galilean moons, carrying the JunoCam visible-light imager."
+        },
+        "lcro": {
+            "name": "LCROSS",
+            "fullName": "Lunar Crater Observation and Sensing Satellite",
+            "type": "Lunar impactor",
+            "blurb": "2009 NASA mission that impacted the permanently shadowed Cabeus crater near the lunar south pole and observed the ejecta plume in visible, infrared, and ultraviolet wavelengths to confirm water ice."
+        },
+        "lo": {
+            "name": "Lunar Orbiter",
+            "type": "Lunar orbiter series",
+            "blurb": "Series of five NASA photographic orbiters (1966–1967) that mapped 99% of the Moon's surface on film to select Apollo landing sites, later digitized for PDS archival."
+        },
+        "lro": {
+            "name": "Lunar Reconnaissance Orbiter",
+            "type": "Lunar orbiter",
+            "blurb": "NASA orbiter operating at the Moon since 2009, mapping lunar topography, lighting, volatiles, and permanently shadowed regions; Atlas archives LAMP far-UV data."
+        },
+        "mars_2020": {
+            "name": "Mars 2020",
+            "type": "Mars rover",
+            "blurb": "NASA mission exploring Jezero Crater with the Perseverance rover and Ingenuity helicopter to seek signs of ancient microbial life and cache rock and regolith samples."
+        },
+        "mer": {
+            "name": "Mars Exploration Rovers",
+            "type": "Twin Mars rovers",
+            "blurb": "NASA's twin rovers Spirit (Gusev Crater) and Opportunity (Meridiani Planum), which operated from 2004 to 2018 investigating the history of water on Mars."
+        },
+        "mess": {
+            "name": "MESSENGER",
+            "fullName": "Mercury Surface, Space Environment, Geochemistry, and Ranging",
+            "type": "Mercury orbiter",
+            "blurb": "NASA Discovery mission that orbited Mercury from 2011 to 2015, completing the first global multispectral and topographic mapping of the innermost planet."
+        },
+        "mgn": {
+            "name": "Magellan",
+            "type": "Venus radar orbiter",
+            "blurb": "NASA orbiter (1990–1994) that penetrated Venus's thick cloud deck with synthetic aperture radar to map 98% of the planet's surface at high resolution."
+        },
+        "mgs": {
+            "name": "Mars Global Surveyor",
+            "type": "Mars orbiter",
+            "blurb": "NASA orbiter (1997–2006) that mapped Mars globally for nearly a decade, capturing high-resolution Mars Orbiter Camera (MOC) imagery of gullies, layered terrain, and weather."
+        },
+        "mpf": {
+            "name": "Mars Pathfinder",
+            "type": "Mars lander & rover",
+            "blurb": "1997 NASA Discovery mission that landed the Carl Sagan Memorial Station and the Sojourner rover in Ares Vallis, demonstrating airbag landing and mobile surface exploration."
+        },
+        "mro": {
+            "name": "Mars Reconnaissance Orbiter",
+            "type": "Mars orbiter",
+            "blurb": "NASA orbiter studying Mars since 2006 with ultra-high-resolution HiRISE imaging, wide-area CTX context mapping, and daily global MARCI weather monitoring."
+        },
+        "msl": {
+            "name": "Mars Science Laboratory",
+            "type": "Mars rover",
+            "blurb": "NASA mission operating the Curiosity rover in Gale Crater since 2012, investigating Mount Sharp's sedimentary strata to assess Mars's past habitability."
+        },
+        "nsyt": {
+            "name": "InSight",
+            "fullName": "Interior Exploration using Seismic Investigations, Geodesy and Heat Transport",
+            "type": "Mars lander",
+            "blurb": "NASA Discovery lander (2018–2022) in Elysium Planitia that studied Mars's deep interior using seismology and heat-flow measurements, supported by IDC and ICC cameras."
+        },
+        "ody": {
+            "name": "2001 Mars Odyssey",
+            "type": "Mars orbiter",
+            "blurb": "Longest-operating spacecraft at Mars (since 2001), carrying the THEMIS thermal infrared and visible imager to map surface mineralogy, thermal inertia, and water ice."
+        },
+        "phx": {
+            "name": "Phoenix",
+            "type": "Mars polar lander",
+            "blurb": "2008 NASA Scout lander in Mars's north polar plains (Vastitas Borealis) that excavated shallow subsurface water ice and studied polar soil chemistry and meteorology."
+        },
+        "psyche": {
+            "name": "Psyche",
+            "type": "Asteroid orbiter",
+            "blurb": "NASA Discovery mission en route to the metal-rich main-belt asteroid 16 Psyche, carrying a twin-camera Multispectral Imager to map surface composition and topography."
+        },
+        "scalpss": {
+            "name": "SCALPSS",
+            "fullName": "Stereo Cameras for Lunar Plume-Surface Studies",
+            "type": "Lunar lander payload",
+            "blurb": "NASA CLPS stereo camera suite flown on commercial lunar landers (including Firefly Blue Ghost 1) to image rocket-plume interactions and crater formation during touchdown."
+        },
+        "vgr": {
+            "name": "Voyager",
+            "type": "Outer planets flyby",
+            "blurb": "Twin NASA spacecraft launched in 1977 that performed the Grand Tour flybys of Jupiter, Saturn, Uranus, and Neptune before entering interstellar space."
+        },
+        "vik": {
+            "name": "Viking",
+            "type": "Mars orbiters & landers",
+            "blurb": "Twin NASA orbiter-lander missions (1976–1982) that produced the first global orbital image mosaics of Mars and the first sustained surface imagery from Chryse and Utopia Planitiae."
+        }
+    },
+    "spacecraft": {
+        "2001_mars_odyssey": {
+            "name": "2001 Mars Odyssey",
+            "mission": "ody",
+            "type": "Mars orbiter",
+            "blurb": "NASA orbiter at Mars since 2001, operating the THEMIS thermal-IR/visible imager and serving as a communications relay for surface missions."
+        },
+        "artemis2": {
+            "name": "Orion (Artemis II)",
+            "mission": "artemis2",
+            "type": "Crewed spacecraft",
+            "blurb": "NASA Orion crew vehicle for the Artemis II lunar flyby, equipped with the Optical Navigation camera and four solar-array wing engineering cameras."
+        },
+        "cassini_orbiter": {
+            "name": "Cassini Orbiter",
+            "mission": "cas",
+            "type": "Saturn orbiter",
+            "blurb": "Flagship NASA orbiter that completed 294 orbits of Saturn from 2004 to 2017, imaging the planet, rings, and moons before its Grand Finale plunge."
+        },
+        "chandrayaan_1": {
+            "name": "Chandrayaan-1",
+            "mission": "ch1",
+            "type": "Lunar orbiter",
+            "blurb": "ISRO lunar orbiter that operated from 2008 to 2009 in a polar lunar orbit, hosting NASA's Moon Mineralogy Mapper (M3)."
+        },
+        "clementine": {
+            "name": "Clementine",
+            "mission": "clem",
+            "type": "Lunar orbiter",
+            "blurb": "Deep Space Program Science Experiment spacecraft that spent two months in lunar polar orbit in 1994 mapping the Moon across 11 spectral bands."
+        },
+        "csms": {
+            "name": "Carl Sagan Memorial Station",
+            "mission": "mpf",
+            "type": "Mars lander",
+            "blurb": "Mars Pathfinder stationary lander in Ares Vallis (1997), carrying the stereo Imager for Mars Pathfinder (IMP) and deploying the Sojourner rover."
+        },
+        "curiosity": {
+            "name": "Curiosity",
+            "mission": "msl",
+            "type": "Mars rover",
+            "blurb": "Nuclear-powered Mars Science Laboratory rover exploring Gale Crater and Mount Sharp since August 2012 with 17 cameras including Mastcam, MAHLI, MARDI, Navcam, and Hazcam."
+        },
+        "firefly-bg1": {
+            "name": "Blue Ghost Mission 1",
+            "mission": "scalpss",
+            "type": "Commercial lunar lander",
+            "blurb": "Firefly Aerospace CLPS lunar lander that landed in Mare Crisium carrying NASA's six-camera SCALPSS 1.1 plume-surface stereo imaging suite."
+        },
+        "galileo_orbiter": {
+            "name": "Galileo Orbiter",
+            "mission": "go",
+            "type": "Jupiter orbiter",
+            "blurb": "NASA spacecraft that orbited Jupiter from 1995 to 2003, making 35 close flybys of the Galilean moons and capturing high-resolution SSI and NIMS observations."
+        },
+        "insight_lander": {
+            "name": "InSight Lander",
+            "mission": "nsyt",
+            "type": "Mars lander",
+            "blurb": "Stationary Mars geophysical lander in Elysium Planitia (2018–2022) equipped with the robotic-arm IDC camera and deck-mounted ICC context camera."
+        },
+        "juno": {
+            "name": "Juno",
+            "mission": "juno",
+            "type": "Jupiter orbiter",
+            "blurb": "Solar-powered spinning NASA orbiter in polar orbit around Jupiter since 2016, capturing close-up perijove and moon imagery with JunoCam."
+        },
+        "lcross": {
+            "name": "LCROSS Shepherding Spacecraft",
+            "mission": "lcro",
+            "type": "Lunar impactor",
+            "blurb": "Shepherding spacecraft that guided the Centaur upper stage into Cabeus crater and flew through the resulting lunar impact plume while imaging and measuring spectra."
+        },
+        "lunar_orbiters": {
+            "name": "Lunar Orbiters 1–5",
+            "mission": "lo",
+            "type": "Lunar orbiter series",
+            "blurb": "Five NASA photographic reconnaissance orbiters (1966–1967) that exposed, developed, and radio-scanned high- and medium-resolution film frames of the lunar surface."
+        },
+        "lunar_reconnaissance_orbiter": {
+            "name": "Lunar Reconnaissance Orbiter",
+            "mission": "lro",
+            "type": "Lunar orbiter",
+            "blurb": "NASA polar orbiter at the Moon since 2009 carrying seven science instruments, including the LAMP far-ultraviolet imaging spectrograph."
+        },
+        "magellan": {
+            "name": "Magellan",
+            "mission": "mgn",
+            "type": "Venus orbiter",
+            "blurb": "NASA Venus radar mapper (1990–1994) that used a 3.7-meter high-gain antenna for synthetic aperture radar imaging, altimetry, and radiometry."
+        },
+        "mars_global_surveyor": {
+            "name": "Mars Global Surveyor",
+            "mission": "mgs",
+            "type": "Mars orbiter",
+            "blurb": "NASA Mars orbiter (1997–2006) that captured over 240,000 narrow- and wide-angle Mars Orbiter Camera (MOC) images."
+        },
+        "mars_reconnaissance_orbiter": {
+            "name": "Mars Reconnaissance Orbiter",
+            "mission": "mro",
+            "type": "Mars orbiter",
+            "blurb": "NASA orbiter operating at Mars since 2006, carrying HiRISE, CTX, and MARCI cameras alongside CRISM, SHARAD, and MCS."
+        },
+        "messenger": {
+            "name": "MESSENGER",
+            "mission": "mess",
+            "type": "Mercury orbiter",
+            "blurb": "First spacecraft to orbit Mercury (2011–2015), carrying the dual-camera MDIS imaging system and MASCS spectrometer."
+        },
+        "opportunity": {
+            "name": "Opportunity (MER-B)",
+            "mission": "mer",
+            "type": "Mars rover",
+            "blurb": "Mars Exploration Rover that drove 45.16 km across Meridiani Planum from 2004 to 2018, documenting ancient water-laid hematite and sedimentary rocks."
+        },
+        "perseverance": {
+            "name": "Perseverance",
+            "mission": "mars_2020",
+            "type": "Mars rover",
+            "blurb": "NASA Mars 2020 rover exploring Jezero Crater since February 2021 with 23 cameras including Mastcam-Z, SuperCam RMI, SHERLOC/WATSON, Navcam, Hazcam, and CacheCam."
+        },
+        "phoenix_lander": {
+            "name": "Phoenix Lander",
+            "mission": "phx",
+            "type": "Mars lander",
+            "blurb": "Solar-powered Mars polar lander that operated in Vastitas Borealis in 2008 with the stereo SSI mast camera, robotic-arm RAC, and MARDI descent imager."
+        },
+        "psyche": {
+            "name": "Psyche",
+            "mission": "psyche",
+            "type": "Asteroid orbiter",
+            "blurb": "Solar-electric NASA spacecraft launched in 2023 to orbit asteroid 16 Psyche, carrying twin Multispectral Imagers."
+        },
+        "sojourner": {
+            "name": "Sojourner",
+            "mission": "mpf",
+            "type": "Mars rover",
+            "blurb": "First planetary rover on Mars (1997), a 10.6 kg six-wheeled rover that operated around the Mars Pathfinder lander with front stereo and rear monochrome cameras."
+        },
+        "spirit": {
+            "name": "Spirit (MER-A)",
+            "mission": "mer",
+            "type": "Mars rover",
+            "blurb": "Mars Exploration Rover that explored Gusev Crater and the Columbia Hills from 2004 to 2010, uncovering evidence of ancient hydrothermal silica and carbonate deposits."
+        },
+        "viking_lander_1": {
+            "name": "Viking Lander 1",
+            "mission": "vik",
+            "type": "Mars lander",
+            "blurb": "First spacecraft to successfully operate long-term on Mars (1976–1982 in Chryse Planitia), capturing panoramic surface imagery with twin facsimile cameras."
+        },
+        "viking_lander_2": {
+            "name": "Viking Lander 2",
+            "mission": "vik",
+            "type": "Mars lander",
+            "blurb": "NASA lander that operated in Utopia Planitia from 1976 to 1980, imaging frost-covered northern plains and conducting soil biology experiments."
+        },
+        "viking_orbiter_1": {
+            "name": "Viking Orbiter 1",
+            "mission": "vik",
+            "type": "Mars orbiter",
+            "blurb": "NASA Mars orbiter (1976–1980) that imaged landing sites, moons Phobos and Deimos, and global Martian geology with dual Visual Imaging Subsystem (VIS) vidicon cameras."
+        },
+        "viking_orbiter_2": {
+            "name": "Viking Orbiter 2",
+            "mission": "vik",
+            "type": "Mars orbiter",
+            "blurb": "NASA Mars orbiter (1976–1978) that operated in high-inclination orbit to image Mars's polar regions and northern plains with its dual VIS cameras."
+        },
+        "voyager_1": {
+            "name": "Voyager 1",
+            "mission": "vgr",
+            "type": "Outer planets probe",
+            "blurb": "NASA spacecraft launched in 1977 that flew past Jupiter (1979) and Saturn (1980), capturing iconic imagery of Io's volcanoes, Titan, and Saturn's rings before entering interstellar space."
+        },
+        "voyager_2": {
+            "name": "Voyager 2",
+            "mission": "vgr",
+            "type": "Outer planets probe",
+            "blurb": "Only spacecraft to visit all four giant planets—Jupiter (1979), Saturn (1981), Uranus (1986), and Neptune (1989)—imaging their atmospheres, rings, and moons."
+        }
+    },
+    "productTypes": {
+        "ABDR": {
+            "name": "ABDR",
+            "fullName": "Altimetry Burst Data Record",
+            "type": "Cassini RADAR",
+            "blurb": "Cassini RADAR altimetry burst product providing surface elevation profiles across Titan."
+        },
+        "ABR": {
+            "name": "ABR",
+            "fullName": "Albedo / Brightness Record",
+            "type": "THEMIS visible",
+            "blurb": "Odyssey THEMIS calibrated visible-wavelength radiance/albedo product."
+        },
+        "AGS": {
+            "name": "AGS",
+            "blurb": "AEGIS Targets Map.",
+            "type": "Miscellaneous"
+        },
+        "ALB": {
+            "name": "ALB",
+            "fullName": "Albedo",
+            "type": "THEMIS map",
+            "blurb": "Odyssey THEMIS surface albedo product."
+        },
+        "ARK": {
+            "name": "ARK",
+            "blurb": "Arm Reachability, Masked.",
+            "type": "Reachability"
+        },
+        "ARM": {
+            "name": "ARM",
+            "blurb": "Arm Reachability.",
+            "type": "Reachability"
+        },
+        "ASUM": {
+            "name": "ASUM",
+            "fullName": "Altimetry Summary",
+            "type": "Cassini RADAR",
+            "blurb": "Summary table of Cassini RADAR altimetry height and backscatter measurements."
+        },
+        "BASEMAP MOSAIC": {
+            "name": "Basemap Mosaic",
+            "type": "Lunar mosaic",
+            "blurb": "Clementine global 750 nm albedo basemap mosaic of the Moon."
+        },
+        "BAY": {
+            "name": "BAY",
+            "blurb": "Bayer pattern (identical to “EDR” except for Bayer pattern extract).",
+            "type": "EDR-like"
+        },
+        "BDR": {
+            "name": "BDR",
+            "fullName": "Basemap Data Record",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS monochrome basemap tile of Mercury at 166 m/pixel."
+        },
+        "BIDR": {
+            "name": "BIDR",
+            "fullName": "Basic Image Data Record",
+            "type": "Cassini RADAR",
+            "blurb": "Map-projected synthetic aperture radar (SAR) backscatter image swath of Titan or icy satellites from Cassini RADAR."
+        },
+        "BTR": {
+            "name": "BTR",
+            "fullName": "Brightness Temperature Record",
+            "type": "THEMIS IR",
+            "blurb": "Odyssey THEMIS infrared brightness temperature product derived from calibrated spectral radiance."
+        },
+        "CALIBRATED": {
+            "name": "Calibrated",
+            "type": "Calibrated",
+            "blurb": "Radiometrically and/or geometrically calibrated image product."
+        },
+        "CALIBRATED IMAGE": {
+            "name": "Calibrated Image",
+            "type": "Calibrated",
+            "blurb": "Radiometrically calibrated spectral radiance image cube from Chandrayaan-1 M3 (Level 1B)."
+        },
+        "CALIBRATED_IMAGE": {
+            "name": "CALIBRATED_IMAGE",
+            "type": "LCROSS calibrated",
+            "blurb": "Radiometrically calibrated image frame from an LCROSS visible or infrared camera."
+        },
+        "CALIBRATED_SPECTRUM": {
+            "name": "CALIBRATED_SPECTRUM",
+            "type": "LCROSS calibrated",
+            "blurb": "Radiometrically calibrated spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+        },
+        "CALIBRATION": {
+            "name": "Calibration",
+            "type": "Calibration",
+            "blurb": "Instrument calibration observation (such as dark frame, flat-field, or radiometric target) used to calibrate science imagery."
+        },
+        "CDR": {
+            "name": "CDR",
+            "fullName": "Calibrated Data Record",
+            "type": "Calibrated",
+            "blurb": "Radiometrically calibrated image or data product corrected for instrument response, bias, dark current, and flat-field effects."
+        },
+        "CNF": {
+            "name": "CNF",
+            "blurb": "No Illuminant, Float, linear space (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "COF": {
+            "name": "COF",
+            "blurb": "Correlation Coefficients, First-stage.",
+            "type": "Correlation"
+        },
+        "CPG": {
+            "name": "CPG",
+            "blurb": "White Balanced, Mars Illuminant, Byte, Gamma-corrected (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CPS": {
+            "name": "CPS",
+            "blurb": "White Bal, Mars Illuminant, 12-bit scaled int, linear space (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CSF": {
+            "name": "CSF",
+            "blurb": "Standard Illuminant, Float, linear space (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CSG": {
+            "name": "CSG",
+            "blurb": "Standard Illuminant, Byte, Gamma-corrected (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CSS": {
+            "name": "CSS",
+            "blurb": "Standard Illuminant, 12-bit scaled integer, linear space (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CWG": {
+            "name": "CWG",
+            "blurb": "White Balanced, Byte, Gamma-corrected (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "CWS": {
+            "name": "CWS",
+            "blurb": "White Balanced, 12-bit scaled integer, linear space (exposure-time-compensated).",
+            "type": "Color"
+        },
+        "DATA": {
+            "name": "Data",
+            "type": "Science data",
+            "blurb": "Voyager science data product."
+        },
+        "DDR": {
+            "name": "DDR",
+            "fullName": "Derived Data Record",
+            "type": "Derived",
+            "blurb": "Higher-level science product derived from calibrated data, such as geometric backplanes, mosaics, or geophysical maps."
+        },
+        "DEM": {
+            "name": "DEM",
+            "blurb": "Digital Elevation Model. Like ZZZ but positive up.",
+            "type": "XYZ"
+        },
+        "DFF": {
+            "name": "DFF",
+            "blurb": "Stereo First-stage Disparity Final.",
+            "type": "Correlation"
+        },
+        "DIM": {
+            "name": "DIM",
+            "fullName": "Digital Image Model",
+            "type": "Map mosaic",
+            "blurb": "Map-projected, radiometrically balanced digital image mosaic (Viking MDIM)."
+        },
+        "DIM MOSAIC": {
+            "name": "Dim Mosaic",
+            "type": "Lunar mosaic",
+            "blurb": "Clementine Digital Image Model mosaic of radiometrically calibrated, map-projected lunar frames."
+        },
+        "DNF": {
+            "name": "DNF",
+            "blurb": "No Illuminant, Float, linear space (raw-DN).",
+            "type": "Color"
+        },
+        "DPG": {
+            "name": "DPG",
+            "blurb": "White Balanced, Mars Illuminant, Byte, Gamma-corrected (raw-DN).",
+            "type": "Color"
+        },
+        "DPS": {
+            "name": "DPS",
+            "blurb": "White Bal, Mars Illuminant, 12-bit scaled int, linear space (raw-DN).",
+            "type": "Color"
+        },
+        "DSF": {
+            "name": "DSF",
+            "blurb": "Standard Illuminant, Float, linear space (raw-DN).",
+            "type": "Color"
+        },
+        "DSG": {
+            "name": "DSG",
+            "blurb": "Standard Illuminant, Byte, Gamma-corrected (raw-DN).",
+            "type": "Color"
+        },
+        "DSP": {
+            "name": "DSP",
+            "blurb": "Stereo Disparity Final.",
+            "type": "Correlation"
+        },
+        "DSR": {
+            "name": "DSR",
+            "blurb": "Stereo Disparity Raw.",
+            "type": "Correlation"
+        },
+        "DSS": {
+            "name": "DSS",
+            "blurb": "Standard Illuminant, 12-bit scaled integer, linear space (raw-DN).",
+            "type": "Color"
+        },
+        "DTM": {
+            "name": "DTM",
+            "fullName": "Digital Terrain Model",
+            "type": "Elevation",
+            "blurb": "Topographic elevation model derived from stereo imagery, providing height values per map-projected pixel."
+        },
+        "DWG": {
+            "name": "DWG",
+            "blurb": "White Balanced, Byte, Gamma-corrected (raw-DN).",
+            "type": "Color"
+        },
+        "DWS": {
+            "name": "DWS",
+            "blurb": "White Balanced, 12-bit scaled integer, linear space (raw-DN).",
+            "type": "Color"
+        },
+        "EBY": {
+            "name": "EBY",
+            "blurb": "de-bayered colour image.",
+            "type": "EDR"
+        },
+        "ECM": {
+            "name": "ECM",
+            "blurb": "original companded image, as downlinked.",
+            "type": "EDR"
+        },
+        "ECR": {
+            "name": "ECR",
+            "blurb": "recovered product, metadata unavailable.",
+            "type": "EDR"
+        },
+        "ECS": {
+            "name": "ECS",
+            "blurb": "column-summed array.",
+            "type": "EDR"
+        },
+        "ECV": {
+            "name": "ECV",
+            "blurb": "single frame of a video sequence.",
+            "type": "EDR"
+        },
+        "ECZ": {
+            "name": "ECZ",
+            "blurb": "onboard best-focus Z-stack.",
+            "type": "EDR"
+        },
+        "EDM": {
+            "name": "EDM",
+            "blurb": "Z-stack depth map.",
+            "type": "EDR"
+        },
+        "EDR": {
+            "name": "EDR",
+            "fullName": "Experiment Data Record",
+            "type": "Raw data",
+            "blurb": "Raw, uncalibrated or minimally processed spacecraft telemetry reconstructed into an image or data array (Level 0/1A)."
+        },
+        "EHG": {
+            "name": "EHG",
+            "blurb": "DN histogram.",
+            "type": "EDR"
+        },
+        "EQR": {
+            "name": "EQR",
+            "fullName": "Equirectangular Projected RDR",
+            "type": "THEMIS map",
+            "blurb": "Odyssey THEMIS reduced data record projected into cylindrical equirectangular coordinates."
+        },
+        "ERD": {
+            "name": "ERD",
+            "blurb": "decompanded recovered product.",
+            "type": "EDR"
+        },
+        "ERS": {
+            "name": "ERS",
+            "blurb": "row-summed array.",
+            "type": "EDR"
+        },
+        "EVD": {
+            "name": "EVD",
+            "blurb": "decompanded video frame.",
+            "type": "EDR"
+        },
+        "EZS": {
+            "name": "EZS",
+            "blurb": "decompanded Z-stack.",
+            "type": "EDR"
+        },
+        "FDR": {
+            "name": "FDR",
+            "blurb": "full data record, reassembled image.",
+            "type": "FDR"
+        },
+        "FIXED": {
+            "name": "Fixed",
+            "type": "Corrected",
+            "blurb": "Voyager image with telemetry or bit-error corrections applied."
+        },
+        "GDR": {
+            "name": "GDR",
+            "fullName": "Gridded Data Record",
+            "type": "Gridded map",
+            "blurb": "Spatially binned, map-projected global or regional grid compiled from multiple observations."
+        },
+        "GRA": {
+            "name": "GRA",
+            "blurb": "Goodness (For Reachability of Abrading Tools).",
+            "type": "Goodness"
+        },
+        "GRC": {
+            "name": "GRC",
+            "blurb": "Goodness (For Reachability of Coring Tools).",
+            "type": "Goodness"
+        },
+        "GRN": {
+            "name": "GRN",
+            "blurb": "Goodness (For Reachability of Natural Surface Tools).",
+            "type": "Goodness"
+        },
+        "GSR": {
+            "name": "GSR",
+            "blurb": "Goodness (Combined for Surface Roughness).",
+            "type": "Goodness"
+        },
+        "GUA": {
+            "name": "GUA",
+            "blurb": "Goodness (Overall for Abrading Tools).",
+            "type": "Goodness"
+        },
+        "GUC": {
+            "name": "GUC",
+            "blurb": "Goodness (Overall for Coring Tools).",
+            "type": "Goodness"
+        },
+        "GUH": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "GUH",
+                    "type": "Goodness",
+                    "blurb": "Overall terrain goodness map for Mars Helicopter (Ingenuity) landing and flight site assessment."
+                },
+                "nsyt": {
+                    "name": "GUH",
+                    "type": "Instrument placement",
+                    "blurb": "Overall terrain goodness map for InSight HP3 (Heat Flow and Physical Properties Package) placement."
+                }
+            }
+        },
+        "GUN": {
+            "name": "GUN",
+            "blurb": "Goodness (Overall for Natural Surface Tools).",
+            "type": "Goodness"
+        },
+        "GUS": {
+            "name": "GUS",
+            "blurb": "Overall goodness map for SEIS/WTS.",
+            "type": "Instrument placement"
+        },
+        "HIE": {
+            "name": "HIE",
+            "fullName": "High-Incidence East Illumination Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS high-incidence-angle mosaic illuminated from the east to accentuate topography."
+        },
+        "HIW": {
+            "name": "HIW",
+            "fullName": "High-Incidence West Illumination Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS high-incidence-angle mosaic illuminated from the west to accentuate topography."
+        },
+        "ICM": {
+            "name": "ICM",
+            "blurb": "Mosaic Input Coregistration Map.",
+            "type": "Miscellaneous"
+        },
+        "IDM": {
+            "name": "IDM",
+            "blurb": "Index Depth Map.",
+            "type": "Miscellaneous"
+        },
+        "IDX": {
+            "name": "IDX",
+            "blurb": "Mosaic Input Index File.",
+            "type": "Miscellaneous"
+        },
+        "ILM": {
+            "name": "ILM",
+            "blurb": "Inverse lookup table (ILUT), Masked.",
+            "type": "EDR-like"
+        },
+        "ILT": {
+            "name": "ILT",
+            "blurb": "Inverse lookup table (ILUT).",
+            "type": "EDR-like"
+        },
+        "IOF": {
+            "name": "IOF",
+            "blurb": "Rad-corrected IOF radiance factor, float.",
+            "type": "Radiometric"
+        },
+        "LBDR": {
+            "name": "LBDR",
+            "fullName": "Long Burst Data Record",
+            "type": "Cassini RADAR",
+            "blurb": "Complete time-ordered Cassini RADAR burst data record including raw echo samples and telemetry."
+        },
+        "LOI": {
+            "name": "LOI",
+            "fullName": "Low-Incidence Illumination Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS low-incidence-angle mosaic highlighting surface albedo and reflectance variations."
+        },
+        "MD3": {
+            "name": "MD3",
+            "fullName": "3-Color Enhanced Color Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS 3-band enhanced color mosaic (1000, 750, and 430 nm) of Mercury."
+        },
+        "MDR": {
+            "name": "MDR",
+            "fullName": "Monochrome Data Record",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS global or regional monochrome map mosaic of Mercury."
+        },
+        "MDS": {
+            "name": "MDS",
+            "blurb": "Stereo Disparity Mask File.",
+            "type": "Correlation"
+        },
+        "MIDR": {
+            "name": "MIDR",
+            "fullName": "Mosaicked Image Data Record",
+            "type": "Map mosaic",
+            "blurb": "Map-projected, radiometrically balanced radar (Magellan) or photographic (Lunar Orbiter) image mosaic."
+        },
+        "MIDR-CAL": {
+            "name": "MIDR-CAL",
+            "fullName": "Mosaicked Image Data Record (Calibrated)",
+            "type": "Magellan SAR",
+            "blurb": "Radiometrically calibrated Magellan Venus SAR Mosaicked Image Data Record."
+        },
+        "MIDR-FRAME": {
+            "name": "MIDR-FRAME",
+            "fullName": "Mosaicked Image Data Record Frame",
+            "type": "Magellan SAR",
+            "blurb": "Individual map-projected frame tile from a Magellan Venus SAR Mosaicked Image Data Record."
+        },
+        "MMMEDR": {
+            "name": "MMMEDR",
+            "fullName": "Mastcam/MAHLI/MARDI EDR",
+            "type": "Raw data",
+            "blurb": "Raw Experiment Data Record from MSL's Malin Space Science Systems cameras (Mastcam, MAHLI, and MARDI)."
+        },
+        "MMMRAD": {
+            "name": "MMMRAD",
+            "fullName": "Mastcam/MAHLI/MARDI Radiometric",
+            "type": "Radiometric",
+            "blurb": "Radiometrically calibrated image from MSL's Malin Space Science Systems cameras (Mastcam, MAHLI, and MARDI)."
+        },
+        "MOSAIC": {
+            "name": "MOSAIC",
+            "type": "Mosaic",
+            "blurb": "Multi-frame stitched image mosaic combining overlapping observations into a single seamless view."
+        },
+        "MP5": {
+            "name": "MP5",
+            "fullName": "5-Color Polar / Multispectral Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS 5-band multispectral map mosaic of Mercury."
+        },
+        "MPEC": {
+            "name": "MPEC",
+            "fullName": "Mars Polar/Equatorial Compilation",
+            "type": "Map mosaic",
+            "blurb": "Regional map-projected Viking Orbiter image compilation."
+        },
+        "MPG": {
+            "name": "MPG",
+            "blurb": "White Balanced, Mars Illuminant, Byte, Gamma-corrected (masked).",
+            "type": "Color"
+        },
+        "MPS": {
+            "name": "MPS",
+            "blurb": "White Bal, Mars Illuminant, 12-bit scaled int, linear space (masked).",
+            "type": "Color"
+        },
+        "MSS": {
+            "name": "MSS",
+            "blurb": "Standard Illuminant, 12-bit scaled integer, linear space (masked).",
+            "type": "Color"
+        },
+        "MWS": {
+            "name": "MWS",
+            "blurb": "White Balanced, 12-bit scaled integer, linear space (masked).",
+            "type": "Color"
+        },
+        "MXY": {
+            "name": "MXY",
+            "blurb": "XYZ Mask File.",
+            "type": "XYZ"
+        },
+        "NSP1_FL_CAL_M": {
+            "name": "NSP1_FL_CAL_M",
+            "type": "LCROSS NSP1",
+            "blurb": "LCROSS Near-Infrared Spectrometer 1 calibrated flash/impact-event spectrum."
+        },
+        "NSP1_FL_RAW_M": {
+            "name": "NSP1_FL_RAW_M",
+            "type": "LCROSS NSP1",
+            "blurb": "LCROSS Near-Infrared Spectrometer 1 raw flash/impact-event spectrum."
+        },
+        "NSP1_PREHAD": {
+            "name": "NSP1_PREHAD",
+            "type": "LCROSS NSP1",
+            "blurb": "LCROSS Near-Infrared Spectrometer 1 (NSP1) pre-Hadamard transform raw data."
+        },
+        "NSP2_FL_RAW_M": {
+            "name": "NSP2_FL_RAW_M",
+            "type": "LCROSS NSP2",
+            "blurb": "LCROSS Near-Infrared Spectrometer 2 raw flash/impact-event spectrum."
+        },
+        "NSP2_PREHAD": {
+            "name": "NSP2_PREHAD",
+            "type": "LCROSS NSP2",
+            "blurb": "LCROSS Near-Infrared Spectrometer 2 (NSP2) pre-Hadamard transform raw data."
+        },
+        "NULL": {
+            "name": "NULL",
+            "type": "Unspecified",
+            "blurb": "Product without an assigned product-type code in the source archival label."
+        },
+        "PBT": {
+            "name": "PBT",
+            "fullName": "Projected Brightness Temperature",
+            "type": "THEMIS IR",
+            "blurb": "Map-projected Odyssey THEMIS infrared brightness temperature product."
+        },
+        "POL": {
+            "name": "POL",
+            "fullName": "Polar Projected RDR",
+            "type": "THEMIS map",
+            "blurb": "Odyssey THEMIS reduced data record projected into polar stereographic coordinates."
+        },
+        "POLAR MOSAIC": {
+            "name": "Polar Mosaic",
+            "type": "Lunar mosaic",
+            "blurb": "Clementine polar-stereographic mosaic covering the lunar north or south polar region."
+        },
+        "PROCESSED": {
+            "name": "Processed",
+            "type": "Processed",
+            "blurb": "Processed image product generated from raw spacecraft imagery (e.g. color-balanced or calibrated Artemis II imagery)."
+        },
+        "RAD": {
+            "name": "RAD",
+            "blurb": "Rad-corrected absolute radiance units, 15-bit integer static scale.",
+            "type": "Radiometric"
+        },
+        "RAF": {
+            "name": "RAF",
+            "blurb": "Rad-corrected absolute radiance units, float.",
+            "type": "Radiometric"
+        },
+        "RAG": {
+            "name": "RAG",
+            "blurb": "Gamma-corrected radiance, no longer calibrated units, byte.",
+            "type": "Radiometric"
+        },
+        "RAS": {
+            "name": "RAS",
+            "blurb": "Rad-corrected absolute radiance units, 12-bit integer static scale.",
+            "type": "Radiometric"
+        },
+        "RAW": {
+            "name": "Raw",
+            "type": "Raw data",
+            "blurb": "Unprocessed or minimally processed raw instrument image directly from spacecraft telemetry."
+        },
+        "RAW IMAGE": {
+            "name": "Raw Image",
+            "type": "Raw data",
+            "blurb": "Uncalibrated raw spectral image cube from Chandrayaan-1 M3 (Level 0)."
+        },
+        "RAW_IMAGE": {
+            "name": "RAW_IMAGE",
+            "type": "LCROSS raw",
+            "blurb": "Uncalibrated raw image frame from an LCROSS visible or infrared camera."
+        },
+        "RAW_SPECTRUM": {
+            "name": "RAW_SPECTRUM",
+            "type": "LCROSS raw",
+            "blurb": "Uncalibrated raw spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+        },
+        "RAY": {
+            "name": "RAY",
+            "blurb": "Rad-corrected absolute radiance units, 15-bit int dynamic scale.",
+            "type": "Radiometric"
+        },
+        "RDM": {
+            "name": "RDM",
+            "blurb": "Rad-corrected radiance (RAD), masked.",
+            "type": "Radiometric"
+        },
+        "RDR": {
+            "name": "RDR",
+            "fullName": "Reduced Data Record",
+            "type": "Calibrated / derived",
+            "blurb": "Calibrated, map-projected, or derived science data product generated from raw EDRs (Level 1B/2+)."
+        },
+        "RDR (MAPS)": {
+            "name": "RDR (Maps)",
+            "type": "Map product",
+            "blurb": "Map-projected Cassini reduced data record mosaic or regional map."
+        },
+        "REFLECTANCE IMAGE": {
+            "name": "Reflectance Image",
+            "type": "Reflectance",
+            "blurb": "Thermally and photometrically corrected surface reflectance image cube from Chandrayaan-1 M3 (Level 2)."
+        },
+        "RGS": {
+            "name": "RGS",
+            "type": "Roughness",
+            "blurb": "Mars 2020 surface roughness goodness/summary product."
+        },
+        "RNE": {
+            "name": "RNE",
+            "blurb": "Range Error Metric.",
+            "type": "Range"
+        },
+        "RNG": {
+            "name": "RNG",
+            "blurb": "Range from Camera.",
+            "type": "Range"
+        },
+        "RNR": {
+            "name": "RNR",
+            "blurb": "Range from Rover Origin.",
+            "type": "Range"
+        },
+        "RSM": {
+            "name": "RSM",
+            "blurb": "Rad-corrected scaled radiance (RAS), masked.",
+            "type": "Radiometric"
+        },
+        "RTM": {
+            "name": "RTM",
+            "fullName": "Regional Topographic / Reflectance Map",
+            "type": "MESSENGER MDIS",
+            "blurb": "MESSENGER MDIS derived regional map product of Mercury."
+        },
+        "RUC": {
+            "name": "RUC",
+            "blurb": "Surface Curvature for Drill.",
+            "type": "Roughness"
+        },
+        "RUF": {
+            "name": "RUF",
+            "blurb": "Surface Roughness (general, not instrument-specific).",
+            "type": "Roughness"
+        },
+        "RUH": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "RUH",
+                    "type": "Roughness",
+                    "blurb": "Surface roughness map computed for Mars Helicopter (Ingenuity) landing assessment."
+                },
+                "nsyt": {
+                    "name": "RUH",
+                    "type": "Roughness",
+                    "blurb": "Surface roughness map computed for InSight HP3 instrument placement."
+                }
+            }
+        },
+        "RUS": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "RUS",
+                    "type": "Roughness",
+                    "blurb": "Surface roughness map computed for Perseverance drill stabilizer and coring operations."
+                },
+                "nsyt": {
+                    "name": "RUS",
+                    "type": "Roughness",
+                    "blurb": "Surface roughness map computed for InSight SEIS seismometer placement."
+                }
+            }
+        },
+        "RUW": {
+            "name": "RUW",
+            "blurb": "Surface Roughness map for WTS.",
+            "type": "Roughness"
+        },
+        "RZF": {
+            "name": "RZF",
+            "blurb": "Zenith-scaled radiance, float.",
+            "type": "Radiometric"
+        },
+        "RZS": {
+            "name": "RZS",
+            "blurb": "Zenith-scaled radiance, 12-bit integer static scale.",
+            "type": "Radiometric"
+        },
+        "SBDR": {
+            "name": "SBDR",
+            "fullName": "Short Burst Data Record",
+            "type": "Cassini RADAR",
+            "blurb": "Time-ordered summary table of Cassini RADAR burst geometry, timing, and radiometry parameters."
+        },
+        "SHD": {
+            "name": "SHD",
+            "blurb": "Slope Heading.",
+            "type": "Slope"
+        },
+        "SLH": {
+            "name": "SLH",
+            "blurb": "Slope Goodness for Helicopter.",
+            "type": "Goodness"
+        },
+        "SLP": {
+            "name": "SLP",
+            "blurb": "Slope.",
+            "type": "Slope"
+        },
+        "SMG": {
+            "name": "SMG",
+            "blurb": "Slope Magnitude.",
+            "type": "Slope"
+        },
+        "SNT": {
+            "name": "SNT",
+            "blurb": "Slope Northerly Tilt.",
+            "type": "Slope"
+        },
+        "SNU": {
+            "name": "SNU",
+            "fullName": "Standardized Non-Uniformity",
+            "type": "THEMIS IR",
+            "blurb": "Odyssey THEMIS infrared product with detector non-uniformity correction applied."
+        },
+        "SOURCE": {
+            "name": "Source",
+            "type": "Source data",
+            "blurb": "Original source-format camera file prior to archival conversion or derivative processing."
+        },
+        "SRD": {
+            "name": "SRD",
+            "blurb": "Slope Radial Direction.",
+            "type": "Slope"
+        },
+        "STDR": {
+            "name": "STDR",
+            "fullName": "Scatterometry Data Record",
+            "type": "Cassini RADAR",
+            "blurb": "Cassini RADAR scatterometry product measuring surface radar cross-section across incidence angles."
+        },
+        "TDR": {
+            "name": "TDR",
+            "blurb": "terrain-corrected data record.",
+            "type": "FDR"
+        },
+        "TDS": {
+            "name": "TDS",
+            "blurb": "Instrument Delta Tilt map for SEIS/WTS.",
+            "type": "Instrument placement"
+        },
+        "TFH": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "TFH",
+                    "type": "Surface normal",
+                    "blurb": "Surface tilt map computed for Mars Helicopter (Ingenuity) landing assessment."
+                },
+                "nsyt": {
+                    "name": "TFH",
+                    "type": "Instrument placement",
+                    "blurb": "Instrument tilt map computed for InSight HP3 placement."
+                }
+            }
+        },
+        "TFS": {
+            "name": "TFS",
+            "blurb": "Instrument Tilt map for SEIS.",
+            "type": "Instrument placement"
+        },
+        "TFW": {
+            "name": "TFW",
+            "blurb": "Instrument Tilt map for WTS.",
+            "type": "Instrument placement"
+        },
+        "TLP_CAL_M": {
+            "name": "TLP_CAL_M",
+            "type": "LCROSS TLP",
+            "blurb": "LCROSS Total Luminance Photometer calibrated impact-flash luminance time series."
+        },
+        "TLP_RAW_M": {
+            "name": "TLP_RAW_M",
+            "type": "LCROSS TLP",
+            "blurb": "LCROSS Total Luminance Photometer raw high-rate impact-flash time series."
+        },
+        "UIH": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "UIH",
+                    "type": "Surface normal",
+                    "blurb": "Instrument surface normal map computed for Mars Helicopter (Ingenuity) landing assessment."
+                },
+                "nsyt": {
+                    "name": "UIH",
+                    "type": "Instrument placement",
+                    "blurb": "Instrument surface normal map in Site frame for InSight HP3 placement."
+                }
+            }
+        },
+        "UIS": {
+            "name": "UIS",
+            "blurb": "Instrument Normal in Site frame for SEIS.",
+            "type": "Instrument placement"
+        },
+        "UIW": {
+            "name": "UIW",
+            "blurb": "Instrument Normal in Site frame for WTS.",
+            "type": "Instrument placement"
+        },
+        "UPH": {
+            "name": "UPH",
+            "blurb": "Instrument Tilt map in Lander frame for HP3.",
+            "type": "Instrument placement"
+        },
+        "UPS": {
+            "name": "UPS",
+            "blurb": "Instrument Tilt map in Lander frame for SEIS.",
+            "type": "Instrument placement"
+        },
+        "UPW": {
+            "name": "UPW",
+            "blurb": "Instrument Tilt map in Lander frame for WTS.",
+            "type": "Instrument placement"
+        },
+        "UVS": {
+            "name": "UVS",
+            "blurb": "Surface Normal (UVW) for Slope computations.",
+            "type": "Surface Normal"
+        },
+        "UVW": {
+            "name": "UVW",
+            "blurb": "Surface Normal (UVW).",
+            "type": "Surface Normal"
+        },
+        "WSH": {
+            "name": "WSH",
+            "blurb": "Instrument Workspace boundary for HP3.",
+            "type": "Instrument placement"
+        },
+        "WSS": {
+            "name": "WSS",
+            "blurb": "Instrument Workspace boundary for SEIS and WTS.",
+            "type": "Instrument placement"
+        },
+        "XOZ": {
+            "name": "XOZ",
+            "blurb": "Orbital XYZ.",
+            "type": "XYZ"
+        },
+        "XPH": {
+            "name": "XPH",
+            "blurb": "Instrument XYZ Coordinate in Lander frame for HP3.",
+            "type": "Instrument placement"
+        },
+        "XPS": {
+            "name": "XPS",
+            "blurb": "Instrument XYZ Coordinate in Lander frame for SEIS.",
+            "type": "Instrument placement"
+        },
+        "XPW": {
+            "name": "XPW",
+            "blurb": "Instrument XYZ Coordinate in Lander frame for WTS.",
+            "type": "Instrument placement"
+        },
+        "XRR": {
+            "name": "XRR",
+            "blurb": "XYZ from disparity raw expressed in Rover Nav frame.",
+            "type": "XYZ"
+        },
+        "XRZ": {
+            "name": "XRZ",
+            "blurb": "XYZ from disparity raw expressed in Site frame.",
+            "type": "XYZ"
+        },
+        "XYE": {
+            "name": "XYE",
+            "blurb": "XYZ Error Metric.",
+            "type": "XYZ"
+        },
+        "XYM": {
+            "name": "XYM",
+            "blurb": "XYZ expressed in Site frame, Masked.",
+            "type": "XYZ"
+        },
+        "XYR": {
+            "name": "XYR",
+            "blurb": "XYZ expressed in Rover Nav frame.",
+            "type": "XYZ"
+        },
+        "XYZ": {
+            "name": "XYZ",
+            "blurb": "XYZ expressed in Site frame.",
+            "type": "XYZ"
+        },
+        "ZIH": {
+            "byMission": {
+                "mars_2020": {
+                    "name": "ZIH",
+                    "type": "XYZ",
+                    "blurb": "Instrument Z-coordinate elevation map computed for Mars Helicopter (Ingenuity)."
+                },
+                "nsyt": {
+                    "name": "ZIH",
+                    "type": "Instrument placement",
+                    "blurb": "Instrument Z-coordinate map in Site frame for InSight HP3 placement."
+                }
+            }
+        },
+        "ZIS": {
+            "name": "ZIS",
+            "blurb": "Instrument Z Coordinate in Site frame for SEIS.",
+            "type": "Instrument placement"
+        },
+        "ZIW": {
+            "name": "ZIW",
+            "blurb": "Instrument Z Coordinate in Site frame for WTS.",
+            "type": "Instrument placement"
+        },
+        "ZNF": {
+            "name": "ZNF",
+            "blurb": "No Illuminant, Float, linear space (zenith-scaled).",
+            "type": "Color"
+        },
+        "ZPG": {
+            "name": "ZPG",
+            "blurb": "White Balanced, Mars Illuminant, Byte, Gamma-corrected (zenith-scaled).",
+            "type": "Color"
+        },
+        "ZPS": {
+            "name": "ZPS",
+            "blurb": "White Bal, Mars Illuminant, 12-bit scaled int, linear space (zenith-scaled).",
+            "type": "Color"
+        },
+        "ZSF": {
+            "name": "ZSF",
+            "blurb": "Standard Illuminant, Float, linear space (zenith-scaled).",
+            "type": "Color"
+        },
+        "ZZZ": {
+            "name": "ZZZ",
+            "blurb": "XYZ Z-band.",
+            "type": "XYZ"
+        }
+    }
+}

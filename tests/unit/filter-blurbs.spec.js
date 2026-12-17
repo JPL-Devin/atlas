@@ -1,0 +1,73 @@
+import { test, expect } from '@playwright/test'
+import filterBlurbsConfig from '../../src/config/filterBlurbs.json' with { type: 'json' }
+import {
+    getMissionBlurb,
+    getSpacecraftBlurb,
+    getProductTypeBlurbs,
+    getFilterBlurbInfos,
+} from '../../src/core/filterBlurbs.js'
+
+test.describe('filterBlurbs registry', () => {
+    test('every mission, spacecraft, and productType entry has required fields', () => {
+        Object.entries(filterBlurbsConfig.missions).forEach(([key, entry]) => {
+            expect(entry.name, `mission ${key} name`).toBeTruthy()
+            expect(entry.blurb, `mission ${key} blurb`).toBeTruthy()
+        })
+
+        Object.entries(filterBlurbsConfig.spacecraft).forEach(([key, entry]) => {
+            expect(entry.name, `spacecraft ${key} name`).toBeTruthy()
+            expect(entry.mission, `spacecraft ${key} mission`).toBeTruthy()
+            expect(entry.blurb, `spacecraft ${key} blurb`).toBeTruthy()
+        })
+
+        Object.entries(filterBlurbsConfig.productTypes).forEach(([key, entry]) => {
+            if (entry.byMission) {
+                const missions = Object.keys(entry.byMission)
+                expect(missions.length, `productType ${key} byMission`).toBeGreaterThan(1)
+                missions.forEach((m) => {
+                    expect(entry.byMission[m].name, `${key}/${m} name`).toBeTruthy()
+                    expect(entry.byMission[m].blurb, `${key}/${m} blurb`).toBeTruthy()
+                })
+            } else {
+                expect(entry.name, `productType ${key} name`).toBeTruthy()
+                expect(entry.blurb, `productType ${key} blurb`).toBeTruthy()
+            }
+        })
+    })
+
+    test('resolves missions and spacecraft case-insensitively', () => {
+        const m = getMissionBlurb('MARS_2020')
+        expect(m).not.toBeNull()
+        expect(m.name).toBe('Mars 2020')
+
+        const sc = getSpacecraftBlurb('PERSEVERANCE')
+        expect(sc).not.toBeNull()
+        expect(sc.name).toBe('Perseverance')
+        expect(sc.mission).toBe('mars_2020')
+    })
+
+    test('resolves product types case-insensitively and narrows cross-mission collisions', () => {
+        const edr = getProductTypeBlurbs('edr')
+        expect(edr.length).toBe(1)
+        expect(edr[0].fullName).toBe('Experiment Data Record')
+
+        const ruhAll = getProductTypeBlurbs('RUH')
+        expect(ruhAll.map((r) => r.mission).sort()).toEqual(['mars_2020', 'nsyt'])
+
+        const ruhM20 = getProductTypeBlurbs('RUH', ['mars_2020'])
+        expect(ruhM20.length).toBe(1)
+        expect(ruhM20[0].blurb).toContain('Helicopter')
+
+        const ruhNsyt = getProductTypeBlurbs('RUH', ['nsyt'])
+        expect(ruhNsyt.length).toBe(1)
+        expect(ruhNsyt[0].blurb).toContain('HP3')
+    })
+
+    test('getFilterBlurbInfos dispatches across all four supported filter keys', () => {
+        expect(getFilterBlurbInfos('gather.common.mission', 'mro').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.spacecraft', 'curiosity').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.product_type', 'RDR').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.instrument', 'CTX').length).toBe(1)
+        expect(getFilterBlurbInfos('gather.common.target', 'mars')).toEqual([])
+    })
+})
