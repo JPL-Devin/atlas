@@ -7,7 +7,6 @@ import clsx from 'clsx'
 
 import Checkbox from '@mui/material/Checkbox'
 import Skeleton from '@mui/material/Skeleton'
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
 import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../../core/constants.js'
@@ -29,7 +28,6 @@ const useStyles = makeStyles((theme) => ({
     listItem: {
         'padding': `0px ${theme.spacing(2)}`,
         'display': 'flex',
-        'alignItems': 'center',
         'height': '24px',
         'lineHeight': '24px',
         'cursor': 'pointer',
@@ -39,34 +37,6 @@ const useStyles = makeStyles((theme) => ({
         'overflow': 'hidden',
         '&:hover': {
             background: theme.palette.swatches.grey.grey150,
-        },
-        '&:hover $infoButton, &:focus-within $infoButton': {
-            opacity: 1,
-        },
-    },
-    infoButton: {
-        flexShrink: 0,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '20px',
-        height: '20px',
-        marginLeft: '2px',
-        padding: 0,
-        border: 'none',
-        background: 'transparent',
-        borderRadius: '50%',
-        color: theme.palette.swatches.grey.grey400,
-        cursor: 'help',
-        opacity: 0,
-        transition: 'opacity 0.15s ease, color 0.15s ease',
-        '&:hover, &:focus-visible': {
-            opacity: 1,
-            color: theme.palette.swatches.blue.blue700,
-            outline: 'none',
-        },
-        '@media (hover: none)': {
-            opacity: 0.65,
         },
     },
     listStale: {
@@ -185,7 +155,20 @@ const ListFilter = (props) => {
                                     selectedMissions.length ? selectedMissions : null
                                 )
                               : []
-                          return (
+                          const tooltipInfos = isInstrumentFilter
+                              ? instrumentInfos.length > 0
+                                  ? instrumentInfos
+                                  : [
+                                        {
+                                            id: field.key,
+                                            name: long,
+                                            missions: selectedMissions,
+                                            matchedKey: field.key,
+                                        },
+                                    ]
+                              : []
+                          const hasTooltip = tooltipInfos.length > 0
+                          const row = (
                               <li
                                   className={clsx(c.listItem, {
                                       [c.listItemZero]: field.doc_count === 0,
@@ -208,33 +191,29 @@ const ListFilter = (props) => {
                                       color="default"
                                       checked={getIn(facet, ['state', field.key], false)}
                                       size="small"
-                                      title="Select"
+                                      title={hasTooltip ? undefined : 'Select'}
                                       aria-label="select"
                                   />
                                   <span className={c.label}>
-                                      <div className={c.name} title={long}>
+                                      <div className={c.name} title={hasTooltip ? undefined : long}>
                                           {short}
                                       </div>
                                       <div className={c.count}>({field.doc_count})</div>
                                   </span>
-                                  {instrumentInfos.length > 0 && (
-                                      <InstrumentTooltip
-                                          infos={instrumentInfos}
-                                          showMission={selectedMissions.length === 0}
-                                          placement="right"
-                                          enterDelay={120}
-                                      >
-                                          <button
-                                              type="button"
-                                              className={c.infoButton}
-                                              aria-label={`About ${short}`}
-                                              onClick={(e) => e.stopPropagation()}
-                                          >
-                                              <InfoOutlinedIcon style={{ fontSize: 14 }} />
-                                          </button>
-                                      </InstrumentTooltip>
-                                  )}
                               </li>
+                          )
+                          return hasTooltip ? (
+                              <InstrumentTooltip
+                                  key={idx}
+                                  infos={tooltipInfos}
+                                  showMission={selectedMissions.length === 0}
+                                  placement="right"
+                                  enterDelay={250}
+                              >
+                                  {row}
+                              </InstrumentTooltip>
+                          ) : (
+                              row
                           )
                       })
                     : facetsStatus === facetsStatuses.LOADING

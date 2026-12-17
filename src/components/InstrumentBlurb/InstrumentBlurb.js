@@ -136,10 +136,18 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
             )}
             {list.map((info) => {
                 const subParts = []
-                if (isCollision || showMission) {
-                    const missionLabel = getDisplayName(info.mission) || info.mission
-                    if (missionLabel) {
-                        subParts.push(missionLabel)
+                if (isCollision || showMission || (info.missions && info.missions.length > 0)) {
+                    const missionKeys =
+                        info.missions && info.missions.length > 0
+                            ? info.missions
+                            : info.mission
+                              ? [info.mission]
+                              : []
+                    const missionLabels = missionKeys
+                        .map((m) => getDisplayName(m) || m)
+                        .filter(Boolean)
+                    if (missionLabels.length > 0) {
+                        subParts.push(missionLabels.join(', '))
                     }
                 }
                 if (info.fullName && info.fullName !== info.name) {
@@ -149,7 +157,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
                     subParts.push(info.variantNote)
                 }
                 return (
-                    <div key={`${info.mission}:${info.id}`} className={c.entry}>
+                    <div key={`${info.mission || 'unknown'}:${info.id}`} className={c.entry}>
                         <div className={c.headerRow}>
                             <span className={c.name}>{info.name}</span>
                             {info.type && <span className={c.typePill}>{info.type}</span>}
@@ -157,7 +165,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
                         {subParts.length > 0 && (
                             <div className={c.subtitle}>{subParts.join(' · ')}</div>
                         )}
-                        <p className={c.blurb}>{info.blurb}</p>
+                        {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
                     </div>
                 )
             })}
@@ -168,6 +176,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
 const instrumentShape = PropTypes.shape({
     id: PropTypes.string,
     mission: PropTypes.string,
+    missions: PropTypes.arrayOf(PropTypes.string),
     name: PropTypes.string,
     fullName: PropTypes.string,
     type: PropTypes.string,
@@ -259,7 +268,7 @@ export function InstrumentCard({
                                 {subParts.length > 0 && (
                                     <div className={c.subtitle}>{subParts.join(' · ')}</div>
                                 )}
-                                <p className={c.blurb}>{info.blurb}</p>
+                                {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
                             </div>
                         </div>
                     )
