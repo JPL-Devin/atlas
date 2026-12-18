@@ -167,6 +167,34 @@ export const getKindBlurb = (kind) => lookupSimple(kindMap, kind)
 export const getObjectTypeBlurb = (objectType) => lookupSimple(objectTypeMap, objectType)
 export const getTargetBlurb = (target) => lookupSimple(targetMap, target)
 
+export const getTargetBlurbs = (target) => {
+    if (target == null) {
+        return []
+    }
+    if (!Array.isArray(target)) {
+        const direct = getTargetBlurb(target)
+        if (direct) {
+            return [direct]
+        }
+    }
+    const items = Array.isArray(target)
+        ? target
+        : String(target)
+              .split(',')
+              .map((part) => part.trim())
+              .filter(Boolean)
+    const seen = new Set()
+    const resolved = []
+    items.forEach((item) => {
+        const info = getTargetBlurb(item)
+        if (info && !seen.has(info.id)) {
+            seen.add(info.id)
+            resolved.push(info)
+        }
+    })
+    return resolved
+}
+
 export const getProductTypeBlurbs = (productType, activeMissions = null) => {
     const upper = normalizeKey(productType)
     if (!upper) {

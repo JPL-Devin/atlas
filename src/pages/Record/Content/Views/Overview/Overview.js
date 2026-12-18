@@ -53,7 +53,7 @@ import {
     getProductTypeBlurbs,
     getKindBlurb,
     getObjectTypeBlurb,
-    getTargetBlurb,
+    getTargetBlurbs,
 } from '../../../../../core/blurbs.js'
 import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb.js'
 import {
@@ -785,7 +785,7 @@ const Overview = (props) => {
         getAppInstanceKey()
     )
     const rawSpacecraft = firstValue(getIn(recordData, 'gather.common.spacecraft'))
-    const rawTarget = firstValue(getIn(recordData, ES_PATHS.target))
+    const rawTarget = getIn(recordData, ES_PATHS.target)
     const rawProductType = firstValue(getIn(recordData, 'gather.common.product_type'))
     const rawKind = firstValue(getIn(recordData, 'gather.common.kind'))
     const rawObjectType = firstValue(getIn(recordData, 'gather.common.object_type'))
@@ -831,8 +831,14 @@ const Overview = (props) => {
                 const rawMatches = getProductTypeBlurbs(rawProductType, missionFilter)
                 return rawMatches[0] || null
             }
-            case 'Target':
-                return getTargetBlurb(value) || getTargetBlurb(rawTarget)
+            case 'Target': {
+                const directTargets = getTargetBlurbs(value)
+                if (directTargets.length > 0) {
+                    return directTargets
+                }
+                const rawTargets = getTargetBlurbs(rawTarget)
+                return rawTargets.length > 0 ? rawTargets : null
+            }
             case 'Kind':
                 return getKindBlurb(value) || getKindBlurb(rawKind)
             case 'Object type':
@@ -847,9 +853,9 @@ const Overview = (props) => {
         if (inst) {
             return inst
         }
-        const target = getTargetBlurb(chip)
-        if (target) {
-            return target
+        const targets = getTargetBlurbs(chip)
+        if (targets.length > 0) {
+            return targets
         }
         const spacecraft = getSpacecraftBlurb(chip)
         if (spacecraft) {

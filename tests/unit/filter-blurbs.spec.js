@@ -9,6 +9,7 @@ import {
     getMissionBlurb,
     getSpacecraftBlurb,
     getProductTypeBlurbs,
+    getTargetBlurbs,
     getFilterBlurbInfos,
 } from '../../src/core/blurbs.js'
 
@@ -92,6 +93,9 @@ test.describe('filterBlurbs registry', () => {
         expect(getFilterBlurbInfos('gather.common.target', 'SIRIUS').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.target', 'PLAQUE').length).toBe(1)
         expect(getFilterBlurbInfos('gather.common.target', 'C/ISON (2012 S1)').length).toBe(1)
+        expect(getTargetBlurbs(['Moon', 'Earth']).map((t) => t.name)).toEqual(['Moon', 'Earth'])
+        expect(getTargetBlurbs('Moon, Earth').map((t) => t.name)).toEqual(['Moon', 'Earth'])
+        expect(getTargetBlurbs('Moon, OBSCURE_CRATER_99').map((t) => t.name)).toEqual(['Moon'])
         expect(getFilterBlurbInfos('gather.common.target', 'OBSCURE_CRATER_99')).toEqual([])
         expect(getFilterBlurbInfos('gather.common.filter', 'RED')).toEqual([])
     })

@@ -124,7 +124,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
         return null
     }
 
-    const isCollision = list.length > 1
+    const isCollision = list.length > 1 && list.every((item) => item.mission)
     const rawKey = list[0]?.matchedKey
 
     return (
