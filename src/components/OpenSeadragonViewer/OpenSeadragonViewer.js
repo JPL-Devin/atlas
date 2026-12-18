@@ -59,6 +59,10 @@ const useStyles = makeStyles((theme) => ({
         zIndex: 0,
         pointerEvents: 'none',
     },
+    slotInner: {
+        width: '100%',
+        height: '100%',
+    },
     slotUnderlay: {
         opacity: 1,
         zIndex: 1,
@@ -427,8 +431,12 @@ const OpenSeadragonViewer = ({
     return (
         <div className={c.OpenSeadragonViewer}>
             <div id="openSeadragon" className={c.OpenSeadragonContainer}>
-                <div ref={slotRefs[0]} className={slotClass(0)} data-osd-slot="0" />
-                <div ref={slotRefs[1]} className={slotClass(1)} data-osd-slot="1" />
+                <div className={slotClass(0)} data-osd-slot="0">
+                    <div ref={slotRefs[0]} className={c.slotInner} />
+                </div>
+                <div className={slotClass(1)} data-osd-slot="1">
+                    <div ref={slotRefs[1]} className={c.slotInner} />
+                </div>
             </div>
             <div className={c.uiOverlay}>
                 <div className={c.topLeft}>
