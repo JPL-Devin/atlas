@@ -38,7 +38,6 @@ export const INITIAL = (() => {
             editColumns: false,
             advancedFilter: false,
             advancedFilterReturn: false,
-            regex: false,
         },
         mappings: {
             atlas: false,
@@ -129,7 +128,6 @@ export const INITIAL = (() => {
         columns: [],
         filexPreview: {},
         lastFilexFilterDoc: null,
-        lastRegexQuery: null,
         showDeprecated: false,
 
         // ================= CART RELATED =================

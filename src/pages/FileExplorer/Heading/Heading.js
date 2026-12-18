@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import Url from 'url-parse'
-import clsx from 'clsx'
 
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
@@ -34,10 +33,6 @@ const useStyles = makeStyles((theme) => ({
         '& > div:first-child': {
             width: '100%',
         },
-    },
-    hide: {
-        height: '0px',
-        overflow: 'hidden',
     },
     // Shrinks to whatever the trailing icon buttons leave, however many there
     // are.
@@ -83,7 +78,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Heading = (props) => {
-    const { menuItems, hide } = props
+    const { menuItems } = props
 
     const c = useStyles()
 
@@ -162,7 +157,7 @@ const Heading = (props) => {
     }
 
     return (
-        <div className={clsx(c.Heading, { [c.hide]: hide })}>
+        <div className={c.Heading}>
             <div
                 style={{
                     width: `calc(100% - ${menuItems ? menuItems.length * 40 : 0}px)`,

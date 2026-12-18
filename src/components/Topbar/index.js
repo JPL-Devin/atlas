@@ -76,6 +76,14 @@ const useStyles = makeStyles((theme) => ({
         alignItems: 'center',
         flexShrink: 0,
     },
+    regexMobileRight: {
+        '& > button:not([aria-label="go to cart"]):not([aria-label="info button"])': {
+            display: 'none',
+        },
+        '@media (max-width: 359px)': {
+            '& > button[aria-label="info button"]': { display: 'none' },
+        },
+    },
     logoDiv: {
         flexShrink: 0,
         width: theme.headHeights[1],
@@ -237,6 +245,9 @@ const Topbar = () => {
         case HASH_PATHS.fileExplorer:
             pageName = 'Archive Explorer'
             break
+        case HASH_PATHS.regex:
+            pageName = 'Regex Search'
+            break
         case HASH_PATHS.record:
             pageName = 'Record'
         case HASH_PATHS.search:
@@ -295,7 +306,9 @@ const Topbar = () => {
                     </div>
                 </div>
             </div>
-            <div className={c.right}>
+            <div className={clsx(c.right, {
+                [c.regexMobileRight]: isMobileXs && location.pathname === HASH_PATHS.regex,
+            })}>
                 {!isMobileXs && location.pathname !== HASH_PATHS.root && <TopbarCopyLinks />}
                 <Tooltip title="API Documentation" arrow placement="bottom">
                     <IconButton

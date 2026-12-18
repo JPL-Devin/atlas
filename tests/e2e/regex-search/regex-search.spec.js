@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test'
+
+const uri = 'atlas:pds4:mars_2020:perseverance:/bundle/browse/collection.xml'
+const fileHit = { _source: { uri, archive: { name: 'collection.xml', fs_type: 'file', size: 10044, release_id: 17 } } }
+const results = (hits = [], total = hits.length) => ({ hits: { total: { value: total }, hits } })
+
+test.beforeEach(async ({ page }) => {
+    await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
+})
+
+test('opens from Atlas navigation with composer first and examples; validates before sending', async ({ page }) => {
+    const requests = []
+    await page.route(/_search/, (route) => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: results() })
+    })
+    await page.goto('/regex-search')
+    await page.getByRole('button', { name: 'navigation' }).click()
+    await expect(page.getByRole('link', { name: 'Regex Search', exact: true })).toHaveAttribute('href', '/regex-search')
+    await page.getByRole('button', { name: 'close navigation' }).click()
+    await expect(page.getByRole('heading', { name: 'URI Regex Search', exact: true })).toHaveCount(0)
+    await expect(page.getByText('Find files and directories by matching their Atlas archive URI.')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toBeVisible()
+    const patternInput = page.getByLabel(/URI pattern/)
+    await patternInput.fill('atlas:.*[a')
+    await expect(page.getByText('Invalid pattern.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
+    expect(requests).toHaveLength(0)
+    await page.getByRole('button', { name: 'Regex help' }).click()
+    await expect(page.getByRole('dialog', { name: 'Regex help' })).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: /Document directories/ }).click()
+    await expect(patternInput).toHaveValue('.*/document')
+    await expect(page.getByLabel('Include directories')).toBeChecked()
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: '.*/document', case_insensitive: true } } }])
+})
+
+test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
+    const requests = []
+    await page.route(/_search/, (route) => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: results([fileHit], 17302897) })
+    })
+    await page.goto('/regex-search?pattern=atlas%3A.*&case=1&dirs=0&page=2')
+    await expect(page.getByText('17,302,897 indexed matches')).toBeVisible()
+    await expect(page.getByLabel('Case sensitive')).toBeChecked()
+    await expect(page.getByLabel('Include directories')).not.toBeChecked()
+    await expect(page.getByText(/Count is before duplicate URIs are collapsed/)).toBeVisible()
+    await expect(page.getByText(/Browse up to 10,000 hits/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add all results to Cart' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Quick download collection.xml' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add collection.xml to Cart' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'URI details' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close details' }).click()
+    await expect(page.getByRole('complementary', { name: 'URI details' })).toHaveCount(0)
+    await page.getByRole('button', { name: /^collection.xml/ }).click()
+    await expect(page.getByRole('complementary', { name: 'URI details' })).toBeVisible()
+    expect(requests[0]).toMatchObject({
+        from: 200, size: 200, sort: [{ uri: 'asc', release_id: 'desc' }],
+        collapse: { field: 'uri' }, track_total_hits: true,
+        query: { bool: { must: [{ regexp: { uri: { value: 'atlas:.*', case_insensitive: false } } }, { match: { 'archive.fs_type': 'file' } }] } },
+    })
+    await page.getByRole('button', { name: 'Go to page 50' }).click()
+    await expect(page).toHaveURL((url) => url.searchParams.get('page') === '50')
+    await expect.poll(() => requests.at(-1)?.from).toBe(9800)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'page 50' })).toHaveAttribute('aria-current', 'true')
+    expect(requests.at(-1).from).toBe(9800)
+})
+
+test('delays a circular loader, shows timeout and request errors, and retries the same search', async ({ page }) => {
+    const requests = []
+    let release
+    const slow = new Promise((resolve) => { release = resolve })
+    await page.route(/_search/, async (route) => {
+        requests.push(route.request().postDataJSON())
+        if (requests.length === 1) {
+            await slow
+            return route.fulfill({ status: 504, json: { message: 'Endpoint request timed out' } })
+        }
+        if (requests.length === 2) {return route.abort('failed')}
+        return route.fulfill({ json: results([fileHit]) })
+    })
+    await page.goto('/regex-search?pattern=collection.*&dirs=1')
+    const progress = page.getByRole('progressbar', { name: 'Searching archive URIs' })
+    await expect(progress).toBeVisible()
+    release()
+    await expect(page.getByRole('alert')).toContainText('Search timed out')
+    await expect(progress).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Retry search' }).click()
+    await expect(page.getByRole('alert')).toContainText('Search request failed')
+    await page.getByRole('button', { name: 'Retry search' }).click()
+    await expect(page.getByText('1 indexed match')).toBeVisible()
+    await expect(page.getByLabel(/URI pattern/)).toHaveValue('collection.*')
+    expect(requests).toEqual([requests[0], requests[0], requests[0]])
+})

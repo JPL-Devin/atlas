@@ -22,6 +22,7 @@ import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCa
 import { getAppConfig } from '../../../../core/appConfig'
 import { compareCartAddedAt } from '../../../../core/cartStorage'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
+import { regexSearchPath } from '../../../../core/regexSearch'
 import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
 import { archiveDownloadUrl, archiveFilename } from '../../../../core/downloaders/archiveLayout'
@@ -502,11 +503,8 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         const search = type === 'query' && savedCartSearch(item)
         if (regex && getAppConfig().enableArchiveExplorer) {
             open = {
-                label: 'Open regex in Archive Explorer',
-                onClick: () => {
-                    navigate(HASH_PATHS.fileExplorer)
-                    dispatch(setModal('regex', regex))
-                },
+                label: 'Open regex',
+                onClick: () => navigate(regexSearchPath({ ...regex, scope: item.scope, fromCart: true })),
             }
         } else if (search) {
             open = { label: 'Open query in Search', onClick: () => navigate(HASH_PATHS.search, { state: { cartSearch: search } }) }
@@ -658,6 +656,7 @@ CartRow.propTypes = {
             images: PropTypes.arrayOf(PropTypes.string),
             related: PropTypes.object,
             query: PropTypes.object,
+            scope: PropTypes.string,
             total: PropTypes.number,
             size: PropTypes.number,
         }).isRequired,

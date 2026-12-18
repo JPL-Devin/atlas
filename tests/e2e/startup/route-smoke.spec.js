@@ -5,8 +5,7 @@ import { filterCriticalJsErrors, waitForAppReady } from '../../helpers/atlas-hel
  * Per-route smoke tests.
  *
  * `tests/e2e/smoke.spec.js` only smokes `/search`. A whitescreen on
- * any of the other three top-level routes (`/record`, `/cart`,
- * `/archive-explorer`) would slip through. This spec adds the
+ * any of the other top-level routes would slip through. This spec adds the
  * minimum-viable smoke for each.
  *
  * For each route we assert:
@@ -23,6 +22,7 @@ const ROUTES = [
     { path: '/record', titleFragment: /atlas/i },
     { path: '/cart', titleFragment: /atlas/i },
     { path: '/archive-explorer', titleFragment: /atlas/i },
+    { path: '/regex-search', titleFragment: /atlas.*regex search/i },
 ]
 
 test.describe('Per-route smoke', () => {
@@ -30,8 +30,15 @@ test.describe('Per-route smoke', () => {
         test(`${path} renders the SPA shell`, async ({ page }) => {
             const errors = []
             page.on('pageerror', (e) => errors.push(e.message))
+            if (path === '/regex-search') {
+                await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
+            }
 
-            await page.goto(path, { waitUntil: 'domcontentloaded' })
+            const response = await page.goto(path, { waitUntil: 'domcontentloaded' })
+            if (path === '/regex-search') {
+                expect(response.ok()).toBe(true)
+                await expect(page.getByLabel(/URI pattern/)).toBeVisible()
+            }
             await waitForAppReady(page)
 
             await expect(page.locator('body')).toBeVisible()
