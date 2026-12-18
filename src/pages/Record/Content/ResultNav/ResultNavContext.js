@@ -54,9 +54,10 @@ export const RecordResultNavProvider = ({ children }) => {
 
     const [pendingStep, setPendingStep] = useState(null)
     const navSeqRef = useRef(0)
-    const reportedErrorStepRef = useRef(null)
+    const handledStepRef = useRef(null)
 
     const isPendingForUri = pendingStep != null && pendingStep.fromUri === uri
+    const isResultsFetching = resultsStatus === 'loading' || resultsStatus === 'searching'
     const targetHit = useMemo(() => {
         if (!isPendingForUri || !Array.isArray(results)) {
             return null
@@ -64,11 +65,7 @@ export const RecordResultNavProvider = ({ children }) => {
         return results.find((hit) => hit?.result_key === pendingStep.targetGlobalIndex) || null
     }, [isPendingForUri, results, pendingStep])
 
-    const isPendingActive =
-        isPendingForUri &&
-        !targetHit &&
-        resultsStatus !== 'error' &&
-        resultsStatus !== 'none'
+    const isPendingActive = isPendingForUri && !targetHit && isResultsFetching
 
     const navState = useMemo(
         () =>
@@ -116,12 +113,12 @@ export const RecordResultNavProvider = ({ children }) => {
 
     // Advance once a page-boundary search fetch lands (or notify on error).
     useEffect(() => {
-        if (!isPendingForUri) {
+        if (!isPendingForUri || handledStepRef.current === pendingStep) {
             return
         }
         if (targetHit) {
+            handledStepRef.current = pendingStep
             const targetUri = getResultHitUri(targetHit)
-            setPendingStep(null)
             if (targetUri) {
                 navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${targetUri}`, {
@@ -135,9 +132,8 @@ export const RecordResultNavProvider = ({ children }) => {
             }
             return
         }
-        if (resultsStatus === 'error' && reportedErrorStepRef.current !== pendingStep) {
-            reportedErrorStepRef.current = pendingStep
-            setPendingStep(null)
+        if (resultsStatus === 'error') {
+            handledStepRef.current = pendingStep
             dispatch(setSnackBarText('Could not load additional search results.', 'error'))
         }
     }, [isPendingForUri, targetHit, resultsStatus, pendingStep, navigate, dispatch])
