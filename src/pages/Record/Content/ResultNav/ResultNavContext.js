@@ -121,6 +121,7 @@ export const RecordResultNavProvider = ({ children }) => {
         }
         if (targetHit) {
             const targetUri = getResultHitUri(targetHit)
+            setPendingStep(null)
             if (targetUri) {
                 navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${targetUri}`, {
@@ -136,6 +137,7 @@ export const RecordResultNavProvider = ({ children }) => {
         }
         if (resultsStatus === 'error' && reportedErrorStepRef.current !== pendingStep) {
             reportedErrorStepRef.current = pendingStep
+            setPendingStep(null)
             dispatch(setSnackBarText('Could not load additional search results.', 'error'))
         }
     }, [isPendingForUri, targetHit, resultsStatus, pendingStep, navigate, dispatch])
