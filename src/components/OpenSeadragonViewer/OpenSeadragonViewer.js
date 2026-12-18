@@ -37,8 +37,37 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     OpenSeadragonContainer: {
+        position: 'relative',
+        isolation: 'isolate',
+        zIndex: 1,
         width: '100%',
         height: '100%',
+    },
+    loadingOverlay: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 4,
+        pointerEvents: 'none',
+    },
+    slot: {
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        opacity: 0,
+        zIndex: 0,
+        pointerEvents: 'none',
+    },
+    slotUnderlay: {
+        opacity: 1,
+        zIndex: 1,
+        pointerEvents: 'none',
+    },
+    slotActive: {
+        opacity: 1,
+        zIndex: 2,
+        pointerEvents: 'auto',
+        transition: 'opacity 220ms ease-out',
     },
     uiOverlay: {
         position: 'absolute',
@@ -46,6 +75,7 @@ const useStyles = makeStyles((theme) => ({
         left: 0,
         width: '100%',
         height: '100%',
+        zIndex: 5,
         pointerEvents: 'none',
         padding: theme.spacing(1),
         boxSizing: 'border-box',
@@ -86,6 +116,8 @@ const useStyles = makeStyles((theme) => ({
         borderBottom: 'none',
     },
     openFailedWrapper: {
+        position: 'relative',
+        zIndex: 6,
         opacity: 0,
         transition: `0.2s ease-in opacity`,
         pointerEvents: 'none',
@@ -148,32 +180,42 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
-    const [viewer, setViewer] = useState(null)
+const CROSSFADE_MS = 220
+
+const OpenSeadragonViewer = ({ image, settings, features, loading: externalLoading, onOpenFailed }) => {
+    const slotRefs = [useRef(null), useRef(null)]
+    const viewersRef = useRef([null, null])
+    const [viewersReady, setViewersReady] = useState(false)
+    const [activeSlot, setActiveSlot] = useState(0)
+    const [fadingSlot, setFadingSlot] = useState(null)
+    const activeSlotRef = useRef(0)
+    const hasLoadedOnceRef = useRef(false)
+    const loadedSrcRef = useRef(null)
+    const loadIdRef = useRef(0)
+    const fadeTimerRef = useRef(null)
+    const featuresRef = useRef(features)
+
+    useEffect(() => {
+        featuresRef.current = features
+    }, [features])
+
     const [openFailed, setOpenFailed] = useState(false)
     const [imageLoading, setImageLoading] = useState(true)
     const [svgOverlay, setSvgOverlay] = useState(null)
-
-    const openHandlerRef = useRef(null)
-    const openFailedHandlerRef = useRef(null)
 
     const c = useStyles()
 
     settings = settings || {}
 
-    const InitOpenSeadragon = () => {
-        viewer && viewer.destroy()
-        setViewer(
+    // Create two stacked OSD instances (A/B double-buffer) so a new image decodes and paints
+    // off-screen before crossfading directly over the previous image with no background flash.
+    useEffect(() => {
+        const makeViewer = (element) =>
             OpenSeadragon({
-                id: 'openSeadragon',
-                zoomInButton: 'osd-zoomin',
-                zoomOutButton: 'osd-zoomout',
-                homeButton: 'osd-home',
-                fullPageButton: 'osd-fullscreen',
-                rotateLeftButton: 'osd-rotateleft',
-                rotateRightButton: 'osd-rotateright',
+                element,
+                showNavigationControl: false,
                 animationTime: 0.5,
-                blendTime: 0.4,
+                blendTime: 0,
                 constrainDuringPan: true,
                 // Pixel peeking goes well past 1:1, in gentler steps than the
                 // default doubling.
@@ -187,88 +229,175 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                 // Zoomed-in pixels stay square rather than being interpolated.
                 imageSmoothingEnabled: false,
                 showNavigator: true,
-                showRotationControl: true,
+                showRotationControl: false,
                 degrees: window.atlasGlobal.imageRotation || 0,
                 navigatorPosition: 'BOTTOM_RIGHT',
                 navigatorSizeRatio: 0.09,
                 ...settings,
             })
-        )
-    }
-    // Make viewer
-    useEffect(() => {
-        InitOpenSeadragon()
+
+        const v0 = makeViewer(slotRefs[0].current)
+        const v1 = makeViewer(slotRefs[1].current)
+        if (v0.drawer) {
+            v0.drawer.setImageSmoothingEnabled(false)
+        }
+        if (v1.drawer) {
+            v1.drawer.setImageSmoothingEnabled(false)
+        }
+        viewersRef.current = [v0, v1]
+        setViewersReady(true)
+
         return () => {
-            viewer && viewer.destroy()
+            clearTimeout(fadeTimerRef.current)
+            v0.destroy()
+            v1.destroy()
+            viewersRef.current = [null, null]
         }
     }, [])
 
-    // Update image when changed
+    // Load new image into the inactive buffer, wait for its first draw, then crossfade it over.
     useEffect(() => {
-        if (image && image.src && viewer) {
-            setOpenFailed(false)
-            setImageLoading(true)
-            if (openHandlerRef.current) {
-                viewer.removeHandler('open', openHandlerRef.current)
+        const src = image && image.src
+        if (!src || !viewersReady || src === loadedSrcRef.current) {
+            return
+        }
+
+        const myLoadId = ++loadIdRef.current
+        const prevSlot = activeSlotRef.current
+        const targetSlot = hasLoadedOnceRef.current ? 1 - prevSlot : 0
+        const targetViewer = viewersRef.current[targetSlot]
+        if (!targetViewer) {
+            return
+        }
+
+        setOpenFailed(false)
+        setImageLoading(true)
+
+        let settled = false
+        let fallbackRaf = null
+
+        const cleanupHandlers = () => {
+            targetViewer.removeHandler('open', onOpen)
+            targetViewer.removeHandler('tile-drawn', onTileDrawn)
+            targetViewer.removeHandler('open-failed', handleOpenFailed)
+            if (fallbackRaf != null) {
+                cancelAnimationFrame(fallbackRaf)
+                fallbackRaf = null
             }
-            if (openFailedHandlerRef.current) {
-                viewer.removeHandler('open-failed', openFailedHandlerRef.current)
+        }
+
+        const promoteTarget = () => {
+            if (settled || myLoadId !== loadIdRef.current) {
+                return
             }
-            const onOpen = function (e) {
-                setImageLoading(false)
-                const so = viewer.svgOverlay()
-                setSvgOverlay(so)
-                drawFeatures(so, features)
+            settled = true
+            cleanupHandlers()
+
+            loadedSrcRef.current = src
+            const shouldCrossfade = hasLoadedOnceRef.current && targetSlot !== prevSlot
+            hasLoadedOnceRef.current = true
+            activeSlotRef.current = targetSlot
+
+            if (shouldCrossfade) {
+                clearTimeout(fadeTimerRef.current)
+                setFadingSlot(prevSlot)
+                setActiveSlot(targetSlot)
+                fadeTimerRef.current = setTimeout(() => {
+                    setFadingSlot(null)
+                }, CROSSFADE_MS + 30)
+            } else {
+                setFadingSlot(null)
+                setActiveSlot(targetSlot)
             }
-            const handleOpenFailed = function () {
-                setImageLoading(false)
-                setOpenFailed(true)
-                if (typeof onOpenFailed === 'function') onOpenFailed()
-            }
-            openHandlerRef.current = onOpen
-            openFailedHandlerRef.current = handleOpenFailed
-            viewer.addHandler('open', onOpen)
-            viewer.addHandler('open-failed', handleOpenFailed)
-            viewer.open({
-                type: 'image',
-                url: image.src,
-                buildPyramid: false,
+
+            setImageLoading(false)
+            const so = targetViewer.svgOverlay()
+            setSvgOverlay(so)
+            drawFeatures(so, featuresRef.current)
+        }
+
+        const onTileDrawn = () => {
+            promoteTarget()
+        }
+
+        const onOpen = () => {
+            // Reset rotation to match default/global before showing the newly opened image.
+            targetViewer.viewport.setRotation(window.atlasGlobal.imageRotation || 0)
+            // Fallback in case tile-drawn already fired or is skipped for a cached image.
+            fallbackRaf = requestAnimationFrame(() => {
+                fallbackRaf = requestAnimationFrame(() => {
+                    promoteTarget()
+                })
             })
         }
-    }, [image.src, viewer])
+
+        const handleOpenFailed = () => {
+            if (settled || myLoadId !== loadIdRef.current) {
+                return
+            }
+            settled = true
+            cleanupHandlers()
+            setImageLoading(false)
+            setOpenFailed(true)
+            if (typeof onOpenFailed === 'function') {
+                onOpenFailed()
+            }
+        }
+
+        targetViewer.addHandler('open', onOpen)
+        targetViewer.addHandler('tile-drawn', onTileDrawn)
+        targetViewer.addHandler('open-failed', handleOpenFailed)
+        targetViewer.open({
+            type: 'image',
+            url: src,
+            buildPyramid: false,
+        })
+
+        return () => {
+            cleanupHandlers()
+        }
+    }, [image && image.src, viewersReady])
+
+    const activeViewer = viewersReady ? viewersRef.current[activeSlot] : null
 
     useEffect(() => {
-        if (viewer && svgOverlay) {
-            drawFeatures(viewer.svgOverlay(), features)
+        if (activeViewer && svgOverlay) {
+            drawFeatures(activeViewer.svgOverlay(), features)
         }
-    }, [features, viewer, svgOverlay])
+    }, [features, activeViewer, svgOverlay])
 
     // Labels counter-scale, so they follow every viewport change.
     useEffect(() => {
-        if (!viewer || !svgOverlay) return
-        const onViewportChange = () => scaleFeatureLabels(svgOverlay)
-        viewer.addHandler('animation', onViewportChange)
-        viewer.addHandler('animation-finish', onViewportChange)
-        viewer.addHandler('resize', onViewportChange)
-        viewer.addHandler('rotate', onViewportChange)
-        return () => {
-            viewer.removeHandler('animation', onViewportChange)
-            viewer.removeHandler('animation-finish', onViewportChange)
-            viewer.removeHandler('resize', onViewportChange)
-            viewer.removeHandler('rotate', onViewportChange)
+        if (!activeViewer || !svgOverlay) {
+            return
         }
-    }, [viewer, svgOverlay])
+        const onViewportChange = () => scaleFeatureLabels(svgOverlay)
+        activeViewer.addHandler('animation', onViewportChange)
+        activeViewer.addHandler('animation-finish', onViewportChange)
+        activeViewer.addHandler('resize', onViewportChange)
+        activeViewer.addHandler('rotate', onViewportChange)
+        return () => {
+            activeViewer.removeHandler('animation', onViewportChange)
+            activeViewer.removeHandler('animation-finish', onViewportChange)
+            activeViewer.removeHandler('resize', onViewportChange)
+            activeViewer.removeHandler('rotate', onViewportChange)
+        }
+    }, [activeViewer, svgOverlay])
 
-    useEffect(() => {
-        // The drawer redraws on every pan/zoom, so smoothing is set on it rather
-        // than on the canvases it owns.
-        if (viewer && viewer.drawer) viewer.drawer.setImageSmoothingEnabled(false)
-        // open-failed is handled in the image loading useEffect above
-    }, [viewer])
+    const getActiveViewer = () => viewersRef.current[activeSlotRef.current]
+
+    const slotClass = (slot) =>
+        clsx(c.slot, {
+            [c.slotActive]: activeSlot === slot,
+            [c.slotUnderlay]: fadingSlot === slot && activeSlot !== slot,
+        })
 
     return (
         <div className={c.OpenSeadragonViewer}>
-            <div id="openSeadragon" className={c.OpenSeadragonContainer}></div>
+            <div id="openSeadragon" className={c.OpenSeadragonContainer}>
+                <div ref={slotRefs[0]} className={slotClass(0)} />
+                <div ref={slotRefs[1]} className={slotClass(1)} />
+            </div>
             <div className={c.uiOverlay}>
                 <div className={c.topLeft}>
                     <IconButton
@@ -277,7 +406,11 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         title="Home"
                         aria-label="image view home"
                         onClick={() => {
-                            viewer.viewport.setRotation(0)
+                            const v = getActiveViewer()
+                            if (v && v.viewport) {
+                                v.viewport.setRotation(0)
+                                v.viewport.goHome()
+                            }
                         }}
                         size="large"
                     >
@@ -288,6 +421,12 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         className={clsx(c.button, c.gap)}
                         title="Fullscreen"
                         aria-label="image view fullscreen"
+                        onClick={() => {
+                            const v = getActiveViewer()
+                            if (v) {
+                                v.setFullScreen(!v.isFullPage())
+                            }
+                        }}
                         size="large"
                     >
                         <FullscreenIcon fontSize="inherit" />
@@ -297,6 +436,12 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         className={clsx(c.button, c.joiner)}
                         title="Rotate Counter-Clockwise"
                         aria-label="image view rotate counter clockwise"
+                        onClick={() => {
+                            const v = getActiveViewer()
+                            if (v && v.viewport) {
+                                v.viewport.setRotation((v.viewport.getRotation() - 90) % 360)
+                            }
+                        }}
                         size="large"
                     >
                         <RotateLeftIcon fontSize="inherit" />
@@ -306,6 +451,12 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         className={c.button}
                         title="Rotate Clockwise"
                         aria-label="image view rotate clockwise"
+                        onClick={() => {
+                            const v = getActiveViewer()
+                            if (v && v.viewport) {
+                                v.viewport.setRotation((v.viewport.getRotation() + 90) % 360)
+                            }
+                        }}
                         size="large"
                     >
                         <RotateRightIcon fontSize="inherit" />
@@ -317,6 +468,13 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         className={clsx(c.button, c.joiner)}
                         title="Zoom In"
                         aria-label="image view zoom in"
+                        onClick={() => {
+                            const v = getActiveViewer()
+                            if (v && v.viewport) {
+                                v.viewport.zoomBy(1.6)
+                                v.viewport.applyConstraints()
+                            }
+                        }}
                         size="large"
                     >
                         <AddIcon fontSize="inherit" />
@@ -326,13 +484,22 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
                         className={c.button}
                         title="Zoom Out"
                         aria-label="image view zoom out"
+                        onClick={() => {
+                            const v = getActiveViewer()
+                            if (v && v.viewport) {
+                                v.viewport.zoomBy(1 / 1.6)
+                                v.viewport.applyConstraints()
+                            }
+                        }}
                         size="large"
                     >
                         <RemoveIcon fontSize="inherit" />
                     </IconButton>
                 </div>
             </div>
-            <ViewerLoading hidden={!imageLoading || openFailed} />
+            <div className={c.loadingOverlay}>
+                <ViewerLoading hidden={(!imageLoading && !externalLoading) || openFailed} />
+            </div>
             <div className={clsx(c.openFailedWrapper, { [c.openFailedShown]: openFailed })}>
                 <div className={clsx(c.status, { [c.statusHidden]: !openFailed })}>
                     <Paper className={c.statusPaper} elevation={2}>
@@ -455,6 +622,7 @@ function scaleFeatureLabels(overlay) {
 }
 
 OpenSeadragonViewer.propTypes = {
+    loading: PropTypes.bool,
     onOpenFailed: PropTypes.func,
 }
 
