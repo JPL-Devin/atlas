@@ -193,22 +193,26 @@ const MetadataTreeLabel = withStyles((theme) => ({
 })
 
 const makeTree = (data, filterString, classes) => {
-    let keyI = 0
-    const depthTraversal = (node, forceShown = false) => {
+    const branchIds = []
+    const depthTraversal = (node, parentPath = '', forceShown = false) => {
         const tree = []
         const keys = Object.keys(node)
         for (let i = 0; i < keys.length; i++) {
             const key = keys[i]
             const value = node[key]
             const match = nodeMatchesFilter(key, value, filterString, forceShown)
-            keyI++
-            const itemId = `${keyI}`
+            if (!match.shown) {
+                continue
+            }
+            const itemId = parentPath
+                ? `${parentPath}/${encodeURIComponent(key)}`
+                : encodeURIComponent(key)
             if (isBranchNode(value)) {
+                branchIds.push(itemId)
                 tree.push(
                     <StyledTreeGroup
                         itemId={itemId}
                         key={itemId}
-                        style={{ display: match.shown ? 'inherit' : 'none' }}
                         label={
                             <Highlighter
                                 highlightClassName={classes.highlight}
@@ -221,7 +225,7 @@ const makeTree = (data, filterString, classes) => {
                             groupTransition: TransitionComponent,
                         }}
                     >
-                        {depthTraversal(value, match.shown && !match.fromNesting)}
+                        {depthTraversal(value, itemId, match.shown && !match.fromNesting)}
                     </StyledTreeGroup>
                 )
             } else {
@@ -229,7 +233,6 @@ const makeTree = (data, filterString, classes) => {
                     <StyledTreeItem
                         itemId={itemId}
                         key={itemId}
-                        style={{ display: match.shown ? 'inherit' : 'none' }}
                         label={
                             <MetadataTreeLabel
                                 valueKey={key}
@@ -247,7 +250,7 @@ const makeTree = (data, filterString, classes) => {
         return tree
     }
 
-    return { tree: depthTraversal(data), numOfKeys: keyI }
+    return { tree: depthTraversal(data), branchIds }
 }
 
 const useStyles = makeStyles((theme) => ({
@@ -413,9 +416,7 @@ const RecordMetadata = (props) => {
             <div className={c.bottom}>
                 <SimpleTreeView
                     key={recordData.uri || 'record-metadata'}
-                    defaultExpandedItems={Array.from({ length: metadataTree.numOfKeys }, (_, i) =>
-                        String(i + 1)
-                    )}
+                    defaultExpandedItems={metadataTree.branchIds}
                 >
                     {metadataTree.tree}
                 </SimpleTreeView>
