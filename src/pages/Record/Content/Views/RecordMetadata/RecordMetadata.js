@@ -29,7 +29,7 @@ import PanelHeader from '../../PanelHeader/PanelHeader'
 import LabelActions from '../../PanelHeader/LabelActions'
 import {
     formatLeafValue,
-    getAtlasMetadata,
+    getRecordMetadata,
     isBranchNode,
     nodeMatchesFilter,
 } from './metadataData'
@@ -320,7 +320,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const AtlasMetadata = (props) => {
+const RecordMetadata = (props) => {
     const { recordData } = props
 
     const c = useStyles()
@@ -330,11 +330,11 @@ const AtlasMetadata = (props) => {
 
     const [filterString, setFilterString] = useState('')
 
-    const metadata = useMemo(() => getAtlasMetadata(recordData), [recordData])
+    const metadata = useMemo(() => getRecordMetadata(recordData), [recordData])
 
     const handleCopyJson = () => {
         copyToClipboard(JSON.stringify(metadata, null, 2))
-        dispatch(setSnackBarText('Copied Atlas Metadata JSON to Clipboard!', 'success'))
+        dispatch(setSnackBarText('Copied Record Metadata JSON to Clipboard!', 'success'))
     }
 
     if (Object.keys(metadata).length === 0) {
@@ -343,7 +343,7 @@ const AtlasMetadata = (props) => {
                 <PanelHeader recordData={recordData} />
                 <Box className={c.missingMetadata}>
                     <WarningAmberIcon className={c.missingMetadataIcon} fontSize="small" />
-                    <div>This product carries no Atlas metadata.</div>
+                    <div>This product carries no record metadata.</div>
                 </Box>
             </div>
         )
@@ -360,8 +360,8 @@ const AtlasMetadata = (props) => {
                         <LabelActions
                             recordData={recordData}
                             copyData={metadata}
-                            copyMessage="Copied Atlas Metadata JSON to Clipboard!"
-                            copyTooltip="Copy the Atlas metadata as JSON"
+                            copyMessage="Copied Record Metadata JSON to Clipboard!"
+                            copyTooltip="Copy the record metadata as JSON"
                         />
                     ) : null
                 }
@@ -371,7 +371,7 @@ const AtlasMetadata = (props) => {
                     <Input
                         className={c.input}
                         value={filterString}
-                        placeholder="Search in Atlas Metadata"
+                        placeholder="Search in Record Metadata"
                         startAdornment={
                             <InputAdornment position="start">
                                 <SearchIcon />
@@ -399,10 +399,10 @@ const AtlasMetadata = (props) => {
                 {isMobile && (
                     <div>
                         <MenuButton
-                            options={['Copy Atlas Metadata JSON']}
+                            options={['Copy Record Metadata JSON']}
                             buttonComponent={<MoreVertIcon fontSize="inherit" />}
                             onChange={(option) => {
-                                if (option === 'Copy Atlas Metadata JSON') {
+                                if (option === 'Copy Record Metadata JSON') {
                                     handleCopyJson()
                                 }
                             }}
@@ -412,7 +412,7 @@ const AtlasMetadata = (props) => {
             </div>
             <div className={c.bottom}>
                 <SimpleTreeView
-                    key={recordData.uri || 'atlas-metadata'}
+                    key={recordData.uri || 'record-metadata'}
                     defaultExpandedItems={Array.from({ length: metadataTree.numOfKeys }, (_, i) =>
                         String(i + 1)
                     )}
@@ -424,8 +424,8 @@ const AtlasMetadata = (props) => {
     )
 }
 
-AtlasMetadata.propTypes = {
+RecordMetadata.propTypes = {
     recordData: PropTypes.object.isRequired,
 }
 
-export default AtlasMetadata
+export default RecordMetadata

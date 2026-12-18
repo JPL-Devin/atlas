@@ -17,7 +17,7 @@ export const sortMetadata = (value) => {
 }
 
 // All indexed record fields except the raw PDS/Raws label branches, recursively key-sorted.
-export const getAtlasMetadata = (recordData) => sortMetadata(withoutLabelBranches(recordData))
+export const getRecordMetadata = (recordData) => sortMetadata(withoutLabelBranches(recordData))
 
 // Plain objects and arrays of objects expand as tree groups; scalar and coordinate arrays stay leaves.
 export const isBranchNode = (value) =>
