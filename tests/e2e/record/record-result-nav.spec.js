@@ -103,19 +103,23 @@ test.describe('/record - Variant C result navigation', () => {
         await expect(prevBtn).toBeDisabled()
         await expect(backBtn).toBeVisible()
         await expect(nextBtn).toBeEnabled()
+        await expect(page.getByTestId('result-nav-counter')).toContainText('1 / 103')
 
         // Click Next -> img_0001
         await nextBtn.click()
         await page.waitForURL(/img_0001\.IMG/, { timeout: 10_000 })
         await expect(prevBtn).toBeEnabled()
+        await expect(page.getByTestId('result-nav-counter')).toContainText('2 / 103')
 
         // ArrowRight -> img_0002
         await page.keyboard.press('ArrowRight')
         await page.waitForURL(/img_0002\.IMG/, { timeout: 10_000 })
+        await expect(page.getByTestId('result-nav-counter')).toContainText('3 / 103')
 
         // ArrowLeft -> img_0001
         await page.keyboard.press('ArrowLeft')
         await page.waitForURL(/img_0001\.IMG/, { timeout: 10_000 })
+        await expect(page.getByTestId('result-nav-counter')).toContainText('2 / 103')
 
         // Back to results -> /search with img_0001 highlighted
         await backBtn.click()

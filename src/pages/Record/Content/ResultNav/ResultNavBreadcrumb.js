@@ -39,6 +39,12 @@ const useStyles = makeStyles((theme) => ({
     back: {
         fontWeight: 'bold',
     },
+    counter: {
+        marginLeft: '4px',
+        fontWeight: 400,
+        color: theme.palette.swatches.grey.grey500,
+        fontVariantNumeric: 'tabular-nums',
+    },
     separator: {
         userSelect: 'none',
     },
@@ -64,10 +70,14 @@ const ResultNavBreadcrumb = () => {
         ? 'Loads the next page'
         : ''
 
-    const backTooltip =
+    const positionText =
         nav.backLink?.target === 'search' && nav.globalIndex >= 0 && nav.total > 0
-            ? `Result ${(nav.globalIndex + 1).toLocaleString()} of ${nav.total.toLocaleString()}`
+            ? `${(nav.globalIndex + 1).toLocaleString()} / ${nav.total.toLocaleString()}`
             : ''
+
+    const backTooltip = positionText
+        ? `Result ${(nav.globalIndex + 1).toLocaleString()} of ${nav.total.toLocaleString()}`
+        : ''
 
     return (
         <nav className={c.ResultNavBreadcrumb} aria-label="result navigation">
@@ -101,6 +111,11 @@ const ResultNavBreadcrumb = () => {
                             onClick={nav.goBack}
                         >
                             {nav.backLink.label}
+                            {positionText && (
+                                <span className={c.counter} data-testid="result-nav-counter">
+                                    · {positionText}
+                                </span>
+                            )}
                         </ButtonBase>
                     </Tooltip>
                     <span className={c.separator}>|</span>

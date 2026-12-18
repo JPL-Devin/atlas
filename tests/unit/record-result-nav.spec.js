@@ -7,6 +7,12 @@ import {
     computeResultNavState,
     shouldIgnoreArrowKey,
 } from '../../src/core/recordResultNav'
+import {
+    MAX_CACHED_RECORDS,
+    clearRecordCache,
+    getCachedRecord,
+    setCachedRecord,
+} from '../../src/core/recordCache'
 
 const makeHit = (index) => ({
     result_key: index,
@@ -192,4 +198,19 @@ test('shouldIgnoreArrowKey ignores modifier keys and editable targets', () => {
             target: { tagName: 'DIV', closest: () => ({}) },
         })
     ).toBe(true)
+})
+
+test('recordCache stores, promotes on read, and evicts least-recently-used records', () => {
+    clearRecordCache()
+    for (let i = 0; i < MAX_CACHED_RECORDS; i++) {
+        setCachedRecord(`uri:${i}`, { uri: `uri:${i}` })
+    }
+    // Promote uri:0 so uri:1 becomes the oldest entry.
+    expect(getCachedRecord('uri:0')).toEqual({ uri: 'uri:0' })
+    setCachedRecord('uri:overflow', { uri: 'uri:overflow' })
+
+    expect(getCachedRecord('uri:0')).toEqual({ uri: 'uri:0' })
+    expect(getCachedRecord('uri:1')).toBeNull()
+    expect(getCachedRecord('uri:overflow')).toEqual({ uri: 'uri:overflow' })
+    clearRecordCache()
 })

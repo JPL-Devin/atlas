@@ -13,6 +13,7 @@ import {
     URL_SORT_PARAMS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { getCachedRecord, setCachedRecord } from '../../recordCache'
 import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     buildGeoBoundsQuery,
@@ -1498,6 +1499,15 @@ export const searchRecordByURI = (uri) => {
             const urlParams = new URLSearchParams(window.location.search)
             uri = urlParams.get('uri')
         }
+
+        const cached = getCachedRecord(uri)
+        if (cached) {
+            recordAbortController?.abort()
+            recordAbortController = null
+            dispatch(setRecordData(cached))
+            return Promise.resolve(cached)
+        }
+
         // Make query
         const query = {
             bool: {
@@ -1532,6 +1542,9 @@ export const searchRecordByURI = (uri) => {
                 }
                 const newRecordData = getIn(response, ['data', 'hits', 'hits', 0, '_source'], {})
 
+                if (Object.keys(newRecordData).length > 0) {
+                    setCachedRecord(uri, newRecordData)
+                }
                 dispatch(setRecordData(newRecordData))
             })
             .catch((err) => {

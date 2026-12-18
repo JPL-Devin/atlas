@@ -1,35 +1,40 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
-import PropTypes from 'prop-types'
 import axios from 'axios'
 
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import useMediaQuery from '@mui/material/useMediaQuery'
+import LinearProgress from '@mui/material/LinearProgress'
 import { makeStyles } from '@mui/styles'
 
 import { searchRecordByURI, setRecordData } from '../../core/redux/actions/actions'
-import { ES_PATHS, domain, endpoints } from '../../core/constants'
-import { getIn, getHeader } from '../../core/utils'
+import { AVAILABLE_URI_SIZES, ES_PATHS, domain, endpoints } from '../../core/constants'
+import { getIn, getHeader, getPDSUrl } from '../../core/utils'
 import { getAppConfig } from '../../core/appConfig'
 import { getVersionQuery, getVersionOptions } from '../../core/recordVersions'
+import { getResultHitUri } from '../../core/recordResultNav'
 
 import Content from './Content/Content'
-import Footer from './Footer/Footer'
 import { RecordResultNavProvider } from './Content/ResultNav/ResultNavContext'
 
 const useStyles = makeStyles((theme) => ({
     Record: {
         width: '100%',
         height: '100%',
+        position: 'relative',
         color: theme.palette.text.primary,
+    },
+    loadingBar: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: '3px',
+        zIndex: 20,
+        pointerEvents: 'none',
     },
 }))
 
-const Record = (props) => {
-    const { width } = props
-
+const Record = () => {
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Record | PDS-IMG`
     }, [])
@@ -46,6 +51,36 @@ const Record = (props) => {
     const recordData = useSelector((state) => {
         return state.get('recordData')
     }).toJS()
+    const results = useSelector((state) => state.get('results'))
+
+    const uri = useMemo(() => new URLSearchParams(location.search).get('uri'), [location.search])
+
+    const previewRecord = useMemo(() => {
+        if (!uri || !Array.isArray(results)) {
+            return null
+        }
+        const hit = results.find((h) => getResultHitUri(h) === uri)
+        return hit?._source || null
+    }, [uri, results])
+
+    const previewThumbUrl = useMemo(() => {
+        if (!previewRecord) {
+            return null
+        }
+        const thumbUri = getIn(previewRecord, ES_PATHS.thumb)
+        if (!thumbUri) {
+            return null
+        }
+        const releaseId = getIn(previewRecord, ES_PATHS.release_id)
+        return getPDSUrl(thumbUri, releaseId, AVAILABLE_URI_SIZES.sm)
+    }, [previewRecord])
+
+    const recordMatchesUri =
+        !uri ||
+        getIn(recordData, ES_PATHS.source) === uri ||
+        getIn(recordData, ES_PATHS.uri) === uri
+    const transitioning = loading && !recordMatchesUri
+    const effectiveRecordData = transitioning ? previewRecord || {} : recordData
 
     useEffect(() => {
         // On unmount
@@ -112,15 +147,23 @@ const Record = (props) => {
 
     return (
         <div className={c.Record}>
+            {loading && (
+                <LinearProgress
+                    className={c.loadingBar}
+                    aria-label="loading record"
+                    color="secondary"
+                />
+            )}
             <RecordResultNavProvider>
                 <Content
-                    recordData={recordData}
+                    recordData={effectiveRecordData}
                     versions={versions}
                     activeVersion={activeVersion}
                     loading={loading}
+                    transitioning={transitioning}
+                    previewThumbUrl={previewThumbUrl}
                 />
             </RecordResultNavProvider>
-            {/*<Footer />*/}
         </div>
     )
 }

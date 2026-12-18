@@ -54,10 +54,14 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.swatches.grey.grey100,
         },
     },
+    transitioningPanel: {
+        opacity: 0.65,
+        transition: 'opacity 150ms ease',
+    },
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading } = props
+    const { recordData, versions, activeVersion, loading, transitioning, previewThumbUrl } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -108,7 +112,7 @@ const Content = (props) => {
             }}
         >
             <div className={c.component}>
-                <div className={c.body}>
+                <div className={`${c.body} ${transitioning ? c.transitioningPanel : ''}`}>
                     <RecordViewerOverlayProvider value={registerOverlay}>
                         <ViewComponent
                             recordData={recordData}
@@ -118,7 +122,13 @@ const Content = (props) => {
                         />
                     </RecordViewerOverlayProvider>
                     {showViewer && (
-                        <RecordViewer recordData={recordData} loading={loading} overlay={overlay} />
+                        <RecordViewer
+                            recordData={recordData}
+                            loading={loading}
+                            transitioning={transitioning}
+                            previewThumbUrl={previewThumbUrl}
+                            overlay={overlay}
+                        />
                     )}
                 </div>
             </div>
@@ -129,6 +139,8 @@ const Content = (props) => {
 Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
+    previewThumbUrl: PropTypes.string,
 }
 
 export default Content

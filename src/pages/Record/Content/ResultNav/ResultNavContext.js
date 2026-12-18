@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import PropTypes from 'prop-types'
 
 import { HASH_PATHS } from '../../../../core/constants'
+import { prefetchRecord } from '../../../../core/recordCache'
 import {
     search,
     setLastViewedRecordUri,
@@ -89,6 +90,28 @@ export const RecordResultNavProvider = ({ children }) => {
             }
         }
     }, [dispatch, source, uri, navState.index])
+
+    // Quietly prefetch adjacent search results + browse images after the active record settles.
+    const nextUri = navState.next?.uri || null
+    const prevUri = navState.prev?.uri || null
+    useEffect(() => {
+        if (source !== RECORD_SOURCES.SEARCH || !uri) {
+            return
+        }
+        let aborts = []
+        const timer = setTimeout(() => {
+            if (nextUri) {
+                aborts.push(prefetchRecord(nextUri))
+            }
+            if (prevUri) {
+                aborts.push(prefetchRecord(prevUri))
+            }
+        }, 250)
+        return () => {
+            clearTimeout(timer)
+            aborts.forEach((abort) => abort())
+        }
+    }, [source, uri, nextUri, prevUri])
 
     // Advance once a page-boundary search fetch lands (or notify on error).
     useEffect(() => {

@@ -89,7 +89,18 @@ const useStyles = makeStyles((theme) => ({
     },
     // The viewers paint their own surface, so match it while they're absent.
     loadingBody: {
+        position: 'relative',
         background: theme.palette.swatches.grey.grey150,
+    },
+    previewThumb: {
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        opacity: 0.7,
+        filter: 'blur(2px)',
+        pointerEvents: 'none',
     },
     emptyState: {
         position: 'relative',
@@ -475,7 +486,7 @@ ToolbarButton.propTypes = {
 const basename = (uri) => (uri || '').split('/').pop()
 
 const RecordViewer = (props) => {
-    const { recordData, loading, overlay } = props
+    const { recordData, loading, transitioning, previewThumbUrl, overlay } = props
     const c = useStyles()
     const dispatch = useDispatch()
 
@@ -489,7 +500,8 @@ const RecordViewer = (props) => {
 
     // A pending record isn't a product without a browse image, so it shows the
     // loading state rather than the empty state.
-    const isLoading = loading === true && Object.keys(recordData || {}).length === 0
+    const isLoading =
+        transitioning === true || (loading === true && Object.keys(recordData || {}).length === 0)
 
     const presentation = resolvePresentation(recordData, { instance: getAppInstanceKey() })
     const emptyState = emptyStates[presentation.emptyState] || emptyStates.no_browse_generic
@@ -630,6 +642,14 @@ const RecordViewer = (props) => {
             {toolbar}
             {isLoading ? (
                 <div className={`${c.viewerBody} ${c.loadingBody}`}>
+                    {previewThumbUrl && (
+                        <img
+                            className={c.previewThumb}
+                            src={previewThumbUrl}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                    )}
                     <ViewerLoading label="record loading" />
                 </div>
             ) : hasViewable ? (
@@ -678,6 +698,7 @@ const RecordViewer = (props) => {
                         ) : (
                             <OpenSeadragonViewer
                                 image={{ src: imgURL }}
+                                placeholderSrc={previewThumbUrl}
                                 // 0 opens at the home zoom, so the image fills the
                                 // viewer's constraining dimension.
                                 settings={{ defaultZoomLevel: 0 }}
@@ -700,6 +721,8 @@ const RecordViewer = (props) => {
 RecordViewer.propTypes = {
     recordData: PropTypes.object,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
+    previewThumbUrl: PropTypes.string,
     overlay: PropTypes.object,
 }
 
