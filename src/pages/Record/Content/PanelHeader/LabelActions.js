@@ -33,7 +33,12 @@ const useStyles = makeStyles((theme) => ({
 
 // The label controls, shared by every panel header that has room for them.
 const LabelActions = (props) => {
-    const { recordData } = props
+    const {
+        recordData,
+        copyData,
+        copyMessage = 'Copied Label JSON to Clipboard!',
+        copyTooltip = 'Copy the product metadata as JSON',
+    } = props
 
     const c = useStyles()
     const dispatch = useDispatch()
@@ -41,7 +46,11 @@ const LabelActions = (props) => {
     const rawLabel = getRawLabel(recordData)
     // Falls back to the record's other indexed metadata, matching the panel.
     const labelData =
-        Object.keys(rawLabel).length > 0 ? rawLabel : withoutLabelBranches(recordData)
+        copyData !== undefined
+            ? copyData
+            : Object.keys(rawLabel).length > 0
+            ? rawLabel
+            : withoutLabelBranches(recordData)
 
     const labelFile = getIn(recordData, ES_PATHS.label)
     const labelURL = labelFile
@@ -65,7 +74,7 @@ const LabelActions = (props) => {
                     </Button>
                 </Tooltip>
             )}
-            <Tooltip title="Copy the product metadata as JSON" arrow>
+            <Tooltip title={copyTooltip} arrow>
                 <Button
                     className={c.button}
                     variant="outlined"
@@ -74,7 +83,7 @@ const LabelActions = (props) => {
                     startIcon={<ContentCopyIcon fontSize="small" />}
                     onClick={() => {
                         copyToClipboard(JSON.stringify(labelData, null, 2))
-                        dispatch(setSnackBarText('Copied Label JSON to Clipboard!', 'success'))
+                        dispatch(setSnackBarText(copyMessage, 'success'))
                     }}
                 >
                     Copy Metadata
@@ -86,6 +95,9 @@ const LabelActions = (props) => {
 
 LabelActions.propTypes = {
     recordData: PropTypes.object.isRequired,
+    copyData: PropTypes.object,
+    copyMessage: PropTypes.string,
+    copyTooltip: PropTypes.string,
 }
 
 export default LabelActions

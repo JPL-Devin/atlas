@@ -7,13 +7,11 @@ import IconButton from '@mui/material/IconButton'
 import Box from '@mui/material/Box'
 import Input from '@mui/material/Input'
 import InputAdornment from '@mui/material/InputAdornment'
-import Tooltip from '@mui/material/Tooltip'
 import Collapse from '@mui/material/Collapse'
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView'
 import { TreeItem, treeItemClasses } from '@mui/x-tree-view/TreeItem'
 import { useSpring, animated } from '@react-spring/web'
 
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import SearchIcon from '@mui/icons-material/Search'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
@@ -28,6 +26,7 @@ import { setSnackBarText } from '../../../../../core/redux/actions/actions'
 import { copyToClipboard } from '../../../../../core/utils.js'
 import MenuButton from '../../../../../components/MenuButton/MenuButton'
 import PanelHeader from '../../PanelHeader/PanelHeader'
+import LabelActions from '../../PanelHeader/LabelActions'
 import {
     formatLeafValue,
     getAtlasMetadata,
@@ -319,16 +318,6 @@ const useStyles = makeStyles((theme) => ({
     highlight: {
         fontWeight: 'bold',
     },
-    copyButton: {
-        'flexShrink': 0,
-        'color': theme.palette.swatches.grey.grey700,
-        'background': theme.palette.swatches.grey.grey0,
-        'borderColor': theme.palette.swatches.grey.grey300,
-        '&:hover': {
-            borderColor: theme.palette.swatches.grey.grey500,
-            background: theme.palette.swatches.grey.grey150,
-        },
-    },
 }))
 
 const AtlasMetadata = (props) => {
@@ -368,18 +357,12 @@ const AtlasMetadata = (props) => {
                 recordData={recordData}
                 extraActions={
                     !isMobile ? (
-                        <Tooltip title="Copy the Atlas metadata as JSON" arrow>
-                            <Button
-                                className={c.copyButton}
-                                variant="outlined"
-                                aria-label="copy atlas metadata json button"
-                                size="small"
-                                startIcon={<ContentCopyIcon fontSize="small" />}
-                                onClick={handleCopyJson}
-                            >
-                                Copy Metadata
-                            </Button>
-                        </Tooltip>
+                        <LabelActions
+                            recordData={recordData}
+                            copyData={metadata}
+                            copyMessage="Copied Atlas Metadata JSON to Clipboard!"
+                            copyTooltip="Copy the Atlas metadata as JSON"
+                        />
                     ) : null
                 }
             />

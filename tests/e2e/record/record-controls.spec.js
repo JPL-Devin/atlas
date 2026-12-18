@@ -102,6 +102,11 @@ test.describe('/record - tab switching', () => {
                                         pds_archive: {
                                             pds_standard: 'pds4',
                                             file_name: 'ZRF_1357.IMG',
+                                            related: {
+                                                label: {
+                                                    uri: 'atlas:pds4:mars_2020:perseverance:/mars2020_mastcamz_ops_stereo/data/sol/01357/ids/rdr/zcam/ZRF_1357.xml',
+                                                },
+                                            },
                                         },
                                         machine_learning: {
                                             classification: {
@@ -136,6 +141,7 @@ test.describe('/record - tab switching', () => {
 
         await atlasMetadataTab.click()
         await expect(atlasMetadataTab).toHaveAttribute('aria-selected', 'true')
+        await expect(page.getByRole('link', { name: 'view raw label button' })).toBeVisible()
 
         const searchInput = page.getByPlaceholder('Search in Atlas Metadata')
         await expect(searchInput).toBeVisible()
