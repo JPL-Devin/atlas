@@ -165,7 +165,7 @@ export const computeResultNavState = ({
 
 const IGNORED_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 const IGNORED_ROLES_SELECTOR =
-    '[role="listbox"], [role="menu"], [role="dialog"], [role="combobox"], [role="slider"]'
+    '[role="listbox"], [role="menu"], [role="dialog"], [role="combobox"], [role="slider"], [role="tab"], [role="tablist"], [role="tree"], [role="treeitem"]'
 
 export const shouldIgnoreArrowKey = (event) => {
     if (!event || event.defaultPrevented) {

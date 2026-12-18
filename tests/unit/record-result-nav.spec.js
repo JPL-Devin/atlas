@@ -195,7 +195,19 @@ test('shouldIgnoreArrowKey ignores modifier keys and editable targets', () => {
     expect(
         shouldIgnoreArrowKey({
             key: 'ArrowRight',
-            target: { tagName: 'DIV', closest: () => ({}) },
+            target: {
+                tagName: 'BUTTON',
+                closest: (sel) => (sel.includes('[role="tab"]') ? {} : null),
+            },
+        })
+    ).toBe(true)
+    expect(
+        shouldIgnoreArrowKey({
+            key: 'ArrowLeft',
+            target: {
+                tagName: 'LI',
+                closest: (sel) => (sel.includes('[role="treeitem"]') ? {} : null),
+            },
         })
     ).toBe(true)
 })
