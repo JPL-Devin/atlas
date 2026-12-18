@@ -17,6 +17,7 @@ import { getVersionQuery, getVersionOptions } from '../../core/recordVersions'
 
 import Content from './Content/Content'
 import Footer from './Footer/Footer'
+import { RecordResultNavProvider } from './Content/ResultNav/ResultNavContext'
 
 const useStyles = makeStyles((theme) => ({
     Record: {
@@ -47,7 +48,6 @@ const Record = (props) => {
     }).toJS()
 
     useEffect(() => {
-        if (Object.keys(recordData).length === 0) dispatch(searchRecordByURI())
         // On unmount
         return () => {
             dispatch(setRecordData({}))
@@ -56,8 +56,16 @@ const Record = (props) => {
 
     // `uri` lives in the query string, so the record refetches when it changes.
     useEffect(() => {
+        let cancelled = false
         setLoading(true)
-        Promise.resolve(dispatch(searchRecordByURI())).then(() => setLoading(false))
+        Promise.resolve(dispatch(searchRecordByURI())).then(() => {
+            if (!cancelled) {
+                setLoading(false)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
     }, [location.search])
 
     // Query for different product versions
@@ -104,12 +112,14 @@ const Record = (props) => {
 
     return (
         <div className={c.Record}>
-            <Content
-                recordData={recordData}
-                versions={versions}
-                activeVersion={activeVersion}
-                loading={loading}
-            />
+            <RecordResultNavProvider>
+                <Content
+                    recordData={recordData}
+                    versions={versions}
+                    activeVersion={activeVersion}
+                    loading={loading}
+                />
+            </RecordResultNavProvider>
             {/*<Footer />*/}
         </div>
     )

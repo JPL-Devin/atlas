@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 
@@ -726,6 +726,7 @@ const matches = (row, filter) =>
 const Overview = (props) => {
     const { recordData, versions, activeVersion, loading } = props
     const c = useStyles()
+    const location = useLocation()
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const theme = useTheme()
@@ -838,7 +839,7 @@ const Overview = (props) => {
                                   }
                                   displayEmpty
                                   onChange={(e) => {
-                                      // Replace, so File Explorer's `back=page` still points at File Explorer.
+                                      // Replace so Back still points to the originating page.
                                       const backToPage =
                                           new URLSearchParams(window.location.search).get(
                                               'back'
@@ -847,7 +848,12 @@ const Overview = (props) => {
                                           `${HASH_PATHS.record}?uri=${versions[e.target.value].uri}${
                                               backToPage ? '&back=page' : ''
                                           }`,
-                                          { replace: backToPage }
+                                          {
+                                              replace:
+                                                  backToPage ||
+                                                  Boolean(location.state?.recordSource),
+                                              state: location.state,
+                                          }
                                       )
                                   }}
                                   value={activeVersion == null ? '' : activeVersion}
