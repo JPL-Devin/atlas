@@ -97,24 +97,28 @@ const MLClassification = (props) => {
         return state.getIn(['data', DATA_TAG])
     }).toJS()
     const release_id = getIn(recordData, ES_PATHS.release_id)
+    const dataURI = getIn(
+        recordData,
+        'gather.machine_learning.classification.related.overlay.uri'
+    )
 
     useEffect(() => {
-        const dataURI = getIn(
-            recordData,
-            'gather.machine_learning.classification.related.overlay.uri'
-        )
-        if (Object.keys(mlClassificationData).length === 0) {
+        let cancelled = false
+        dispatch(setData(DATA_TAG, {}))
+        if (dataURI) {
             getRedirectedUrl(getPDSUrl(dataURI, release_id))
                 .then((url) => {
-                    dispatch(getDataByURI(DATA_TAG, url, release_id, true))
+                    if (!cancelled) {
+                        dispatch(getDataByURI(DATA_TAG, url, release_id, true))
+                    }
                 })
-                .catch((err) => {})
+                .catch(() => {})
         }
-        // On unmount
         return () => {
+            cancelled = true
             dispatch(setData(DATA_TAG, {}))
         }
-    }, [])
+    }, [dataURI, release_id, dispatch])
 
     useEffect(() => {
         const features = mlClassificationData.features
