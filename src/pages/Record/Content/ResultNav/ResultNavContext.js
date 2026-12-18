@@ -45,6 +45,16 @@ export const RecordResultNavProvider = ({ children }) => {
 
     const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search])
     const uri = searchParams.get('uri')
+    const searchHitUri = location.state?.searchHitUri || null
+    const navUri = useMemo(() => {
+        if (!uri || !Array.isArray(results)) {
+            return uri
+        }
+        if (results.some((hit) => getResultHitUri(hit) === uri)) {
+            return uri
+        }
+        return searchHitUri || uri
+    }, [uri, searchHitUri, results])
 
     const source = resolveRecordSource({
         locationState: location.state,
@@ -71,23 +81,21 @@ export const RecordResultNavProvider = ({ children }) => {
         () =>
             computeResultNavState({
                 source,
-                uri,
+                uri: navUri,
                 results,
                 paging,
                 pendingDirection: isPendingActive ? pendingStep.direction : null,
             }),
-        [source, uri, results, paging, isPendingActive, pendingStep]
+        [source, navUri, results, paging, isPendingActive, pendingStep]
     )
 
     // Keep Search's scroll-restore index and last-viewed highlight synced with the active record.
     useEffect(() => {
-        if (source === RECORD_SOURCES.SEARCH && uri) {
-            dispatch(setLastViewedRecordUri(uri))
-            if (navState.index >= 0) {
-                setResultViewIndex(navState.index)
-            }
+        if (source === RECORD_SOURCES.SEARCH && navUri && navState.index >= 0) {
+            dispatch(setLastViewedRecordUri(navUri))
+            setResultViewIndex(navState.index)
         }
-    }, [dispatch, source, uri, navState.index])
+    }, [dispatch, source, navUri, navState.index])
 
     // Quietly prefetch adjacent search results + browse images after the active record settles.
     const nextUri = navState.next?.uri || null
@@ -227,6 +235,7 @@ export const RecordResultNavProvider = ({ children }) => {
         source,
         results,
         paging,
+        searchHitUri,
         pendingDirection: null,
         stepTo,
     })
@@ -235,6 +244,7 @@ export const RecordResultNavProvider = ({ children }) => {
             source,
             results,
             paging,
+            searchHitUri,
             pendingDirection: isPendingActive ? pendingStep.direction : null,
             stepTo,
         }
@@ -250,7 +260,12 @@ export const RecordResultNavProvider = ({ children }) => {
                 return
             }
             const ctx = liveContextRef.current
-            const liveUri = new URLSearchParams(window.location.search).get('uri')
+            const liveUrlUri = new URLSearchParams(window.location.search).get('uri')
+            const liveUri =
+                Array.isArray(ctx.results) &&
+                ctx.results.some((hit) => getResultHitUri(hit) === liveUrlUri)
+                    ? liveUrlUri
+                    : ctx.searchHitUri || liveUrlUri
             const liveNav = computeResultNavState({
                 source: ctx.source,
                 uri: liveUri,

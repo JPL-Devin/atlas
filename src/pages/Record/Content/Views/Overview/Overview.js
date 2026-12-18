@@ -841,10 +841,21 @@ const Overview = (props) => {
                                   displayEmpty
                                   onChange={(e) => {
                                       // Replace so Back still points to the originating page.
-                                      const backToPage =
-                                          new URLSearchParams(window.location.search).get(
-                                              'back'
-                                          ) === 'page'
+                                      const params = new URLSearchParams(window.location.search)
+                                      const backToPage = params.get('back') === 'page'
+                                      const currentUri = params.get('uri')
+                                      const nextState = location.state
+                                          ? {
+                                                ...location.state,
+                                                ...(location.state.recordSource === 'search'
+                                                    ? {
+                                                          searchHitUri:
+                                                              location.state.searchHitUri ||
+                                                              currentUri,
+                                                      }
+                                                    : {}),
+                                            }
+                                          : location.state
                                       navigate(
                                           `${HASH_PATHS.record}?uri=${versions[e.target.value].uri}${
                                               backToPage ? '&back=page' : ''
@@ -853,7 +864,7 @@ const Overview = (props) => {
                                               replace:
                                                   backToPage ||
                                                   Boolean(location.state?.recordSource),
-                                              state: location.state,
+                                              state: nextState,
                                           }
                                       )
                                   }}
