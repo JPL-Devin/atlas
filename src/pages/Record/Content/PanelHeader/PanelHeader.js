@@ -169,9 +169,9 @@ const PanelHeader = (props) => {
 
     return (
         <div className={c.PanelHeader}>
-            <div className={c.titleBlock}>
-                <ResultNavBreadcrumb />
-                <RecordSlide>
+            <ResultNavBreadcrumb />
+            <RecordSlide>
+                <div className={c.titleBlock}>
                     <div className={c.identity}>
                         <div className={c.name}>
                             {parsedFilename != null ? (
@@ -206,9 +206,8 @@ const PanelHeader = (props) => {
                             />
                         </div>
                     )}
-                </RecordSlide>
-            </div>
-            <div className={c.actions} aria-label="record actions">
+                </div>
+                <div className={c.actions} aria-label="record actions">
                 {extraActions}
                 {getAppConfig().enableCart && (
                     <Button
@@ -290,12 +289,13 @@ const PanelHeader = (props) => {
                     </Button>
                 </Tooltip>
             </div>
-            <div className={c.tabs}>
-                <ViewTabs
-                    recordViewTab={recordViewTab}
-                    VIEW_TABS={getVisibleViewTabs(recordData)}
-                />
-            </div>
+                <div className={c.tabs}>
+                    <ViewTabs
+                        recordViewTab={recordViewTab}
+                        VIEW_TABS={getVisibleViewTabs(recordData)}
+                    />
+                </div>
+            </RecordSlide>
         </div>
     )
 }
