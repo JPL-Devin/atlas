@@ -16,7 +16,7 @@ import { getSharedMissionKey } from '../../../../config/recordDetail'
 import {
     SUPPORTED_BLURB_FILTERS,
     getFilterBlurbInfos,
-} from '../../../../core/filterBlurbs.js'
+} from '../../../../core/blurbs.js'
 import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
 
 const useStyles = makeStyles((theme) => ({

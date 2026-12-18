@@ -1,10 +1,10 @@
+import instrumentsConfig from '../config/instruments.json'
 import missionsConfig from '../config/missions.json'
 import spacecraftConfig from '../config/spacecraft.json'
 import productTypesConfig from '../config/productTypes.json'
 import kindsConfig from '../config/kinds.json'
 import objectTypesConfig from '../config/objectTypes.json'
 import targetsConfig from '../config/targets.json'
-import { getInstrumentInfos } from './instruments'
 
 export const SUPPORTED_BLURB_FILTERS = new Set([
     'gather.common.instrument',
@@ -19,6 +19,124 @@ export const SUPPORTED_BLURB_FILTERS = new Set([
 const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [value])
 const normalizeKey = (value) => (value == null ? '' : String(value).trim().toUpperCase())
 
+// Pre-index instruments by mission and by raw instrument key (case-insensitive) for O(1) lookups.
+const instrumentMissions = instrumentsConfig.missions || {}
+const instrumentsByMission = {}
+const instrumentsByKey = new Map()
+
+Object.keys(instrumentMissions).forEach((mission) => {
+    const map = new Map()
+    ;(instrumentMissions[mission] || []).forEach((entry) => {
+        const variantMap = new Map()
+        if (entry.variantNotes) {
+            Object.keys(entry.variantNotes).forEach((key) => {
+                variantMap.set(normalizeKey(key), entry.variantNotes[key])
+            })
+        }
+        const indexed = { mission, ...entry, _variantMap: variantMap }
+        asList(entry.keys).forEach((key) => {
+            const upper = normalizeKey(key)
+            if (!upper) {
+                return
+            }
+            map.set(upper, indexed)
+            if (!instrumentsByKey.has(upper)) {
+                instrumentsByKey.set(upper, [])
+            }
+            instrumentsByKey.get(upper).push(indexed)
+        })
+        const idUpper = normalizeKey(entry.id)
+        if (idUpper && !map.has(idUpper)) {
+            map.set(idUpper, indexed)
+        }
+    })
+    instrumentsByMission[mission] = map
+})
+
+const materializeInstrument = (entry, rawKey) => {
+    if (!entry) {
+        return null
+    }
+    const upper = normalizeKey(rawKey)
+    const { _variantMap, ...rest } = entry
+    return {
+        ...rest,
+        matchedKey: String(rawKey),
+        variantNote: _variantMap.get(upper) || null,
+    }
+}
+
+/**
+ * Look up a single instrument entry when its mission is known.
+ * Returns null if the mission or instrument key is unknown.
+ */
+export const getInstrumentInfo = (mission, instrument) => {
+    if (!mission || instrument == null) {
+        return null
+    }
+    const rawKey = Array.isArray(instrument) ? instrument[0] : instrument
+    const upper = normalizeKey(rawKey)
+    if (!upper) {
+        return null
+    }
+    const missionMap = instrumentsByMission[mission]
+    if (!missionMap) {
+        return null
+    }
+    return materializeInstrument(missionMap.get(upper), rawKey)
+}
+
+/**
+ * Look up all matching instrument entries for a raw instrument key, optionally
+ * narrowed to a list of active mission keys (e.g. from the Search Mission filter).
+ * Handles cross-mission key collisions such as SSI (Phoenix + Galileo) and NIR
+ * (Clementine + LCROSS) without guessing the wrong mission.
+ */
+export const getInstrumentInfos = (instrument, activeMissions = null) => {
+    if (instrument == null) {
+        return []
+    }
+    const rawKey = Array.isArray(instrument) ? instrument[0] : instrument
+    const upper = normalizeKey(rawKey)
+    if (!upper) {
+        return []
+    }
+    const matches = instrumentsByKey.get(upper) || []
+    if (matches.length === 0) {
+        return []
+    }
+
+    const missionFilter = asList(activeMissions).filter(Boolean)
+    if (missionFilter.length > 0) {
+        const narrowed = matches.filter((entry) => missionFilter.includes(entry.mission))
+        if (narrowed.length > 0) {
+            return narrowed.map((entry) => materializeInstrument(entry, rawKey))
+        }
+    }
+    return matches.map((entry) => materializeInstrument(entry, rawKey))
+}
+
+/**
+ * Resolve one or more instrument keys on a record or archive preview,
+ * deduplicating multiple keys that belong to the same physical instrument.
+ */
+export const getInstrumentsForRecord = (mission, instruments) => {
+    if (!mission) {
+        return []
+    }
+    const seen = new Set()
+    const resolved = []
+    asList(instruments).forEach((rawKey) => {
+        const info = getInstrumentInfo(mission, rawKey)
+        if (info && !seen.has(info.id)) {
+            seen.add(info.id)
+            resolved.push(info)
+        }
+    })
+    return resolved
+}
+
+// Pre-index flat filter blurb configs (case-insensitive).
 const indexSection = (section) => {
     const map = new Map()
     Object.keys(section || {}).forEach((key) => {

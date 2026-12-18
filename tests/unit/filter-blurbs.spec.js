@@ -10,7 +10,7 @@ import {
     getSpacecraftBlurb,
     getProductTypeBlurbs,
     getFilterBlurbInfos,
-} from '../../src/core/filterBlurbs.js'
+} from '../../src/core/blurbs.js'
 
 test.describe('filterBlurbs registry', () => {
     test('every mission, spacecraft, kind, objectType, target, and productType entry has required fields', () => {

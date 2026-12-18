@@ -4,7 +4,7 @@ import { makeStyles } from '@mui/styles'
 import Tooltip from '@mui/material/Tooltip'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { getDisplayName } from '../../core/constants'
-import { getInstrumentsForRecord } from '../../core/instruments'
+import { getInstrumentsForRecord } from '../../core/blurbs'
 
 const useStyles = makeStyles((theme) => ({
     tooltipBody: {

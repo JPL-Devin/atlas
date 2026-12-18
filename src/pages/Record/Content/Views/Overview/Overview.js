@@ -45,15 +45,16 @@ import { streamDownloadFile } from '../../../../../core/downloaders/ZipStream.js
 import { HASH_PATHS, ES_PATHS } from '../../../../../core/constants.js'
 import { getAppConfig, getAppInstanceKey } from '../../../../../core/appConfig.js'
 import { getSharedMissionKey } from '../../../../../config/recordDetail'
-import { getInstrumentInfo, getInstrumentsForRecord } from '../../../../../core/instruments.js'
 import {
+    getInstrumentInfo,
+    getInstrumentsForRecord,
     getMissionBlurb,
     getSpacecraftBlurb,
     getProductTypeBlurbs,
     getKindBlurb,
     getObjectTypeBlurb,
     getTargetBlurb,
-} from '../../../../../core/filterBlurbs.js'
+} from '../../../../../core/blurbs.js'
 import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb.js'
 import {
     parseRecordFilename,

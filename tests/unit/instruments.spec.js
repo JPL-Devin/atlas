@@ -4,7 +4,7 @@ import {
     getInstrumentInfo,
     getInstrumentInfos,
     getInstrumentsForRecord,
-} from '../../src/core/instruments'
+} from '../../src/core/blurbs'
 import { getSharedMissionKey } from '../../src/config/recordDetail'
 import instrumentsConfig from '../../src/config/instruments.json'
 
