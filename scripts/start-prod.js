@@ -174,7 +174,7 @@ const baseRoutes = [
     '/search',
     '/record',
     ...(currentInstance.enableCart ? ['/cart'] : []),
-    ...(currentInstance.enableArchiveExplorer ? ['/archive-explorer', '/archive-explorer/*path'] : []),
+    ...(currentInstance.enableArchiveExplorer ? ['/archive-explorer', '/archive-explorer/*path', '/regex-search'] : []),
 ]
 const appRoutes = runtimeConfig.PUBLIC_URL
     ? [...baseRoutes, ...baseRoutes.map((route) => `${runtimeConfig.PUBLIC_URL}${route}`)]
@@ -214,8 +214,9 @@ const cartPath = runtimeConfig.PUBLIC_URL ? `${runtimeConfig.PUBLIC_URL}/cart` :
 const archiveExplorerPath = runtimeConfig.PUBLIC_URL
     ? `${runtimeConfig.PUBLIC_URL}/archive-explorer`
     : '/archive-explorer'
+const regexPath = `${runtimeConfig.PUBLIC_URL || ''}/regex-search`
 app.use(
-    [searchPath, recordPath, cartPath, archiveExplorerPath],
+    [searchPath, recordPath, cartPath, archiveExplorerPath, regexPath],
     express.static(path.join(paths.appBuild, 'atlas'))
 )
 

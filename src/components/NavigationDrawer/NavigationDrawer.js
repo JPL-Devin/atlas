@@ -14,6 +14,7 @@ import { makeStyles } from '@mui/styles'
 
 import MenuOpenIcon from '@mui/icons-material/MenuOpen'
 import ImageSearchIcon from '@mui/icons-material/ImageSearch'
+import CodeIcon from '@mui/icons-material/Code'
 import AccountTreeIcon from '@mui/icons-material/AccountTree'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
@@ -178,6 +179,10 @@ const buildDrawerItems = () => {
                     isCrossInstance: true,
                 })
 
+        if (instance.enableArchiveExplorer && isCurrent) {
+            items.push({ name: 'Regex Search', path: HASH_PATHS.regex, isAtlas: true })
+        }
+
         if (instance.enableCart)
             if (isCurrent)
                 items.push({ name: 'Cart', path: '/cart', isAtlas: true, showLength: true })
@@ -313,6 +318,11 @@ const NavigationDrawer = ({ open, onClose }) => {
                             {item.name === 'Browse Archive' && (
                                 <div className={c.navIcon}>
                                     <AccountTreeIcon />
+                                </div>
+                            )}
+                            {item.name === 'Regex Search' && (
+                                <div className={c.navIcon}>
+                                    <CodeIcon />
                                 </div>
                             )}
                             {item.name === 'Cart' && (

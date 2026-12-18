@@ -1,13 +1,11 @@
 import React, { useEffect } from 'react'
 import { useState, useRef } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
 import Preview from './Preview/Preview'
-
-import RegexModal from './Modals/RegexModal/RegexModal'
 
 import MenuButton from '../../components/MenuButton/MenuButton'
 
@@ -48,9 +46,6 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
         background: theme.palette.swatches.grey.grey150,
         boxShadow: 'inset 0px 1px 2px 0px rgba(0,0,0,0.07)',
-    },
-    contentTall: {
-        height: `calc(100% - 1px)`,
     },
     contentMobile: {
         height: 'calc(100% - 41px)',
@@ -174,12 +169,6 @@ const FileExplorer = (props) => {
         } else setForcedPreview(null)
     }
 
-    let modal = useSelector((state) => {
-        return state.getIn(['modals', 'regex'])
-    })
-
-    if (typeof modal.toJS === 'function') modal = modal.toJS()
-
     if (!ready) {
         return null
     }
@@ -195,7 +184,6 @@ const FileExplorer = (props) => {
                         setSort={setSort}
                         setShowMobilePreview={setShowMobilePreviewWrapper}
                     />
-                    {modal && <RegexModal modal={modal} />}
                     <Preview
                         isMobile={true}
                         showMobilePreview={showMobilePreview}
@@ -209,7 +197,6 @@ const FileExplorer = (props) => {
     return (
         <div className={c.FileExplorer}>
             <Heading
-                hide={modal !== false}
                 menuItems={[
                     <MenuButton
                         key={'mI2'}
@@ -223,7 +210,7 @@ const FileExplorer = (props) => {
                     />,
                 ]}
             />
-            <div className={clsx(c.content, { [c.contentTall]: modal !== false })}>
+            <div className={c.content}>
                 <div
                     className={clsx(c.left, { [c.leftUnderLarge]: isLarge && !isMobile })}
                     ref={slideRef}
@@ -232,9 +219,7 @@ const FileExplorer = (props) => {
                         sort={sort}
                         slideToRight={slideToRight}
                         forceNColumns={isLarge ? 2 : false}
-                        hasModalOver={modal != false}
                     />
-                    {modal && <RegexModal modal={modal} />}
                 </div>
                 <div className={c.rightWrapper}>
                     <Draggable

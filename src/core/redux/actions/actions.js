@@ -32,6 +32,7 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
+import { REGEX_PAGE_SIZE } from '../../regexSearch'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -138,7 +139,6 @@ let flatActions = [
     'SET_FILEX_COLUMN_RESULTS',
     'SET_LAST_FILEX_FILTER_DOC',
     'SET_FILEX_PREVIEW',
-    'SET_LAST_REGEX_QUERY',
     'SET_SHOW_DEPRECATED',
 
     // ================= CART RELATED =================
@@ -2564,14 +2564,10 @@ export const goToFilexURI = (uri) => {
 }
 
 /**
- * Searches the archive explorer uris by regex
- *
- * @param {string} uri
- * @param {string} regex
+ * Searches Atlas URIs by regex, starting at a zero-based page.
  */
-export const queryFilexRegex = (regex, page, options, cb) => {
-    return (dispatch, getState) => {
-        options = options || {}
+export const queryFilexRegex = (regex, page, options = {}) => {
+    return async () => {
         // Make query
         const query = {
             bool: {
@@ -2596,11 +2592,10 @@ export const queryFilexRegex = (regex, page, options, cb) => {
                 },
             })
 
-        const pageSize = options.pageSize || 200
         const dsl = {
             query,
-            from: (page || 0) * pageSize,
-            size: pageSize,
+            from: page * REGEX_PAGE_SIZE,
+            size: REGEX_PAGE_SIZE,
             sort: [{ ['uri']: 'asc', ['release_id']: 'desc' }],
             collapse: {
                 field: 'uri',
@@ -2611,30 +2606,27 @@ export const queryFilexRegex = (regex, page, options, cb) => {
         const filter_path = `filter_path=${[
             'hits.hits._source.archive',
             'hits.hits._source.uri',
-            'hits.hits._source.pds4_label.pds:Identification_Area/pds:version_id',
-            'hits.hits._source.pds4_label.lidvid',
+            'hits.hits._source.release_id_num',
+            `hits.hits._source.${ES_PATHS.related.join('.')}`,
             'hits.total',
-            'aggregations',
+            'timed_out',
+            '_shards.failed',
         ].join(',')}`
 
-        axios
-            .post(`${domain}${endpoints.search}?${filter_path}`, dsl, getHeader())
-            .then((response) => {
-                const resultsTotal = getIn(response, 'data.hits.total.value')
-                dispatch({
-                    type: ACTIONS.SET_LAST_REGEX_QUERY,
-                    payload: {
-                        total: resultsTotal,
-                        query: dsl.query,
-                    },
-                })
-
-                cb(response)
-            })
-            .catch((err) => {
-                console.error('queryFilexRegex - DSL Error')
-                console.dir(err)
-            })
+        const response = await axios.post(`${domain}${endpoints.search}?${filter_path}`, dsl, {
+            ...getHeader(),
+            signal: options.signal,
+            timeout: 30000,
+        })
+        const timedOut = response.status === 504 || response.status === 408 || response.data?.timed_out === true
+        if (!isCacheableSearchResponse(response) || !Number.isFinite(response.data?.hits?.total?.value)) {
+            throw Object.assign(new Error('Atlas URI search failed'), { timedOut })
+        }
+        return {
+            hits: response.data.hits.hits,
+            total: response.data.hits.total.value,
+            query,
+        }
     }
 }
 
@@ -2783,7 +2775,7 @@ export const addToCart = (type, item) => {
             item.query = dsl.query
             item.related = { src: { uri: item.uri } }
 
-            axios
+            return axios
                 .post(`${domain}${endpoints.search}`, dsl, getHeader())
                 .then((response) => {
                     item.total = response.data.hits.total.value
@@ -2812,14 +2804,13 @@ export const addToCart = (type, item) => {
                 })
         } else if (type === 'regex') {
             const state = getState()
-            const lastQuery = state.getIn(['lastRegexQuery'])
-            if (lastQuery) {
-                const query = lastQuery.toJS().query
+            if (item?.query) {
+                const { query } = item
                 const atlasMapping = state.getIn(['mappings', 'atlas'])
                 const related = getIn(atlasMapping, ES_PATHS.groups_related)
                 const aggs = {}
                 const ALLOWED_RELATED = ['browse', 'label', 'src']
-                Object.keys(related).forEach((r) => {
+                Object.keys(related || {}).forEach((r) => {
                     if (!ALLOWED_RELATED.includes(r)) return
                     aggs[r] = { sum: { field: `${ES_PATHS.related.join('.')}.${r}.size` } }
 
@@ -2840,11 +2831,11 @@ export const addToCart = (type, item) => {
                     track_total_hits: true,
                 }
 
-                axios
+                return axios
                     .post(`${domain}${endpoints.search}`, dsl, getHeader())
                     .then((response) => {
                         const total = response.data.hits.total.value
-                        const aggs = response.data.aggregations
+                        const aggs = response.data.aggregations || {}
                         const mergedAggs = {}
                         // Populate
                         Object.keys(aggs).forEach((a) => {
@@ -2871,9 +2862,7 @@ export const addToCart = (type, item) => {
                             type: ACTIONS.ADD_TO_CART,
                             payload: {
                                 type: type,
-                                item: item,
-                                aggs: mergedAggs,
-                                total: total,
+                                item: { ...item, total, related: mergedAggs },
                             },
                         })
                     })
@@ -2884,7 +2873,7 @@ export const addToCart = (type, item) => {
                             type: ACTIONS.ADD_TO_CART,
                             payload: {
                                 type: type,
-                                item: item,
+                                item: { ...item, related: { src: { value: 0, count: item.total } } },
                             },
                         })
                     })

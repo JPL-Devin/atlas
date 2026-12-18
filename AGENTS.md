@@ -53,6 +53,7 @@ crossing that line.
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
 | `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
+| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from` |
 
 Root `/` serves the SPA homepage.
 
@@ -170,14 +171,13 @@ is a results view. Don't select on those labels.
 
 ### Modals (Redux `modal` slice)
 
-All 8 modals live in `src/pages/Search/Modals/*` (with cart-specific
+Modals live in `src/pages/Search/Modals/*` (with cart-specific
 ones in `src/pages/Cart/Modals/*`). They're opened via
 `dispatch(setModal(<key>))` and rendered conditionally based on the
 `modal` slice. Closing typically dispatches `setModal(null)`.
 
 Modal keys: `information`, `addFilter`, `editColumns`, `advancedFilter`,
-`advancedFilterReturn`, `removeFromCart`, `regex` (in FileX),
-`emptyCart` (cart). All except `regex` originate in the search/cart UIs.
+`advancedFilterReturn`, `removeFromCart`, `emptyCart` (cart).
 
 ### URL state quirks
 
