@@ -54,10 +54,6 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.swatches.grey.grey100,
         },
     },
-    transitioningPanel: {
-        opacity: 0.65,
-        transition: 'opacity 150ms ease',
-    },
 }))
 
 const Content = (props) => {
@@ -112,7 +108,7 @@ const Content = (props) => {
             }}
         >
             <div className={c.component}>
-                <div className={`${c.body} ${transitioning ? c.transitioningPanel : ''}`}>
+                <div className={c.body}>
                     <RecordViewerOverlayProvider value={registerOverlay}>
                         <ViewComponent
                             recordData={recordData}
