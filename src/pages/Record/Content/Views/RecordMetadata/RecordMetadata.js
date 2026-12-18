@@ -29,8 +29,10 @@ import PanelHeader from '../../PanelHeader/PanelHeader'
 import LabelActions from '../../PanelHeader/LabelActions'
 import {
     formatLeafValue,
+    getMatchingBranchIds,
     getRecordMetadata,
     isBranchNode,
+    makeNodeItemId,
     nodeMatchesFilter,
 } from './metadataData'
 
@@ -204,9 +206,7 @@ const makeTree = (data, filterString, classes) => {
             if (!match.shown) {
                 continue
             }
-            const itemId = parentPath
-                ? `${parentPath}/${encodeURIComponent(key)}`
-                : encodeURIComponent(key)
+            const itemId = makeNodeItemId(parentPath, key)
             if (isBranchNode(value)) {
                 branchIds.push(itemId)
                 tree.push(
@@ -334,6 +334,31 @@ const RecordMetadata = (props) => {
     const [filterString, setFilterString] = useState('')
 
     const metadata = useMemo(() => getRecordMetadata(recordData), [recordData])
+    const recordKey = recordData.uri || 'record-metadata'
+    const allBranchIds = useMemo(() => getMatchingBranchIds(metadata), [metadata])
+    const [expandedState, setExpandedState] = useState(() => ({
+        uri: recordKey,
+        items: allBranchIds,
+    }))
+    const expandedItems = expandedState.uri === recordKey ? expandedState.items : allBranchIds
+
+    const handleExpandedItemsChange = (_, itemIds) => {
+        setExpandedState({ uri: recordKey, items: itemIds })
+    }
+
+    const handleFilterChange = (nextFilter) => {
+        setFilterString(nextFilter)
+        if (nextFilter.length > 0) {
+            const matchedBranches = getMatchingBranchIds(metadata, nextFilter)
+            setExpandedState((prev) => {
+                const current = prev.uri === recordKey ? prev.items : allBranchIds
+                return {
+                    uri: recordKey,
+                    items: Array.from(new Set([...current, ...matchedBranches])),
+                }
+            })
+        }
+    }
 
     const handleCopyJson = () => {
         copyToClipboard(JSON.stringify(metadata, null, 2))
@@ -389,13 +414,13 @@ const RecordMetadata = (props) => {
                                     style={{
                                         opacity: filterString.length > 0 ? '1' : '0',
                                     }}
-                                    onClick={() => setFilterString('')}
+                                    onClick={() => handleFilterChange('')}
                                 >
                                     <CloseIcon />
                                 </IconButton>
                             </InputAdornment>
                         }
-                        onChange={(e) => setFilterString(e.target.value)}
+                        onChange={(e) => handleFilterChange(e.target.value)}
                     />
                 </div>
 
@@ -415,8 +440,9 @@ const RecordMetadata = (props) => {
             </div>
             <div className={c.bottom}>
                 <SimpleTreeView
-                    key={recordData.uri || 'record-metadata'}
-                    defaultExpandedItems={metadataTree.branchIds}
+                    key={recordKey}
+                    expandedItems={expandedItems}
+                    onExpandedItemsChange={handleExpandedItemsChange}
                 >
                     {metadataTree.tree}
                 </SimpleTreeView>

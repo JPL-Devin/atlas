@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 import { getVisibleViewTabs } from '../../src/pages/Record/viewTabs'
 import {
     formatLeafValue,
+    getMatchingBranchIds,
     getRecordMetadata,
     isBranchNode,
     nodeMatchesFilter,
@@ -84,5 +85,24 @@ test.describe('Record Metadata tree helpers', () => {
             shown: true,
             fromNesting: false,
         })
+    })
+
+    test('getMatchingBranchIds returns path IDs for all branches or only matching branches', () => {
+        const metadata = {
+            archive: { md5: 'abc123', size: 10 },
+            gather: {
+                common: { mission: 'mars_2020' },
+                time: { start_time: '2025-01-01T00:00:00Z' },
+            },
+        }
+
+        expect(getMatchingBranchIds(metadata)).toEqual([
+            'archive',
+            'gather',
+            'gather/common',
+            'gather/time',
+        ])
+        expect(getMatchingBranchIds(metadata, 'abc123')).toEqual(['archive'])
+        expect(getMatchingBranchIds(metadata, 'mars_2020')).toEqual(['gather', 'gather/common'])
     })
 })

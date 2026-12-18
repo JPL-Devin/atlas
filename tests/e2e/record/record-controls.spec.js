@@ -156,10 +156,14 @@ test.describe('/record - tab switching', () => {
         await expect(page.getByText('secret_pds4_only')).toHaveCount(0)
         await expect(page.getByText('SECRET_PDS3_ONLY')).toHaveCount(0)
 
-        // Filtering keeps matching leaves and hides non-matching groups.
+        // Collapsing a branch hides its children; searching re-expands matching branches
+        // and omits non-matching rows from the tree DOM so keyboard navigation skips them.
+        await page.getByText('archive', { exact: true }).click()
+        await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeHidden()
+
         await searchInput.fill('817744140b240bfa86a8000ea51307a8')
         await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeVisible()
-        await expect(page.getByText('mars_2020', { exact: true })).toBeHidden()
+        await expect(page.getByText('mars_2020', { exact: true })).toHaveCount(0)
 
         await page.getByRole('button', { name: 'clear search' }).click()
         await expect(page.getByText('mars_2020', { exact: true })).toBeVisible()

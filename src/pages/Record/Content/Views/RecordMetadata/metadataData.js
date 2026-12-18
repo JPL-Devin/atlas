@@ -59,3 +59,26 @@ export const nodeMatchesFilter = (key, value, filterString, forceShown = false) 
 
     return { shown: false, fromNesting: false }
 }
+
+export const makeNodeItemId = (parentPath, key) =>
+    parentPath ? `${parentPath}/${encodeURIComponent(key)}` : encodeURIComponent(key)
+
+export const getMatchingBranchIds = (data, filterString = '') => {
+    const branchIds = []
+    const traverse = (node, parentPath = '', forceShown = false) => {
+        const keys = Object.keys(node)
+        for (let i = 0; i < keys.length; i++) {
+            const key = keys[i]
+            const value = node[key]
+            const match = nodeMatchesFilter(key, value, filterString, forceShown)
+            if (!match.shown || !isBranchNode(value)) {
+                continue
+            }
+            const itemId = makeNodeItemId(parentPath, key)
+            branchIds.push(itemId)
+            traverse(value, itemId, match.shown && !match.fromNesting)
+        }
+    }
+    traverse(data)
+    return branchIds
+}
