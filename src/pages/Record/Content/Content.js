@@ -61,7 +61,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading, transitioning, previewThumbUrl } = props
+    const { recordData, versions, activeVersion, loading, transitioning } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -126,7 +126,6 @@ const Content = (props) => {
                             recordData={recordData}
                             loading={loading}
                             transitioning={transitioning}
-                            previewThumbUrl={previewThumbUrl}
                             overlay={overlay}
                         />
                     )}
@@ -140,7 +139,6 @@ Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
-    previewThumbUrl: PropTypes.string,
 }
 
 export default Content

@@ -39,25 +39,6 @@ const useStyles = makeStyles((theme) => ({
     OpenSeadragonContainer: {
         width: '100%',
         height: '100%',
-        opacity: 1,
-        transition: 'opacity 180ms ease-out',
-    },
-    containerLoading: {
-        opacity: 0,
-    },
-    placeholder: {
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        objectFit: 'contain',
-        opacity: 0.7,
-        filter: 'blur(2px)',
-        pointerEvents: 'none',
-        transition: 'opacity 180ms ease-out',
-    },
-    placeholderHidden: {
-        opacity: 0,
     },
     uiOverlay: {
         position: 'absolute',
@@ -167,7 +148,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const OpenSeadragonViewer = ({ image, placeholderSrc, settings, features, onOpenFailed }) => {
+const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
     const [viewer, setViewer] = useState(null)
     const [openFailed, setOpenFailed] = useState(false)
     const [imageLoading, setImageLoading] = useState(true)
@@ -287,18 +268,7 @@ const OpenSeadragonViewer = ({ image, placeholderSrc, settings, features, onOpen
 
     return (
         <div className={c.OpenSeadragonViewer}>
-            {placeholderSrc && !openFailed && (
-                <img
-                    src={placeholderSrc}
-                    alt=""
-                    aria-hidden="true"
-                    className={clsx(c.placeholder, { [c.placeholderHidden]: !imageLoading })}
-                />
-            )}
-            <div
-                id="openSeadragon"
-                className={clsx(c.OpenSeadragonContainer, { [c.containerLoading]: imageLoading })}
-            ></div>
+            <div id="openSeadragon" className={c.OpenSeadragonContainer}></div>
             <div className={c.uiOverlay}>
                 <div className={c.topLeft}>
                     <IconButton

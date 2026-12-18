@@ -89,18 +89,7 @@ const useStyles = makeStyles((theme) => ({
     },
     // The viewers paint their own surface, so match it while they're absent.
     loadingBody: {
-        position: 'relative',
         background: theme.palette.swatches.grey.grey150,
-    },
-    previewThumb: {
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        objectFit: 'contain',
-        opacity: 0.7,
-        filter: 'blur(2px)',
-        pointerEvents: 'none',
     },
     emptyState: {
         position: 'relative',
@@ -486,7 +475,7 @@ ToolbarButton.propTypes = {
 const basename = (uri) => (uri || '').split('/').pop()
 
 const RecordViewer = (props) => {
-    const { recordData, loading, transitioning, previewThumbUrl, overlay } = props
+    const { recordData, loading, transitioning, overlay } = props
     const c = useStyles()
     const dispatch = useDispatch()
 
@@ -642,14 +631,6 @@ const RecordViewer = (props) => {
             {toolbar}
             {isLoading ? (
                 <div className={`${c.viewerBody} ${c.loadingBody}`}>
-                    {previewThumbUrl && (
-                        <img
-                            className={c.previewThumb}
-                            src={previewThumbUrl}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                    )}
                     <ViewerLoading label="record loading" />
                 </div>
             ) : hasViewable ? (
@@ -698,7 +679,6 @@ const RecordViewer = (props) => {
                         ) : (
                             <OpenSeadragonViewer
                                 image={{ src: imgURL }}
-                                placeholderSrc={previewThumbUrl}
                                 // 0 opens at the home zoom, so the image fills the
                                 // viewer's constraining dimension.
                                 settings={{ defaultZoomLevel: 0 }}
@@ -722,7 +702,6 @@ RecordViewer.propTypes = {
     recordData: PropTypes.object,
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
-    previewThumbUrl: PropTypes.string,
     overlay: PropTypes.object,
 }
 
