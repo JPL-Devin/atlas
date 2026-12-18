@@ -22,6 +22,7 @@ import { ES_PATHS } from '../../../../../core/constants.js'
 import { useViewerOverlay } from '../../Viewer/RecordViewer'
 import MLLayers from './subcomponents/MLLayers/MLLayers'
 import PanelHeader from '../../PanelHeader/PanelHeader'
+import RecordSlide from '../../ResultNav/RecordSlide'
 
 const useStyles = makeStyles((theme) => ({
     panel: {
@@ -200,25 +201,27 @@ const MLClassification = (props) => {
                     </Tooltip>
                 }
             />
-            <div className={c.body}>
-                <MLLayers
-                    features={features}
-                    featuresOn={featuresOn}
-                    classes={checkedClasses}
-                    model={model}
-                    onChange={(type, state) => {
-                        switch (type) {
-                            case 'classes':
-                                setCheckedClasses(state)
-                                break
-                            case 'confidence':
-                                setConfidence(state)
-                                break
-                            default:
-                        }
-                    }}
-                />
-            </div>
+            <RecordSlide fill>
+                <div className={c.body}>
+                    <MLLayers
+                        features={features}
+                        featuresOn={featuresOn}
+                        classes={checkedClasses}
+                        model={model}
+                        onChange={(type, state) => {
+                            switch (type) {
+                                case 'classes':
+                                    setCheckedClasses(state)
+                                    break
+                                case 'confidence':
+                                    setConfidence(state)
+                                    break
+                                default:
+                            }
+                        }}
+                    />
+                </div>
+            </RecordSlide>
         </div>
     )
 }

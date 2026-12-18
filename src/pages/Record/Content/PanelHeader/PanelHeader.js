@@ -30,6 +30,7 @@ import { getVisibleViewTabs } from '../../viewTabs'
 import { parseRecordFilename } from '../../../../core/recordPresentation'
 import { useFilenameSelection, FilenameName, FilenameDetails } from './FilenameLegend'
 import ResultNavBreadcrumb from '../ResultNav/ResultNavBreadcrumb'
+import RecordSlide from '../ResultNav/RecordSlide'
 
 const useStyles = makeStyles((theme) => ({
     PanelHeader: {
@@ -170,35 +171,42 @@ const PanelHeader = (props) => {
         <div className={c.PanelHeader}>
             <div className={c.titleBlock}>
                 <ResultNavBreadcrumb />
-                <div className={c.identity}>
-                    <div className={c.name}>
-                        {parsedFilename != null ? (
-                            <FilenameName selection={filenameSelection} />
-                        ) : (
-                            <div className={c.plainName} title={filename}>
-                                {filename}
-                            </div>
-                        )}
+                <RecordSlide>
+                    <div className={c.identity}>
+                        <div className={c.name}>
+                            {parsedFilename != null ? (
+                                <FilenameName selection={filenameSelection} />
+                            ) : (
+                                <div className={c.plainName} title={filename}>
+                                    {filename}
+                                </div>
+                            )}
+                        </div>
+                        <Tooltip title="Copy filename" arrow>
+                            <IconButton
+                                className={c.copyName}
+                                aria-label="copy record filename"
+                                size="small"
+                                onClick={() => {
+                                    copyToClipboard(filename)
+                                    dispatch(
+                                        setSnackBarText('Copied filename to clipboard!', 'success')
+                                    )
+                                }}
+                            >
+                                <ContentCopyIcon />
+                            </IconButton>
+                        </Tooltip>
                     </div>
-                    <Tooltip title="Copy filename" arrow>
-                        <IconButton
-                            className={c.copyName}
-                            aria-label="copy record filename"
-                            size="small"
-                            onClick={() => {
-                                copyToClipboard(filename)
-                                dispatch(setSnackBarText('Copied filename to clipboard!', 'success'))
-                            }}
-                        >
-                            <ContentCopyIcon />
-                        </IconButton>
-                    </Tooltip>
-                </div>
-                {parsedFilename != null && (
-                    <div className={c.details}>
-                        <FilenameDetails parsed={parsedFilename} selection={filenameSelection} />
-                    </div>
-                )}
+                    {parsedFilename != null && (
+                        <div className={c.details}>
+                            <FilenameDetails
+                                parsed={parsedFilename}
+                                selection={filenameSelection}
+                            />
+                        </div>
+                    )}
+                </RecordSlide>
             </div>
             <div className={c.actions} aria-label="record actions">
                 {extraActions}

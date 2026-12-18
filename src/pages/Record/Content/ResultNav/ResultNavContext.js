@@ -53,6 +53,7 @@ export const RecordResultNavProvider = ({ children }) => {
     })
 
     const [pendingStep, setPendingStep] = useState(null)
+    const navSeqRef = useRef(0)
     const reportedErrorStepRef = useRef(null)
 
     const isPendingForUri = pendingStep != null && pendingStep.fromUri === uri
@@ -121,9 +122,14 @@ export const RecordResultNavProvider = ({ children }) => {
         if (targetHit) {
             const targetUri = getResultHitUri(targetHit)
             if (targetUri) {
+                navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${targetUri}`, {
                     replace: true,
-                    state: { recordSource: RECORD_SOURCES.SEARCH },
+                    state: {
+                        recordSource: RECORD_SOURCES.SEARCH,
+                        navDirection: pendingStep.direction,
+                        navSeq: navSeqRef.current,
+                    },
                 })
             }
             return
@@ -141,9 +147,14 @@ export const RecordResultNavProvider = ({ children }) => {
                     return
                 }
                 if (state.prev?.uri) {
+                    navSeqRef.current += 1
                     navigate(`${HASH_PATHS.record}?uri=${state.prev.uri}`, {
                         replace: true,
-                        state: { recordSource: RECORD_SOURCES.SEARCH },
+                        state: {
+                            recordSource: RECORD_SOURCES.SEARCH,
+                            navDirection: 'prev',
+                            navSeq: navSeqRef.current,
+                        },
                     })
                     return
                 }
@@ -164,9 +175,14 @@ export const RecordResultNavProvider = ({ children }) => {
                 return
             }
             if (state.next?.uri) {
+                navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${state.next.uri}`, {
                     replace: true,
-                    state: { recordSource: RECORD_SOURCES.SEARCH },
+                    state: {
+                        recordSource: RECORD_SOURCES.SEARCH,
+                        navDirection: 'next',
+                        navSeq: navSeqRef.current,
+                    },
                 })
                 return
             }
@@ -260,14 +276,19 @@ export const RecordResultNavProvider = ({ children }) => {
         }
     }, [])
 
+    const lastDirection = location.state?.navDirection || null
+    const navSeq = location.state?.navSeq || 0
+
     const value = useMemo(
         () => ({
             ...navState,
+            lastDirection,
+            navSeq,
             goPrev,
             goNext,
             goBack,
         }),
-        [navState, goPrev, goNext, goBack]
+        [navState, lastDirection, navSeq, goPrev, goNext, goBack]
     )
 
     return <ResultNavContext.Provider value={value}>{children}</ResultNavContext.Provider>

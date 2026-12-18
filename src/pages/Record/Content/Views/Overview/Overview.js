@@ -55,6 +55,7 @@ import { setRecordViewTab, setSnackBarText } from '../../../../../core/redux/act
 import tileIcons from './tileIcons.js'
 import PanelHeader from '../../PanelHeader/PanelHeader'
 import LabelActions from '../../PanelHeader/LabelActions'
+import RecordSlide from '../../ResultNav/RecordSlide'
 import { RelatedResources } from './RelatedResources.js'
 
 // File cards read by type: rasters, text/label formats, tilesets, then binary.
@@ -1151,9 +1152,10 @@ const Overview = (props) => {
                 recordData={recordData}
                 extraActions={!isNarrow ? <LabelActions recordData={recordData} /> : null}
             />
-            {isLoading ? (
-                renderSkeleton()
-            ) : (
+            <RecordSlide fill>
+                {isLoading ? (
+                    renderSkeleton()
+                ) : (
                 <>
                     <div className={c.metadataScroll}>
                         {renderCaptionCard()}
@@ -1291,6 +1293,7 @@ const Overview = (props) => {
                     </div>
                 </>
             )}
+            </RecordSlide>
         </div>
     )
 }
