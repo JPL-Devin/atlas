@@ -127,7 +127,7 @@ const ListFilter = (props) => {
         ;(Array.isArray(list) ? list : []).forEach((f) => {
             const stateObj = f?.state || {}
             Object.keys(stateObj).forEach((k) => {
-                if (stateObj[k]) {
+                if (!k.startsWith('__') && stateObj[k] === true) {
                     active.push(getSharedMissionKey(k, instanceKey))
                 }
             })
