@@ -309,7 +309,9 @@ const OpenSeadragonViewer = ({
         let cancelled = false
         const myLoadId = ++loadIdRef.current
         const prevSlot = activeSlotRef.current
-        const targetSlot = hasLoadedOnceRef.current ? 1 - prevSlot : 0
+        const isFullscreen = Boolean(viewersRef.current[prevSlot]?.isFullPage?.())
+        // While fullscreen, reuse the fullscreen viewer in-place so stepping never swaps to a hidden buffer.
+        const targetSlot = hasLoadedOnceRef.current && !isFullscreen ? 1 - prevSlot : prevSlot
         const targetViewer = viewersRef.current[targetSlot]
         if (!targetViewer) {
             return
