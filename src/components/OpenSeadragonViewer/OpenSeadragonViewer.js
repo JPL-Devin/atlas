@@ -229,6 +229,7 @@ const OpenSeadragonViewer = ({ image, settings, features, onOpenFailed }) => {
             openFailedHandlerRef.current = handleOpenFailed
             viewer.addHandler('open', onOpen)
             viewer.addHandler('open-failed', handleOpenFailed)
+            viewer.close()
             viewer.open({
                 type: 'image',
                 url: image.src,

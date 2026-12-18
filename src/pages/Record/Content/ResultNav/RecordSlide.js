@@ -49,13 +49,13 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     'slideNext': {
-        animation: '$slideInFromRight 420ms cubic-bezier(0.25, 0.8, 0.25, 1) both',
+        animation: '$slideInFromRight 550ms ease-in-out both',
         '@media (prefers-reduced-motion: reduce)': {
             animation: 'none',
         },
     },
     'slidePrev': {
-        animation: '$slideInFromLeft 420ms cubic-bezier(0.25, 0.8, 0.25, 1) both',
+        animation: '$slideInFromLeft 550ms ease-in-out both',
         '@media (prefers-reduced-motion: reduce)': {
             animation: 'none',
         },
