@@ -5,6 +5,7 @@ import { getIn } from '../../core/utils'
 export const VIEW_TABS = [
     { id: 'overview' },
     { id: 'product label' },
+    { id: 'record metadata' },
     { id: 'ml classification', condition: ES_PATHS.ml_classification_related },
 ]
 
