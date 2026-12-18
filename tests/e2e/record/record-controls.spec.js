@@ -108,18 +108,14 @@ test.describe('/record - secondary controls', () => {
     test('back button is visible and navigates from /record to /search', async ({ page }) => {
         await openFirstRecordFromSearch(page)
 
-        // Opened from /search (no `back=page`), so this is the
-        // 'return to search' variant; match either label to be safe.
-        const back = page
-            .getByRole('button', { name: 'return to search' })
-            .or(page.getByRole('button', { name: 'go back a page' }))
-        await expect(back.first()).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
-        await back.first().click()
+        const back = page.getByRole('button', { name: 'back to results' })
+        await expect(back).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
+        await back.click()
         await page.waitForURL((u) => u.pathname.includes('/search'), { timeout: 30_000 })
         expect(page.url()).toContain('/search')
     })
 
-    test('a `back=page` link opened in a fresh tab falls back to /search', async ({
+    test('a direct `back=page` link opened in a fresh tab disables prev/next and omits the back link', async ({
         page,
         context,
     }) => {
@@ -131,12 +127,11 @@ test.describe('/record - secondary controls', () => {
         await fresh.goto(sharedUrl, { waitUntil: 'domcontentloaded' })
         await waitForAppReady(fresh)
 
-        const back = fresh.getByRole('button', { name: 'return to search' })
-        await expect(back).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
-        await expect(fresh.getByRole('button', { name: 'go back a page' })).toHaveCount(0)
-        await back.click()
-        await fresh.waitForURL((u) => u.pathname.includes('/search'), { timeout: 30_000 })
-        expect(fresh.url()).toContain('/search')
+        await expect(fresh.getByRole('button', { name: 'previous result' })).toBeDisabled({
+            timeout: SHORT_RESULT_WAIT_MS,
+        })
+        await expect(fresh.getByRole('button', { name: 'next result' })).toBeDisabled()
+        await expect(fresh.getByRole('button', { name: /back to/i })).toHaveCount(0)
     })
 
     test('"copy link to record page" button is reachable', async ({ page }) => {

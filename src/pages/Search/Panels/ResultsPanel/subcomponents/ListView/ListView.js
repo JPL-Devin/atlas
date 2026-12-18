@@ -84,6 +84,12 @@ const useStyles = makeStyles((theme) => ({
             },
         },
     },
+    lastViewedItem: {
+        'boxShadow': `0 0 0 2px ${theme.palette.accent.main}, 0 2px 8px rgba(0, 0, 0, 0.55)`,
+        '& .selectionIndicator': {
+            boxShadow: `inset 0px 0px 0px 4px ${theme.palette.accent.main}`,
+        },
+    },
     listItemLeft: {
         position: 'relative',
         width: `${listItemHeight}px`,
@@ -246,6 +252,9 @@ const ListView = (props) => {
     // Every time our scroll position changes, update the ideal result view index
     // in case the user switches views
     useEffect(() => {
+        if (scrollTop === 0 && !isScrolling) {
+            return
+        }
         // Does the current page match the page we expect from scroll?
         // Hmm, let's do this by looking at all the current masonry divs
         let masonryItems = [...document.getElementsByClassName('ListViewMasonryItem')]
@@ -313,7 +322,10 @@ const ListCard = ({ index, data, width }) => {
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
-    const cartIndex = useCartIndex(getIn(s, ES_PATHS.source))
+    const recordUri = getIn(s, ES_PATHS.source)
+    const cartIndex = useCartIndex(recordUri)
+    const lastViewedRecordUri = useSelector((state) => state.get('lastViewedRecordUri'))
+    const isLastViewed = lastViewedRecordUri != null && recordUri === lastViewedRecordUri
 
     const release_id = getIn(s, ES_PATHS.release_id)
 
@@ -340,8 +352,11 @@ const ListCard = ({ index, data, width }) => {
             result-id={index}
             // Key relative to all pages
             result-key={data.result_key}
-            className={c.listItem}
-            {...recordClickHandlers(getIn(s, ES_PATHS.source), navigate)}
+            data-last-viewed={isLastViewed ? 'true' : undefined}
+            className={`${c.listItem} ${isLastViewed ? c.lastViewedItem : ''}`}
+            {...recordClickHandlers(getIn(s, ES_PATHS.source), navigate, null, {
+                state: { recordSource: 'search' },
+            })}
             onContextMenu={openContextMenu}
             onMouseEnter={() => {
                 sASet(sAKeys.HOVERED_RESULT, data)

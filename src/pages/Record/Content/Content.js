@@ -57,7 +57,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading } = props
+    const { recordData, versions, activeVersion, loading, transitioning } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -118,7 +118,12 @@ const Content = (props) => {
                         />
                     </RecordViewerOverlayProvider>
                     {showViewer && (
-                        <RecordViewer recordData={recordData} loading={loading} overlay={overlay} />
+                        <RecordViewer
+                            recordData={recordData}
+                            loading={loading}
+                            transitioning={transitioning}
+                            overlay={overlay}
+                        />
                     )}
                 </div>
             </div>
@@ -129,6 +134,7 @@ const Content = (props) => {
 Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
 }
 
 export default Content
