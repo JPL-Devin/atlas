@@ -6,7 +6,7 @@ import {
     getAtlasMetadata,
     isBranchNode,
     nodeMatchesFilter,
-} from '../../src/pages/Record/Content/Views/AtlasMetadata/atlasMetadata'
+} from '../../src/pages/Record/Content/Views/AtlasMetadata/metadataData'
 
 test.describe('Atlas Metadata view tab', () => {
     test('is included in visible record view tabs', () => {

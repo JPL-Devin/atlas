@@ -33,7 +33,7 @@ import {
     getAtlasMetadata,
     isBranchNode,
     nodeMatchesFilter,
-} from './atlasMetadata'
+} from './metadataData'
 
 function TransitionComponent(props) {
     const style = useSpring({
