@@ -496,6 +496,8 @@ const RecordViewer = (props) => {
 
     if (!transitioning && isOsdImage && imgURL && imgURL !== lastOsdUrl) {
         setLastOsdUrl(imgURL)
+    } else if (!transitioning && !isOsdImage && lastOsdUrl !== null) {
+        setLastOsdUrl(null)
     }
 
     const keepOsdMounted = transitioning === true && lastOsdUrl != null

@@ -283,7 +283,26 @@ const OpenSeadragonViewer = ({
     // Pre-decode, open into the inactive buffer, wait for `open` -> `tile-drawn`, then crossfade.
     useEffect(() => {
         const src = image && image.src
-        if (!src || !viewersReady || src === loadedSrcRef.current) {
+        if (!src || !viewersReady) {
+            return
+        }
+
+        // Cancel any in-flight crossfade cleanup timer from a previous transition so it
+        // can never close the back buffer while a newer image is loading into it.
+        clearTimeout(fadeTimerRef.current)
+        fadeTimerRef.current = null
+        setFadingSlot(null)
+
+        // Bounce-back (e.g. A -> B -> A before B finishes): cancel any in-flight load for B
+        // and clear loading/error state so the spinner never gets stuck on A.
+        if (src === loadedSrcRef.current) {
+            loadIdRef.current += 1
+            setImageLoading(false)
+            setOpenFailed(false)
+            const inactiveViewer = viewersRef.current[1 - activeSlotRef.current]
+            if (inactiveViewer) {
+                inactiveViewer.close()
+            }
             return
         }
 
@@ -329,6 +348,9 @@ const OpenSeadragonViewer = ({
                 setFadingSlot(prevSlot)
                 setActiveSlot(targetSlot)
                 fadeTimerRef.current = setTimeout(() => {
+                    if (myLoadId !== loadIdRef.current) {
+                        return
+                    }
                     setFadingSlot(null)
                     const oldViewer = viewersRef.current[prevSlot]
                     if (oldViewer && activeSlotRef.current !== prevSlot) {
