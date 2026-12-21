@@ -69,7 +69,7 @@ test.describe('/record - tab switching', () => {
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
 
-    test('clicking Record Metadata displays non-label fields and supports search filtering', async ({
+    test('clicking Atlas Metadata displays non-label fields and supports search filtering', async ({
         page,
     }) => {
         const errors = []
@@ -135,22 +135,22 @@ test.describe('/record - tab switching', () => {
         })
         await waitForAppReady(page)
 
-        const recordMetadataTab = page.getByRole('tab', { name: 'Record Metadata', exact: true })
-        await expect(recordMetadataTab).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
-        await expect(recordMetadataTab).toHaveAttribute('aria-selected', 'false')
+        const atlasMetadataTab = page.getByRole('tab', { name: 'Atlas Metadata', exact: true })
+        await expect(atlasMetadataTab).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
+        await expect(atlasMetadataTab).toHaveAttribute('aria-selected', 'false')
 
-        await recordMetadataTab.click()
-        await expect(recordMetadataTab).toHaveAttribute('aria-selected', 'true')
+        await atlasMetadataTab.click()
+        await expect(atlasMetadataTab).toHaveAttribute('aria-selected', 'true')
         await expect(page.getByRole('link', { name: 'view raw label button' })).toBeVisible()
 
-        const searchInput = page.getByPlaceholder('Search in Record Metadata')
+        const searchInput = page.getByPlaceholder('Search in Atlas Metadata')
         await expect(searchInput).toBeVisible()
         await expect(page.getByText('mars_2020', { exact: true })).toBeVisible()
         await expect(page.getByText('MCZ_RIGHT, MCAMZ_BOTH', { exact: true })).toBeVisible()
         await expect(page.getByText('crater', { exact: true })).toBeVisible()
         await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeVisible()
 
-        // Label branches must not appear in Record Metadata.
+        // Label branches must not appear in Atlas Metadata.
         await expect(page.getByText('pds4_label', { exact: true })).toHaveCount(0)
         await expect(page.getByText('pds3_label', { exact: true })).toHaveCount(0)
         await expect(page.getByText('secret_pds4_only')).toHaveCount(0)

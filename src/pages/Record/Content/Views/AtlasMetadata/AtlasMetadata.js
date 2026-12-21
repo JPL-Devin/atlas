@@ -30,7 +30,7 @@ import LabelActions from '../../PanelHeader/LabelActions'
 import {
     formatLeafValue,
     getMatchingBranchIds,
-    getRecordMetadata,
+    getAtlasMetadata,
     isBranchNode,
     makeNodeItemId,
     nodeMatchesFilter,
@@ -323,7 +323,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const RecordMetadata = (props) => {
+const AtlasMetadata = (props) => {
     const { recordData } = props
 
     const c = useStyles()
@@ -333,8 +333,8 @@ const RecordMetadata = (props) => {
 
     const [filterString, setFilterString] = useState('')
 
-    const metadata = useMemo(() => getRecordMetadata(recordData), [recordData])
-    const recordKey = recordData.uri || 'record-metadata'
+    const metadata = useMemo(() => getAtlasMetadata(recordData), [recordData])
+    const recordKey = recordData.uri || 'atlas-metadata'
     const allBranchIds = useMemo(() => getMatchingBranchIds(metadata), [metadata])
     const [expandedState, setExpandedState] = useState(() => ({
         uri: recordKey,
@@ -362,7 +362,7 @@ const RecordMetadata = (props) => {
 
     const handleCopyJson = () => {
         copyToClipboard(JSON.stringify(metadata, null, 2))
-        dispatch(setSnackBarText('Copied Record Metadata JSON to Clipboard!', 'success'))
+        dispatch(setSnackBarText('Copied Atlas Metadata JSON to Clipboard!', 'success'))
     }
 
     if (Object.keys(metadata).length === 0) {
@@ -371,7 +371,7 @@ const RecordMetadata = (props) => {
                 <PanelHeader recordData={recordData} />
                 <Box className={c.missingMetadata}>
                     <WarningAmberIcon className={c.missingMetadataIcon} fontSize="small" />
-                    <div>This product carries no record metadata.</div>
+                    <div>This product carries no Atlas metadata.</div>
                 </Box>
             </div>
         )
@@ -388,8 +388,8 @@ const RecordMetadata = (props) => {
                         <LabelActions
                             recordData={recordData}
                             copyData={metadata}
-                            copyMessage="Copied Record Metadata JSON to Clipboard!"
-                            copyTooltip="Copy the record metadata as JSON"
+                            copyMessage="Copied Atlas Metadata JSON to Clipboard!"
+                            copyTooltip="Copy the Atlas metadata as JSON"
                         />
                     ) : null
                 }
@@ -399,7 +399,7 @@ const RecordMetadata = (props) => {
                     <Input
                         className={c.input}
                         value={filterString}
-                        placeholder="Search in Record Metadata"
+                        placeholder="Search in Atlas Metadata"
                         startAdornment={
                             <InputAdornment position="start">
                                 <SearchIcon />
@@ -427,10 +427,10 @@ const RecordMetadata = (props) => {
                 {isMobile && (
                     <div>
                         <MenuButton
-                            options={['Copy Record Metadata JSON']}
+                            options={['Copy Atlas Metadata JSON']}
                             buttonComponent={<MoreVertIcon fontSize="inherit" />}
                             onChange={(option) => {
-                                if (option === 'Copy Record Metadata JSON') {
+                                if (option === 'Copy Atlas Metadata JSON') {
                                     handleCopyJson()
                                 }
                             }}
@@ -451,8 +451,8 @@ const RecordMetadata = (props) => {
     )
 }
 
-RecordMetadata.propTypes = {
+AtlasMetadata.propTypes = {
     recordData: PropTypes.object.isRequired,
 }
 
-export default RecordMetadata
+export default AtlasMetadata

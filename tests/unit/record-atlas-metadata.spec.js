@@ -4,18 +4,18 @@ import { getVisibleViewTabs } from '../../src/pages/Record/viewTabs'
 import {
     formatLeafValue,
     getMatchingBranchIds,
-    getRecordMetadata,
+    getAtlasMetadata,
     isBranchNode,
     nodeMatchesFilter,
-} from '../../src/pages/Record/Content/Views/RecordMetadata/metadataData'
+} from '../../src/pages/Record/Content/Views/AtlasMetadata/metadataData'
 
-test.describe('Record Metadata view tab', () => {
+test.describe('Atlas Metadata view tab', () => {
     test('is included in visible record view tabs', () => {
-        expect(getVisibleViewTabs({})).toEqual(['overview', 'product label', 'record metadata'])
+        expect(getVisibleViewTabs({})).toEqual(['overview', 'product label', 'atlas metadata'])
     })
 })
 
-test.describe('getRecordMetadata', () => {
+test.describe('getAtlasMetadata', () => {
     test('excludes pds3_label, pds4_label, and raws_label while keeping all other fields sorted', () => {
         const record = {
             uri: 'atlas:pds4:mars_2020:perseverance:/bundle/file.img',
@@ -30,7 +30,7 @@ test.describe('getRecordMetadata', () => {
             archive: { size: 1234, md5: 'abc' },
         }
 
-        const result = getRecordMetadata(record)
+        const result = getAtlasMetadata(record)
         expect(Object.keys(result)).toEqual(['archive', 'gather', 'release_id', 'uri'])
         expect(Object.keys(result.archive)).toEqual(['md5', 'size'])
         expect(Object.keys(result.gather)).toEqual(['common', 'time'])
@@ -41,12 +41,12 @@ test.describe('getRecordMetadata', () => {
     })
 
     test('returns empty object when record only contains label branches or is empty', () => {
-        expect(getRecordMetadata({})).toEqual({})
-        expect(getRecordMetadata({ pds4_label: { a: 1 }, pds3_label: { b: 2 } })).toEqual({})
+        expect(getAtlasMetadata({})).toEqual({})
+        expect(getAtlasMetadata({ pds4_label: { a: 1 }, pds3_label: { b: 2 } })).toEqual({})
     })
 })
 
-test.describe('Record Metadata tree helpers', () => {
+test.describe('Atlas Metadata tree helpers', () => {
     test('isBranchNode treats plain objects and arrays of objects as branches, scalar arrays as leaves', () => {
         expect(isBranchNode({ mission: 'mro' })).toBe(true)
         expect(isBranchNode([{ class: 'crater', confidence: 0.9 }])).toBe(true)

@@ -12,14 +12,14 @@ import { VIEW_TABS, getVisibleViewTabs } from '../viewTabs'
 // View components
 import Overview from './Views/Overview/Overview'
 import ProductLabel from './Views/ProductLabel/ProductLabel'
-import RecordMetadata from './Views/RecordMetadata/RecordMetadata'
+import AtlasMetadata from './Views/AtlasMetadata/AtlasMetadata'
 import MLClassification from './Views/MLClassification/MLClassification'
 import RecordViewer, { RecordViewerOverlayProvider } from './Viewer/RecordViewer'
 
 const VIEW_COMPONENTS = {
     'overview': Overview,
     'product label': ProductLabel,
-    'record metadata': RecordMetadata,
+    'atlas metadata': AtlasMetadata,
     'ml classification': MLClassification,
 }
 
@@ -28,7 +28,7 @@ const VIEW_COMPONENTS = {
 const PANEL_WIDTHS = {
     'overview': { md: 770, lg: 770 },
     'product label': { md: 770, lg: 770 },
-    'record metadata': { md: 770, lg: 770 },
+    'atlas metadata': { md: 770, lg: 770 },
     'ml classification': { md: 600, lg: 600 },
 }
 
@@ -99,7 +99,7 @@ const Content = (props) => {
 
     // The label and metadata trees take the whole width on a phone.
     const showViewer = !(
-        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'record metadata')
+        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata')
     )
 
     return (
