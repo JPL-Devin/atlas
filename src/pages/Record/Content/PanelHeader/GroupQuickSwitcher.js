@@ -9,7 +9,6 @@ import ListSubheader from '@mui/material/ListSubheader'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Tooltip from '@mui/material/Tooltip'
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined'
 
 import { useRecordGroup } from '../Group/RecordGroupContext'
 import {
@@ -21,34 +20,34 @@ import {
 
 const useStyles = makeStyles((theme) => ({
     strip: {
-        display: 'flex',
+        display: 'grid',
+        gridTemplateColumns: '80px minmax(0, 1fr) 80px',
         alignItems: 'center',
-        gap: '6px',
+        columnGap: '8px',
         minHeight: '36px',
         padding: '4px 10px',
         background: theme.palette.swatches.grey.grey50 || theme.palette.swatches.grey.grey100,
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
         boxSizing: 'border-box',
-        flexWrap: 'wrap',
     },
-    label: {
-        display: 'inline-flex',
+    leftSlot: {
+        display: 'flex',
         alignItems: 'center',
-        gap: '4px',
-        fontSize: '11px',
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.04em',
-        color: theme.palette.swatches.grey.grey600,
-        flexShrink: 0,
-        '& .MuiSvgIcon-root': {
-            fontSize: '15px',
-        },
+        justifyContent: 'flex-start',
+        minWidth: 0,
     },
     selectControl: {
-        flex: 1,
-        minWidth: '180px',
-        maxWidth: '380px',
+        gridColumn: 2,
+        justifySelf: 'center',
+        width: '100%',
+        minWidth: 0,
+    },
+    rightSlot: {
+        gridColumn: 3,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        minWidth: 0,
     },
     select: {
         fontSize: '12px',
@@ -122,7 +121,6 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     allBtn: {
-        marginLeft: 'auto',
         flexShrink: 0,
         fontSize: '12px',
         lineHeight: '16px',
@@ -221,12 +219,40 @@ const GroupQuickSwitcher = () => {
 
     return (
         <div className={c.strip} aria-label="group product switcher">
-            <Tooltip title={`Ancillary group ${recordGroup.groupId}`} arrow>
-                <span className={c.label}>
-                    <LayersOutlinedIcon />
-                    Product
-                </span>
-            </Tooltip>
+            <div className={c.leftSlot}>
+                {availableEyes.length > 1 && (
+                    <div className={c.eyeGroup} role="group" aria-label="switch camera eye">
+                        {availableEyes.map((eye) => {
+                            const active = currentItem?.eye === eye
+                            const target = active
+                                ? null
+                                : findBestProductForEye(items, currentItem, eye)
+                            return (
+                                <Tooltip key={eye} title={`Switch to ${eye} eye`} arrow>
+                                    <span>
+                                        <Button
+                                            size="small"
+                                            className={`${c.eyeBtn} ${
+                                                active ? c.eyeBtnActive : ''
+                                            }`}
+                                            aria-label={`switch to ${eye} eye`}
+                                            aria-pressed={active}
+                                            disabled={!active && !target}
+                                            onClick={() => {
+                                                if (target) {
+                                                    recordGroup.switchProduct(target.uri)
+                                                }
+                                            }}
+                                        >
+                                            {EYE_SHORT[eye] || eye}
+                                        </Button>
+                                    </span>
+                                </Tooltip>
+                            )
+                        })}
+                    </div>
+                )}
+            </div>
 
             <FormControl size="small" className={c.selectControl}>
                 <Select
@@ -262,46 +288,19 @@ const GroupQuickSwitcher = () => {
                 </Select>
             </FormControl>
 
-            {availableEyes.length > 1 && (
-                <div className={c.eyeGroup} role="group" aria-label="switch camera eye">
-                    {availableEyes.map((eye) => {
-                        const active = currentItem?.eye === eye
-                        const target = active ? null : findBestProductForEye(items, currentItem, eye)
-                        return (
-                            <Tooltip key={eye} title={`Switch to ${eye} eye`} arrow>
-                                <span>
-                                    <Button
-                                        size="small"
-                                        className={`${c.eyeBtn} ${active ? c.eyeBtnActive : ''}`}
-                                        aria-label={`switch to ${eye} eye`}
-                                        aria-pressed={active}
-                                        disabled={!active && !target}
-                                        onClick={() => {
-                                            if (target) {
-                                                recordGroup.switchProduct(target.uri)
-                                            }
-                                        }}
-                                    >
-                                        {EYE_SHORT[eye] || eye}
-                                    </Button>
-                                </span>
-                            </Tooltip>
-                        )
-                    })}
-                </div>
-            )}
-
-            {recordViewTab !== 'product group' && (
-                <Button
-                    size="small"
-                    variant="outlined"
-                    className={c.allBtn}
-                    aria-label="open product group tab"
-                    onClick={recordGroup.openGroupTab}
-                >
-                    All {totalHits}
-                </Button>
-            )}
+            <div className={c.rightSlot}>
+                {recordViewTab !== 'product group' && (
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        className={c.allBtn}
+                        aria-label="open product group tab"
+                        onClick={recordGroup.openGroupTab}
+                    >
+                        All {totalHits}
+                    </Button>
+                )}
+            </div>
         </div>
     )
 }

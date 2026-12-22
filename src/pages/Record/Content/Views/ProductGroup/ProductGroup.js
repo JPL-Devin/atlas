@@ -399,13 +399,11 @@ const useStyles = makeStyles((theme) => ({
         flexShrink: 0,
         whiteSpace: 'nowrap',
     },
+    metaSep: {
+        color: theme.palette.swatches.grey.grey400,
+    },
     metaEye: {
         width: '36px',
-        flexShrink: 0,
-        textAlign: 'right',
-    },
-    metaGeom: {
-        width: '62px',
         flexShrink: 0,
         textAlign: 'right',
     },
@@ -1006,12 +1004,29 @@ const ProductGroup = ({ recordData }) => {
                                                             )}
                                                         </div>
                                                         <div className={c.metaLine}>
-                                                            <span
-                                                                className={c.shortName}
-                                                                title={item.shortName}
-                                                            >
-                                                                {item.shortName}
-                                                            </span>
+                                                            {(() => {
+                                                                const desc = item.shortName
+                                                                    ? item.shortName
+                                                                          .charAt(0)
+                                                                          .toUpperCase() +
+                                                                      item.shortName.slice(1)
+                                                                    : ''
+                                                                const geomLabel = getGeometryLabel(
+                                                                    item.geometry
+                                                                )
+                                                                return (
+                                                                    <span
+                                                                        className={c.shortName}
+                                                                        title={`${desc} | ${geomLabel}`}
+                                                                    >
+                                                                        {desc}
+                                                                        <span className={c.metaSep}>
+                                                                            {' | '}
+                                                                        </span>
+                                                                        {geomLabel}
+                                                                    </span>
+                                                                )
+                                                            })()}
                                                             <span className={c.metaTail}>
                                                                 {availableEyes.length > 1 && (
                                                                     <span className={c.metaEye}>
@@ -1023,11 +1038,6 @@ const ProductGroup = ({ recordData }) => {
                                                                               item.eye.slice(1)}
                                                                     </span>
                                                                 )}
-                                                                <span className={c.metaGeom}>
-                                                                    {getGeometryLabel(
-                                                                        item.geometry
-                                                                    )}
-                                                                </span>
                                                                 <span className={c.metaSize}>
                                                                     {item.size != null
                                                                         ? humanFileSize(item.size)
