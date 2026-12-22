@@ -218,6 +218,29 @@ test('groupAndDeduplicateProducts collapses instances by SIS §19.3 and sorts by
         includeThumbnails: true,
     })
     expect(withThumbs.map((i) => i.productType)).toEqual(['EDR', 'RAD', 'XYZ'])
+
+    // When right & left eye tie on sortKey in the same bucket (e.g. missing eye_type), left eye wins.
+    const monoStereoPair = normalizeGroupHits([
+        makeHit({
+            uri: 'atlas:fdr-right',
+            fileName: 'ZRF_0466_0708310369_776FDR_N0260756ZCAM08486_1100LMJ01.IMG',
+            productType: 'FDR',
+            eye: '',
+        }),
+        makeHit({
+            uri: 'atlas:fdr-left',
+            fileName: 'ZLF_0466_0708310369_776FDR_N0260756ZCAM08486_1100LMJ01.IMG',
+            productType: 'FDR',
+            eye: '',
+        }),
+    ])
+    const dedupedPair = groupAndDeduplicateProducts(monoStereoPair)
+    expect(dedupedPair).toHaveLength(1)
+    expect(dedupedPair[0].uri).toBe('atlas:fdr-left')
+    expect(dedupedPair[0].instances.map((inst) => inst.uri)).toEqual([
+        'atlas:fdr-left',
+        'atlas:fdr-right',
+    ])
 })
 
 test('findBestProductForEye picks matching productType and geometry in target eye', () => {

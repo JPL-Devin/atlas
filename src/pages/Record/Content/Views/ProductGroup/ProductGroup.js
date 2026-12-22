@@ -226,7 +226,7 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         alignItems: 'center',
         gap: '6px',
-        flexWrap: 'wrap',
+        minWidth: 0,
     },
     codeBadge: {
         fontFamily: 'monospace',
@@ -236,18 +236,32 @@ const useStyles = makeStyles((theme) => ({
         borderRadius: '2px',
         background: theme.palette.swatches.grey.grey150 || theme.palette.swatches.grey.grey200,
         color: theme.palette.swatches.grey.grey900,
+        flexShrink: 0,
     },
     codeBadgePrimary: {
         background: theme.palette.swatches.blue.blue50,
         color: theme.palette.accent.secondary,
     },
-    shortName: {
-        fontSize: '13px',
+    titleFilename: {
+        fontFamily: 'monospace',
+        fontSize: '12px',
         fontWeight: 500,
         color: theme.palette.text.primary,
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
+        minWidth: 0,
+        flex: 1,
+    },
+    shortName: {
+        fontSize: '11px',
+        fontWeight: 400,
+        color: theme.palette.swatches.grey.grey600,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        minWidth: 0,
+        flex: 1,
     },
     viewingTag: {
         fontSize: '10px',
@@ -339,18 +353,6 @@ const useStyles = makeStyles((theme) => ({
         borderRadius: '2px',
         padding: '0 1px',
     },
-    bestTag: {
-        fontSize: '9px',
-        fontWeight: 700,
-        textTransform: 'uppercase',
-        letterSpacing: '0.03em',
-        padding: '0 4px',
-        borderRadius: '2px',
-        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
-        background: theme.palette.swatches.grey.grey0,
-        color: theme.palette.swatches.grey.grey700,
-        flexShrink: 0,
-    },
     metaLine: {
         display: 'flex',
         alignItems: 'center',
@@ -411,6 +413,8 @@ const useStyles = makeStyles((theme) => ({
         width: '58px',
         flexShrink: 0,
         textAlign: 'right',
+        fontSize: '11px',
+        color: theme.palette.swatches.grey.grey600,
         fontVariantNumeric: 'tabular-nums',
     },
     cartBtn: {
@@ -889,9 +893,56 @@ const ProductGroup = ({ recordData }) => {
                                                                     {item.productType}
                                                                 </span>
                                                             </InstrumentTooltip>
-                                                            <span className={c.shortName}>
-                                                                {item.shortName}
-                                                            </span>
+                                                            {(() => {
+                                                                const parts =
+                                                                    splitM20FilenameHighlight(
+                                                                        item.filename
+                                                                    )
+                                                                return (
+                                                                    <span
+                                                                        className={c.titleFilename}
+                                                                        title={item.filename}
+                                                                    >
+                                                                        {parts ? (
+                                                                            <>
+                                                                                {parts.prefix}
+                                                                                <span
+                                                                                    className={
+                                                                                        c.fnProductType
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        parts.productType
+                                                                                    }
+                                                                                </span>
+                                                                                <span
+                                                                                    className={
+                                                                                        c.fnGeometry
+                                                                                    }
+                                                                                >
+                                                                                    {parts.geometry}
+                                                                                </span>
+                                                                                {item.isThumbnail ? (
+                                                                                    <span
+                                                                                        className={
+                                                                                            c.fnThumbnail
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            parts.thumbnail
+                                                                                        }
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    parts.thumbnail
+                                                                                )}
+                                                                                {parts.suffix}
+                                                                            </>
+                                                                        ) : (
+                                                                            item.filename
+                                                                        )}
+                                                                    </span>
+                                                                )
+                                                            })()}
                                                             {item.isThumbnail && (
                                                                 <span className={c.subtleTag}>
                                                                     Thumb
@@ -910,7 +961,7 @@ const ProductGroup = ({ recordData }) => {
                                                                                 : 'expand'
                                                                         } all ${
                                                                             item.instanceCount
-                                                                        } files sharing this product type, eye, and geometry. Highlighted characters show where filenames differ (e.g. tile, version, downsample, or compression).`,
+                                                                        } files sharing this product type and geometry. Highlighted characters show where filenames differ (e.g. eye, tile, version, downsample, or compression).`,
                                                                     }}
                                                                 >
                                                                     <button
@@ -955,56 +1006,12 @@ const ProductGroup = ({ recordData }) => {
                                                             )}
                                                         </div>
                                                         <div className={c.metaLine}>
-                                                            {(() => {
-                                                                const parts =
-                                                                    splitM20FilenameHighlight(
-                                                                        item.filename
-                                                                    )
-                                                                return (
-                                                                    <span
-                                                                        className={c.filename}
-                                                                        title={item.filename}
-                                                                    >
-                                                                        {parts ? (
-                                                                            <>
-                                                                                {parts.prefix}
-                                                                                <span
-                                                                                    className={
-                                                                                        c.fnProductType
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        parts.productType
-                                                                                    }
-                                                                                </span>
-                                                                                <span
-                                                                                    className={
-                                                                                        c.fnGeometry
-                                                                                    }
-                                                                                >
-                                                                                    {parts.geometry}
-                                                                                </span>
-                                                                                {item.isThumbnail ? (
-                                                                                    <span
-                                                                                        className={
-                                                                                            c.fnThumbnail
-                                                                                        }
-                                                                                    >
-                                                                                        {
-                                                                                            parts.thumbnail
-                                                                                        }
-                                                                                    </span>
-                                                                                ) : (
-                                                                                    parts.thumbnail
-                                                                                )}
-                                                                                {parts.suffix}
-                                                                            </>
-                                                                        ) : (
-                                                                            item.filename
-                                                                        )}
-                                                                    </span>
-                                                                )
-                                                            })()}
+                                                            <span
+                                                                className={c.shortName}
+                                                                title={item.shortName}
+                                                            >
+                                                                {item.shortName}
+                                                            </span>
                                                             <span className={c.metaTail}>
                                                                 {availableEyes.length > 1 && (
                                                                     <span className={c.metaEye}>
@@ -1067,7 +1074,6 @@ const ProductGroup = ({ recordData }) => {
                                                             const instChecked = selectedUris.has(
                                                                 inst.uri
                                                             )
-                                                            const isBest = inst.uri === item.uri
                                                             const diffRuns = splitFilenameByDiff(
                                                                 inst.filename,
                                                                 peerFilenames
@@ -1146,15 +1152,6 @@ const ProductGroup = ({ recordData }) => {
                                                                                     )
                                                                             )}
                                                                         </span>
-                                                                        {isBest && (
-                                                                            <span
-                                                                                className={
-                                                                                    c.bestTag
-                                                                                }
-                                                                            >
-                                                                                Best
-                                                                            </span>
-                                                                        )}
                                                                         {instActive && (
                                                                             <span
                                                                                 className={

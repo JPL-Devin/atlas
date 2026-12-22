@@ -381,6 +381,38 @@ export function getAvailableGeometries(items) {
     })
 }
 
+function getFilenameEyeRank(item) {
+    if (item?.eye === 'left') {
+        return 0
+    }
+    if (item?.eye === 'right') {
+        return 1
+    }
+    const name = String(item?.filename || '')
+    if (M20_SINGLE_FRAME_RE.test(name)) {
+        const ch = name[1]
+        if (ch === 'L') {
+            return 0
+        }
+        if (ch === 'R') {
+            return 1
+        }
+    }
+    return 2
+}
+
+function compareBucketInstances(a, b) {
+    const sortDiff = b.sortKey.localeCompare(a.sortKey)
+    if (sortDiff !== 0) {
+        return sortDiff
+    }
+    const eyeDiff = getFilenameEyeRank(a) - getFilenameEyeRank(b)
+    if (eyeDiff !== 0) {
+        return eyeDiff
+    }
+    return a.filename.localeCompare(b.filename)
+}
+
 // Filter and deduplicate by (productType, eye, geometry, isThumbnail), keeping the best SIS §19.3 instance.
 export function groupAndDeduplicateProducts(
     items,
@@ -415,7 +447,7 @@ export function groupAndDeduplicateProducts(
                 existing.best = item
             } else if (
                 existing.best.uri !== currentUri &&
-                item.sortKey.localeCompare(existing.best.sortKey) > 0
+                compareBucketInstances(item, existing.best) < 0
             ) {
                 existing.best = item
             }
@@ -423,10 +455,7 @@ export function groupAndDeduplicateProducts(
     }
 
     const result = [...buckets.entries()].map(([bucketKey, { best, instances }]) => {
-        const sortedInstances = [...instances].sort(
-            (a, b) =>
-                b.sortKey.localeCompare(a.sortKey) || a.filename.localeCompare(b.filename)
-        )
+        const sortedInstances = [...instances].sort(compareBucketInstances)
         return {
             ...best,
             bucketKey,
