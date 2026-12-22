@@ -71,7 +71,7 @@ const Record = () => {
     useEffect(() => {
         let cancelled = false
         setLoading(true)
-        Promise.resolve(dispatch(searchRecordByURI())).then(() => {
+        Promise.resolve(dispatch(searchRecordByURI(uri))).then(() => {
             if (!cancelled) {
                 setLoading(false)
             }
@@ -79,11 +79,11 @@ const Record = () => {
         return () => {
             cancelled = true
         }
-    }, [location.search])
+    }, [uri])
 
     // Query for different product versions
     useEffect(() => {
-        let cancelled = false
+        const controller = new AbortController()
         setVersions([])
         setActiveVersion(null)
         const pds_standard = getIn(recordData, ES_PATHS.pds_standard)
@@ -94,9 +94,12 @@ const Record = () => {
             const dsl = getVersionQuery(lidvid, recordData.uri)
             if (dsl) {
                 axios
-                    .post(`${domain}${endpoints.search}`, dsl, getHeader())
+                    .post(`${domain}${endpoints.search}`, dsl, {
+                        ...getHeader(),
+                        signal: controller.signal,
+                    })
                     .then((response) => {
-                        if (cancelled) {
+                        if (controller.signal.aborted) {
                             return
                         }
                         const nextVersions = getVersionOptions(
@@ -110,16 +113,21 @@ const Record = () => {
                         )
                         setVersions(nextVersions)
                     })
-                    .catch(() => {
-                        if (!cancelled) {
-                            setVersions([])
-                            setActiveVersion(null)
+                    .catch((err) => {
+                        if (
+                            controller.signal.aborted ||
+                            axios.isCancel?.(err) ||
+                            err?.name === 'CanceledError'
+                        ) {
+                            return
                         }
+                        setVersions([])
+                        setActiveVersion(null)
                     })
             }
         }
         return () => {
-            cancelled = true
+            controller.abort()
         }
     }, [JSON.stringify(recordData)])
 

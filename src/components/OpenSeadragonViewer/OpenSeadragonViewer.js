@@ -187,19 +187,33 @@ const useStyles = makeStyles((theme) => ({
 
 const CROSSFADE_MS = 280
 
-const preloadAndDecode = (url) =>
-    new Promise((resolve) => {
-        const img = new Image()
+const preloadAndDecode = (url) => {
+    const img = new Image()
+    let finished = false
+    const promise = new Promise((resolve) => {
         img.onload = () => {
+            finished = true
             if (typeof img.decode === 'function') {
                 img.decode().then(resolve, resolve)
             } else {
                 resolve()
             }
         }
-        img.onerror = () => resolve()
+        img.onerror = () => {
+            finished = true
+            resolve()
+        }
         img.src = url
     })
+    const cancel = () => {
+        img.onload = null
+        img.onerror = null
+        if (!finished) {
+            img.src = ''
+        }
+    }
+    return { promise, cancel }
+}
 
 const OpenSeadragonViewer = ({
     image,
@@ -397,7 +411,8 @@ const OpenSeadragonViewer = ({
             }
         }
 
-        preloadAndDecode(src).then(() => {
+        const preload = preloadAndDecode(src)
+        preload.promise.then(() => {
             if (cancelled || myLoadId !== loadIdRef.current) {
                 return
             }
@@ -414,7 +429,11 @@ const OpenSeadragonViewer = ({
 
         return () => {
             cancelled = true
+            preload.cancel()
             cleanupHandlers()
+            if (!settled) {
+                targetViewer.close()
+            }
         }
     }, [image && image.src, viewersReady])
 

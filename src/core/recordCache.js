@@ -43,25 +43,40 @@ export const clearRecordCache = () => {
 
 export const preloadRecordBrowseImage = (recordData) => {
     if (typeof Image === 'undefined' || !recordData) {
-        return
+        return () => {}
     }
     const releaseId = getIn(recordData, ES_PATHS.release_id)
     const browseUri = getIn(recordData, ES_PATHS.browse)
     if (!browseUri) {
-        return
+        return () => {}
     }
     const url = getPDSUrl(browseUri, releaseId)
     const ext = getExtension(url, true)
     if (!url || !IMAGE_EXTENSIONS.includes(ext) || preloadedImages.has(url)) {
-        return
+        return () => {}
     }
     preloadedImages.add(url)
     if (preloadedImages.size > MAX_CACHED_RECORDS * 2) {
         const oldest = preloadedImages.values().next().value
         preloadedImages.delete(oldest)
     }
+    let finished = false
     const img = new Image()
+    img.onload = () => {
+        finished = true
+    }
+    img.onerror = () => {
+        finished = true
+    }
     img.src = url
+    return () => {
+        img.onload = null
+        img.onerror = null
+        if (!finished) {
+            img.src = ''
+            preloadedImages.delete(url)
+        }
+    }
 }
 
 /**
@@ -74,8 +89,7 @@ export const prefetchRecord = (uri) => {
     }
     const cached = getCachedRecord(uri)
     if (cached) {
-        preloadRecordBrowseImage(cached)
-        return () => {}
+        return preloadRecordBrowseImage(cached)
     }
     if (inFlightPrefetches.has(uri)) {
         return () => {
@@ -88,6 +102,7 @@ export const prefetchRecord = (uri) => {
     }
 
     const controller = new AbortController()
+    let cancelImage = () => {}
     inFlightPrefetches.set(uri, controller)
 
     const dsl = {
@@ -117,7 +132,7 @@ export const prefetchRecord = (uri) => {
             const data = getIn(response, ['data', 'hits', 'hits', 0, '_source'], null)
             if (data && Object.keys(data).length > 0) {
                 setCachedRecord(uri, data)
-                preloadRecordBrowseImage(data)
+                cancelImage = preloadRecordBrowseImage(data)
             }
         })
         .catch(() => {
@@ -131,6 +146,7 @@ export const prefetchRecord = (uri) => {
 
     return () => {
         controller.abort()
+        cancelImage()
         if (inFlightPrefetches.get(uri) === controller) {
             inFlightPrefetches.delete(uri)
         }

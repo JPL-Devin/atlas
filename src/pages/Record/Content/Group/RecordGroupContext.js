@@ -41,12 +41,15 @@ export const RecordGroupProvider = ({ recordData, children }) => {
             return undefined
         }
 
-        let cancelled = false
+        const controller = new AbortController()
         const dsl = getGroupQuery(groupId)
         axios
-            .post(`${domain}${endpoints.search}`, dsl, getHeader())
+            .post(`${domain}${endpoints.search}`, dsl, {
+                ...getHeader(),
+                signal: controller.signal,
+            })
             .then((response) => {
-                if (cancelled) {
+                if (controller.signal.aborted) {
                     return
                 }
                 const hits = response?.data?.hits?.hits || []
@@ -67,21 +70,26 @@ export const RecordGroupProvider = ({ recordData, children }) => {
                     },
                 }))
             })
-            .catch(() => {
-                if (!cancelled) {
-                    setGroupCache((prev) => ({
-                        ...prev,
-                        [groupId]: {
-                            items: [],
-                            totalHits: 0,
-                            error: 'Could not load related group products.',
-                        },
-                    }))
+            .catch((err) => {
+                if (
+                    controller.signal.aborted ||
+                    axios.isCancel?.(err) ||
+                    err?.name === 'CanceledError'
+                ) {
+                    return
                 }
+                setGroupCache((prev) => ({
+                    ...prev,
+                    [groupId]: {
+                        items: [],
+                        totalHits: 0,
+                        error: 'Could not load related group products.',
+                    },
+                }))
             })
 
         return () => {
-            cancelled = true
+            controller.abort()
         }
     }, [groupId, cachedEntry])
 
