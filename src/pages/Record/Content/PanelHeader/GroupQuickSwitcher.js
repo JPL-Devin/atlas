@@ -20,33 +20,17 @@ import {
 
 const useStyles = makeStyles((theme) => ({
     strip: {
-        display: 'grid',
-        gridTemplateColumns: '80px minmax(0, 1fr) 80px',
+        display: 'flex',
         alignItems: 'center',
-        columnGap: '8px',
+        gap: '8px',
         minHeight: '36px',
         padding: '4px 10px',
         background: theme.palette.swatches.grey.grey50 || theme.palette.swatches.grey.grey100,
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
         boxSizing: 'border-box',
     },
-    leftSlot: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        minWidth: 0,
-    },
     selectControl: {
-        gridColumn: 2,
-        justifySelf: 'center',
-        width: '100%',
-        minWidth: 0,
-    },
-    rightSlot: {
-        gridColumn: 3,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
+        flex: 1,
         minWidth: 0,
     },
     select: {
@@ -219,41 +203,6 @@ const GroupQuickSwitcher = () => {
 
     return (
         <div className={c.strip} aria-label="group product switcher">
-            <div className={c.leftSlot}>
-                {availableEyes.length > 1 && (
-                    <div className={c.eyeGroup} role="group" aria-label="switch camera eye">
-                        {availableEyes.map((eye) => {
-                            const active = currentItem?.eye === eye
-                            const target = active
-                                ? null
-                                : findBestProductForEye(items, currentItem, eye)
-                            return (
-                                <Tooltip key={eye} title={`Switch to ${eye} eye`} arrow>
-                                    <span>
-                                        <Button
-                                            size="small"
-                                            className={`${c.eyeBtn} ${
-                                                active ? c.eyeBtnActive : ''
-                                            }`}
-                                            aria-label={`switch to ${eye} eye`}
-                                            aria-pressed={active}
-                                            disabled={!active && !target}
-                                            onClick={() => {
-                                                if (target) {
-                                                    recordGroup.switchProduct(target.uri)
-                                                }
-                                            }}
-                                        >
-                                            {EYE_SHORT[eye] || eye}
-                                        </Button>
-                                    </span>
-                                </Tooltip>
-                            )
-                        })}
-                    </div>
-                )}
-            </div>
-
             <FormControl size="small" className={c.selectControl}>
                 <Select
                     className={c.select}
@@ -288,19 +237,46 @@ const GroupQuickSwitcher = () => {
                 </Select>
             </FormControl>
 
-            <div className={c.rightSlot}>
-                {recordViewTab !== 'product group' && (
-                    <Button
-                        size="small"
-                        variant="outlined"
-                        className={c.allBtn}
-                        aria-label="open product group tab"
-                        onClick={recordGroup.openGroupTab}
-                    >
-                        All {totalHits}
-                    </Button>
-                )}
-            </div>
+            {availableEyes.length > 1 && (
+                <div className={c.eyeGroup} role="group" aria-label="switch camera eye">
+                    {availableEyes.map((eye) => {
+                        const active = currentItem?.eye === eye
+                        const target = active ? null : findBestProductForEye(items, currentItem, eye)
+                        return (
+                            <Tooltip key={eye} title={`Switch to ${eye} eye`} arrow>
+                                <span>
+                                    <Button
+                                        size="small"
+                                        className={`${c.eyeBtn} ${active ? c.eyeBtnActive : ''}`}
+                                        aria-label={`switch to ${eye} eye`}
+                                        aria-pressed={active}
+                                        disabled={!active && !target}
+                                        onClick={() => {
+                                            if (target) {
+                                                recordGroup.switchProduct(target.uri)
+                                            }
+                                        }}
+                                    >
+                                        {EYE_SHORT[eye] || eye}
+                                    </Button>
+                                </span>
+                            </Tooltip>
+                        )
+                    })}
+                </div>
+            )}
+
+            {recordViewTab !== 'product group' && (
+                <Button
+                    size="small"
+                    variant="outlined"
+                    className={c.allBtn}
+                    aria-label="open product group tab"
+                    onClick={recordGroup.openGroupTab}
+                >
+                    All {totalHits}
+                </Button>
+            )}
         </div>
     )
 }
