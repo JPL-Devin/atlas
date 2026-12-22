@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
@@ -31,6 +33,7 @@ import {
 } from '../../../../../core/recordGroups'
 import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb'
 import { LIGHT_COLORS } from '../../../filenameColors'
+import LabelActions from '../../PanelHeader/LabelActions'
 import PanelHeader from '../../PanelHeader/PanelHeader'
 import { useRecordGroup } from '../../Group/RecordGroupContext'
 
@@ -483,6 +486,8 @@ const useStyles = makeStyles((theme) => ({
 
 const ProductGroup = ({ recordData }) => {
     const c = useStyles()
+    const theme = useTheme()
+    const isNarrow = useMediaQuery(theme.breakpoints.down('md'))
     const recordGroup = useRecordGroup()
     const enableCart = getAppConfig().enableCart
 
@@ -605,7 +610,10 @@ const ProductGroup = ({ recordData }) => {
 
     return (
         <div className={c.ProductGroup}>
-            <PanelHeader recordData={recordData} />
+            <PanelHeader
+                recordData={recordData}
+                extraActions={!isNarrow ? <LabelActions recordData={recordData} /> : null}
+            />
             <div className={c.body}>
                 <div className={c.controls}>
                     <div className={c.topRow}>

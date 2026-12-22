@@ -33,19 +33,6 @@ const useStyles = makeStyles((theme) => ({
         flex: 1,
         minWidth: 0,
     },
-    select: {
-        fontSize: '12px',
-        background: theme.palette.swatches.grey.grey0,
-        '& .MuiSelect-select': {
-            padding: '4px 28px 4px 8px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-        },
-    },
     code: {
         fontFamily: 'monospace',
         fontWeight: 700,
@@ -56,6 +43,7 @@ const useStyles = makeStyles((theme) => ({
     desc: {
         fontSize: '12px',
         color: theme.palette.swatches.grey.grey700,
+        marginLeft: '6px',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
@@ -192,9 +180,7 @@ const GroupQuickSwitcher = () => {
             menuItems.push(
                 <MenuItem key={item.uri} value={item.uri} dense>
                     <span className={c.code}>{item.productType}</span>
-                    <span className={c.desc} style={{ marginLeft: 8 }}>
-                        {item.shortName}
-                    </span>
+                    <span className={c.desc}>{item.shortName}</span>
                     {hint && <span className={c.metaHint}>{hint}</span>}
                 </MenuItem>
             )
@@ -205,7 +191,18 @@ const GroupQuickSwitcher = () => {
         <div className={c.strip} aria-label="group product switcher">
             <FormControl size="small" className={c.selectControl}>
                 <Select
-                    className={c.select}
+                    sx={(theme) => ({
+                        fontSize: '12px',
+                        background: theme.palette.swatches.grey.grey0,
+                        '& .MuiSelect-select': {
+                            padding: '4px 28px 4px 8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        },
+                    })}
                     value={selectedValue}
                     displayEmpty
                     onChange={(e) => recordGroup.switchProduct(e.target.value)}
