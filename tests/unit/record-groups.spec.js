@@ -9,9 +9,11 @@ import {
     getGroupQuery,
     getProductTypeMeta,
     getRecordGroupId,
+    getSisCategoryDescription,
     groupAndDeduplicateProducts,
     normalizeGroupHits,
     parseM20FilenameTraits,
+    splitM20FilenameHighlight,
 } from '../../src/core/recordGroups'
 import { getVisibleViewTabs } from '../../src/pages/Record/viewTabs'
 
@@ -126,6 +128,18 @@ test('parseM20FilenameTraits reads geometry, thumbnail flag, and SIS §19.3 sort
         'ZLF_0466_0708310369_776EDR_T0260756ZCAM08486_1100LMJ01.IMG'
     )
     expect(thumb.isThumbnailFromName).toBe(true)
+
+    expect(
+        splitM20FilenameHighlight('ZLF_0466_0708310369_776RASLN0260756ZCAM08486_1100LMJ03.IMG')
+    ).toEqual({
+        prefix: 'ZLF_0466_0708310369_776',
+        productType: 'RAS',
+        geometry: 'L',
+        thumbnail: 'N',
+        suffix: '0260756ZCAM08486_1100LMJ03.IMG',
+    })
+    expect(splitM20FilenameHighlight('short_name.img')).toBeNull()
+    expect(getSisCategoryDescription('Radiometric')).toContain('Radiometrically calibrated')
 })
 
 test('groupAndDeduplicateProducts collapses instances by SIS §19.3 and sorts by category', () => {

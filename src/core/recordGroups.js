@@ -21,6 +21,27 @@ export const SIS_CATEGORY_ORDER = [
     'Other',
 ]
 
+export const SIS_CATEGORY_DESCRIPTIONS = {
+    EDR: 'Experiment Data Records — raw or decompanded images as downlinked from the spacecraft before radiometric calibration (M20 Camera SIS §17).',
+    FDR: 'Full Data Records — reassembled full-frame images combining subframes or tiles prior to higher-level calibration.',
+    Radiometric: 'Radiometrically calibrated images corrected for flat-field, dark current, and radiance or I/F reflectance units.',
+    Color: 'Color-corrected and white-balanced RGB products derived from Bayer-pattern or multi-filter observations.',
+    Correlation: 'Stereo correlation products including disparity maps and sub-pixel match outputs between left and right stereo pairs.',
+    XYZ: '3D surface coordinate maps giving X, Y, Z positions in rover or site coordinates for each stereo-matched pixel.',
+    Range: 'Distance maps measuring the range from the camera or rover to each point on the Martian surface.',
+    'Surface Normal': 'Unit surface normal vector maps (U, V, W) describing local terrain orientation at each pixel.',
+    Slope: 'Terrain slope maps derived from 3D surface geometry for rover traversability and science analysis.',
+    Reachability: 'Robotic arm reachability maps indicating where the turret instruments can safely contact the surface.',
+    Roughness: 'Surface roughness maps quantifying local height variation for mobility and instrument placement.',
+    Goodness: 'Goodness-of-fit and quality assessment maps evaluating stereo and robotic-arm placement reliability.',
+    Miscellaneous: 'Supporting masks, shadow maps, angle maps, and mosaic bookkeeping products.',
+    Other: 'Additional Mars 2020 products outside the primary camera SIS Table 17-2 categories.',
+}
+
+export function getSisCategoryDescription(category) {
+    return SIS_CATEGORY_DESCRIPTIONS[category] || SIS_CATEGORY_DESCRIPTIONS.Other
+}
+
 // Primary end-user products per M2020 Camera Data Products SIS (JPL D-99960, Table 17-1 / 17-2).
 export const SIS_PRIMARY_PRODUCT_TYPES = new Set([
     'EDR',
@@ -157,6 +178,21 @@ export function parseM20FilenameTraits(filename) {
         geometry: GEOMETRY_CODES[geomChar] || 'raw',
         isThumbnailFromName: thumbChar === 'T',
         sortKey: stem.slice(-8),
+    }
+}
+
+// Split an M20 single-frame filename so product type (pos 24-26) and geometry (pos 27) can be highlighted.
+export function splitM20FilenameHighlight(filename) {
+    const name = String(filename || '').trim()
+    if (!M20_SINGLE_FRAME_RE.test(name)) {
+        return null
+    }
+    return {
+        prefix: name.slice(0, 23),
+        productType: name.slice(23, 26),
+        geometry: name.slice(26, 27),
+        thumbnail: name.slice(27, 28),
+        suffix: name.slice(28),
     }
 }
 
