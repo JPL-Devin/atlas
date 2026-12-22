@@ -13,6 +13,7 @@ import {
     groupAndDeduplicateProducts,
     normalizeGroupHits,
     parseM20FilenameTraits,
+    splitFilenameByDiff,
     splitM20FilenameHighlight,
 } from '../../src/core/recordGroups'
 import { getVisibleViewTabs } from '../../src/pages/Record/viewTabs'
@@ -185,10 +186,22 @@ test('groupAndDeduplicateProducts collapses instances by SIS §19.3 and sorts by
         eye: 'left',
         includeThumbnails: false,
     })
-    // Radiometric comes before XYZ in SIS Table 17-2; RAD collapses v1+v2 to v2.
+    // Radiometric comes before XYZ in SIS Table 17-2; RAD collapses v1+v2 to v2 and keeps both instances.
     expect(dedupedLeft.map((i) => [i.productType, i.uri, i.instanceCount])).toEqual([
         ['RAD', 'atlas:rad-v2', 2],
         ['XYZ', 'atlas:xyz', 1],
+    ])
+    expect(dedupedLeft[0].instances.map((inst) => inst.uri)).toEqual([
+        'atlas:rad-v2',
+        'atlas:rad-v1',
+    ])
+
+    // splitFilenameByDiff marks only the differing characters across sibling instances.
+    const radPeers = dedupedLeft[0].instances.map((inst) => inst.filename)
+    expect(splitFilenameByDiff(radPeers[0], radPeers)).toEqual([
+        { text: 'ZLF_0466_0708310369_776RAD_N0260756ZCAM08486_1100LMJ0', diff: false },
+        { text: '2', diff: true },
+        { text: '.IMG', diff: false },
     ])
 
     // If the user is currently viewing v1, keep v1 as the representative.

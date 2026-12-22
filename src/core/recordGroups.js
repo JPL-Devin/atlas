@@ -422,12 +422,41 @@ export function groupAndDeduplicateProducts(
         }
     }
 
-    const result = [...buckets.values()].map(({ best, instances }) => ({
-        ...best,
-        instanceCount: instances.length,
-    }))
+    const result = [...buckets.entries()].map(([bucketKey, { best, instances }]) => {
+        const sortedInstances = [...instances].sort(
+            (a, b) =>
+                b.sortKey.localeCompare(a.sortKey) || a.filename.localeCompare(b.filename)
+        )
+        return {
+            ...best,
+            bucketKey,
+            instanceCount: sortedInstances.length,
+            instances: sortedInstances,
+        }
+    })
 
     return result.sort(compareGroupItems)
+}
+
+// Split a filename into contiguous runs marking characters that differ from peer filenames.
+export function splitFilenameByDiff(filename, peerFilenames) {
+    const name = String(filename || '')
+    const peers = (peerFilenames || []).map((p) => String(p || '')).filter(Boolean)
+    if (!name || peers.length <= 1) {
+        return name ? [{ text: name, diff: false }] : []
+    }
+    const runs = []
+    for (let i = 0; i < name.length; i += 1) {
+        const ch = name[i]
+        const differs = peers.some((peer) => peer[i] !== ch)
+        const last = runs[runs.length - 1]
+        if (last && last.diff === differs) {
+            last.text += ch
+        } else {
+            runs.push({ text: ch, diff: differs })
+        }
+    }
+    return runs
 }
 
 // Find the closest matching product in the target eye (same productType & geometry if possible).

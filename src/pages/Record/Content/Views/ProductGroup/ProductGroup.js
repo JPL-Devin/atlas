@@ -14,6 +14,8 @@ import Tooltip from '@mui/material/Tooltip'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
 import ClearIcon from '@mui/icons-material/Clear'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
 import SearchIcon from '@mui/icons-material/Search'
 
 import { getAppConfig } from '../../../../../core/appConfig'
@@ -24,6 +26,7 @@ import {
     getGeometryLabel,
     getSisCategoryDescription,
     groupAndDeduplicateProducts,
+    splitFilenameByDiff,
     splitM20FilenameHighlight,
 } from '../../../../../core/recordGroups'
 import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb'
@@ -267,6 +270,87 @@ const useStyles = makeStyles((theme) => ({
         color: theme.palette.swatches.grey.grey600,
         flexShrink: 0,
     },
+    instanceToggleBtn: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '1px',
+        fontSize: '10px',
+        fontWeight: 700,
+        padding: '0 4px 0 5px',
+        lineHeight: '16px',
+        borderRadius: '2px',
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        background: theme.palette.swatches.grey.grey100,
+        color: theme.palette.accent.secondary,
+        cursor: 'pointer',
+        flexShrink: 0,
+        fontFamily: 'inherit',
+        '& .MuiSvgIcon-root': {
+            fontSize: '13px',
+        },
+        '&:hover': {
+            borderColor: theme.palette.accent.main,
+            background: theme.palette.swatches.blue.blue50,
+            color: theme.palette.accent.main,
+        },
+    },
+    instanceToggleBtnActive: {
+        borderColor: theme.palette.accent.main,
+        background: theme.palette.swatches.blue.blue50,
+        color: theme.palette.accent.main,
+    },
+    instanceList: {
+        background: theme.palette.swatches.grey.grey50,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderLeft: `3px solid ${theme.palette.swatches.blue.blue200 || theme.palette.accent.main}`,
+        marginLeft: '14px',
+    },
+    instanceRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '4px 14px 4px 8px',
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey150 || theme.palette.swatches.grey.grey200}`,
+        '&:last-child': {
+            borderBottom: 'none',
+        },
+        '&:hover': {
+            background: theme.palette.swatches.grey.grey100,
+        },
+    },
+    instanceRowActive: {
+        background: theme.palette.swatches.blue.blue50,
+        '&:hover': {
+            background: theme.palette.swatches.blue.blue50,
+        },
+    },
+    instanceMain: {
+        flex: 1,
+        minWidth: 0,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        cursor: 'pointer',
+    },
+    fnDiff: {
+        fontWeight: 700,
+        color: '#9A3412',
+        background: 'rgba(234, 88, 12, 0.14)',
+        borderRadius: '2px',
+        padding: '0 1px',
+    },
+    bestTag: {
+        fontSize: '9px',
+        fontWeight: 700,
+        textTransform: 'uppercase',
+        letterSpacing: '0.03em',
+        padding: '0 4px',
+        borderRadius: '2px',
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        background: theme.palette.swatches.grey.grey0,
+        color: theme.palette.swatches.grey.grey700,
+        flexShrink: 0,
+    },
     metaLine: {
         display: 'flex',
         alignItems: 'center',
@@ -413,6 +497,19 @@ const ProductGroup = ({ recordData }) => {
     const [categoryFilter, setCategoryFilter] = useState('all')
     const [includeThumbnails, setIncludeThumbnails] = useState(Boolean(currentItem?.isThumbnail))
     const [selectedUris, setSelectedUris] = useState(() => new Set())
+    const [expandedBuckets, setExpandedBuckets] = useState(() => new Set())
+
+    const toggleBucket = (bucketKey) => {
+        setExpandedBuckets((prev) => {
+            const next = new Set(prev)
+            if (next.has(bucketKey)) {
+                next.delete(bucketKey)
+            } else {
+                next.add(bucketKey)
+            }
+            return next
+        })
+    }
 
     const thumbnailCount = useMemo(() => items.filter((i) => i.isThumbnail).length, [items])
 
@@ -727,181 +824,392 @@ const ProductGroup = ({ recordData }) => {
                                         const isActive = item.uri === currentUri
                                         const inCart = cartUris.has(item.uri)
                                         const checked = selectedUris.has(item.uri)
+                                        const bucketKey = item.bucketKey || item.uri
+                                        const hasInstances =
+                                            item.instanceCount > 1 &&
+                                            Array.isArray(item.instances) &&
+                                            item.instances.length > 1
+                                        const isExpanded =
+                                            hasInstances && expandedBuckets.has(bucketKey)
+                                        const peerFilenames = isExpanded
+                                            ? item.instances.map((inst) => inst.filename)
+                                            : []
                                         return (
-                                            <div
-                                                key={item.uri}
-                                                className={`${c.row} ${isActive ? c.rowActive : ''}`}
-                                            >
-                                                {enableCart && (
-                                                    <Checkbox
-                                                        size="small"
-                                                        checked={checked}
-                                                        onChange={() => toggleUri(item.uri)}
-                                                        inputProps={{
-                                                            'aria-label': `select ${item.productType} ${item.eye}`,
-                                                        }}
-                                                    />
-                                                )}
+                                            <React.Fragment key={bucketKey}>
                                                 <div
-                                                    className={c.rowMain}
-                                                    role="button"
-                                                    tabIndex={0}
-                                                    onClick={() =>
-                                                        recordGroup.switchProduct(item.uri)
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter' || e.key === ' ') {
-                                                            e.preventDefault()
+                                                    className={`${c.row} ${isActive ? c.rowActive : ''}`}
+                                                >
+                                                    {enableCart && (
+                                                        <Checkbox
+                                                            size="small"
+                                                            checked={checked}
+                                                            onChange={() => toggleUri(item.uri)}
+                                                            inputProps={{
+                                                                'aria-label': `select ${item.productType} ${item.eye}`,
+                                                            }}
+                                                        />
+                                                    )}
+                                                    <div
+                                                        className={c.rowMain}
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={() =>
                                                             recordGroup.switchProduct(item.uri)
                                                         }
-                                                    }}
-                                                >
-                                                    <div className={c.rowTitleLine}>
-                                                        <InstrumentTooltip
-                                                            placement="top"
-                                                            infos={{
-                                                                id: `pt-${item.productType}`,
-                                                                name: item.productType,
-                                                                fullName: item.shortName,
-                                                                type: item.category,
-                                                                blurb:
-                                                                    item.description ||
-                                                                    item.shortName,
-                                                            }}
-                                                        >
-                                                            <span
-                                                                className={`${c.codeBadge} ${
-                                                                    item.isPrimary
-                                                                        ? c.codeBadgePrimary
-                                                                        : ''
-                                                                }`}
-                                                            >
-                                                                {item.productType}
-                                                            </span>
-                                                        </InstrumentTooltip>
-                                                        <span className={c.shortName}>
-                                                            {item.shortName}
-                                                        </span>
-                                                        {item.isThumbnail && (
-                                                            <span className={c.subtleTag}>
-                                                                Thumb
-                                                            </span>
-                                                        )}
-                                                        {item.instanceCount > 1 && (
+                                                        onKeyDown={(e) => {
+                                                            if (
+                                                                e.key === 'Enter' ||
+                                                                e.key === ' '
+                                                            ) {
+                                                                e.preventDefault()
+                                                                recordGroup.switchProduct(item.uri)
+                                                            }
+                                                        }}
+                                                    >
+                                                        <div className={c.rowTitleLine}>
                                                             <InstrumentTooltip
                                                                 placement="top"
                                                                 infos={{
-                                                                    id: `inst-${item.uri}`,
-                                                                    name: `${item.instanceCount} matching files`,
-                                                                    type: 'M20 SIS §19.3',
-                                                                    blurb: `Multiple tiles or versions share this product type, eye, and geometry. Showing the best instance by last-8-character filename ordering.`,
+                                                                    id: `pt-${item.productType}`,
+                                                                    name: item.productType,
+                                                                    fullName: item.shortName,
+                                                                    type: item.category,
+                                                                    blurb:
+                                                                        item.description ||
+                                                                        item.shortName,
                                                                 }}
                                                             >
-                                                                <span className={c.subtleTag}>
-                                                                    ×{item.instanceCount}
+                                                                <span
+                                                                    className={`${c.codeBadge} ${
+                                                                        item.isPrimary
+                                                                            ? c.codeBadgePrimary
+                                                                            : ''
+                                                                    }`}
+                                                                >
+                                                                    {item.productType}
                                                                 </span>
                                                             </InstrumentTooltip>
-                                                        )}
-                                                        {isActive && (
-                                                            <span className={c.viewingTag}>
-                                                                Viewing
+                                                            <span className={c.shortName}>
+                                                                {item.shortName}
                                                             </span>
-                                                        )}
-                                                    </div>
-                                                    <div className={c.metaLine}>
-                                                        {(() => {
-                                                            const parts =
-                                                                splitM20FilenameHighlight(
-                                                                    item.filename
-                                                                )
-                                                            return (
-                                                                <span
-                                                                    className={c.filename}
-                                                                    title={item.filename}
+                                                            {item.isThumbnail && (
+                                                                <span className={c.subtleTag}>
+                                                                    Thumb
+                                                                </span>
+                                                            )}
+                                                            {hasInstances && (
+                                                                <InstrumentTooltip
+                                                                    placement="top"
+                                                                    infos={{
+                                                                        id: `inst-${bucketKey}`,
+                                                                        name: `${item.instanceCount} matching files`,
+                                                                        type: 'M20 SIS §19.3',
+                                                                        blurb: `Click to ${
+                                                                            isExpanded
+                                                                                ? 'hide'
+                                                                                : 'expand'
+                                                                        } all ${
+                                                                            item.instanceCount
+                                                                        } files sharing this product type, eye, and geometry. Highlighted characters show where filenames differ (e.g. tile, version, downsample, or compression).`,
+                                                                    }}
                                                                 >
-                                                                    {parts ? (
-                                                                        <>
-                                                                            {parts.prefix}
-                                                                            <span
-                                                                                className={
-                                                                                    c.fnProductType
-                                                                                }
-                                                                            >
-                                                                                {parts.productType}
-                                                                            </span>
-                                                                            <span
-                                                                                className={
-                                                                                    c.fnGeometry
-                                                                                }
-                                                                            >
-                                                                                {parts.geometry}
-                                                                            </span>
-                                                                            {item.isThumbnail ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        className={`${c.instanceToggleBtn} ${
+                                                                            isExpanded
+                                                                                ? c.instanceToggleBtnActive
+                                                                                : ''
+                                                                        }`}
+                                                                        aria-expanded={isExpanded}
+                                                                        aria-label={`${
+                                                                            isExpanded
+                                                                                ? 'Collapse'
+                                                                                : 'Expand'
+                                                                        } ${item.instanceCount} instances of ${item.productType}`}
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation()
+                                                                            toggleBucket(bucketKey)
+                                                                        }}
+                                                                        onKeyDown={(e) => {
+                                                                            if (
+                                                                                e.key === 'Enter' ||
+                                                                                e.key === ' '
+                                                                            ) {
+                                                                                e.stopPropagation()
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        ×{item.instanceCount}
+                                                                        {isExpanded ? (
+                                                                            <KeyboardArrowDownIcon />
+                                                                        ) : (
+                                                                            <KeyboardArrowRightIcon />
+                                                                        )}
+                                                                    </button>
+                                                                </InstrumentTooltip>
+                                                            )}
+                                                            {isActive && (
+                                                                <span className={c.viewingTag}>
+                                                                    Viewing
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className={c.metaLine}>
+                                                            {(() => {
+                                                                const parts =
+                                                                    splitM20FilenameHighlight(
+                                                                        item.filename
+                                                                    )
+                                                                return (
+                                                                    <span
+                                                                        className={c.filename}
+                                                                        title={item.filename}
+                                                                    >
+                                                                        {parts ? (
+                                                                            <>
+                                                                                {parts.prefix}
                                                                                 <span
                                                                                     className={
-                                                                                        c.fnThumbnail
+                                                                                        c.fnProductType
                                                                                     }
                                                                                 >
                                                                                     {
-                                                                                        parts.thumbnail
+                                                                                        parts.productType
                                                                                     }
                                                                                 </span>
-                                                                            ) : (
-                                                                                parts.thumbnail
-                                                                            )}
-                                                                            {parts.suffix}
-                                                                        </>
-                                                                    ) : (
-                                                                        item.filename
+                                                                                <span
+                                                                                    className={
+                                                                                        c.fnGeometry
+                                                                                    }
+                                                                                >
+                                                                                    {parts.geometry}
+                                                                                </span>
+                                                                                {item.isThumbnail ? (
+                                                                                    <span
+                                                                                        className={
+                                                                                            c.fnThumbnail
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            parts.thumbnail
+                                                                                        }
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    parts.thumbnail
+                                                                                )}
+                                                                                {parts.suffix}
+                                                                            </>
+                                                                        ) : (
+                                                                            item.filename
+                                                                        )}
+                                                                    </span>
+                                                                )
+                                                            })()}
+                                                            <span className={c.metaTail}>
+                                                                {availableEyes.length > 1 && (
+                                                                    <span className={c.metaEye}>
+                                                                        {item.eye === 'mono'
+                                                                            ? 'Mono'
+                                                                            : item.eye
+                                                                                  .charAt(0)
+                                                                                  .toUpperCase() +
+                                                                              item.eye.slice(1)}
+                                                                    </span>
+                                                                )}
+                                                                <span className={c.metaGeom}>
+                                                                    {getGeometryLabel(
+                                                                        item.geometry
                                                                     )}
                                                                 </span>
-                                                            )
-                                                        })()}
-                                                        <span className={c.metaTail}>
-                                                            {availableEyes.length > 1 && (
-                                                                <span className={c.metaEye}>
-                                                                    {item.eye === 'mono'
-                                                                        ? 'Mono'
-                                                                        : item.eye
-                                                                              .charAt(0)
-                                                                              .toUpperCase() +
-                                                                          item.eye.slice(1)}
+                                                                <span className={c.metaSize}>
+                                                                    {item.size != null
+                                                                        ? humanFileSize(item.size)
+                                                                        : '—'}
                                                                 </span>
-                                                            )}
-                                                            <span className={c.metaGeom}>
-                                                                {getGeometryLabel(item.geometry)}
                                                             </span>
-                                                            <span className={c.metaSize}>
-                                                                {item.size != null
-                                                                    ? humanFileSize(item.size)
-                                                                    : '—'}
-                                                            </span>
-                                                        </span>
+                                                        </div>
                                                     </div>
+                                                    {enableCart &&
+                                                        (inCart ? (
+                                                            <span className={c.inCartTag}>
+                                                                <CheckCircleOutlineIcon />
+                                                                In cart
+                                                            </span>
+                                                        ) : (
+                                                            <Button
+                                                                size="small"
+                                                                variant="outlined"
+                                                                className={c.cartBtn}
+                                                                startIcon={
+                                                                    <AddShoppingCartIcon fontSize="small" />
+                                                                }
+                                                                aria-label={`add ${item.productType} to cart`}
+                                                                onClick={() =>
+                                                                    recordGroup.addItemsToCart(item)
+                                                                }
+                                                            >
+                                                                Cart
+                                                            </Button>
+                                                        ))}
                                                 </div>
-                                                {enableCart &&
-                                                    (inCart ? (
-                                                        <span className={c.inCartTag}>
-                                                            <CheckCircleOutlineIcon />
-                                                            In cart
-                                                        </span>
-                                                    ) : (
-                                                        <Button
-                                                            size="small"
-                                                            variant="outlined"
-                                                            className={c.cartBtn}
-                                                            startIcon={
-                                                                <AddShoppingCartIcon fontSize="small" />
-                                                            }
-                                                            aria-label={`add ${item.productType} to cart`}
-                                                            onClick={() =>
-                                                                recordGroup.addItemsToCart(item)
-                                                            }
-                                                        >
-                                                            Cart
-                                                        </Button>
-                                                    ))}
-                                            </div>
+                                                {isExpanded && (
+                                                    <div
+                                                        className={c.instanceList}
+                                                        role="region"
+                                                        aria-label={`${item.productType} instances`}
+                                                    >
+                                                        {item.instances.map((inst) => {
+                                                            const instActive =
+                                                                inst.uri === currentUri
+                                                            const instInCart = cartUris.has(
+                                                                inst.uri
+                                                            )
+                                                            const instChecked = selectedUris.has(
+                                                                inst.uri
+                                                            )
+                                                            const isBest = inst.uri === item.uri
+                                                            const diffRuns = splitFilenameByDiff(
+                                                                inst.filename,
+                                                                peerFilenames
+                                                            )
+                                                            return (
+                                                                <div
+                                                                    key={inst.uri}
+                                                                    className={`${c.instanceRow} ${
+                                                                        instActive
+                                                                            ? c.instanceRowActive
+                                                                            : ''
+                                                                    }`}
+                                                                >
+                                                                    {enableCart && (
+                                                                        <Checkbox
+                                                                            size="small"
+                                                                            checked={instChecked}
+                                                                            onChange={() =>
+                                                                                toggleUri(inst.uri)
+                                                                            }
+                                                                            inputProps={{
+                                                                                'aria-label': `select ${inst.filename}`,
+                                                                            }}
+                                                                        />
+                                                                    )}
+                                                                    <div
+                                                                        className={c.instanceMain}
+                                                                        role="button"
+                                                                        tabIndex={0}
+                                                                        onClick={() =>
+                                                                            recordGroup.switchProduct(
+                                                                                inst.uri
+                                                                            )
+                                                                        }
+                                                                        onKeyDown={(e) => {
+                                                                            if (
+                                                                                e.key === 'Enter' ||
+                                                                                e.key === ' '
+                                                                            ) {
+                                                                                e.preventDefault()
+                                                                                recordGroup.switchProduct(
+                                                                                    inst.uri
+                                                                                )
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        <span
+                                                                            className={c.filename}
+                                                                            title={inst.filename}
+                                                                        >
+                                                                            {diffRuns.map(
+                                                                                (run, idx) =>
+                                                                                    run.diff ? (
+                                                                                        <span
+                                                                                            key={
+                                                                                                idx
+                                                                                            }
+                                                                                            className={
+                                                                                                c.fnDiff
+                                                                                            }
+                                                                                        >
+                                                                                            {
+                                                                                                run.text
+                                                                                            }
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <React.Fragment
+                                                                                            key={
+                                                                                                idx
+                                                                                            }
+                                                                                        >
+                                                                                            {
+                                                                                                run.text
+                                                                                            }
+                                                                                        </React.Fragment>
+                                                                                    )
+                                                                            )}
+                                                                        </span>
+                                                                        {isBest && (
+                                                                            <span
+                                                                                className={
+                                                                                    c.bestTag
+                                                                                }
+                                                                            >
+                                                                                Best
+                                                                            </span>
+                                                                        )}
+                                                                        {instActive && (
+                                                                            <span
+                                                                                className={
+                                                                                    c.viewingTag
+                                                                                }
+                                                                            >
+                                                                                Viewing
+                                                                            </span>
+                                                                        )}
+                                                                        <span
+                                                                            className={c.metaSize}
+                                                                        >
+                                                                            {inst.size != null
+                                                                                ? humanFileSize(
+                                                                                      inst.size
+                                                                                  )
+                                                                                : '—'}
+                                                                        </span>
+                                                                    </div>
+                                                                    {enableCart &&
+                                                                        (instInCart ? (
+                                                                            <span
+                                                                                className={
+                                                                                    c.inCartTag
+                                                                                }
+                                                                            >
+                                                                                <CheckCircleOutlineIcon />
+                                                                                In cart
+                                                                            </span>
+                                                                        ) : (
+                                                                            <Button
+                                                                                size="small"
+                                                                                variant="outlined"
+                                                                                className={
+                                                                                    c.cartBtn
+                                                                                }
+                                                                                startIcon={
+                                                                                    <AddShoppingCartIcon fontSize="small" />
+                                                                                }
+                                                                                aria-label={`add ${inst.filename} to cart`}
+                                                                                onClick={() =>
+                                                                                    recordGroup.addItemsToCart(
+                                                                                        inst
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                Cart
+                                                                            </Button>
+                                                                        ))}
+                                                                </div>
+                                                            )
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </React.Fragment>
                                         )
                                     })}
                                 </div>
