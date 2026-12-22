@@ -2618,15 +2618,15 @@ export const queryFilexRegex = (regex, page, options = {}) => {
             signal: options.signal,
             timeout: 30000,
         })
-        const timedOut = response.status === 504 || response.status === 408 || response.data?.timed_out === true
-        if (!isCacheableSearchResponse(response) || !Number.isFinite(response.data?.hits?.total?.value)) {
+        const { status, data } = response
+        const timedOut = status === 504 || status === 408 || data?.timed_out === true
+        const total = data?.hits?.total?.value
+        const hits = data?.hits?.hits ?? []
+        if (status < 200 || status >= 300 || timedOut || data?.error ||
+            data?._shards?.failed > 0 || !Number.isFinite(total) || !Array.isArray(hits)) {
             throw Object.assign(new Error('Atlas URI search failed'), { timedOut })
         }
-        return {
-            hits: response.data.hits.hits,
-            total: response.data.hits.total.value,
-            query,
-        }
+        return { hits, total, query }
     }
 }
 

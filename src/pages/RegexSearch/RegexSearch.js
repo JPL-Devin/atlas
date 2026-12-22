@@ -167,6 +167,7 @@ export default function RegexSearch() {
     const location = useLocation()
     const search = readRegexSearch(location.search)
     const inputRef = useRef(null)
+    const resultsRef = useRef(null)
     const [attempt, setAttempt] = useState(0)
     const [response, setResponse] = useState(null)
     const [spinnerKey, setSpinnerKey] = useState(null)
@@ -225,6 +226,10 @@ export default function RegexSearch() {
         setHelp(false)
         run({ pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
     }
+    const changePage = (_, next) => {
+        resultsRef.current.scrollIntoView({ block: 'start' })
+        navigate(regexSearchPath({ ...search, page: next }))
+    }
     const copy = async () => {
         const copied = await copyToClipboard(new URL(href, window.location.href).href)
         setFeedback(copied ? 'Search link copied.' : 'Could not copy the link. You can copy it from the address bar.')
@@ -260,7 +265,7 @@ export default function RegexSearch() {
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
             onRun={run} onCopy={copy} onHelp={() => setHelp(true)} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}>
-            <section className="regex-card regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
+            <section ref={resultsRef} className="regex-card regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
                 <header className="regex-results-head">
                     <div><h2 id="regex-results-title">Results</h2>
                         {visibleData && <span>{FORMAT.format(total)} indexed {total === 1 ? 'match' : 'matches'}</span>}
@@ -294,7 +299,7 @@ export default function RegexSearch() {
                         </ul> : <p className="regex-no-page">No matching URIs on this page.</p>}
                         <footer className="regex-pagination">
                             <div><Pagination count={pages} page={Math.min(page, pages)} size="small" shape="rounded" disabled={loading}
-                                onChange={(_, next) => navigate(regexSearchPath({ ...search, page: next }))} />
+                                onChange={changePage} />
                             <span>{REGEX_PAGE_SIZE} per page</span></div>
                             <p>Browse up to {FORMAT.format(REGEX_HIT_LIMIT)} hits ({REGEX_HIT_LIMIT / REGEX_PAGE_SIZE} pages). Narrow your pattern to reach other matches.</p>
                         </footer>
@@ -315,9 +320,11 @@ export default function RegexSearch() {
                             <PatternExamples onExample={useExample} />
                         </>}
                     </div>}
-                    {loading && spinnerKey === requestKey && <div className="regex-loading" role="status">
-                        <CircularProgress size={36} aria-label="Searching archive URIs" />
-                        <strong>Searching archive URIs</strong><span>Archive searches can take 15 seconds or longer.</span>
+                    {loading && spinnerKey === requestKey && <div className="regex-loading">
+                        <div className="regex-loading-status" role="status">
+                            <CircularProgress size={36} aria-label="Searching archive URIs" />
+                            <strong>Searching archive URIs</strong><span>Archive searches can take 15 seconds or longer.</span>
+                        </div>
                     </div>}
                 </div>
             </section>

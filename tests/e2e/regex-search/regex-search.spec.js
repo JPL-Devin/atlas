@@ -68,6 +68,59 @@ test('restores deep-linked options and requests no more than the first 10,000 hi
     expect(requests.at(-1).from).toBe(9800)
 })
 
+test('keeps the results card the same height while loading a filtered zero-hit search', async ({ page }) => {
+    let release
+    const slow = new Promise((resolve) => { release = resolve })
+    await page.route(/_search/, async (route) => {
+        await slow
+        return route.fulfill({ json: {
+            timed_out: false, _shards: { failed: 0 }, hits: { total: { value: 0, relation: 'eq' } },
+        } })
+    })
+    await page.goto('/regex-search')
+    await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const card = page.getByRole('region', { name: 'Results' })
+    const { height } = await card.boundingBox()
+    await page.getByLabel(/URI pattern/).fill(String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`)
+    await page.getByRole('button', { name: 'Run search' }).click()
+    try {
+        await expect(page.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeVisible()
+        expect((await card.boundingBox()).height).toBe(height)
+    } finally {
+        release()
+    }
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('scrolls the delayed spinner into view when paging from the bottom of a long list', async ({ page }) => {
+    const hits = Array.from({ length: 200 }, (_, i) => ({
+        _source: { ...fileHit._source, uri: uri.replace('collection.xml', `collection-${i}.xml`) },
+    }))
+    let release
+    const slow = new Promise((resolve) => { release = resolve })
+    await page.route(/_search/, async (route) => {
+        if (route.request().postDataJSON().from === 200) {
+            await slow
+            return route.fulfill({ json: results([fileHit], 201) })
+        }
+        return route.fulfill({ json: results(hits, 201) })
+    })
+    await page.goto('/regex-search?pattern=collection.*')
+    const next = page.getByRole('button', { name: 'Go to page 2' })
+    await next.scrollIntoViewIfNeeded()
+    await expect(page.getByRole('heading', { name: 'Results' })).not.toBeInViewport()
+    await next.click()
+    try {
+        await expect(page.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeInViewport()
+    } finally {
+        release()
+    }
+    await expect(page.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'true')
+    await expect(page.getByRole('button', { name: /^collection.xml/ })).toBeInViewport()
+})
+
 test('delays a circular loader, shows timeout and request errors, and retries the same search', async ({ page }) => {
     const requests = []
     let release

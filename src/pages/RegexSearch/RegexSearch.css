@@ -139,7 +139,11 @@
 .regex-results-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 11px; }
 .regex-results-head h2, .regex-details h2 { margin: 0; font: 750 16px Inter, PublicSans, sans-serif; }
 .regex-results-head > div span { color: var(--regex-deep); font-size: 13px; font-weight: 700; }
-.regex-result-body { position: relative; min-height: 280px; }
+.regex-result-body {
+    --regex-state-height: 316px;
+    position: relative;
+    min-height: var(--regex-state-height);
+}
 .regex-count-note {
     display: flex;
     align-items: center;
@@ -193,8 +197,9 @@
 .regex-pagination p { margin: 7px 0 2px; }
 .regex-pagination .MuiPaginationItem-root.Mui-selected { background: var(--regex-pale); color: var(--regex-deep); }
 
-.regex-empty, .regex-loading {
-    min-height: 280px;
+.regex-empty, .regex-loading-status {
+    box-sizing: border-box;
+    min-height: var(--regex-state-height);
     display: flex;
     flex-direction: column;
     align-items: center;
