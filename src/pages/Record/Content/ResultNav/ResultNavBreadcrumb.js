@@ -16,7 +16,6 @@ import { PRESET_PARAM } from '../../../../config/filterPresets'
 import {
     archiveExplorerUrl,
     isNewTabClick,
-    openRecordInNewTab,
     openUrlInNewTab,
 } from '../../../../components/ContextMenu/ContextMenu'
 import { getSearchURL } from '../../../Search/Panels/FiltersPanel/subcomponents/FilterList/FilterList'
@@ -197,17 +196,17 @@ const ResultNavBreadcrumb = () => {
                             aria-busy={nav.loadingPrev}
                             disabled={!nav.canPrev}
                             onClick={(e) => {
-                                if (isNewTabClick(e) && nav.prev?.uri) {
+                                if (isNewTabClick(e)) {
                                     e.preventDefault()
-                                    openRecordInNewTab(nav.prev.uri)
+                                    nav.goPrev({ newTab: true })
                                     return
                                 }
                                 nav.goPrev()
                             }}
                             onAuxClick={(e) => {
-                                if (e.button === 1 && nav.prev?.uri) {
+                                if (e.button === 1) {
                                     e.preventDefault()
-                                    openRecordInNewTab(nav.prev.uri)
+                                    nav.goPrev({ newTab: true })
                                 }
                             }}
                         >
@@ -284,17 +283,17 @@ const ResultNavBreadcrumb = () => {
                             aria-busy={nav.loadingNext}
                             disabled={!nav.canNext}
                             onClick={(e) => {
-                                if (isNewTabClick(e) && nav.next?.uri) {
+                                if (isNewTabClick(e)) {
                                     e.preventDefault()
-                                    openRecordInNewTab(nav.next.uri)
+                                    nav.goNext({ newTab: true })
                                     return
                                 }
                                 nav.goNext()
                             }}
                             onAuxClick={(e) => {
-                                if (e.button === 1 && nav.next?.uri) {
+                                if (e.button === 1) {
                                     e.preventDefault()
-                                    openRecordInNewTab(nav.next.uri)
+                                    nav.goNext({ newTab: true })
                                 }
                             }}
                         >
