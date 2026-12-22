@@ -12,12 +12,14 @@ import { VIEW_TABS, getVisibleViewTabs } from '../viewTabs'
 // View components
 import Overview from './Views/Overview/Overview'
 import ProductLabel from './Views/ProductLabel/ProductLabel'
+import AtlasMetadata from './Views/AtlasMetadata/AtlasMetadata'
 import MLClassification from './Views/MLClassification/MLClassification'
 import RecordViewer, { RecordViewerOverlayProvider } from './Viewer/RecordViewer'
 
 const VIEW_COMPONENTS = {
     'overview': Overview,
     'product label': ProductLabel,
+    'atlas metadata': AtlasMetadata,
     'ml classification': MLClassification,
 }
 
@@ -26,6 +28,7 @@ const VIEW_COMPONENTS = {
 const PANEL_WIDTHS = {
     'overview': { md: 770, lg: 770 },
     'product label': { md: 770, lg: 770 },
+    'atlas metadata': { md: 770, lg: 770 },
     'ml classification': { md: 600, lg: 600 },
 }
 
@@ -57,7 +60,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading } = props
+    const { recordData, versions, activeVersion, loading, transitioning } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -94,8 +97,10 @@ const Content = (props) => {
     const [overlay, setOverlay] = useState({})
     const registerOverlay = useCallback((next) => setOverlay(next || {}), [])
 
-    // The label tree takes the whole width on a phone.
-    const showViewer = !(isNarrow && recordViewTab === 'product label')
+    // The label and metadata trees take the whole width on a phone.
+    const showViewer = !(
+        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata')
+    )
 
     return (
         <div
@@ -118,7 +123,12 @@ const Content = (props) => {
                         />
                     </RecordViewerOverlayProvider>
                     {showViewer && (
-                        <RecordViewer recordData={recordData} loading={loading} overlay={overlay} />
+                        <RecordViewer
+                            recordData={recordData}
+                            loading={loading}
+                            transitioning={transitioning}
+                            overlay={overlay}
+                        />
                     )}
                 </div>
             </div>
@@ -129,6 +139,7 @@ const Content = (props) => {
 Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
 }
 
 export default Content

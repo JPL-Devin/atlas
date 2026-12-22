@@ -1,0 +1,22 @@
+{
+  "regular": {
+    "name": "Regular",
+    "type": "Product kind",
+    "blurb": "Standard full-resolution science or engineering data product."
+  },
+  "thumbnail": {
+    "name": "Thumbnail",
+    "type": "Product kind",
+    "blurb": "Reduced-resolution preview or sub-sampled thumbnail image downlinked for rapid tactical assessment."
+  },
+  "miscellaneous": {
+    "name": "Miscellaneous",
+    "type": "Product kind",
+    "blurb": "Ancillary, calibration, diagnostic, or non-standard data product outside the primary image series."
+  },
+  "model": {
+    "name": "Model",
+    "type": "Product kind",
+    "blurb": "Derived 3D terrain mesh, elevation model, or geometric surface reconstruction product."
+  }
+}

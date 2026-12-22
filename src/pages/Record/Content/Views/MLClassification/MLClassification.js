@@ -22,6 +22,7 @@ import { ES_PATHS } from '../../../../../core/constants.js'
 import { useViewerOverlay } from '../../Viewer/RecordViewer'
 import MLLayers from './subcomponents/MLLayers/MLLayers'
 import PanelHeader from '../../PanelHeader/PanelHeader'
+import RecordSlide from '../../ResultNav/RecordSlide'
 
 const useStyles = makeStyles((theme) => ({
     panel: {
@@ -96,24 +97,28 @@ const MLClassification = (props) => {
         return state.getIn(['data', DATA_TAG])
     }).toJS()
     const release_id = getIn(recordData, ES_PATHS.release_id)
+    const dataURI = getIn(
+        recordData,
+        'gather.machine_learning.classification.related.overlay.uri'
+    )
 
     useEffect(() => {
-        const dataURI = getIn(
-            recordData,
-            'gather.machine_learning.classification.related.overlay.uri'
-        )
-        if (Object.keys(mlClassificationData).length === 0) {
+        let cancelled = false
+        dispatch(setData(DATA_TAG, {}))
+        if (dataURI) {
             getRedirectedUrl(getPDSUrl(dataURI, release_id))
                 .then((url) => {
-                    dispatch(getDataByURI(DATA_TAG, url, release_id, true))
+                    if (!cancelled) {
+                        dispatch(getDataByURI(DATA_TAG, url, release_id, true))
+                    }
                 })
-                .catch((err) => {})
+                .catch(() => {})
         }
-        // On unmount
         return () => {
+            cancelled = true
             dispatch(setData(DATA_TAG, {}))
         }
-    }, [])
+    }, [dataURI, release_id, dispatch])
 
     useEffect(() => {
         const features = mlClassificationData.features
@@ -200,25 +205,27 @@ const MLClassification = (props) => {
                     </Tooltip>
                 }
             />
-            <div className={c.body}>
-                <MLLayers
-                    features={features}
-                    featuresOn={featuresOn}
-                    classes={checkedClasses}
-                    model={model}
-                    onChange={(type, state) => {
-                        switch (type) {
-                            case 'classes':
-                                setCheckedClasses(state)
-                                break
-                            case 'confidence':
-                                setConfidence(state)
-                                break
-                            default:
-                        }
-                    }}
-                />
-            </div>
+            <RecordSlide fill>
+                <div className={c.body}>
+                    <MLLayers
+                        features={features}
+                        featuresOn={featuresOn}
+                        classes={checkedClasses}
+                        model={model}
+                        onChange={(type, state) => {
+                            switch (type) {
+                                case 'classes':
+                                    setCheckedClasses(state)
+                                    break
+                                case 'confidence':
+                                    setConfidence(state)
+                                    break
+                                default:
+                            }
+                        }}
+                    />
+                </div>
+            </RecordSlide>
         </div>
     )
 }

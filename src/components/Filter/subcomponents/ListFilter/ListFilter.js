@@ -11,6 +11,13 @@ import Skeleton from '@mui/material/Skeleton'
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
 import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../../core/constants.js'
 import { getIn } from '../../../../core/utils.js'
+import { getAppInstanceKey } from '../../../../core/appConfig.js'
+import { getSharedMissionKey } from '../../../../config/recordDetail'
+import {
+    SUPPORTED_BLURB_FILTERS,
+    getFilterBlurbInfos,
+} from '../../../../core/blurbs.js'
+import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
 
 const useStyles = makeStyles((theme) => ({
     ListFilter: {
@@ -105,6 +112,29 @@ const ListFilter = (props) => {
     facet = facet ? facet.toJS() : {}
     const facetsStatus = useSelector((state) => state.getIn(['facetsStatus', filterKey]))
 
+    const hasBlurbSupport = SUPPORTED_BLURB_FILTERS.has(filterKey)
+    const needsMissionScope = hasBlurbSupport && filterKey !== 'gather.common.mission'
+    const missionFacets = useSelector((state) =>
+        needsMissionScope ? state.getIn(['activeFilters', 'gather.common.mission', 'facets']) : null
+    )
+    const selectedMissions = React.useMemo(() => {
+        if (!needsMissionScope || !missionFacets) {
+            return []
+        }
+        const list = missionFacets.toJS ? missionFacets.toJS() : missionFacets
+        const instanceKey = getAppInstanceKey()
+        const active = []
+        ;(Array.isArray(list) ? list : []).forEach((f) => {
+            const stateObj = f?.state || {}
+            Object.keys(stateObj).forEach((k) => {
+                if (!k.startsWith('__') && stateObj[k] === true) {
+                    active.push(getSharedMissionKey(k, instanceKey))
+                }
+            })
+        })
+        return active
+    }, [needsMissionScope, missionFacets])
+
     const visibleFields = facet.fields || []
     // Values from a previous search are shown dimmed until this search's counts arrive
     const isStale = facetsStatus == null || facetsStatus === facetsStatuses.LOADING
@@ -122,7 +152,35 @@ const ListFilter = (props) => {
                 {visibleFields.length > 0
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
-                          return (
+                          const short = getShortDisplayName(field.key)
+                          const lookupKey =
+                              filterKey === 'gather.common.mission'
+                                  ? getSharedMissionKey(field.key, getAppInstanceKey())
+                                  : field.key
+                          const resolvedInfos = hasBlurbSupport
+                              ? getFilterBlurbInfos(
+                                    filterKey,
+                                    lookupKey,
+                                    selectedMissions.length ? selectedMissions : null
+                                )
+                              : []
+                          const tooltipInfos = hasBlurbSupport
+                              ? resolvedInfos.length > 0
+                                  ? resolvedInfos
+                                  : [
+                                        {
+                                            id: field.key,
+                                            name: long,
+                                            missions:
+                                                filterKey === 'gather.common.mission'
+                                                    ? []
+                                                    : selectedMissions,
+                                            matchedKey: field.key,
+                                        },
+                                    ]
+                              : []
+                          const hasTooltip = tooltipInfos.length > 0
+                          const row = (
                               <li
                                   className={clsx(c.listItem, {
                                       [c.listItemZero]: field.doc_count === 0,
@@ -145,16 +203,32 @@ const ListFilter = (props) => {
                                       color="default"
                                       checked={getIn(facet, ['state', field.key], false)}
                                       size="small"
-                                      title="Select"
+                                      title={hasTooltip ? undefined : 'Select'}
                                       aria-label="select"
                                   />
                                   <span className={c.label}>
-                                      <div className={c.name} title={long}>
-                                          {getShortDisplayName(field.key)}
+                                      <div className={c.name} title={hasTooltip ? undefined : long}>
+                                          {short}
                                       </div>
                                       <div className={c.count}>({field.doc_count})</div>
                                   </span>
                               </li>
+                          )
+                          return hasTooltip ? (
+                              <InstrumentTooltip
+                                  key={idx}
+                                  infos={tooltipInfos}
+                                  showMission={
+                                      selectedMissions.length === 0 ||
+                                      filterKey === 'gather.common.spacecraft'
+                                  }
+                                  placement="right"
+                                  enterDelay={250}
+                              >
+                                  {row}
+                              </InstrumentTooltip>
+                          ) : (
+                              row
                           )
                       })
                     : facetsStatus === facetsStatuses.LOADING

@@ -13,6 +13,7 @@ import {
     URL_SORT_PARAMS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { getCachedRecord, setCachedRecord } from '../../recordCache'
 import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     buildGeoBoundsQuery,
@@ -48,6 +49,7 @@ let pendingCachedReplay = null
 // Everything but `from`, so in-flight page loads of the current search still apply
 let currentSearchSignature = null
 let resultsAbortController = null
+let recordAbortController = null
 const getSearchSignature = (dsl) => JSON.stringify({ ...dsl, from: undefined })
 
 const getCachedSearch = (key) => {
@@ -130,6 +132,7 @@ let flatActions = [
     'SET_LABEL_DATA',
     'SET_RECORD_VIEW_TAB',
     'SET_RECORD_FILENAME_PART',
+    'SET_LAST_VIEWED_RECORD_URI',
 
     // ================= FILE-EXPLORER RELATED =================
     'ADD_FILEX_COLUMN',
@@ -1496,6 +1499,15 @@ export const searchRecordByURI = (uri) => {
             const urlParams = new URLSearchParams(window.location.search)
             uri = urlParams.get('uri')
         }
+
+        const cached = getCachedRecord(uri)
+        if (cached) {
+            recordAbortController?.abort()
+            recordAbortController = null
+            dispatch(setRecordData(cached))
+            return Promise.resolve(cached)
+        }
+
         // Make query
         const query = {
             bool: {
@@ -1517,15 +1529,28 @@ export const searchRecordByURI = (uri) => {
             size: 1,
         }
 
+        recordAbortController?.abort()
+        recordAbortController = new AbortController()
+        const { signal } = recordAbortController
+
         // Returned so callers can tell a pending record from an unresolvable one.
         return axios
-            .post(`${domain}${endpoints.search}`, dsl, getHeader())
+            .post(`${domain}${endpoints.search}`, dsl, { ...getHeader(), signal })
             .then((response) => {
+                if (signal.aborted) {
+                    return
+                }
                 const newRecordData = getIn(response, ['data', 'hits', 'hits', 0, '_source'], {})
 
+                if (Object.keys(newRecordData).length > 0) {
+                    setCachedRecord(uri, newRecordData)
+                }
                 dispatch(setRecordData(newRecordData))
             })
             .catch((err) => {
+                if (signal.aborted || axios.isCancel?.(err) || err?.name === 'CanceledError') {
+                    return
+                }
                 console.error('searchRecordByURI - DSL Error')
                 console.dir(err)
             })
@@ -1829,6 +1854,15 @@ export const setRecordData = (recordData) => {
         type: ACTIONS.SET_RECORD_DATA,
         payload: {
             recordData,
+        },
+    }
+}
+
+export const setLastViewedRecordUri = (uri) => {
+    return {
+        type: ACTIONS.SET_LAST_VIEWED_RECORD_URI,
+        payload: {
+            uri: uri || null,
         },
     }
 }

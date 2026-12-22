@@ -1,12 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
-import PropTypes from 'prop-types'
 import axios from 'axios'
 
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 
 import { searchRecordByURI, setRecordData } from '../../core/redux/actions/actions'
@@ -14,9 +10,10 @@ import { ES_PATHS, domain, endpoints } from '../../core/constants'
 import { getIn, getHeader } from '../../core/utils'
 import { getAppConfig } from '../../core/appConfig'
 import { getVersionQuery, getVersionOptions } from '../../core/recordVersions'
+import { getResultHitUri } from '../../core/recordResultNav'
 
 import Content from './Content/Content'
-import Footer from './Footer/Footer'
+import { RecordResultNavProvider } from './Content/ResultNav/ResultNavContext'
 
 const useStyles = makeStyles((theme) => ({
     Record: {
@@ -26,9 +23,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const Record = (props) => {
-    const { width } = props
-
+const Record = () => {
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Record | PDS-IMG`
     }, [])
@@ -45,9 +40,26 @@ const Record = (props) => {
     const recordData = useSelector((state) => {
         return state.get('recordData')
     }).toJS()
+    const results = useSelector((state) => state.get('results'))
+
+    const uri = useMemo(() => new URLSearchParams(location.search).get('uri'), [location.search])
+
+    const previewRecord = useMemo(() => {
+        if (!uri || !Array.isArray(results)) {
+            return null
+        }
+        const hit = results.find((h) => getResultHitUri(h) === uri)
+        return hit?._source || null
+    }, [uri, results])
+
+    const recordMatchesUri =
+        !uri ||
+        getIn(recordData, ES_PATHS.source) === uri ||
+        getIn(recordData, ES_PATHS.uri) === uri
+    const transitioning = loading && !recordMatchesUri
+    const effectiveRecordData = transitioning ? previewRecord || {} : recordData
 
     useEffect(() => {
-        if (Object.keys(recordData).length === 0) dispatch(searchRecordByURI())
         // On unmount
         return () => {
             dispatch(setRecordData({}))
@@ -56,8 +68,16 @@ const Record = (props) => {
 
     // `uri` lives in the query string, so the record refetches when it changes.
     useEffect(() => {
+        let cancelled = false
         setLoading(true)
-        Promise.resolve(dispatch(searchRecordByURI())).then(() => setLoading(false))
+        Promise.resolve(dispatch(searchRecordByURI())).then(() => {
+            if (!cancelled) {
+                setLoading(false)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
     }, [location.search])
 
     // Query for different product versions
@@ -104,13 +124,15 @@ const Record = (props) => {
 
     return (
         <div className={c.Record}>
-            <Content
-                recordData={recordData}
-                versions={versions}
-                activeVersion={activeVersion}
-                loading={loading}
-            />
-            {/*<Footer />*/}
+            <RecordResultNavProvider>
+                <Content
+                    recordData={effectiveRecordData}
+                    versions={versions}
+                    activeVersion={activeVersion}
+                    loading={loading}
+                    transitioning={transitioning}
+                />
+            </RecordResultNavProvider>
         </div>
     )
 }

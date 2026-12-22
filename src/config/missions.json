@@ -1,0 +1,126 @@
+{
+  "artemis2": {
+    "name": "Artemis II",
+    "type": "Crewed lunar flyby",
+    "blurb": "NASA's first crewed Artemis mission around the Moon aboard the Orion spacecraft, capturing Earth, Moon, and spacecraft imagery with optical navigation and external engineering cameras."
+  },
+  "cas": {
+    "name": "Cassini-Huygens",
+    "type": "Saturn orbiter",
+    "blurb": "NASA/ESA/ASI mission that orbited Saturn from 2004 to 2017, imaging Saturn, its rings, Titan, Enceladus, and icy satellites with ISS, VIMS, and RADAR."
+  },
+  "ch1": {
+    "name": "Chandrayaan-1",
+    "type": "Lunar orbiter",
+    "blurb": "ISRO's first lunar orbiter (2008–2009), carrying NASA's Moon Mineralogy Mapper (M3) imaging spectrometer to map lunar surface composition and water-bearing minerals."
+  },
+  "clem": {
+    "name": "Clementine",
+    "type": "Lunar orbiter",
+    "blurb": "1994 BMDO/NASA lunar mapping mission that produced the first global multispectral digital map of the Moon across ultraviolet, visible, near-infrared, and long-wave infrared bands."
+  },
+  "go": {
+    "name": "Galileo",
+    "type": "Jupiter orbiter",
+    "blurb": "NASA mission that orbited Jupiter from 1995 to 2003, studying the Jovian atmosphere, rings, and Galilean moons (Io, Europa, Ganymede, and Callisto) with SSI and NIMS."
+  },
+  "juno": {
+    "name": "Juno",
+    "type": "Jupiter orbiter",
+    "blurb": "NASA New Frontiers polar orbiter studying Jupiter's interior, magnetosphere, polar cyclones, and Galilean moons, carrying the JunoCam visible-light imager."
+  },
+  "lcro": {
+    "name": "LCROSS",
+    "fullName": "Lunar Crater Observation and Sensing Satellite",
+    "type": "Lunar impactor",
+    "blurb": "2009 NASA mission that impacted the permanently shadowed Cabeus crater near the lunar south pole and observed the ejecta plume in visible, infrared, and ultraviolet wavelengths to confirm water ice."
+  },
+  "lo": {
+    "name": "Lunar Orbiter",
+    "type": "Lunar orbiter series",
+    "blurb": "Series of five NASA photographic orbiters (1966–1967) that mapped 99% of the Moon's surface on film to select Apollo landing sites, later digitized for PDS archival."
+  },
+  "lro": {
+    "name": "Lunar Reconnaissance Orbiter",
+    "type": "Lunar orbiter",
+    "blurb": "NASA orbiter operating at the Moon since 2009, mapping lunar topography, lighting, volatiles, and permanently shadowed regions; Atlas archives LAMP far-UV data."
+  },
+  "mars_2020": {
+    "name": "Mars 2020",
+    "type": "Mars rover",
+    "blurb": "NASA mission exploring Jezero Crater with the Perseverance rover and Ingenuity helicopter to seek signs of ancient microbial life and cache rock and regolith samples."
+  },
+  "mer": {
+    "name": "Mars Exploration Rovers",
+    "type": "Twin Mars rovers",
+    "blurb": "NASA's twin rovers Spirit (Gusev Crater) and Opportunity (Meridiani Planum), which operated from 2004 to 2018 investigating the history of water on Mars."
+  },
+  "mess": {
+    "name": "MESSENGER",
+    "fullName": "Mercury Surface, Space Environment, Geochemistry, and Ranging",
+    "type": "Mercury orbiter",
+    "blurb": "NASA Discovery mission that orbited Mercury from 2011 to 2015, completing the first global multispectral and topographic mapping of the innermost planet."
+  },
+  "mgn": {
+    "name": "Magellan",
+    "type": "Venus radar orbiter",
+    "blurb": "NASA orbiter (1990–1994) that penetrated Venus's thick cloud deck with synthetic aperture radar to map 98% of the planet's surface at high resolution."
+  },
+  "mgs": {
+    "name": "Mars Global Surveyor",
+    "type": "Mars orbiter",
+    "blurb": "NASA orbiter (1997–2006) that mapped Mars globally for nearly a decade, capturing high-resolution Mars Orbiter Camera (MOC) imagery of gullies, layered terrain, and weather."
+  },
+  "mpf": {
+    "name": "Mars Pathfinder",
+    "type": "Mars lander & rover",
+    "blurb": "1997 NASA Discovery mission that landed the Carl Sagan Memorial Station and the Sojourner rover in Ares Vallis, demonstrating airbag landing and mobile surface exploration."
+  },
+  "mro": {
+    "name": "Mars Reconnaissance Orbiter",
+    "type": "Mars orbiter",
+    "blurb": "NASA orbiter studying Mars since 2006 with ultra-high-resolution HiRISE imaging, wide-area CTX context mapping, and daily global MARCI weather monitoring."
+  },
+  "msl": {
+    "name": "Mars Science Laboratory",
+    "type": "Mars rover",
+    "blurb": "NASA mission operating the Curiosity rover in Gale Crater since 2012, investigating Mount Sharp's sedimentary strata to assess Mars's past habitability."
+  },
+  "nsyt": {
+    "name": "InSight",
+    "fullName": "Interior Exploration using Seismic Investigations, Geodesy and Heat Transport",
+    "type": "Mars lander",
+    "blurb": "NASA Discovery lander (2018–2022) in Elysium Planitia that studied Mars's deep interior using seismology and heat-flow measurements, supported by IDC and ICC cameras."
+  },
+  "ody": {
+    "name": "2001 Mars Odyssey",
+    "type": "Mars orbiter",
+    "blurb": "Longest-operating spacecraft at Mars (since 2001), carrying the THEMIS thermal infrared and visible imager to map surface mineralogy, thermal inertia, and water ice."
+  },
+  "phx": {
+    "name": "Phoenix",
+    "type": "Mars polar lander",
+    "blurb": "2008 NASA Scout lander in Mars's north polar plains (Vastitas Borealis) that excavated shallow subsurface water ice and studied polar soil chemistry and meteorology."
+  },
+  "psyche": {
+    "name": "Psyche",
+    "type": "Asteroid orbiter",
+    "blurb": "NASA Discovery mission en route to the metal-rich main-belt asteroid 16 Psyche, carrying a twin-camera Multispectral Imager to map surface composition and topography."
+  },
+  "scalpss": {
+    "name": "SCALPSS",
+    "fullName": "Stereo Cameras for Lunar Plume-Surface Studies",
+    "type": "Lunar lander payload",
+    "blurb": "NASA CLPS stereo camera suite flown on commercial lunar landers (including Firefly Blue Ghost 1) to image rocket-plume interactions and crater formation during touchdown."
+  },
+  "vgr": {
+    "name": "Voyager",
+    "type": "Outer planets flyby",
+    "blurb": "Twin NASA spacecraft launched in 1977 that performed the Grand Tour flybys of Jupiter, Saturn, Uranus, and Neptune before entering interstellar space."
+  },
+  "vik": {
+    "name": "Viking",
+    "type": "Mars orbiters & landers",
+    "blurb": "Twin NASA orbiter-lander missions (1976–1982) that produced the first global orbital image mosaics of Mars and the first sustained surface imagery from Chryse and Utopia Planitiae."
+  }
+}

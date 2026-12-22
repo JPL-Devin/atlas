@@ -176,7 +176,7 @@ export const isNewTabClick = (e) => e != null && (e.ctrlKey || e.metaKey || e.bu
 export const isModifiedClick = (e) => e != null && (isNewTabClick(e) || e.shiftKey || e.altKey)
 
 // Shared click handling for elements that navigate to a record page
-export const recordClickHandlers = (uri, navigate, extraParams) => {
+export const recordClickHandlers = (uri, navigate, extraParams, navOptions) => {
     const params = extraParams ? `&${extraParams}` : ''
     return {
         onClick: (e) => {
@@ -185,7 +185,7 @@ export const recordClickHandlers = (uri, navigate, extraParams) => {
                 e.preventDefault()
                 window.open(`${recordPageUrl(uri)}${params}`, '_blank')
             } else {
-                navigate(`${HASH_PATHS.record}?uri=${uri}${params}`)
+                navigate(`${HASH_PATHS.record}?uri=${uri}${params}`, navOptions)
             }
         },
         onAuxClick: (e) => {

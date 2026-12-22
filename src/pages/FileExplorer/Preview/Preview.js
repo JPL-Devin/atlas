@@ -47,6 +47,9 @@ import ContextMenu, {
 
 import ProductIcons from '../../../components/ProductIcons/ProductIcons'
 import SisResources from '../../../components/SisResources/SisResources'
+import { InstrumentCard } from '../../../components/InstrumentBlurb/InstrumentBlurb'
+import { getAppInstanceKey } from '../../../core/appConfig'
+import { getSharedMissionKey } from '../../../config/recordDetail'
 
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
@@ -522,7 +525,9 @@ const ButtonBar = (props) => {
                         disabled={
                             preview.fs_type !== 'file' || related == null || related.uri == null
                         }
-                        {...recordClickHandlers(related && related.uri, navigate, 'back=page')}
+                        {...recordClickHandlers(related && related.uri, navigate, 'back=page', {
+                            state: { recordSource: 'archive-explorer' },
+                        })}
                     >
                         View
                     </Button>
@@ -689,7 +694,12 @@ const Preview = (props) => {
                     },
                 },
                 size: 1,
-                _source: ['uri', 'gather.pds_archive.related', ES_PATHS.release_id.join('.')],
+                _source: [
+                    'uri',
+                    'gather.common.instrument',
+                    'gather.pds_archive.related',
+                    ES_PATHS.release_id.join('.'),
+                ],
                 sort: [{ [ES_PATHS.release_id.join('.')]: 'desc' }],
                 collapse: {
                     field: 'uri',
@@ -1203,6 +1213,12 @@ const Preview = (props) => {
                             </ul>
                         </div>
                     </div>
+
+                    <InstrumentCard
+                        mission={getSharedMissionKey(mission, getAppInstanceKey())}
+                        instruments={getIn(related, 'gather.common.instrument') || preview.instrument}
+                        headingClassName={c.heading}
+                    />
 
                     <SisResources
                         mission={mission}

@@ -461,7 +461,9 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                     if (isModifiedClick(event)) {return}
                     event.preventDefault()
                     dispatch(setRecordData({}))
-                    navigate(`${HASH_PATHS.record}?uri=${recordUri}`)
+                    navigate(`${HASH_PATHS.record}?uri=${recordUri}`, {
+                        state: { recordSource: 'cart' },
+                    })
                 },
             }
         }
