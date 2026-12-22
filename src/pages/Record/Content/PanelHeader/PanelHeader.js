@@ -299,7 +299,7 @@ const PanelHeader = (props) => {
                             hasGroup
                                 ? {
                                       'product group':
-                                          groupTotal > 0 ? `Group (${groupTotal})` : 'Group',
+                                          groupTotal > 0 ? `Related (${groupTotal})` : 'Related',
                                   }
                                 : undefined
                         }

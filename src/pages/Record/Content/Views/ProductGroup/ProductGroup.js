@@ -87,6 +87,18 @@ const useStyles = makeStyles((theme) => ({
             fontSize: '13px',
             height: '32px',
         },
+        '& .MuiOutlinedInput-root': {
+            '& .MuiOutlinedInput-notchedOutline': {
+                borderColor: theme.palette.swatches.grey.grey300,
+            },
+            '&:hover .MuiOutlinedInput-notchedOutline': {
+                borderColor: theme.palette.swatches.grey.grey500,
+            },
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                borderColor: theme.palette.accent.main,
+                borderWidth: '1.5px',
+            },
+        },
     },
     groupMeta: {
         fontSize: '11px',

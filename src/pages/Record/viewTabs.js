@@ -4,9 +4,9 @@ import { getIn } from '../../core/utils'
 // Tab order for the record view; `condition` gates a tab on the record's data.
 export const VIEW_TABS = [
     { id: 'overview' },
-    { id: 'product group', condition: 'group' },
     { id: 'product label' },
     { id: 'atlas metadata' },
+    { id: 'product group', condition: 'group' },
     { id: 'ml classification', condition: ES_PATHS.ml_classification_related },
 ]
 

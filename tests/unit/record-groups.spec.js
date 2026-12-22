@@ -292,8 +292,8 @@ test('getVisibleViewTabs includes product group tab only when hasGroup is true',
     expect(getVisibleViewTabs(record)).toEqual(['overview', 'product label', 'atlas metadata'])
     expect(getVisibleViewTabs(record, { hasGroup: true })).toEqual([
         'overview',
-        'product group',
         'product label',
         'atlas metadata',
+        'product group',
     ])
 })
