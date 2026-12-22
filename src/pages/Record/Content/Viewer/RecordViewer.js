@@ -475,7 +475,7 @@ ToolbarButton.propTypes = {
 const basename = (uri) => (uri || '').split('/').pop()
 
 const RecordViewer = (props) => {
-    const { recordData, loading, overlay } = props
+    const { recordData, loading, transitioning, overlay } = props
     const c = useStyles()
     const dispatch = useDispatch()
 
@@ -487,14 +487,29 @@ const RecordViewer = (props) => {
     const release_id = getIn(recordData, ES_PATHS.release_id)
     const supplemental = getIn(recordData, ES_PATHS.supplemental)
 
+    // Keep the last OpenSeadragon image URL mounted across record transitions so the
+    // A/B viewer crossfades directly from old -> new without flashing the grey loading body.
+    const [lastOsdUrl, setLastOsdUrl] = useState(null)
+
+    const { url: imgURL, type } = getViewableAsset(recordData)
+    const isOsdImage = imgURL != null && IMAGE_EXTENSIONS.includes(type) && type !== 'obj'
+
+    if (!transitioning && isOsdImage && imgURL && imgURL !== lastOsdUrl) {
+        setLastOsdUrl(imgURL)
+    } else if (!transitioning && !isOsdImage && lastOsdUrl !== null) {
+        setLastOsdUrl(null)
+    }
+
+    const keepOsdMounted = transitioning === true && lastOsdUrl != null
+
     // A pending record isn't a product without a browse image, so it shows the
     // loading state rather than the empty state.
-    const isLoading = loading === true && Object.keys(recordData || {}).length === 0
+    const isLoading =
+        !keepOsdMounted &&
+        (transitioning === true || (loading === true && Object.keys(recordData || {}).length === 0))
 
     const presentation = resolvePresentation(recordData, { instance: getAppInstanceKey() })
     const emptyState = emptyStates[presentation.emptyState] || emptyStates.no_browse_generic
-
-    const { url: imgURL, type } = getViewableAsset(recordData)
 
     // Non-image products preview the source product itself, never the browse image.
     const sourceURI = getIn(recordData, ES_PATHS.source)
@@ -529,7 +544,8 @@ const RecordViewer = (props) => {
     // A product whose only asset is a source image the archive can't render
     // falls back to the configured empty state once the viewer reports failure.
     const hasViewable =
-        (isImage || showSource) && !viewerFailed && !textTooLarge && textNotice == null
+        keepOsdMounted ||
+        ((isImage || showSource) && !viewerFailed && !textTooLarge && textNotice == null)
 
     useEffect(() => {
         setViewerFailed(false)
@@ -638,7 +654,7 @@ const RecordViewer = (props) => {
                         <span className={c.srOnly}>{presentation.altText}</span>
                     )}
                     <div className={c.viewerBody}>
-                        {isTextPreview ? (
+                        {!keepOsdMounted && isTextPreview ? (
                             text.status === 'ready' ? (
                                 <TextPreview
                                     text={text.text}
@@ -649,27 +665,27 @@ const RecordViewer = (props) => {
                             ) : (
                                 <ViewerLoading label="text preview loading" />
                             )
-                        ) : isDocumentPreview ? (
+                        ) : !keepOsdMounted && isDocumentPreview ? (
                             <iframe
                                 className={c.documentFrame}
                                 src={sourceURL}
                                 title="pdf preview"
                             />
-                        ) : isVideoPreview ? (
+                        ) : !keepOsdMounted && isVideoPreview ? (
                             <div className={c.mediaBody}>
                                 {/* eslint-disable-next-line jsx-a11y/media-has-caption -- archive products ship no caption tracks */}
                                 <video className={c.video} {...mediaProps}>
                                     <source src={sourceURL} type="video/mp4" />
                                 </video>
                             </div>
-                        ) : isAudioPreview ? (
+                        ) : !keepOsdMounted && isAudioPreview ? (
                             <div className={c.mediaBody}>
                                 {/* eslint-disable-next-line jsx-a11y/media-has-caption -- archive products ship no caption tracks */}
                                 <audio className={c.audio} {...mediaProps}>
                                     <source src={sourceURL} type={AUDIO_MIME_TYPES[sourceType]} />
                                 </audio>
                             </div>
-                        ) : type === 'obj' ? (
+                        ) : !keepOsdMounted && type === 'obj' ? (
                             <ThreeViewer
                                 url={imgURL}
                                 release_id={release_id}
@@ -677,11 +693,12 @@ const RecordViewer = (props) => {
                             />
                         ) : (
                             <OpenSeadragonViewer
-                                image={{ src: imgURL }}
+                                image={{ src: keepOsdMounted ? lastOsdUrl : imgURL }}
+                                loading={keepOsdMounted}
                                 // 0 opens at the home zoom, so the image fills the
                                 // viewer's constraining dimension.
                                 settings={{ defaultZoomLevel: 0 }}
-                                features={overlay.features}
+                                features={keepOsdMounted ? [] : overlay.features}
                                 onOpenFailed={() => setViewerFailed(true)}
                             />
                         )}
@@ -700,6 +717,7 @@ const RecordViewer = (props) => {
 RecordViewer.propTypes = {
     recordData: PropTypes.object,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
     overlay: PropTypes.object,
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 
@@ -55,6 +55,7 @@ import { setRecordViewTab, setSnackBarText } from '../../../../../core/redux/act
 import tileIcons from './tileIcons.js'
 import PanelHeader from '../../PanelHeader/PanelHeader'
 import LabelActions from '../../PanelHeader/LabelActions'
+import RecordSlide from '../../ResultNav/RecordSlide'
 import { RelatedResources } from './RelatedResources.js'
 
 // File cards read by type: rasters, text/label formats, tilesets, then binary.
@@ -726,6 +727,7 @@ const matches = (row, filter) =>
 const Overview = (props) => {
     const { recordData, versions, activeVersion, loading } = props
     const c = useStyles()
+    const location = useLocation()
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const theme = useTheme()
@@ -838,16 +840,32 @@ const Overview = (props) => {
                                   }
                                   displayEmpty
                                   onChange={(e) => {
-                                      // Replace, so File Explorer's `back=page` still points at File Explorer.
-                                      const backToPage =
-                                          new URLSearchParams(window.location.search).get(
-                                              'back'
-                                          ) === 'page'
+                                      // Replace so Back still points to the originating page.
+                                      const params = new URLSearchParams(window.location.search)
+                                      const backToPage = params.get('back') === 'page'
+                                      const currentUri = params.get('uri')
+                                      const nextState = location.state
+                                          ? {
+                                                ...location.state,
+                                                ...(location.state.recordSource === 'search'
+                                                    ? {
+                                                          searchHitUri:
+                                                              location.state.searchHitUri ||
+                                                              currentUri,
+                                                      }
+                                                    : {}),
+                                            }
+                                          : location.state
                                       navigate(
                                           `${HASH_PATHS.record}?uri=${versions[e.target.value].uri}${
                                               backToPage ? '&back=page' : ''
                                           }`,
-                                          { replace: backToPage }
+                                          {
+                                              replace:
+                                                  backToPage ||
+                                                  Boolean(location.state?.recordSource),
+                                              state: nextState,
+                                          }
                                       )
                                   }}
                                   value={activeVersion == null ? '' : activeVersion}
@@ -1145,9 +1163,10 @@ const Overview = (props) => {
                 recordData={recordData}
                 extraActions={!isNarrow ? <LabelActions recordData={recordData} /> : null}
             />
-            {isLoading ? (
-                renderSkeleton()
-            ) : (
+            <RecordSlide fill>
+                {isLoading ? (
+                    renderSkeleton()
+                ) : (
                 <>
                     <div className={c.metadataScroll}>
                         {renderCaptionCard()}
@@ -1285,6 +1304,7 @@ const Overview = (props) => {
                     </div>
                 </>
             )}
+            </RecordSlide>
         </div>
     )
 }

@@ -124,6 +124,8 @@ export const INITIAL = (() => {
         recordViewTab: 'overview',
         // Which filename segment the record page explains
         recordFilenamePart: { selected: null, showAll: false },
+        // URI of the last record viewed from search results (highlighted on return)
+        lastViewedRecordUri: null,
 
         // ================= FILE-EXPLORER RELATED =================
         columns: [],

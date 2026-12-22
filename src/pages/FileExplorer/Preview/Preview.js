@@ -519,7 +519,9 @@ const ButtonBar = (props) => {
                         disabled={
                             preview.fs_type !== 'file' || related == null || related.uri == null
                         }
-                        {...recordClickHandlers(related && related.uri, navigate, 'back=page')}
+                        {...recordClickHandlers(related && related.uri, navigate, 'back=page', {
+                            state: { recordSource: 'archive-explorer' },
+                        })}
                     >
                         View
                     </Button>
