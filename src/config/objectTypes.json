@@ -1,0 +1,12 @@
+{
+  "image_single_frame": {
+    "name": "Single-frame image",
+    "type": "Object type",
+    "blurb": "Individual image frame acquired in a single camera exposure or observation."
+  },
+  "image_mosaic": {
+    "name": "Image mosaic",
+    "type": "Object type",
+    "blurb": "Composite image assembled by stitching multiple overlapping frames into a panorama or map tile."
+  }
+}
