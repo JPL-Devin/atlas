@@ -22,6 +22,38 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
 const COLUMN_WAIT_MS = 20_000
 const KNOWN_MISSION = 'Mars 2020'
 
+test('selected file retains the Archive Explorer properties and product actions', async ({ page }) => {
+    const root = 'atlas:pds4:mars_2020:perseverance:/'
+    const bundle = { uri: root + 'fixture_bundle', name: 'fixture_bundle', fs_type: 'directory', pds_standard: 'pds4' }
+    const file = { uri: bundle.uri + '/collection.xml', name: 'collection.xml', fs_type: 'file', size: 10044, instrument: 'cachecam' }
+    const hit = (archive) => ({ _source: { uri: archive.uri, archive } })
+    await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
+    await page.route(/_search/, (route) => {
+        const body = route.request().postDataJSON()
+        const aggs = body.aggs || {}
+        const aggregations = Object.fromEntries(Object.entries(aggs).map(([key, agg]) => [
+            key,
+            { buckets: agg.terms.field.endsWith('mission') ? [{ key: 'mars_2020', doc_count: 1 }] :
+                agg.terms.field.endsWith('bundle_id') ? [{ key: bundle.name, doc_count: 1 }] : [] },
+        ]))
+        const related = body.query?.bool?.must?.some((clause) => clause.exists?.field === 'gather.common')
+        const hits = related ? [] : [hit(Object.keys(aggs).length ? bundle : file)]
+        return route.fulfill({ json: { aggregations, hits: { total: { value: hits.length }, hits } } })
+    })
+    await page.goto('/archive-explorer')
+    await page.locator('li', { hasText: KNOWN_MISSION }).first().click()
+    await page.locator('li', { hasText: bundle.name }).first().click()
+    await page.getByText(file.name, { exact: true }).first().click()
+    await expect(page.getByRole('heading', { name: file.name, exact: true })).toBeVisible()
+    await expect(page.getByText('Properties', { exact: true })).toBeVisible()
+    await expect(page.getByText('cachecam', { exact: true })).toBeVisible()
+    const actions = page.getByLabel('product actions', { exact: true })
+    await expect(actions.getByRole('button', { name: 'view', exact: true })).toBeDisabled()
+    await expect(actions.getByRole('button', { name: 'open', exact: true })).toBeEnabled()
+    await expect(actions.getByRole('button', { name: 'quick download', exact: true })).toBeEnabled()
+    await expect(actions.getByRole('button', { name: 'add to cart', exact: true })).toBeEnabled()
+})
+
 test.describe('Archive Explorer - per-item affordances', () => {
     test('items in the bundles/volumes column expose "add to cart" affordance (NOT clicked)', async ({
         page,

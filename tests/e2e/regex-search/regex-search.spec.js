@@ -74,7 +74,9 @@ test('opens from Atlas navigation with composer first and examples; validates be
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {
-        requests.push(route.request().postDataJSON())
+        const body = route.request().postDataJSON()
+        if (!body.query?.bool?.must?.[0]?.regexp) {return route.fulfill({ json: results() })}
+        requests.push(body)
         return route.fulfill({ json: results([fileHit], 17302897) })
     })
     await page.goto('/regex-search?pattern=atlas%3A.*&case=1&dirs=0&page=2')
@@ -188,7 +190,9 @@ test('delays a circular loader, shows timeout and request errors, and retries th
     let release
     const slow = new Promise((resolve) => { release = resolve })
     await page.route(/_search/, async (route) => {
-        requests.push(route.request().postDataJSON())
+        const body = route.request().postDataJSON()
+        if (!body.query?.bool?.must?.[0]?.regexp) {return route.fulfill({ json: results() })}
+        requests.push(body)
         if (requests.length === 1) {
             await slow
             return route.fulfill({ status: 504, json: { message: 'Endpoint request timed out' } })
@@ -209,4 +213,49 @@ test('delays a circular loader, shows timeout and request errors, and retries th
     await expect(page.getByText('1 indexed match')).toBeVisible()
     await expect(page.getByLabel(/URI pattern/)).toHaveValue('collection.*')
     expect(requests).toEqual([requests[0], requests[0], requests[0]])
+})
+
+test('previews full archive metadata and drops stale related files when selection changes', async ({ page }) => {
+    const labelUri = uri.replace('collection.xml', 'old-label.xml')
+    const directoryUri = uri.slice(0, uri.lastIndexOf('/'))
+    const directory = { _source: { uri: directoryUri, archive: { name: 'browse', fs_type: 'directory' } } }
+    const file = { _source: { ...fileHit._source, archive: { ...fileHit._source.archive, instrument: 'cachecam' },
+        gather: { pds_archive: { related: { label: { uri: labelUri } } } },
+    } }
+    let releaseLookup
+    const holdLookup = new Promise((resolve) => { releaseLookup = resolve })
+    await page.route(/_search/, async (route) => {
+        if (!route.request().postDataJSON().query?.bool?.must?.[0]?.regexp) {
+            await holdLookup
+            return route.fulfill({ json: results([file]) })
+        }
+        return route.fulfill({ json: results([file, directory]) })
+    })
+    const lookup = page.waitForRequest((request) => request.url().includes('_search') &&
+        request.postDataJSON()?.query?.bool?.must?.some((clause) => clause.exists?.field === 'gather.common'))
+    await page.goto('/regex-search?pattern=collection.*&dirs=1')
+    const details = page.getByRole('complementary', { name: 'URI details' })
+    try {
+        await expect(details.getByRole('heading', { name: 'collection.xml' })).toBeVisible()
+        await expect(details.getByText('cachecam', { exact: true })).toBeVisible()
+        await expect(details.getByRole('button', { name: 'open old-label.xml' })).toBeVisible()
+        await expect(details.getByRole('button', { name: 'quick download' })).toBeEnabled()
+        await expect(details.getByRole('combobox')).toHaveCount(0)
+        await lookup
+        await page.getByRole('button', { name: /^browse/ }).click()
+    } finally {
+        releaseLookup()
+    }
+    await expect(details.getByRole('heading', { name: 'browse' })).toBeVisible()
+    await expect(details.getByRole('button', { name: 'open old-label.xml' })).toHaveCount(0)
+    await expect(details.getByRole('button', { name: /^(view|open|quick download)$/ })).toHaveCount(0)
+    await expect(details.getByRole('button', { name: 'add to cart' })).toBeEnabled()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(details).toBeHidden()
+    await page.getByRole('button', { name: /^collection.xml/ }).click()
+    await expect(details.getByRole('heading', { name: 'collection.xml' })).toBeVisible()
+    await details.getByRole('button', { name: 'Close details' }).click()
+    await expect(details).toBeHidden()
 })

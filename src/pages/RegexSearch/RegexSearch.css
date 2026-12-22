@@ -17,9 +17,9 @@
     flex: 1;
 }
 
-.regex-page .MuiButton-root,
-.regex-help-dialog .MuiButton-root,
-.regex-details .MuiButton-root {
+.regex-composer .MuiButton-root,
+.regex-results .MuiButton-root,
+.regex-help-dialog .MuiButton-root {
     font: 650 13px PublicSans, sans-serif;
     text-transform: none;
     min-height: 36px;
@@ -27,10 +27,11 @@
     white-space: nowrap;
 }
 
-.regex-page .MuiButton-outlined,
-.regex-help-dialog .MuiButton-outlined,
-.regex-details .MuiButton-outlined { color: var(--regex-deep); border-color: var(--regex-line); }
-.regex-page .MuiButton-outlined.Mui-disabled { color: #727e90; }
+.regex-composer .MuiButton-outlined,
+.regex-results .MuiButton-outlined,
+.regex-help-dialog .MuiButton-outlined { color: var(--regex-deep); border-color: var(--regex-line); }
+.regex-composer .MuiButton-outlined.Mui-disabled,
+.regex-results .MuiButton-outlined.Mui-disabled { color: #727e90; }
 .regex-page .regex-run { color: white; background: var(--regex-blue); }
 .regex-page .regex-run:hover { background: var(--regex-deep); }
 .regex-page .regex-run.Mui-disabled { color: #5f6c80; background: #e5ebf3; }
@@ -43,8 +44,7 @@
 .regex-composer { padding: 14px 16px 3px; border-bottom: 1px solid var(--regex-line); }
 .regex-composer-head,
 .regex-options,
-.regex-results-head,
-.regex-details > header {
+.regex-results-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -129,13 +129,13 @@
 .regex-workspace { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; }
 .regex-with-details { grid-template-columns: minmax(0, 1fr) clamp(240px, 23vw, 325px); }
 .regex-results { overflow: hidden; }
-.regex-results-head, .regex-details > header {
+.regex-results-head {
     min-height: 53px;
     padding: 9px 14px;
     border-bottom: 1px solid var(--regex-line);
 }
 .regex-results-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 11px; }
-.regex-results-head h2, .regex-details h2 { margin: 0; font: 750 16px Inter, PublicSans, sans-serif; }
+.regex-results-head h2 { margin: 0; font: 750 16px Inter, PublicSans, sans-serif; }
 .regex-results-head > div span { color: var(--regex-deep); font-size: 13px; font-weight: 700; }
 .regex-result-body {
     --regex-state-height: 316px;
@@ -186,7 +186,7 @@
 .regex-row-meta, .regex-row-actions { display: flex; align-items: center; gap: 8px; }
 .regex-row-meta { color: var(--regex-muted); font-size: 12px; white-space: nowrap; }
 .regex-row-actions { gap: 2px; }
-.regex-row-actions .MuiIconButton-root, .regex-details .MuiIconButton-root { color: #53657c; border-radius: 5px; }
+.regex-row-actions .MuiIconButton-root { color: #53657c; border-radius: 5px; }
 .regex-row-actions .MuiIconButton-root:hover { color: var(--regex-blue); }
 .regex-tag { padding: 2px 5px; border: 1px solid #dce6f4; border-radius: 4px; background: #f1f6ff; color: var(--regex-deep); font: 700 11px PublicSans, sans-serif; }
 .regex-no-page { padding: 12px 14px; }
@@ -219,27 +219,14 @@
 .regex-examples .MuiButton-root { flex-direction: column; align-items: start; }
 .regex-examples code { font-weight: 400; }
 
-.regex-details {
-    --regex-text: #182233;
-    --regex-muted: #546378;
-    --regex-line: #dfe5ed;
-    --regex-blue: #1c67e3;
-    --regex-deep: #0b3d91;
-    --regex-pale: #eff5ff;
-    --regex-mono: ui-monospace, Consolas, monospace;
-    color: var(--regex-text);
-    border-left: 3px solid var(--regex-blue);
+.regex-preview {
+    min-width: 0;
+    align-self: start;
+    max-height: 100dvh;
+    display: flex;
 }
-.regex-details-body { padding: 15px; }
-.regex-details-icon { display: grid; place-items: center; width: 44px; height: 44px; background: var(--regex-pale); color: var(--regex-blue); border-radius: 7px; }
-.regex-details h3 { font-size: 15px; overflow-wrap: anywhere; margin: 10px 0; }
-.regex-details-uri { margin: 14px 0; padding: 9px 0; border-block: 1px solid var(--regex-line); }
-.regex-details-uri strong { display: block; text-transform: uppercase; color: var(--regex-muted); font-size: 11px; margin-bottom: 6px; }
-.regex-details-uri code { color: var(--regex-deep); font: 12px/1.5 var(--regex-mono); overflow-wrap: anywhere; }
-.regex-details dl { display: grid; grid-template-columns: 94px minmax(0, 1fr); gap: 8px; font-size: 12px; }
-.regex-details dt { color: var(--regex-muted); }
-.regex-details dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
-.regex-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.regex-preview > div { height: auto; }
+.MuiDrawer-paper > .regex-preview { max-height: 85dvh; }
 .regex-help-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 @media (max-width: 680px) {

@@ -27,6 +27,9 @@ import Link from '@mui/icons-material/Link'
 import Search from '@mui/icons-material/Search'
 import WarningAmber from '@mui/icons-material/WarningAmber'
 
+import ArchivePreview from '../../components/ArchivePreview/ArchivePreview'
+import useArchiveRelated from '../../components/ArchivePreview/useArchiveRelated'
+import { recordClickHandlers } from '../../components/ContextMenu/ContextMenu'
 import { FileTypeIcon } from '../../components/ProductIcons/ProductIcons'
 import { ES_PATHS } from '../../core/constants'
 import { streamDownloadFile } from '../../core/downloaders/ZipStream'
@@ -126,8 +129,7 @@ function resultItem(hit) {
         size: archive.size,
         release: getIn(source, ES_PATHS.release_id) ?? archive.release_id_num ?? archive.release_id,
         related: getIn(source, ES_PATHS.related),
-        mission: archive.mission,
-        bundle: archive.bundle_id || archive.volume_id,
+        archive,
     }
 }
 
@@ -139,25 +141,24 @@ function TypeIcon({ item }) {
     return item.directory ? <FolderOutlined fontSize="small" /> : <FileTypeIcon filename={item.name} fontSize="small" />
 }
 
-function Details({ item, onClose, onAdd, onDownload }) {
-    return <aside className="regex-panel regex-details" aria-label="URI details">
-        <header><h2>Details</h2><IconButton aria-label="Close details" size="small" onClick={onClose}><Close fontSize="small" /></IconButton></header>
-        <div className="regex-details-body">
-            <div className="regex-details-icon"><TypeIcon item={item} /></div>
-            <h3>{item.name}</h3>
-            <span className="regex-tag">{item.directory ? 'Directory' : 'File'}</span>
-            <div className="regex-details-uri"><strong>Atlas URI</strong><code>{item.uri}</code></div>
-            <dl>
-                <dt>Size</dt><dd>{itemSize(item)}</dd>
-                <dt>Release</dt><dd>{item.release ?? '—'}</dd>
-                {item.mission && <><dt>Mission</dt><dd>{item.mission}</dd></>}
-                {item.bundle && <><dt>Bundle / volume</dt><dd>{item.bundle}</dd></>}
-            </dl>
-            <div className="regex-detail-actions">
-                <Button variant="outlined" startIcon={<AddShoppingCartOutlined />} onClick={() => onAdd(item)}>Add to Cart</Button>
-                {!item.directory && <Button variant="outlined" startIcon={<Download />} onClick={() => onDownload(item)}>Quick download</Button>}
-            </div>
-        </div>
+function RegexPreview({ item, mobile, onClose, onAdd, onDownload }) {
+    const navigate = useNavigate()
+    const isFile = item.archive.fs_type === 'file'
+    const related = useArchiveRelated(isFile ? item.uri : null, item.release, item.related)
+    const preview = { ...item.archive, key: item.name, uri: item.uri }
+    if (item.release != null) {preview.release_id_num = item.release}
+    return <aside className="regex-preview" aria-label="URI details">
+        <ArchivePreview
+            preview={preview}
+            related={related}
+            mission={item.archive.mission}
+            isMobile={mobile}
+            onClose={onClose}
+            closeLabel="Close details"
+            viewProps={isFile && related?.uri ? recordClickHandlers(related.uri, navigate, 'back=page') : undefined}
+            onAdd={() => onAdd(item)}
+            onDownload={isFile ? () => onDownload(item) : undefined}
+        />
     </aside>
 }
 
@@ -259,7 +260,8 @@ export default function RegexSearch() {
     }
     const download = (item) => streamDownloadFile(getPDSUrl(item.uri, item.release), item.name)
     const close = () => setSelection({ key: visibleKey, uri: null })
-    const details = selected && <Details item={selected} onClose={close} onAdd={add} onDownload={download} />
+    const details = selected && <RegexPreview key={JSON.stringify([selected.uri, selected.release])}
+        item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} />
 
     return <div className="regex-page">
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
@@ -351,7 +353,7 @@ RegexComposer.propTypes = {
     onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
 }
 TypeIcon.propTypes = { item: PropTypes.object.isRequired }
-Details.propTypes = {
+RegexPreview.propTypes = {
     item: PropTypes.object.isRequired, onClose: PropTypes.func.isRequired,
-    onAdd: PropTypes.func.isRequired, onDownload: PropTypes.func.isRequired,
+    onAdd: PropTypes.func.isRequired, onDownload: PropTypes.func.isRequired, mobile: PropTypes.bool.isRequired,
 }
