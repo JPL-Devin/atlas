@@ -15,6 +15,7 @@ import Badge from '@mui/material/Badge'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import ImageSearchIcon from '@mui/icons-material/ImageSearch'
 import AccountTreeIcon from '@mui/icons-material/AccountTree'
+import CodeIcon from '@mui/icons-material/Code'
 import MenuIcon from '@mui/icons-material/Menu'
 import MenuOpenIcon from '@mui/icons-material/MenuOpen'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
@@ -76,8 +77,11 @@ const useStyles = makeStyles((theme) => ({
         alignItems: 'center',
         flexShrink: 0,
     },
+    atlasMobileRight: {
+        '& > .MuiIconButton-root': { width: 40 },
+    },
     regexMobileRight: {
-        '& > button:not([aria-label="go to cart"]):not([aria-label="info button"])': {
+        '& > button:not([aria-label="go to regex search"]):not([aria-label="go to cart"]):not([aria-label="info button"])': {
             display: 'none',
         },
         '@media (max-width: 359px)': {
@@ -227,6 +231,8 @@ const Topbar = () => {
 
     const theme = useTheme()
     const isMobileXs = useMediaQuery(theme.breakpoints.down('sm'))
+    const archiveEnabled = getAppConfig().enableArchiveExplorer
+    const onRegexSearch = archiveEnabled && location.pathname === HASH_PATHS.regex
 
     const cart = useSelector((state) => {
         return state.get('cart').toJS() || []
@@ -246,7 +252,7 @@ const Topbar = () => {
             pageName = 'Archive Explorer'
             break
         case HASH_PATHS.regex:
-            pageName = 'Regex Search'
+            pageName = onRegexSearch ? 'Regex Search' : null
             break
         case HASH_PATHS.record:
             pageName = 'Record'
@@ -307,7 +313,8 @@ const Topbar = () => {
                 </div>
             </div>
             <div className={clsx(c.right, {
-                [c.regexMobileRight]: isMobileXs && location.pathname === HASH_PATHS.regex,
+                [c.atlasMobileRight]: isMobileXs && archiveEnabled,
+                [c.regexMobileRight]: isMobileXs && onRegexSearch,
             })}>
                 {!isMobileXs && location.pathname !== HASH_PATHS.root && <TopbarCopyLinks />}
                 <Tooltip title="API Documentation" arrow placement="bottom">
@@ -345,7 +352,7 @@ const Topbar = () => {
                     </IconButton>
                 </Tooltip>
 
-                {getAppConfig().enableArchiveExplorer && (
+                {archiveEnabled && (
                     <Tooltip title="Archive Explorer" arrow placement="bottom">
                         <IconButton
                             className={clsx(c.button, {
@@ -366,6 +373,22 @@ const Topbar = () => {
                             size="large"
                         >
                             <AccountTreeIcon fontSize="inherit" />
+                        </IconButton>
+                    </Tooltip>
+                )}
+
+                {archiveEnabled && (
+                    <Tooltip title="Regex Search" arrow placement="bottom">
+                        <IconButton
+                            className={clsx(c.button, { [c.buttonActive]: onRegexSearch })}
+                            aria-label="go to regex search"
+                            aria-current={onRegexSearch ? 'page' : undefined}
+                            onClick={() => {
+                                if (!onRegexSearch) {navigate(HASH_PATHS.regex)}
+                            }}
+                            size="large"
+                        >
+                            <CodeIcon fontSize="inherit" />
                         </IconButton>
                     </Tooltip>
                 )}

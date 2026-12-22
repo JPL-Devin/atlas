@@ -8,6 +8,42 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
 })
 
+test('the Atlas Topbar shortcut navigates to Regex Search and marks it current', async ({ page }) => {
+    await page.route(/_search/, (route) => route.fulfill({ json: results() }))
+    await page.goto('/')
+    const shortcut = page.getByRole('button', { name: 'go to regex search' })
+    await expect(shortcut).toBeVisible()
+    await expect(shortcut).not.toHaveAttribute('aria-current', 'page')
+    await shortcut.click()
+    await expect(page).toHaveURL(/\/regex-search$/)
+    await expect(page.getByLabel(/URI pattern/)).toBeVisible()
+    await expect(shortcut).toHaveAttribute('aria-current', 'page')
+})
+
+test('Planetary Raws hides the Regex Search shortcut, drawer entry and client route', async ({ page }) => {
+    await page.route(/_search/, (route) => route.fulfill({ json: results() }))
+    await page.route('**/', async (route) => {
+        if (route.request().resourceType() !== 'document') {return route.continue()}
+        const response = await route.fetch()
+        const body = (await response.text()).replace(/"APP_INSTANCE"\s*:\s*"atlas"/, '"APP_INSTANCE":"raws"')
+        await route.fulfill({ response, body })
+    })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Planetary Raws', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'go to regex search' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'navigation' }).click()
+    await expect(page.getByRole('button', { name: 'close navigation' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Regex Search', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'close navigation' }).click()
+    await page.evaluate(() => {
+        window.history.pushState({}, '', '/regex-search')
+        window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await expect(page).toHaveURL(/\/regex-search$/)
+    await expect(page.getByLabel(/URI pattern/)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Regex Search', exact: true })).toHaveCount(0)
+})
+
 test('opens from Atlas navigation with composer first and examples; validates before sending', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {
