@@ -30,7 +30,6 @@ import { getVisibleViewTabs } from '../../viewTabs'
 import { parseRecordFilename } from '../../../../core/recordPresentation'
 import { useFilenameSelection, FilenameName, FilenameDetails } from './FilenameLegend'
 import ResultNavBreadcrumb from '../ResultNav/ResultNavBreadcrumb'
-import GroupQuickSwitcher from './GroupQuickSwitcher'
 import { useRecordGroup } from '../Group/RecordGroupContext'
 
 const useStyles = makeStyles((theme) => ({
@@ -292,7 +291,6 @@ const PanelHeader = (props) => {
                     </Button>
                 </Tooltip>
             </div>
-                <GroupQuickSwitcher recordData={recordData} />
                 <div className={c.tabs}>
                     <ViewTabs
                         recordViewTab={recordViewTab}
