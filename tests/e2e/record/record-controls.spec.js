@@ -68,6 +68,108 @@ test.describe('/record - tab switching', () => {
 
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
+
+    test('clicking Atlas Metadata displays non-label fields and supports search filtering', async ({
+        page,
+    }) => {
+        const errors = []
+        page.on('pageerror', (e) => errors.push(e.message))
+
+        const recordUri =
+            'atlas:pds4:mars_2020:perseverance:/mars2020_mastcamz_ops_stereo/data/sol/01357/ids/rdr/zcam/ZRF_1357.IMG'
+        await page.route(/_search/, (route) =>
+            route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    hits: {
+                        total: { value: 1 },
+                        hits: [
+                            {
+                                _source: {
+                                    uri: recordUri,
+                                    pds_standard: 'pds4',
+                                    release_id: 12,
+                                    archive: {
+                                        size: 7969728,
+                                        md5: '817744140b240bfa86a8000ea51307a8',
+                                    },
+                                    gather: {
+                                        common: {
+                                            mission: 'mars_2020',
+                                            instrument: ['MCZ_RIGHT', 'MCAMZ_BOTH'],
+                                        },
+                                        pds_archive: {
+                                            pds_standard: 'pds4',
+                                            file_name: 'ZRF_1357.IMG',
+                                            related: {
+                                                label: {
+                                                    uri: 'atlas:pds4:mars_2020:perseverance:/mars2020_mastcamz_ops_stereo/data/sol/01357/ids/rdr/zcam/ZRF_1357.xml',
+                                                },
+                                            },
+                                        },
+                                        machine_learning: {
+                                            classification: {
+                                                classifications: [
+                                                    { class: 'crater', confidence: 0.936 },
+                                                ],
+                                            },
+                                        },
+                                    },
+                                    pds4_label: {
+                                        lidvid: 'urn:nasa:pds:secret_pds4_only::1.0',
+                                    },
+                                    pds3_label: {
+                                        PRODUCT_ID: 'SECRET_PDS3_ONLY',
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                }),
+            })
+        )
+
+        await page.goto(`/record?uri=${encodeURIComponent(recordUri)}`, {
+            waitUntil: 'domcontentloaded',
+        })
+        await waitForAppReady(page)
+
+        const atlasMetadataTab = page.getByRole('tab', { name: 'Atlas Metadata', exact: true })
+        await expect(atlasMetadataTab).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
+        await expect(atlasMetadataTab).toHaveAttribute('aria-selected', 'false')
+
+        await atlasMetadataTab.click()
+        await expect(atlasMetadataTab).toHaveAttribute('aria-selected', 'true')
+        await expect(page.getByRole('link', { name: 'view raw label button' })).toBeVisible()
+
+        const searchInput = page.getByPlaceholder('Search in Atlas Metadata')
+        await expect(searchInput).toBeVisible()
+        await expect(page.getByText('mars_2020', { exact: true })).toBeVisible()
+        await expect(page.getByText('MCZ_RIGHT, MCAMZ_BOTH', { exact: true })).toBeVisible()
+        await expect(page.getByText('crater', { exact: true })).toBeVisible()
+        await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeVisible()
+
+        // Label branches must not appear in Atlas Metadata.
+        await expect(page.getByText('pds4_label', { exact: true })).toHaveCount(0)
+        await expect(page.getByText('pds3_label', { exact: true })).toHaveCount(0)
+        await expect(page.getByText('secret_pds4_only')).toHaveCount(0)
+        await expect(page.getByText('SECRET_PDS3_ONLY')).toHaveCount(0)
+
+        // Collapsing a branch hides its children; searching re-expands matching branches
+        // and omits non-matching rows from the tree DOM so keyboard navigation skips them.
+        await page.getByText('archive', { exact: true }).click()
+        await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeHidden()
+
+        await searchInput.fill('817744140b240bfa86a8000ea51307a8')
+        await expect(page.getByText('817744140b240bfa86a8000ea51307a8', { exact: true })).toBeVisible()
+        await expect(page.getByText('mars_2020', { exact: true })).toHaveCount(0)
+
+        await page.getByRole('button', { name: 'clear search' }).click()
+        await expect(page.getByText('mars_2020', { exact: true })).toBeVisible()
+
+        expect(filterCriticalJsErrors(errors)).toEqual([])
+    })
 })
 
 test.describe('/record - OpenSeadragon viewer controls', () => {
