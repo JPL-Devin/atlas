@@ -300,7 +300,12 @@ const PanelHeader = (props) => {
                         recordViewTab={recordViewTab}
                         VIEW_TABS={getVisibleViewTabs(recordData, { hasGroup })}
                         tabLabels={
-                            hasGroup ? { 'product group': `Group (${groupTotal})` } : undefined
+                            hasGroup
+                                ? {
+                                      'product group':
+                                          groupTotal > 0 ? `Group (${groupTotal})` : 'Group',
+                                  }
+                                : undefined
                         }
                     />
                 </div>

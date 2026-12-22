@@ -805,7 +805,9 @@ const ProductGroup = ({ recordData }) => {
                 </div>
 
                 <div className={c.list}>
-                    {groupedVisible.length === 0 ? (
+                    {recordGroup?.loading ? (
+                        <div className={c.empty}>Loading group products…</div>
+                    ) : groupedVisible.length === 0 ? (
                         <div className={c.empty}>
                             No products in this group match the current filters.
                         </div>

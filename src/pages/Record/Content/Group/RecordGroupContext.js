@@ -129,7 +129,7 @@ export const RecordGroupProvider = ({ recordData, children }) => {
     const availableEyes = useMemo(() => getAvailableEyes(items), [items])
     const availableGeometries = useMemo(() => getAvailableGeometries(items), [items])
 
-    const hasGroup = Boolean(groupId) && items.length > 1
+    const hasGroup = Boolean(groupId) && (loading || items.length > 1)
 
     const switchProduct = useCallback(
         (targetUri) => {

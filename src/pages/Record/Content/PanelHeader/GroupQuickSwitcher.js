@@ -127,6 +127,7 @@ const GroupQuickSwitcher = () => {
     const currentUri = recordGroup?.currentUri
     const items = useMemo(() => recordGroup?.items || [], [recordGroup?.items])
     const availableEyes = recordGroup?.availableEyes || []
+    const loading = Boolean(recordGroup?.loading)
     const totalHits = recordGroup?.totalHits || items.length
 
     // Keep dropdown focused on the current eye (and thumbnail mode) so switching product types is 1-click.
@@ -205,6 +206,7 @@ const GroupQuickSwitcher = () => {
                     })}
                     value={selectedValue}
                     displayEmpty
+                    disabled={loading}
                     onChange={(e) => recordGroup.switchProduct(e.target.value)}
                     inputProps={{ 'aria-label': 'switch group product type' }}
                     MenuProps={{
@@ -271,7 +273,7 @@ const GroupQuickSwitcher = () => {
                     aria-label="open product group tab"
                     onClick={recordGroup.openGroupTab}
                 >
-                    All {totalHits}
+                    {totalHits > 0 ? `All ${totalHits}` : 'All'}
                 </Button>
             )}
         </div>
