@@ -69,6 +69,7 @@ export const RecordResultNavProvider = ({ children }) => {
     const [pendingStep, setPendingStep] = useState(null)
     const navSeqRef = useRef(0)
     const handledStepRef = useRef(null)
+    const pendingFetchStartedRef = useRef(false)
 
     const isPendingForUri = pendingStep != null && pendingStep.fromUri === uri
     const isResultsFetching = resultsStatus === 'loading' || resultsStatus === 'searching'
@@ -125,8 +126,22 @@ export const RecordResultNavProvider = ({ children }) => {
 
     // Advance once a page-boundary search fetch lands (or notify on error).
     useEffect(() => {
-        if (!isPendingForUri || handledStepRef.current === pendingStep) {
+        if (!pendingStep) {
+            pendingFetchStartedRef.current = false
             return
+        }
+        if (!isPendingForUri) {
+            if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+            }
+            setPendingStep(null)
+            return
+        }
+        if (handledStepRef.current === pendingStep) {
+            return
+        }
+        if (isResultsFetching) {
+            pendingFetchStartedRef.current = true
         }
         if (targetHit) {
             handledStepRef.current = pendingStep
@@ -150,6 +165,9 @@ export const RecordResultNavProvider = ({ children }) => {
                         navSeq: navSeqRef.current,
                     },
                 })
+            } else if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+                setPendingStep(null)
             }
             return
         }
@@ -160,8 +178,16 @@ export const RecordResultNavProvider = ({ children }) => {
             }
             setPendingStep(null)
             dispatch(setSnackBarText('Could not load additional search results.', 'error'))
+            return
         }
-    }, [isPendingForUri, targetHit, resultsStatus, pendingStep, navigate, dispatch])
+        if (pendingFetchStartedRef.current && !isResultsFetching) {
+            handledStepRef.current = pendingStep
+            if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+            }
+            setPendingStep(null)
+        }
+    }, [isPendingForUri, isResultsFetching, targetHit, resultsStatus, pendingStep, navigate, dispatch])
 
     const stepTo = useCallback(
         (direction, state, { newTab = false } = {}) => {
