@@ -67,7 +67,7 @@ const useStyles = makeStyles((theme) => ({
         fontFamily: 'monospace',
         fontWeight: 700,
         fontSize: '12px',
-        color: theme.palette.primary.main,
+        color: theme.palette.accent.main,
         flexShrink: 0,
     },
     desc: {
@@ -115,10 +115,10 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     eyeBtnActive: {
-        background: theme.palette.primary.main,
-        color: theme.palette.common.white,
+        background: `${theme.palette.accent.main} !important`,
+        color: `${theme.palette.swatches.grey.grey0} !important`,
         '&:hover': {
-            background: theme.palette.primary.dark,
+            background: `${theme.palette.accent.secondary} !important`,
         },
     },
     allBtn: {
@@ -131,12 +131,12 @@ const useStyles = makeStyles((theme) => ({
         borderRadius: '2px',
         textTransform: 'none',
         whiteSpace: 'nowrap',
-        color: theme.palette.primary.main,
-        borderColor: theme.palette.swatches.grey.grey300,
+        color: `${theme.palette.accent.main} !important`,
+        borderColor: `${theme.palette.swatches.grey.grey300} !important`,
         background: theme.palette.swatches.grey.grey0,
         '&:hover': {
-            borderColor: theme.palette.primary.main,
-            background: theme.palette.swatches.grey.grey100,
+            borderColor: `${theme.palette.accent.main} !important`,
+            background: theme.palette.swatches.blue.blue50,
         },
     },
 }))

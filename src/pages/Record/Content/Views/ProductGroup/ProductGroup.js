@@ -110,17 +110,17 @@ const useStyles = makeStyles((theme) => ({
         fontSize: '11px',
         textTransform: 'capitalize',
         borderRadius: '2px',
-        borderColor: theme.palette.swatches.grey.grey300,
-        color: theme.palette.swatches.grey.grey700,
+        borderColor: `${theme.palette.swatches.grey.grey300} !important`,
+        color: `${theme.palette.swatches.grey.grey700} !important`,
         background: theme.palette.swatches.grey.grey0,
     },
     pillBtnActive: {
-        background: theme.palette.primary.main,
-        borderColor: theme.palette.primary.main,
-        color: theme.palette.common.white,
+        background: `${theme.palette.accent.main} !important`,
+        borderColor: `${theme.palette.accent.main} !important`,
+        color: `${theme.palette.swatches.grey.grey0} !important`,
         '&:hover': {
-            background: theme.palette.primary.dark,
-            borderColor: theme.palette.primary.dark,
+            background: `${theme.palette.accent.secondary} !important`,
+            borderColor: `${theme.palette.accent.secondary} !important`,
         },
     },
     thumbToggle: {
@@ -141,6 +141,17 @@ const useStyles = makeStyles((theme) => ({
         height: '22px',
         fontSize: '11px',
         borderRadius: '3px',
+        background: theme.palette.swatches.grey.grey0,
+        color: theme.palette.swatches.grey.grey700,
+        borderColor: theme.palette.swatches.grey.grey300,
+    },
+    catChipActive: {
+        background: `${theme.palette.accent.main} !important`,
+        color: `${theme.palette.swatches.grey.grey0} !important`,
+        borderColor: `${theme.palette.accent.main} !important`,
+        '&:hover': {
+            background: `${theme.palette.accent.secondary} !important`,
+        },
     },
     list: {
         flex: 1,
@@ -174,6 +185,7 @@ const useStyles = makeStyles((theme) => ({
         textTransform: 'none',
         minWidth: 0,
         padding: '1px 6px',
+        color: `${theme.palette.accent.main} !important`,
     },
     row: {
         display: 'flex',
@@ -187,11 +199,11 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     rowActive: {
-        background: 'rgba(25, 118, 210, 0.08)',
-        borderLeft: `3px solid ${theme.palette.primary.main}`,
+        background: theme.palette.swatches.blue.blue50,
+        borderLeft: `3px solid ${theme.palette.accent.main}`,
         paddingLeft: '7px',
         '&:hover': {
-            background: 'rgba(25, 118, 210, 0.12)',
+            background: theme.palette.swatches.blue.blue100,
         },
     },
     rowMain: {
@@ -218,8 +230,8 @@ const useStyles = makeStyles((theme) => ({
         color: theme.palette.swatches.grey.grey900,
     },
     codeBadgePrimary: {
-        background: 'rgba(25, 118, 210, 0.12)',
-        color: theme.palette.primary.dark || theme.palette.primary.main,
+        background: theme.palette.swatches.blue.blue50,
+        color: theme.palette.accent.secondary,
     },
     shortName: {
         fontSize: '13px',
@@ -236,8 +248,8 @@ const useStyles = makeStyles((theme) => ({
         letterSpacing: '0.04em',
         padding: '1px 5px',
         borderRadius: '2px',
-        background: theme.palette.primary.main,
-        color: theme.palette.common.white,
+        background: theme.palette.accent.main,
+        color: theme.palette.swatches.grey.grey0,
     },
     metaLine: {
         display: 'flex',
@@ -263,6 +275,13 @@ const useStyles = makeStyles((theme) => ({
         fontSize: '11px',
         textTransform: 'none',
         borderRadius: '2px',
+        color: `${theme.palette.accent.main} !important`,
+        borderColor: `${theme.palette.swatches.grey.grey300} !important`,
+        background: theme.palette.swatches.grey.grey0,
+        '&:hover': {
+            borderColor: `${theme.palette.accent.main} !important`,
+            background: theme.palette.swatches.blue.blue50,
+        },
     },
     inCartTag: {
         display: 'inline-flex',
@@ -270,7 +289,7 @@ const useStyles = makeStyles((theme) => ({
         gap: '4px',
         fontSize: '11px',
         fontWeight: 600,
-        color: theme.palette.success.main,
+        color: theme.palette.success.dark || '#1b5e20',
         flexShrink: 0,
         padding: '0 6px',
         '& .MuiSvgIcon-root': {
@@ -306,6 +325,7 @@ const useStyles = makeStyles((theme) => ({
         textTransform: 'none',
         minWidth: 0,
         padding: '2px 6px',
+        color: `${theme.palette.accent.main} !important`,
     },
     batchAddBtn: {
         fontSize: '12px',
@@ -529,9 +549,10 @@ const ProductGroup = ({ recordData }) => {
                             <Chip
                                 size="small"
                                 label={`All (${filteredWithoutCategory.length})`}
-                                color={categoryFilter === 'all' ? 'primary' : 'default'}
-                                variant={categoryFilter === 'all' ? 'filled' : 'outlined'}
-                                className={c.catChip}
+                                variant="outlined"
+                                className={`${c.catChip} ${
+                                    categoryFilter === 'all' ? c.catChipActive : ''
+                                }`}
                                 onClick={() => setCategoryFilter('all')}
                             />
                             {availableCategories.map(({ category, count }) => (
@@ -539,9 +560,10 @@ const ProductGroup = ({ recordData }) => {
                                     key={category}
                                     size="small"
                                     label={`${category} (${count})`}
-                                    color={categoryFilter === category ? 'primary' : 'default'}
-                                    variant={categoryFilter === category ? 'filled' : 'outlined'}
-                                    className={c.catChip}
+                                    variant="outlined"
+                                    className={`${c.catChip} ${
+                                        categoryFilter === category ? c.catChipActive : ''
+                                    }`}
                                     onClick={() =>
                                         setCategoryFilter((prev) =>
                                             prev === category ? 'all' : category
