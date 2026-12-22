@@ -153,7 +153,12 @@ const ResultNavBreadcrumb = () => {
         ? `Result ${(nav.globalIndex + 1).toLocaleString()} of ${nav.total.toLocaleString()}`
         : ''
 
-    const searchUrl = `${getPublicUrl()}${HASH_PATHS.search}`
+    const backUrl =
+        nav.backLink?.ariaLabel === 'back to archive explorer'
+            ? `${getPublicUrl()}${HASH_PATHS.fileExplorer}`
+            : nav.backLink?.ariaLabel === 'back to cart'
+            ? `${getPublicUrl()}${HASH_PATHS.cart}`
+            : `${getPublicUrl()}${HASH_PATHS.search}`
 
     return (
         <nav className={c.ResultNavBreadcrumb} aria-label="result navigation">
@@ -212,7 +217,7 @@ const ResultNavBreadcrumb = () => {
                         onClick={(e) => {
                             if (isNewTabClick(e)) {
                                 e.preventDefault()
-                                openUrlInNewTab(searchUrl)
+                                openUrlInNewTab(backUrl)
                                 return
                             }
                             nav.goBack()
@@ -220,7 +225,7 @@ const ResultNavBreadcrumb = () => {
                         onAuxClick={(e) => {
                             if (e.button === 1) {
                                 e.preventDefault()
-                                openUrlInNewTab(searchUrl)
+                                openUrlInNewTab(backUrl)
                             }
                         }}
                     >

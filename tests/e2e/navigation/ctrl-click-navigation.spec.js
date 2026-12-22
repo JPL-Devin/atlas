@@ -235,20 +235,22 @@ test.describe('Ctrl+click and middle-click navigation', () => {
             })
         })
 
-        await page.goto(`/record?uri=${encodeURIComponent(RECORD_URI)}`, {
-            waitUntil: 'domcontentloaded',
-        })
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
+        const firstResult = page.locator('[result-id]').first()
+        await expect(firstResult).toBeVisible({ timeout: 10000 })
+        await firstResult.click()
+        await expect(page).toHaveURL(/\/record\?uri=/, { timeout: 10000 })
 
         // Record header "Archive Explorer" link
         const archiveLink = page.getByRole('link', { name: 'open record in archive explorer' })
         await expect(archiveLink).toBeVisible({ timeout: 10000 })
         await expectPopupOnCtrlClick(page, archiveLink, /\/archive-explorer\?uri=/)
 
-        // Record Back button opens Search in new tab on Ctrl+click
+        // Record Back breadcrumb opens Search in new tab on Ctrl+click
         await expectPopupOnCtrlClick(
             page,
-            page.getByRole('button', { name: 'return to search' }),
+            page.getByRole('button', { name: 'back to results' }),
             /\/search/
         )
 
