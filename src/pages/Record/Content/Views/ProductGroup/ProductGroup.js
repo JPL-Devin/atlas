@@ -10,6 +10,7 @@ import Chip from '@mui/material/Chip'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
+import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 
@@ -102,29 +103,76 @@ const useStyles = makeStyles((theme) => ({
     },
     groupMeta: {
         fontSize: '11px',
-        color: theme.palette.swatches.grey.grey600,
+        fontWeight: 600,
+        color: theme.palette.swatches.grey.grey700,
+        background: theme.palette.swatches.grey.grey200,
+        padding: '3px 8px',
+        borderRadius: '10px',
         fontFamily: 'monospace',
         whiteSpace: 'nowrap',
+        flexShrink: 0,
     },
-    filterRow: {
+    resetBtn: {
+        minWidth: 0,
+        height: '24px',
+        padding: '0 8px',
+        fontSize: '11px',
+        textTransform: 'none',
+        color: `${theme.palette.accent.main} !important`,
+        flexShrink: 0,
+    },
+    railRow: {
         display: 'flex',
         alignItems: 'center',
-        gap: '10px',
+        gap: '8px',
+    },
+    railRowBetween: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
         flexWrap: 'wrap',
     },
-    pillGroup: {
-        display: 'inline-flex',
+    railRowCategory: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '8px',
+        paddingTop: '8px',
+        borderTop: `1px solid ${theme.palette.swatches.grey.grey200}`,
+    },
+    railGroup: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minWidth: 0,
+    },
+    railLabel: {
+        width: '74px',
+        flexShrink: 0,
+        fontSize: '10px',
+        fontWeight: 700,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: theme.palette.swatches.grey.grey600,
+        lineHeight: '24px',
+    },
+    railLabelCategory: {
+        width: '74px',
+        flexShrink: 0,
+        fontSize: '10px',
+        fontWeight: 700,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: theme.palette.swatches.grey.grey600,
+        lineHeight: '22px',
+    },
+    railControls: {
+        display: 'flex',
         alignItems: 'center',
         gap: '4px',
         flexWrap: 'wrap',
-    },
-    pillLabel: {
-        fontSize: '11px',
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.04em',
-        color: theme.palette.swatches.grey.grey600,
-        marginRight: '2px',
+        flex: 1,
+        minWidth: 0,
     },
     pillBtn: {
         minWidth: 0,
@@ -132,7 +180,7 @@ const useStyles = makeStyles((theme) => ({
         padding: '0 8px',
         fontSize: '11px',
         textTransform: 'capitalize',
-        borderRadius: '2px',
+        borderRadius: '3px',
         borderColor: `${theme.palette.swatches.grey.grey300} !important`,
         color: `${theme.palette.swatches.grey.grey700} !important`,
         background: theme.palette.swatches.grey.grey0,
@@ -149,16 +197,11 @@ const useStyles = makeStyles((theme) => ({
     thumbToggle: {
         marginLeft: 'auto',
         marginRight: 0,
+        flexShrink: 0,
         '& .MuiFormControlLabel-label': {
-            fontSize: '12px',
+            fontSize: '11px',
             color: theme.palette.swatches.grey.grey700,
         },
-    },
-    catRow: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        flexWrap: 'wrap',
     },
     catChip: {
         height: '22px',
@@ -510,13 +553,37 @@ const ProductGroup = ({ recordData }) => {
     const availableGeometries = recordGroup?.availableGeometries || []
     const cartUris = useMemo(() => recordGroup?.cartUris || new Set(), [recordGroup?.cartUris])
 
+    const defaultIncludeThumbnails = Boolean(currentItem?.isThumbnail)
     const [search, setSearch] = useState('')
     const [eyeFilter, setEyeFilter] = useState('all')
     const [geomFilter, setGeomFilter] = useState('all')
     const [categoryFilter, setCategoryFilter] = useState('all')
-    const [includeThumbnails, setIncludeThumbnails] = useState(Boolean(currentItem?.isThumbnail))
+    const [includeThumbnails, setIncludeThumbnails] = useState(defaultIncludeThumbnails)
     const [selectedUris, setSelectedUris] = useState(() => new Set())
     const [expandedBuckets, setExpandedBuckets] = useState(() => new Set())
+
+    const hasActiveFilters = Boolean(
+        search.trim() ||
+            eyeFilter !== 'all' ||
+            geomFilter !== 'all' ||
+            categoryFilter !== 'all' ||
+            includeThumbnails !== defaultIncludeThumbnails
+    )
+
+    const handleResetFilters = () => {
+        setSearch('')
+        setEyeFilter('all')
+        setGeomFilter('all')
+        setCategoryFilter('all')
+        setIncludeThumbnails(defaultIncludeThumbnails)
+    }
+
+    const GEOM_CODE_HINTS = {
+        raw: '_',
+        linearized: 'L',
+        trapezoid: 'T',
+        uncorrected: 'U',
+    }
 
     const toggleBucket = (bucketKey) => {
         setExpandedBuckets((prev) => {
@@ -657,63 +724,117 @@ const ProductGroup = ({ recordData }) => {
                             }}
                         />
                         {recordGroup?.groupId && (
-                            <Tooltip title={`gather.ancillary.group_id: ${recordGroup.groupId}`} arrow>
+                            <Tooltip
+                                title={`gather.ancillary.group_id: ${recordGroup.groupId} (${visibleItems.length} shown of ${recordGroup.totalHits} in group)`}
+                                arrow
+                            >
                                 <span className={c.groupMeta}>
-                                    {visibleItems.length} shown · {recordGroup.totalHits} in group
+                                    {visibleItems.length} / {recordGroup.totalHits}
                                 </span>
                             </Tooltip>
                         )}
+                        {hasActiveFilters && (
+                            <Button
+                                size="small"
+                                variant="text"
+                                className={c.resetBtn}
+                                onClick={handleResetFilters}
+                            >
+                                Reset
+                            </Button>
+                        )}
                     </div>
 
-                    <div className={c.filterRow}>
-                        {availableEyes.length > 1 && (
-                            <div className={c.pillGroup} role="group" aria-label="filter by eye">
-                                <span className={c.pillLabel}>Eye</span>
-                                {['all', ...availableEyes].map((eye) => {
-                                    const btn = (
-                                        <Button
-                                            key={eye}
-                                            size="small"
-                                            variant="outlined"
-                                            className={`${c.pillBtn} ${
-                                                eyeFilter === eye ? c.pillBtnActive : ''
-                                            }`}
-                                            onClick={() => setEyeFilter(eye)}
-                                        >
-                                            {eye}
-                                        </Button>
-                                    )
-                                    if (eye === 'all') {
-                                        return btn
-                                    }
-                                    const eyeTitle = eye.charAt(0).toUpperCase() + eye.slice(1)
-                                    return (
-                                        <InstrumentTooltip
-                                            key={eye}
-                                            placement="top"
-                                            infos={{
-                                                id: `eye-${eye}`,
-                                                name: `${eyeTitle} camera eye`,
-                                                type: 'Stereo eye',
-                                                blurb: `Filter group products acquired with or derived from the ${eye} stereo camera.`,
-                                            }}
-                                        >
-                                            {btn}
-                                        </InstrumentTooltip>
-                                    )
-                                })}
-                            </div>
-                        )}
+                    {(availableEyes.length > 1 || thumbnailCount > 0) && (
+                        <div className={c.railRowBetween}>
+                            {availableEyes.length > 1 && (
+                                <div
+                                    className={c.railGroup}
+                                    role="group"
+                                    aria-label="filter by eye"
+                                >
+                                    <span className={c.railLabel}>Eye</span>
+                                    <div className={c.railControls}>
+                                        {['all', ...availableEyes].map((eye) => {
+                                            const btn = (
+                                                <Button
+                                                    key={eye}
+                                                    size="small"
+                                                    variant="outlined"
+                                                    className={`${c.pillBtn} ${
+                                                        eyeFilter === eye ? c.pillBtnActive : ''
+                                                    }`}
+                                                    onClick={() => setEyeFilter(eye)}
+                                                >
+                                                    {eye}
+                                                </Button>
+                                            )
+                                            if (eye === 'all') {
+                                                return btn
+                                            }
+                                            const eyeTitle =
+                                                eye.charAt(0).toUpperCase() + eye.slice(1)
+                                            return (
+                                                <InstrumentTooltip
+                                                    key={eye}
+                                                    placement="top"
+                                                    infos={{
+                                                        id: `eye-${eye}`,
+                                                        name: `${eyeTitle} camera eye`,
+                                                        type: 'Stereo eye',
+                                                        blurb: `Filter group products acquired with or derived from the ${eye} stereo camera.`,
+                                                    }}
+                                                >
+                                                    {btn}
+                                                </InstrumentTooltip>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            )}
 
-                        {availableGeometries.length > 1 && (
-                            <div
-                                className={c.pillGroup}
-                                role="group"
-                                aria-label="filter by geometry"
-                            >
-                                <span className={c.pillLabel}>Geom</span>
+                            {thumbnailCount > 0 && (
+                                <InstrumentTooltip
+                                    placement="top"
+                                    infos={{
+                                        id: 'group-thumbnails',
+                                        name: 'Thumbnails',
+                                        type: 'Product kind',
+                                        blurb: 'Small downsampled preview products (position 28 = T in M20 filenames). Hidden by default when viewing a full-resolution product.',
+                                    }}
+                                >
+                                    <FormControlLabel
+                                        className={c.thumbToggle}
+                                        control={
+                                            <Switch
+                                                size="small"
+                                                checked={includeThumbnails}
+                                                onChange={(e) =>
+                                                    setIncludeThumbnails(e.target.checked)
+                                                }
+                                                inputProps={{ 'aria-label': 'show thumbnails' }}
+                                            />
+                                        }
+                                        label={`Thumbnails (${thumbnailCount})`}
+                                    />
+                                </InstrumentTooltip>
+                            )}
+                        </div>
+                    )}
+
+                    {availableGeometries.length > 1 && (
+                        <div
+                            className={c.railRow}
+                            role="group"
+                            aria-label="filter by geometry"
+                        >
+                            <span className={c.railLabel}>Geometry</span>
+                            <div className={c.railControls}>
                                 {['all', ...availableGeometries].map((geom) => {
-                                    const label = geom === 'all' ? 'All' : getGeometryLabel(geom)
+                                    const baseLabel =
+                                        geom === 'all' ? 'All' : getGeometryLabel(geom)
+                                    const hint = GEOM_CODE_HINTS[geom]
+                                    const label = hint ? `${baseLabel} (${hint})` : baseLabel
                                     const desc =
                                         geom === 'all' ? '' : getGeometryDescription(geom)
                                     const btn = (
@@ -735,7 +856,7 @@ const ProductGroup = ({ recordData }) => {
                                             placement="top"
                                             infos={{
                                                 id: `geom-${geom}`,
-                                                name: label,
+                                                name: baseLabel,
                                                 type: 'Geometry',
                                                 blurb: desc,
                                             }}
@@ -747,71 +868,53 @@ const ProductGroup = ({ recordData }) => {
                                     )
                                 })}
                             </div>
-                        )}
-
-                        {thumbnailCount > 0 && (
-                            <InstrumentTooltip
-                                placement="top"
-                                infos={{
-                                    id: 'group-thumbnails',
-                                    name: 'Thumbnails',
-                                    type: 'Product kind',
-                                    blurb: 'Small downsampled preview products (position 28 = T in M20 filenames). Hidden by default when viewing a full-resolution product.',
-                                }}
-                            >
-                                <FormControlLabel
-                                    className={c.thumbToggle}
-                                    control={
-                                        <Checkbox
-                                            size="small"
-                                            checked={includeThumbnails}
-                                            onChange={(e) => setIncludeThumbnails(e.target.checked)}
-                                            inputProps={{ 'aria-label': 'show thumbnails' }}
-                                        />
-                                    }
-                                    label={`Thumbnails (${thumbnailCount})`}
-                                />
-                            </InstrumentTooltip>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
                     {availableCategories.length > 1 && (
-                        <div className={c.catRow} role="group" aria-label="filter by SIS category">
-                            <Chip
-                                size="small"
-                                label={`All (${filteredWithoutCategory.length})`}
-                                variant="outlined"
-                                className={`${c.catChip} ${
-                                    categoryFilter === 'all' ? c.catChipActive : ''
-                                }`}
-                                onClick={() => setCategoryFilter('all')}
-                            />
-                            {availableCategories.map(({ category, count }) => (
-                                <InstrumentTooltip
-                                    key={category}
-                                    placement="top"
-                                    infos={{
-                                        id: `sis-cat-${category}`,
-                                        name: category,
-                                        type: 'M20 SIS Category',
-                                        blurb: getSisCategoryDescription(category),
-                                    }}
-                                >
-                                    <Chip
-                                        size="small"
-                                        label={`${category} (${count})`}
-                                        variant="outlined"
-                                        className={`${c.catChip} ${
-                                            categoryFilter === category ? c.catChipActive : ''
-                                        }`}
-                                        onClick={() =>
-                                            setCategoryFilter((prev) =>
-                                                prev === category ? 'all' : category
-                                            )
-                                        }
-                                    />
-                                </InstrumentTooltip>
-                            ))}
+                        <div
+                            className={c.railRowCategory}
+                            role="group"
+                            aria-label="filter by SIS category"
+                        >
+                            <span className={c.railLabelCategory}>Category</span>
+                            <div className={c.railControls}>
+                                <Chip
+                                    size="small"
+                                    label={`All (${filteredWithoutCategory.length})`}
+                                    variant="outlined"
+                                    className={`${c.catChip} ${
+                                        categoryFilter === 'all' ? c.catChipActive : ''
+                                    }`}
+                                    onClick={() => setCategoryFilter('all')}
+                                />
+                                {availableCategories.map(({ category, count }) => (
+                                    <InstrumentTooltip
+                                        key={category}
+                                        placement="top"
+                                        infos={{
+                                            id: `sis-cat-${category}`,
+                                            name: category,
+                                            type: 'M20 SIS Category',
+                                            blurb: getSisCategoryDescription(category),
+                                        }}
+                                    >
+                                        <Chip
+                                            size="small"
+                                            label={`${category} (${count})`}
+                                            variant="outlined"
+                                            className={`${c.catChip} ${
+                                                categoryFilter === category ? c.catChipActive : ''
+                                            }`}
+                                            onClick={() =>
+                                                setCategoryFilter((prev) =>
+                                                    prev === category ? 'all' : category
+                                                )
+                                            }
+                                        />
+                                    </InstrumentTooltip>
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>
