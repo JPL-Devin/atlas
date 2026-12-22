@@ -14,6 +14,7 @@ import { getResultHitUri } from '../../core/recordResultNav'
 
 import Content from './Content/Content'
 import { RecordResultNavProvider } from './Content/ResultNav/ResultNavContext'
+import { RecordGroupProvider } from './Content/Group/RecordGroupContext'
 
 const useStyles = makeStyles((theme) => ({
     Record: {
@@ -125,13 +126,15 @@ const Record = () => {
     return (
         <div className={c.Record}>
             <RecordResultNavProvider>
-                <Content
-                    recordData={effectiveRecordData}
-                    versions={versions}
-                    activeVersion={activeVersion}
-                    loading={loading}
-                    transitioning={transitioning}
-                />
+                <RecordGroupProvider recordData={effectiveRecordData}>
+                    <Content
+                        recordData={effectiveRecordData}
+                        versions={versions}
+                        activeVersion={activeVersion}
+                        loading={loading}
+                        transitioning={transitioning}
+                    />
+                </RecordGroupProvider>
             </RecordResultNavProvider>
         </div>
     )

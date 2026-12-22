@@ -86,6 +86,8 @@ export const ES_PATHS = {
     mission: ['gather', 'common', 'mission'],
     spacecraft: ['gather', 'common', 'spacecraft'],
     product_type: ['gather', 'common', 'product_type'],
+    group_id: ['gather', 'ancillary', 'group_id'],
+    eye_type: ['gather', 'ancillary', 'eye_type'],
     geo_location: ['gather', 'common', 'geo_location'],
     geo_footprint: ['gather', 'common', 'geo_footprint'],
     start_time: ['gather', 'time', 'start_time'],

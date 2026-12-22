@@ -47,7 +47,7 @@ function a11yProps(index) {
 }
 
 const ViewTabs = (props) => {
-    const { recordViewTab, VIEW_TABS } = props
+    const { recordViewTab, VIEW_TABS, tabLabels } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -64,17 +64,23 @@ const ViewTabs = (props) => {
         dispatch(setRecordViewTab(VIEW_TABS[newTabIndex]))
     }
 
+    const activeIndex = VIEW_TABS.indexOf(recordViewTab)
+
     return (
         <div className={c.ViewTabs}>
             <StyledTabs
                 className={c.tabs}
                 variant="fullWidth"
-                value={VIEW_TABS.indexOf(recordViewTab)}
+                value={activeIndex >= 0 ? activeIndex : false}
                 onChange={handleChange}
                 aria-label="record view tab"
             >
                 {VIEW_TABS.map((v, i) => (
-                    <StyledTab label={prettify(v)} key={i} {...a11yProps(i)} />
+                    <StyledTab
+                        label={tabLabels?.[v] || prettify(v)}
+                        key={i}
+                        {...a11yProps(i)}
+                    />
                 ))}
             </StyledTabs>
         </div>
@@ -84,6 +90,7 @@ const ViewTabs = (props) => {
 ViewTabs.propTypes = {
     recordViewTab: PropTypes.string.isRequired,
     VIEW_TABS: PropTypes.array.isRequired,
+    tabLabels: PropTypes.object,
 }
 
 export default ViewTabs
