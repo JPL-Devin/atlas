@@ -330,6 +330,7 @@ const ContextMenu = (props) => {
             classes={{ paper: c.paper }}
             MenuListProps={{ dense: true }}
             onClick={(e) => e.stopPropagation()}
+            onAuxClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
@@ -379,6 +380,12 @@ const ContextMenu = (props) => {
                             if (item.href) {e.preventDefault()}
                             if (typeof item.onClick === 'function') {item.onClick(contextMenu.data, e)}
                             onClose()
+                        }}
+                        onAuxClick={(e) => {
+                            e.stopPropagation()
+                            if (e.button === 1 && item.href) {
+                                onClose()
+                            }
                         }}
                     >
                         {Icon ? (

@@ -67,9 +67,20 @@ export const RecordResultNavProvider = ({ children }) => {
     })
 
     const [pendingStep, setPendingStep] = useState(null)
+    const pendingStepRef = useRef(null)
+    pendingStepRef.current = pendingStep
     const navSeqRef = useRef(0)
     const handledStepRef = useRef(null)
     const pendingFetchStartedRef = useRef(false)
+
+    useEffect(() => {
+        return () => {
+            const popup = pendingStepRef.current?.popup
+            if (popup && !popup.closed) {
+                popup.close()
+            }
+        }
+    }, [])
 
     const isPendingForUri = pendingStep != null && pendingStep.fromUri === uri
     const isResultsFetching = resultsStatus === 'loading' || resultsStatus === 'searching'
