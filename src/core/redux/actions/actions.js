@@ -1372,7 +1372,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
             ES_PATHS.target.join('.'),
             ES_PATHS.instrument.join('.'),
             ES_PATHS.product_type.join('.'),
-            ES_PATHS.ancillary_group_id.join('.'),
+            ES_PATHS.group_id.join('.'),
             ES_PATHS.start_time.join('.'),
             ES_PATHS.ml_classifications.join('.'),
             ES_PATHS.ml_novelty_score.join('.'),
