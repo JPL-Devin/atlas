@@ -67,7 +67,7 @@ function RegexComposer({ search, onRun, onHelp, onCopy, inputRef, feedback }) {
     const warning = validateRegexPattern(pattern)
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
 
-    return <form className="regex-card regex-composer" onSubmit={(event) => {
+    return <form className="regex-panel regex-composer" onSubmit={(event) => {
         event.preventDefault()
         if (!warning) {onRun({ pattern, caseSensitive, includeDirectories })}
     }}>
@@ -140,7 +140,7 @@ function TypeIcon({ item }) {
 }
 
 function Details({ item, onClose, onAdd, onDownload }) {
-    return <aside className="regex-card regex-details" aria-label="URI details">
+    return <aside className="regex-panel regex-details" aria-label="URI details">
         <header><h2>Details</h2><IconButton aria-label="Close details" size="small" onClick={onClose}><Close fontSize="small" /></IconButton></header>
         <div className="regex-details-body">
             <div className="regex-details-icon"><TypeIcon item={item} /></div>
@@ -265,7 +265,7 @@ export default function RegexSearch() {
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
             onRun={run} onCopy={copy} onHelp={() => setHelp(true)} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}>
-            <section ref={resultsRef} className="regex-card regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
+            <section ref={resultsRef} className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
                 <header className="regex-results-head">
                     <div><h2 id="regex-results-title">Results</h2>
                         {visibleData && <span>{FORMAT.format(total)} indexed {total === 1 ? 'match' : 'matches'}</span>}

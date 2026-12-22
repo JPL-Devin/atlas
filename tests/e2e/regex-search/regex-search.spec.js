@@ -130,6 +130,32 @@ test('keeps the results card the same height while loading a filtered zero-hit s
     await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+test('keeps the composer and results flush with the viewport on desktop and mobile', async ({ page }) => {
+    await page.route(/_search/, (route) => route.fulfill({ json: results([fileHit]) }))
+    await page.goto('/regex-search?pattern=collection.*')
+    await expect(page.getByText('1 indexed match')).toBeVisible()
+    const composer = page.locator('form').filter({ has: page.getByLabel(/URI pattern/) })
+    const resultsPanel = page.getByRole('region', { name: 'Results' })
+    const details = page.getByRole('complementary', { name: 'URI details' })
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        await expect.poll(async () => (await composer.boundingBox()).width).toBe(width)
+        const composerBox = await composer.boundingBox()
+        const resultsBox = await resultsPanel.boundingBox()
+        expect(composerBox.x).toBe(0)
+        expect(resultsBox.x).toBe(0)
+        expect(resultsBox.y).toBe(composerBox.y + composerBox.height)
+        if (width === 1440) {
+            const detailsBox = await details.boundingBox()
+            expect(detailsBox.x).toBe(resultsBox.width)
+            expect(detailsBox.x + detailsBox.width).toBe(width)
+        } else {
+            await expect(details).toBeHidden()
+            expect(resultsBox.width).toBe(width)
+        }
+    }
+})
+
 test('scrolls the delayed spinner into view when paging from the bottom of a long list', async ({ page }) => {
     const hits = Array.from({ length: 200 }, (_, i) => ({
         _source: { ...fileHit._source, uri: uri.replace('collection.xml', `collection-${i}.xml`) },
