@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import { useHref, useLocation, useNavigate } from 'react-router-dom'
+import { DraggableCore } from 'react-draggable'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Dialog from '@mui/material/Dialog'
@@ -51,6 +52,8 @@ const EXAMPLES = [
 ]
 const FORMAT = new Intl.NumberFormat('en-US')
 const DOCS = 'https://www.elastic.co/guide/en/elasticsearch/reference/7.10/regexp-syntax.html'
+const DEFAULT_PREVIEW_WIDTH = 512
+const MIN_PREVIEW_WIDTH = 320
 
 function PatternExamples({ onExample }) {
     return <div className="regex-examples">
@@ -141,13 +144,14 @@ function TypeIcon({ item }) {
     return item.directory ? <FolderOutlined fontSize="small" /> : <FileTypeIcon filename={item.name} fontSize="small" />
 }
 
-function RegexPreview({ item, mobile, onClose, onAdd, onDownload }) {
+function RegexPreview({ item, mobile, onClose, onAdd, onDownload, resizeHandle }) {
     const navigate = useNavigate()
     const isFile = item.archive.fs_type === 'file'
     const related = useArchiveRelated(isFile ? item.uri : null, item.release, item.related)
     const preview = { ...item.archive, key: item.name, uri: item.uri }
     if (item.release != null) {preview.release_id_num = item.release}
-    return <aside className="regex-preview" aria-label="URI details">
+    return <aside id="regex-uri-preview" className="regex-preview" aria-label="URI details">
+        {resizeHandle}
         <ArchivePreview
             preview={preview}
             related={related}
@@ -169,6 +173,8 @@ export default function RegexSearch() {
     const search = readRegexSearch(location.search)
     const inputRef = useRef(null)
     const resultsRef = useRef(null)
+    const resizeRef = useRef(null)
+    const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
     const [attempt, setAttempt] = useState(0)
     const [response, setResponse] = useState(null)
     const [spinnerKey, setSpinnerKey] = useState(null)
@@ -260,13 +266,36 @@ export default function RegexSearch() {
     }
     const download = (item) => streamDownloadFile(getPDSUrl(item.uri, item.release), item.name)
     const close = () => setSelection({ key: visibleKey, uri: null })
+    const maxPreviewWidth = Math.max(DEFAULT_PREVIEW_WIDTH, window.innerWidth / 2)
+    const resizePreview = (delta) => {
+        const panel = resizeRef.current.parentElement
+        const maxWidth = Math.max(DEFAULT_PREVIEW_WIDTH, panel.parentElement.clientWidth / 2)
+        const width = panel.getBoundingClientRect().width
+        setPreviewWidth(Math.max(MIN_PREVIEW_WIDTH, Math.min(maxWidth, width + delta)))
+    }
+    const resizeHandle = !mobile && (
+        <DraggableCore nodeRef={resizeRef} onDrag={(_, { deltaX }) => {
+            if (deltaX) {resizePreview(-deltaX)}
+        }}>
+            <div ref={resizeRef} className="regex-preview-divider" role="separator" tabIndex={0}
+                aria-label="Resize preview" aria-orientation="vertical" aria-controls="regex-uri-preview"
+                aria-valuemin={MIN_PREVIEW_WIDTH} aria-valuemax={Math.round(maxPreviewWidth)}
+                aria-valuenow={Math.round(Math.min(maxPreviewWidth, previewWidth))}
+                onKeyDown={(event) => {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {return}
+                    event.preventDefault()
+                    resizePreview(event.key === 'ArrowLeft' ? 16 : -16)
+                }} />
+        </DraggableCore>
+    )
     const details = selected && <RegexPreview key={JSON.stringify([selected.uri, selected.release])}
-        item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} />
+        item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
     return <div className="regex-page">
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
             onRun={run} onCopy={copy} onHelp={() => setHelp(true)} />
-        <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}>
+        <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
+            style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
             <section ref={resultsRef} className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
                 <header className="regex-results-head">
                     <div><h2 id="regex-results-title">Results</h2>
@@ -356,4 +385,5 @@ TypeIcon.propTypes = { item: PropTypes.object.isRequired }
 RegexPreview.propTypes = {
     item: PropTypes.object.isRequired, onClose: PropTypes.func.isRequired,
     onAdd: PropTypes.func.isRequired, onDownload: PropTypes.func.isRequired, mobile: PropTypes.bool.isRequired,
+    resizeHandle: PropTypes.node,
 }

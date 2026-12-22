@@ -149,10 +149,24 @@ test('keeps the composer and results flush with the viewport on desktop and mobi
         expect(resultsBox.y).toBe(composerBox.y + composerBox.height)
         if (width === 1440) {
             const detailsBox = await details.boundingBox()
+            expect(detailsBox.width).toBe(512)
             expect(detailsBox.x).toBe(resultsBox.width)
             expect(detailsBox.x + detailsBox.width).toBe(width)
+            const divider = page.getByRole('separator', { name: 'Resize preview' })
+            const handleBox = await divider.boundingBox()
+            const x = handleBox.x + handleBox.width / 2
+            const y = handleBox.y + 32
+            await page.mouse.move(x, y)
+            await page.mouse.down()
+            await page.mouse.move(x - 80, y)
+            await page.mouse.up()
+            await expect.poll(async () => (await details.boundingBox()).width).toBe(592)
+            expect((await resultsPanel.boundingBox()).width).toBe(width - 592)
+            await divider.press('ArrowRight')
+            await expect.poll(async () => (await details.boundingBox()).width).toBe(576)
         } else {
             await expect(details).toBeHidden()
+            await expect(page.getByRole('separator', { name: 'Resize preview' })).toHaveCount(0)
             expect(resultsBox.width).toBe(width)
         }
     }
