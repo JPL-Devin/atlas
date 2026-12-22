@@ -27,7 +27,6 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import MenuButton from '../../../../../components/MenuButton/MenuButton'
 import PanelHeader from '../../PanelHeader/PanelHeader'
 import LabelActions from '../../PanelHeader/LabelActions'
-import RecordSlide from '../../ResultNav/RecordSlide'
 import Highlighter from 'react-highlight-words'
 import flat from 'flat'
 
@@ -432,8 +431,7 @@ const ProductLabel = (props) => {
                         !isMobile ? <LabelActions recordData={recordData} /> : null
                     }
                 />
-                <RecordSlide fill>
-                    {missingRawLabel && (
+                {missingRawLabel && (
                     <Box className={c.missingLabel}>
                         <WarningAmberIcon className={c.missingLabelIcon} fontSize="small" />
                         <div>
@@ -508,7 +506,6 @@ const ProductLabel = (props) => {
                         {labelTree.tree}
                     </SimpleTreeView>
                 </div>
-                </RecordSlide>
             </div>
         )
     }

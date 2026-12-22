@@ -30,7 +30,6 @@ import { getVisibleViewTabs } from '../../viewTabs'
 import { parseRecordFilename } from '../../../../core/recordPresentation'
 import { useFilenameSelection, FilenameName, FilenameDetails } from './FilenameLegend'
 import ResultNavBreadcrumb from '../ResultNav/ResultNavBreadcrumb'
-import RecordSlide from '../ResultNav/RecordSlide'
 import GroupQuickSwitcher from './GroupQuickSwitcher'
 import { useRecordGroup } from '../Group/RecordGroupContext'
 
@@ -175,8 +174,7 @@ const PanelHeader = (props) => {
     return (
         <div className={c.PanelHeader}>
             <ResultNavBreadcrumb />
-            <RecordSlide>
-                <div className={c.titleBlock}>
+            <div className={c.titleBlock}>
                     <div className={c.identity}>
                         <div className={c.name}>
                             {parsedFilename != null ? (
@@ -309,7 +307,6 @@ const PanelHeader = (props) => {
                         }
                     />
                 </div>
-            </RecordSlide>
         </div>
     )
 }
