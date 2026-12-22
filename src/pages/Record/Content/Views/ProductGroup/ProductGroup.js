@@ -20,6 +20,7 @@ import { getAppConfig } from '../../../../../core/appConfig'
 import { humanFileSize } from '../../../../../core/utils'
 import {
     SIS_CATEGORY_ORDER,
+    getGeometryDescription,
     getGeometryLabel,
     groupAndDeduplicateProducts,
 } from '../../../../../core/recordGroups'
@@ -250,14 +251,45 @@ const useStyles = makeStyles((theme) => ({
         borderRadius: '2px',
         background: theme.palette.accent.main,
         color: theme.palette.swatches.grey.grey0,
+        flexShrink: 0,
+    },
+    subtleTag: {
+        fontSize: '10px',
+        fontWeight: 600,
+        padding: '0 5px',
+        borderRadius: '2px',
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        background: theme.palette.swatches.grey.grey100,
+        color: theme.palette.swatches.grey.grey600,
+        flexShrink: 0,
     },
     metaLine: {
         display: 'flex',
         alignItems: 'center',
-        gap: '8px',
+        gap: '10px',
         fontSize: '11px',
         color: theme.palette.swatches.grey.grey600,
-        flexWrap: 'wrap',
+        minWidth: 0,
+    },
+    metaEye: {
+        width: '44px',
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+    },
+    metaGeom: {
+        width: '66px',
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
+        textDecoration: 'underline dotted',
+        textUnderlineOffset: '2px',
+    },
+    metaSize: {
+        width: '64px',
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
+        fontVariantNumeric: 'tabular-nums',
     },
     filename: {
         fontFamily: 'monospace',
@@ -266,7 +298,8 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        maxWidth: '340px',
+        flex: 1,
+        minWidth: 0,
     },
     cartBtn: {
         flexShrink: 0,
@@ -512,19 +545,32 @@ const ProductGroup = ({ recordData }) => {
                                 aria-label="filter by geometry"
                             >
                                 <span className={c.pillLabel}>Geom</span>
-                                {['all', ...availableGeometries].map((geom) => (
-                                    <Button
-                                        key={geom}
-                                        size="small"
-                                        variant="outlined"
-                                        className={`${c.pillBtn} ${
-                                            geomFilter === geom ? c.pillBtnActive : ''
-                                        }`}
-                                        onClick={() => setGeomFilter(geom)}
-                                    >
-                                        {geom === 'all' ? 'All' : getGeometryLabel(geom)}
-                                    </Button>
-                                ))}
+                                {['all', ...availableGeometries].map((geom) => {
+                                    const desc =
+                                        geom === 'all'
+                                            ? 'Show all geometric projections'
+                                            : getGeometryDescription(geom)
+                                    const btn = (
+                                        <Button
+                                            key={geom}
+                                            size="small"
+                                            variant="outlined"
+                                            className={`${c.pillBtn} ${
+                                                geomFilter === geom ? c.pillBtnActive : ''
+                                            }`}
+                                            onClick={() => setGeomFilter(geom)}
+                                        >
+                                            {geom === 'all' ? 'All' : getGeometryLabel(geom)}
+                                        </Button>
+                                    )
+                                    return desc ? (
+                                        <Tooltip key={geom} title={desc} arrow>
+                                            {btn}
+                                        </Tooltip>
+                                    ) : (
+                                        btn
+                                    )
+                                })}
                             </div>
                         )}
 
@@ -635,23 +681,49 @@ const ProductGroup = ({ recordData }) => {
                                                     }}
                                                 >
                                                     <div className={c.rowTitleLine}>
-                                                        <span
-                                                            className={`${c.codeBadge} ${
-                                                                item.isPrimary
-                                                                    ? c.codeBadgePrimary
-                                                                    : ''
-                                                            }`}
-                                                        >
-                                                            {item.productType}
-                                                        </span>
-                                                        <span
-                                                            className={c.shortName}
+                                                        <Tooltip
                                                             title={
                                                                 item.description || item.shortName
                                                             }
+                                                            arrow
+                                                            placement="top-start"
                                                         >
-                                                            {item.shortName}
-                                                        </span>
+                                                            <span
+                                                                className={`${c.codeBadge} ${
+                                                                    item.isPrimary
+                                                                        ? c.codeBadgePrimary
+                                                                        : ''
+                                                                }`}
+                                                            >
+                                                                {item.productType}
+                                                            </span>
+                                                        </Tooltip>
+                                                        <Tooltip
+                                                            title={
+                                                                item.description || item.shortName
+                                                            }
+                                                            arrow
+                                                            placement="top-start"
+                                                        >
+                                                            <span className={c.shortName}>
+                                                                {item.shortName}
+                                                            </span>
+                                                        </Tooltip>
+                                                        {item.isThumbnail && (
+                                                            <span className={c.subtleTag}>
+                                                                Thumb
+                                                            </span>
+                                                        )}
+                                                        {item.instanceCount > 1 && (
+                                                            <Tooltip
+                                                                title={`Showing best of ${item.instanceCount} matching files (tiles/versions) in this group per M20 SIS §19.3`}
+                                                                arrow
+                                                            >
+                                                                <span className={c.subtleTag}>
+                                                                    ×{item.instanceCount}
+                                                                </span>
+                                                            </Tooltip>
+                                                        )}
                                                         {isActive && (
                                                             <span className={c.viewingTag}>
                                                                 Viewing
@@ -659,28 +731,33 @@ const ProductGroup = ({ recordData }) => {
                                                         )}
                                                     </div>
                                                     <div className={c.metaLine}>
-                                                        {item.eye !== 'mono' && (
-                                                            <span>
-                                                                {item.eye.charAt(0).toUpperCase() +
-                                                                    item.eye.slice(1)}{' '}
-                                                                eye
+                                                        {availableEyes.length > 1 && (
+                                                            <span className={c.metaEye}>
+                                                                {item.eye === 'mono'
+                                                                    ? 'Mono'
+                                                                    : item.eye
+                                                                          .charAt(0)
+                                                                          .toUpperCase() +
+                                                                      item.eye.slice(1)}
                                                             </span>
                                                         )}
-                                                        {item.geometry !== 'raw' && (
-                                                            <span>
+                                                        <Tooltip
+                                                            title={
+                                                                getGeometryDescription(
+                                                                    item.geometry
+                                                                ) || getGeometryLabel(item.geometry)
+                                                            }
+                                                            arrow
+                                                        >
+                                                            <span className={c.metaGeom}>
                                                                 {getGeometryLabel(item.geometry)}
                                                             </span>
-                                                        )}
-                                                        {item.isThumbnail && <span>Thumbnail</span>}
-                                                        {item.instanceCount > 1 && (
-                                                            <span>
-                                                                Best of {item.instanceCount}{' '}
-                                                                instances
-                                                            </span>
-                                                        )}
-                                                        {item.size != null && (
-                                                            <span>{humanFileSize(item.size)}</span>
-                                                        )}
+                                                        </Tooltip>
+                                                        <span className={c.metaSize}>
+                                                            {item.size != null
+                                                                ? humanFileSize(item.size)
+                                                                : '—'}
+                                                        </span>
                                                         <span
                                                             className={c.filename}
                                                             title={item.filename}

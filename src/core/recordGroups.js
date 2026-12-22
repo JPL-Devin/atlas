@@ -94,6 +94,26 @@ function buildProductTypeCatalog() {
 
 const PRODUCT_TYPE_CATALOG = buildProductTypeCatalog()
 
+function buildGeometryDescriptionMap() {
+    const map = {}
+    const segment = (mars2020FilenameSpec?.segments || []).find(
+        (seg) => String(seg?.label || '').toLowerCase() === 'geometry'
+    )
+    const values = segment?.values || {}
+    for (const [code, key] of Object.entries(GEOMETRY_CODES)) {
+        if (values[code]) {
+            map[key] = values[code]
+        }
+    }
+    return map
+}
+
+const GEOMETRY_DESCRIPTIONS = buildGeometryDescriptionMap()
+
+export function getGeometryDescription(geometry) {
+    return GEOMETRY_DESCRIPTIONS[geometry] || ''
+}
+
 export function getProductTypeMeta(productType) {
     const code = String(productType || '').trim().toUpperCase()
     if (!code) {

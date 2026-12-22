@@ -5,6 +5,7 @@ import {
     findBestProductForEye,
     getAvailableEyes,
     getAvailableGeometries,
+    getGeometryDescription,
     getGroupQuery,
     getProductTypeMeta,
     getRecordGroupId,
@@ -101,6 +102,9 @@ test('getProductTypeMeta resolves M20 SIS categories and primary flags', () => {
     const unknown = getProductTypeMeta('QQQ')
     expect(unknown.category).toBe('Other')
     expect(unknown.isPrimary).toBe(false)
+
+    expect(getGeometryDescription('raw')).toContain('Raw geometry')
+    expect(getGeometryDescription('linearized')).toContain('Linearized')
 })
 
 test('parseM20FilenameTraits reads geometry, thumbnail flag, and SIS §19.3 sort key', () => {
