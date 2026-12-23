@@ -59,6 +59,9 @@ export const URL_SORT_PARAMS = {
     direction: '_order',
 }
 
+export const MISSING_FILTER_KEY = '__missing'
+export const MISSING_AGG_SUFFIX = '__missing'
+
 export const ES_PATHS = {
     source: ['uri'],
     uri: ['uri'],

@@ -7,7 +7,9 @@ import Input from '@mui/material/Input'
 import Button from '@mui/material/Button'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
+import { MISSING_FILTER_KEY } from '../../../../core/constants.js'
 import { getIn } from '../../../../core/utils.js'
+import MissingToggle from '../MissingToggle/MissingToggle'
 
 const useStyles = makeStyles((theme) => ({
     InputRangeFilter: {
@@ -39,6 +41,10 @@ const useStyles = makeStyles((theme) => ({
         color: theme.palette.swatches.red.red500,
         fontWeight: 'bold',
     },
+    missingToggle: {
+        marginLeft: `-${theme.spacing(2)}`,
+        marginRight: `-${theme.spacing(2)}`,
+    },
 }))
 
 const InputRangeFilter = (props) => {
@@ -69,12 +75,15 @@ const InputRangeFilter = (props) => {
     const max = getIn(facet, 'props.max', Number.MAX_SAFE_INTEGER)
     const step = getIn(facet, 'props.step', Math.min((max - min) / 100, 1))
 
+    const isMissing = Boolean(facet.state?.[MISSING_FILTER_KEY])
+
     const handleClear = () => {
         const current = facet.state?.range
-        if (current != null && current !== false)
+        if ((current != null && current !== false) || isMissing)
             dispatch(
                 setFieldState(filterKey, facetId, {
                     range: false,
+                    [MISSING_FILTER_KEY]: false,
                 })
             )
         setFilterInputStart(null)
@@ -84,12 +93,32 @@ const InputRangeFilter = (props) => {
     const handleSubmit = () => {
         const current = facet.state?.range
         const nextRange = [filterInputStart, filterInputEnd]
-        if (JSON.stringify(current) !== JSON.stringify(nextRange))
+        if (JSON.stringify(current) !== JSON.stringify(nextRange) || isMissing)
             dispatch(
                 setFieldState(filterKey, facetId, {
                     range: nextRange,
+                    [MISSING_FILTER_KEY]: false,
                 })
             )
+    }
+
+    const handleToggleMissing = (nextMissing) => {
+        if (nextMissing) {
+            setFilterInputStart(null)
+            setFilterInputEnd(null)
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: true,
+                    range: false,
+                })
+            )
+        } else {
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: false,
+                })
+            )
+        }
     }
 
     return (
@@ -126,13 +155,19 @@ const InputRangeFilter = (props) => {
                 parseFloat(filterInputStart) > parseFloat(filterInputEnd) && (
                     <div className={c.outOfOrder}>Start Value is greater than End Value!</div>
                 )}
+            <MissingToggle
+                className={c.missingToggle}
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
             <div className={c.bottom}>
                 <Button
                     className={c.clear}
                     size="small"
                     variant="contained"
                     onClick={handleClear}
-                    disabled={filterInputStart == null && filterInputEnd == null}
+                    disabled={filterInputStart == null && filterInputEnd == null && !isMissing}
                 >
                     Clear
                 </Button>

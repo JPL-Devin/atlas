@@ -9,7 +9,12 @@ import Checkbox from '@mui/material/Checkbox'
 import Skeleton from '@mui/material/Skeleton'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
-import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../../core/constants.js'
+import {
+    getDisplayName,
+    getShortDisplayName,
+    facetsStatuses,
+    MISSING_FILTER_KEY,
+} from '../../../../core/constants.js'
 import { getIn } from '../../../../core/utils.js'
 import { getAppInstanceKey } from '../../../../core/appConfig.js'
 import { getSharedMissionKey } from '../../../../config/recordDetail'
@@ -77,6 +82,16 @@ const useStyles = makeStyles((theme) => ({
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
     },
+    missingRow: {
+        display: 'flex',
+        flex: 1,
+        minWidth: 0,
+        alignItems: 'center',
+        cursor: 'pointer',
+    },
+    missingName: {
+        fontStyle: 'italic',
+    },
     count: {
         flexShrink: 0,
         padding: '0px 2px',
@@ -136,6 +151,10 @@ const ListFilter = (props) => {
     }, [needsMissionScope, missionFacets])
 
     const visibleFields = facet.fields || []
+    const isMissingChecked = Boolean(getIn(facet, ['state', MISSING_FILTER_KEY], false))
+    const hasMissingCount = typeof facet.missingCount === 'number'
+    const showMissingRow = hasMissingCount || isMissingChecked
+    const hasRows = visibleFields.length > 0 || showMissingRow
     // Values from a previous search are shown dimmed until this search's counts arrive
     const isStale = facetsStatus == null || facetsStatus === facetsStatuses.LOADING
 
@@ -148,7 +167,39 @@ const ListFilter = (props) => {
 
     return (
         <div className={c.ListFilter}>
-            <ul className={clsx(c.list, { [c.listStale]: isStale && visibleFields.length > 0 })}>
+            <ul className={clsx(c.list, { [c.listStale]: isStale && hasRows })}>
+                {showMissingRow && (
+                    <li
+                        className={clsx(c.listItem, {
+                            [c.listItemZero]: hasMissingCount && facet.missingCount === 0 && !isMissingChecked,
+                        })}
+                        key={MISSING_FILTER_KEY}
+                    >
+                        <label className={c.missingRow}>
+                            <Checkbox
+                                className={c.checkbox}
+                                color="default"
+                                checked={isMissingChecked}
+                                onChange={(e) => {
+                                    dispatch(
+                                        setFieldState(filterKey, facetId, {
+                                            [MISSING_FILTER_KEY]: e.target.checked,
+                                        })
+                                    )
+                                }}
+                                size="small"
+                                title="Select records missing this field"
+                                inputProps={{ 'aria-label': 'Missing / null' }}
+                            />
+                            <span className={c.label}>
+                                <span className={clsx(c.name, c.missingName)} title="Missing / null">
+                                    (Missing / null)
+                                </span>
+                                {hasMissingCount && <span className={c.count}>({facet.missingCount})</span>}
+                            </span>
+                        </label>
+                    </li>
+                )}
                 {visibleFields.length > 0
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
@@ -231,15 +282,16 @@ const ListFilter = (props) => {
                               row
                           )
                       })
-                    : facetsStatus === facetsStatuses.LOADING
-                      ? PLACEHOLDER_WIDTHS.map((width, idx) => (
-                            <li className={c.placeholderItem} key={idx} aria-hidden="true">
-                                <Skeleton variant="rectangular" width={18} height={18} />
-                                <Skeleton className={c.placeholderText} sx={{ maxWidth: width }} />
-                                <Skeleton width={24} />
-                            </li>
-                        ))
-                      : emptyMessage && <li className={c.noData}>{emptyMessage}</li>}
+                    : !showMissingRow &&
+                      (facetsStatus === facetsStatuses.LOADING
+                          ? PLACEHOLDER_WIDTHS.map((width, idx) => (
+                                <li className={c.placeholderItem} key={idx} aria-hidden="true">
+                                    <Skeleton variant="rectangular" width={18} height={18} />
+                                    <Skeleton className={c.placeholderText} sx={{ maxWidth: width }} />
+                                    <Skeleton width={24} />
+                                </li>
+                            ))
+                          : emptyMessage && <li className={c.noData}>{emptyMessage}</li>)}
                 {facet?.fields?.length >= 500 && (
                     <li className={c.moreResults}>Only showing the first 500 results.</li>
                 )}

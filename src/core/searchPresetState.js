@@ -1,6 +1,7 @@
 import { Map as ImmutableMap } from 'immutable'
 
 import { getAppConfig } from './appConfig'
+import { MISSING_FILTER_KEY } from './constants'
 import { decodeGeoState, hasGeoBounds } from './geoFilters'
 import { SPACECRAFT } from '../config/filterPresets'
 import { getInitialActiveFilters, getMappedFilter } from '../facets/FacetBuilder'
@@ -130,15 +131,19 @@ export const applyBasicSearchParams = (query, current, mapping) => {
         } else if (['query_string', 'text', 'number'].includes(facet.type)) {
             state = { input: value }
         } else if (['date_range', 'input_range', 'slider_range'].includes(facet.type)) {
-            if (!value.includes('_to_')) {
-                return
-            }
-            const [start, end] = value.split('_to_')
-            state = facet.type === 'date_range'
-                ? { daterange: { start, end } }
-                : { range: [start === '' ? null : Number(start), end === '' ? null : Number(end)] }
-            if (state.range?.some(Number.isNaN)) {
-                return
+            if (value === MISSING_FILTER_KEY) {
+                state = { [MISSING_FILTER_KEY]: true }
+            } else {
+                if (!value.includes('_to_')) {
+                    return
+                }
+                const [start, end] = value.split('_to_')
+                state = facet.type === 'date_range'
+                    ? { daterange: { start, end } }
+                    : { range: [start === '' ? null : Number(start), end === '' ? null : Number(end)] }
+                if (state.range?.some(Number.isNaN)) {
+                    return
+                }
             }
         } else if (facet.type === 'keyword') {
             state = Object.fromEntries(value.split(',').filter(Boolean).map((item) => [item, true]))

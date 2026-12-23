@@ -130,7 +130,7 @@ test.describe('Search - lazy filter aggs', () => {
         const aggRequests = filterAggRequests(requests)
         await expect.poll(() => filterAggRequests(requests).length).toBe(2)
         expect(aggRequests[0].size).toBe(0)
-        expect(Object.keys(aggRequests[0].aggs)).toEqual([MISSION])
+        expect(Object.keys(aggRequests[0].aggs)).toEqual([MISSION, `${MISSION}__missing`])
     })
 
     test('an expanded filter opens once its values load, or after a short wait', async ({

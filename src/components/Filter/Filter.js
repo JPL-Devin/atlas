@@ -578,7 +578,16 @@ const Filter = (props) => {
             if (f.state)
                 Object.keys(f.state).forEach((key) => {
                     if (key === 'exclude') return
-                    if (f.state[key] != false && f.state[key] != '' && f.state[key] != null) count++
+                    const val = f.state[key]
+                    if (Array.isArray(val)) {
+                        if (val.some((item) => item != null && item !== '')) count++
+                        return
+                    }
+                    if (val && typeof val === 'object') {
+                        if (Object.values(val).some(Boolean)) count++
+                        return
+                    }
+                    if (val != false && val != '' && val != null) count++
                 })
         })
 
