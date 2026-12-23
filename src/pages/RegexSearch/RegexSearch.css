@@ -57,26 +57,29 @@
 .regex-segment-fields {
     display: grid;
     grid-template-columns: auto minmax(0, .85fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr);
+    max-width: 1040px;
     gap: 12px;
     align-items: start;
     margin-block: 14px 4px;
 }
 .regex-segment-fields .regex-prefix { color: var(--regex-deep); }
-.regex-segment-fields input, .regex-segment-custom input { font-family: var(--regex-mono); }
-.regex-segment-custom {
-    display: flex;
-    align-items: center;
-    gap: 8px 14px;
-    flex-wrap: wrap;
-    background: var(--regex-pale);
-    padding: 10px;
-    margin-top: 8px;
-    border-radius: 5px;
-    font-size: 12px;
+.regex-segment-fields input { font-family: var(--regex-mono); }
+.regex-segment-fields .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border: 2px solid var(--regex-blue);
 }
-.regex-segment-custom-invalid { background: var(--regex-amber); color: #503100; }
-.regex-segment-custom .MuiTextField-root { width: min(300px, 100%); }
-.regex-segment-custom .MuiInputBase-root { background: white; }
+.regex-segment-fields .MuiFormHelperText-root { color: var(--regex-muted); }
+.regex-segment-fields .MuiFormHelperText-root.Mui-error { color: #805000; }
+.MuiAutocomplete-listbox .regex-segment-option { font-weight: 650; }
+.MuiAutocomplete-listbox .regex-segment-option-any { color: #174c9c; }
+.MuiAutocomplete-listbox .regex-segment-option-custom { color: #694496; font-style: italic; }
+.MuiAutocomplete-listbox .regex-segment-option-omit { color: #805000; }
+.regex-segment-option code {
+    margin-inline-start: 5px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #e9f1ff;
+}
+.MuiAutocomplete-listbox .regex-segment-option + :not(.regex-segment-option) { border-top: 1px solid #dfe5ed; }
 .regex-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .regex-editor-head label { font-size: 13px; font-weight: 650; }
 .regex-composed {
@@ -103,8 +106,8 @@
     min-height: 54px;
     padding: 0 12px;
 }
-.regex-editor:focus-within { border-color: var(--regex-blue); box-shadow: 0 0 0 2px #1c67e326; }
 .regex-editor-invalid { border-color: #c18628; }
+.regex-editor:focus-within { border-color: var(--regex-blue); box-shadow: inset 0 0 0 1px var(--regex-blue); }
 .regex-editor > .MuiSvgIcon-root { flex: none; margin-right: 12px; }
 .regex-editor-input { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .regex-prefix, .regex-editor input, .regex-highlight {

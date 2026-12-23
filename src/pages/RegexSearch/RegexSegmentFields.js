@@ -54,7 +54,7 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
     const [menu, setMenu] = useState(null)
     const [response, setResponse] = useState(null)
     const index = menu?.index
-    const query = menu && JSON.stringify(facetQuery(segments, index, menu.filter))
+    const query = menu && JSON.stringify(facetQuery(segments, index, menu.filter?.trim()))
     const cached = query ? cache.get(query) : undefined
     const result = cached ?? (response?.query === query ? response : null)
     const loading = Boolean(query && !result)
@@ -101,64 +101,71 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
         onChange(next)
     }
 
-    return <>
-        <div className="regex-segment-fields">
-            <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>
-            {segments.map((segment, i) => {
-                const open = index === i
-                const values = i === 0 ? ['pds3', 'pds4', ...(open ? result?.values ?? [] : [])]
-                    : open ? result?.values ?? [] : []
-                const matches = open ? values.filter(value => value.toLowerCase().includes(menu.filter.toLowerCase())) : values
-                const options = [any, custom, ...(i === 3 ? [omit] : []),
-                    ...[...new Set(matches)].map(exact)]
-                if (segment.mode === 'exact' && !options.some(option => option.value === segment.value)) {
-                    options.push(segment)
-                }
-                return <Autocomplete key={labels[i]} size="small" disableClearable
-                    value={segment} options={options} open={open} filterOptions={items => items}
-                    getOptionLabel={labelFor} isOptionEqualToValue={(a, b) => a.mode === b.mode &&
-                        (a.mode !== 'exact' || a.value === b.value)}
-                    onOpen={() => {
-                        setResponse(null)
-                        setMenu(current => current?.index === i ? current : { index: i, filter: '' })
-                    }}
-                    onClose={() => setMenu(current => current?.index === i ? null : current)}
-                    onInputChange={(_, value, reason) => {
-                        if (reason === 'input') {
-                            setResponse(null)
-                            setMenu({ index: i, filter: value.trim() })
-                        }
-                    }}
-                    onChange={(_, option) => {
-                        if (!option) {return}
-                        const next = option.mode === 'custom' && segment.mode === 'custom' ? segment : option
-                        if (next.mode !== segment.mode || next.value !== segment.value) {
-                            update(i, next, true)
-                        }
-                        if (next.mode === 'custom') {
-                            requestAnimationFrame(() => document.getElementById('regex-custom-' + i)?.focus())
-                        }
-                    }}
-                    renderInput={params => <TextField {...params} label={labels[i]}
-                        helperText={open && result?.error ? 'Suggestions unavailable. Use Custom regex… to type a value.' : null}
-                        InputProps={{ ...params.InputProps, endAdornment: <>
-                            {open && loading && <CircularProgress size={16} aria-label={'Loading ' + labels[i] + ' suggestions'} />}
-                            {params.InputProps.endAdornment}
-                        </> }} />}
-                />
-            })}
-        </div>
+    return <div className="regex-segment-fields">
+        <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>
         {segments.map((segment, i) => {
-            if (segment.mode !== 'custom') {return null}
-            const warning = validateRegexSegment(segment)
-            return <div className={'regex-segment-custom' + (warning ? ' regex-segment-custom-invalid' : '')} key={labels[i]}>
-                <TextField id={'regex-custom-' + i} size="small" label={labels[i] + ' regex'}
-                    value={segment.value} inputProps={{ spellCheck: false, 'aria-invalid': Boolean(warning) }}
-                    onChange={event => update(i, { ...segment, value: event.target.value }, true)} />
-                <span aria-live="polite">{warning || 'Alternatives are grouped in the composed regex.'}</span>
-            </div>
+            const open = index === i
+            const editingRegex = segment.mode === 'custom'
+            const warning = editingRegex && validateRegexSegment(segment)
+            const values = i === 0 ? ['pds3', 'pds4', ...(open ? result?.values ?? [] : [])]
+                : open ? result?.values ?? [] : []
+            const matches = open ? values.filter(value => value.toLowerCase().includes((menu.filter ?? '').trim().toLowerCase())) : values
+            const options = [any, custom, ...(i === 3 ? [omit] : []),
+                ...[...new Set(matches)].map(exact)]
+            if (segment.mode === 'exact' && !options.some(option => option.value === segment.value)) {
+                options.push(segment)
+            }
+            return <Autocomplete key={labels[i]} size="small" disableClearable selectOnFocus={!editingRegex}
+                handleHomeEndKeys={!editingRegex}
+                value={segment} options={options} open={open} filterOptions={items => items}
+                inputValue={editingRegex ? segment.value : (open && menu.filter != null ? menu.filter : labelFor(segment))}
+                getOptionLabel={labelFor} isOptionEqualToValue={(a, b) => a.mode === b.mode &&
+                    (a.mode !== 'exact' || a.value === b.value)}
+                onOpen={(event) => {
+                    if (editingRegex && event.type === 'change') {return}
+                    setResponse(null)
+                    setMenu(current => current?.index === i ? current : { index: i, filter: null })
+                }}
+                onClose={() => setMenu(current => current?.index === i ? null : current)}
+                onInputChange={(_, value, reason) => {
+                    if (reason === 'input') {
+                        if (editingRegex) {
+                            setMenu(current => current?.index === i ? null : current)
+                            update(i, { ...segment, value }, true)
+                        } else {
+                            setResponse(null)
+                            setMenu({ index: i, filter: value })
+                        }
+                    }
+                }}
+                onChange={(_, option) => {
+                    if (!option) {return}
+                    const next = option.mode === 'custom' && segment.mode === 'custom' ? segment : option
+                    if (next.mode !== segment.mode || next.value !== segment.value) {
+                        update(i, next, true)
+                    }
+                }}
+                renderOption={(props, option) => {
+                    const { key, ...itemProps } = props
+                    return <li key={key} {...itemProps} className={props.className +
+                        (option.mode === 'exact' ? '' : ' regex-segment-option regex-segment-option-' + option.mode)}>
+                        {option.mode === 'any' ? <>Any <code>(.*)</code></> : labelFor(option)}
+                    </li>
+                }}
+                renderInput={params => <TextField {...params} label={labels[i]}
+                    error={Boolean(warning)}
+                    placeholder={editingRegex ? 'Enter a regex' : undefined}
+                    helperText={editingRegex ? <span aria-live="polite">{warning ? 'Custom regex: ' + warning :
+                        'Custom regex · Alternatives are grouped.'}</span>
+                        : open && result?.error ? 'Suggestions unavailable. Use Custom regex… to type a value.' : null}
+                    inputProps={{ ...params.inputProps, spellCheck: false }}
+                    InputProps={{ ...params.InputProps, endAdornment: <>
+                        {open && loading && <CircularProgress size={16} aria-label={'Loading ' + labels[i] + ' suggestions'} />}
+                        {params.InputProps.endAdornment}
+                    </> }} />}
+            />
         })}
-    </>
+    </div>
 }
 
 RegexSegmentFields.propTypes = {

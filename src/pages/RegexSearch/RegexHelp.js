@@ -97,7 +97,7 @@ export default function RegexHelp({ open, onClose, onLoadExample, children }) {
             <p>Each file and directory has a unique Atlas URI across PDS standards:</p>
             <p><code>atlas:{'{standard}:{mission}:{spacecraft}:/{bundleName?}{restOfPath?}'}</code></p>
             <p>Use the Standard, Mission, Spacecraft, and Bundle / volume fields to pick exact values, select
-                <strong> Any</strong> (<code>.*</code>), or enter <strong>Custom regex…</strong> for that field.
+                <strong> Any</strong> (<code>.*</code>), or select <strong>Custom regex…</strong> and type directly in the field.
                 Any can match across URI separators. To omit the bundle or volume, choose <strong>Skip bundle / volume</strong>.
                 For a path inside a selected bundle, start the remaining path with <code>/</code>.
                 The composed regex shows the exact pattern sent to Atlas.</p>
