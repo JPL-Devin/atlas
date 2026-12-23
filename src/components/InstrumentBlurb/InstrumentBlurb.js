@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import { makeStyles } from '@mui/styles'
 import Tooltip from '@mui/material/Tooltip'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { getDisplayName } from '../../core/constants'
 import { getInstrumentsForRecord } from '../../core/blurbs'
+import { usePdsContext } from '../../core/pdsContext'
 
 const useStyles = makeStyles((theme) => ({
     tooltipBody: {
@@ -59,6 +60,34 @@ const useStyles = makeStyles((theme) => ({
         lineHeight: 1.45,
         color: theme.palette.swatches.grey.grey600,
         margin: 0,
+    },
+    sourceFooter: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        marginTop: '6px',
+        paddingTop: '5px',
+        borderTop: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        fontSize: '11px',
+        color: theme.palette.swatches.grey.grey500,
+    },
+    sourceLink: {
+        color: theme.palette.swatches.blue.blue700,
+        textDecoration: 'none',
+        fontWeight: 500,
+        '&:hover': {
+            textDecoration: 'underline',
+        },
+    },
+    hotkeyHint: {
+        fontSize: '10px',
+        fontFamily: 'monospace',
+        padding: '1px 5px',
+        borderRadius: '3px',
+        background: theme.palette.swatches.grey.grey100,
+        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        color: theme.palette.swatches.grey.grey600,
     },
     cardSection: {
         marginTop: '14px',
@@ -117,7 +146,11 @@ const tooltipSlotProps = {
     },
 }
 
-export function InstrumentTooltipContent({ infos, showMission = false }) {
+export function InstrumentTooltipContent({
+    infos,
+    showMission = false,
+    showHotkeyHint = false,
+}) {
     const c = useStyles()
     const list = Array.isArray(infos) ? infos.filter(Boolean) : infos ? [infos] : []
     if (!list.length) {
@@ -126,6 +159,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
 
     const isCollision = list.length > 1 && list.every((item) => item.mission)
     const rawKey = list[0]?.matchedKey
+    const firstXmlIndex = list.findIndex((item) => Boolean(item?.xmlUrl || item?.sourceUrl))
 
     return (
         <div className={c.tooltipBody}>
@@ -134,7 +168,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
                     {rawKey} is used by {list.length} missions
                 </div>
             )}
-            {list.map((info) => {
+            {list.map((info, index) => {
                 const subParts = []
                 if (isCollision || showMission || (info.missions && info.missions.length > 0)) {
                     const missionKeys =
@@ -156,6 +190,7 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
                 if (info.variantNote) {
                     subParts.push(info.variantNote)
                 }
+                const xmlUrl = info.xmlUrl || info.sourceUrl || null
                 return (
                     <div key={`${info.mission || 'unknown'}:${info.id}`} className={c.entry}>
                         <div className={c.headerRow}>
@@ -166,6 +201,21 @@ export function InstrumentTooltipContent({ infos, showMission = false }) {
                             <div className={c.subtitle}>{subParts.join(' · ')}</div>
                         )}
                         {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
+                        {xmlUrl && (
+                            <div className={c.sourceFooter}>
+                                <a
+                                    className={c.sourceLink}
+                                    href={xmlUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    PDS4 XML
+                                </a>
+                                {showHotkeyHint && index === firstXmlIndex && (
+                                    <span className={c.hotkeyHint}>Ctrl+O</span>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )
             })}
@@ -183,11 +233,16 @@ const instrumentShape = PropTypes.shape({
     blurb: PropTypes.string,
     matchedKey: PropTypes.string,
     variantNote: PropTypes.string,
+    pdsLid: PropTypes.string,
+    sourceUrl: PropTypes.string,
+    xmlUrl: PropTypes.string,
+    preferCuratedBlurb: PropTypes.bool,
 })
 
 InstrumentTooltipContent.propTypes = {
     infos: PropTypes.oneOfType([instrumentShape, PropTypes.arrayOf(instrumentShape)]),
     showMission: PropTypes.bool,
+    showHotkeyHint: PropTypes.bool,
 }
 
 export function InstrumentTooltip({
@@ -195,21 +250,72 @@ export function InstrumentTooltip({
     showMission = false,
     placement = 'top',
     enterDelay = 150,
+    onOpen,
+    onClose,
     children,
     ...rest
 }) {
-    const list = Array.isArray(infos) ? infos.filter(Boolean) : infos ? [infos] : []
+    const [open, setOpen] = useState(false)
+    const list = useMemo(
+        () => (Array.isArray(infos) ? infos.filter(Boolean) : infos ? [infos] : []),
+        [infos]
+    )
+    const enrichedList = usePdsContext(list, open)
+    const primaryXmlUrl =
+        enrichedList.map((item) => item?.xmlUrl || item?.sourceUrl).find(Boolean) || null
+
+    useEffect(() => {
+        if (!open || !primaryXmlUrl) {
+            return undefined
+        }
+
+        const handleKeyDown = (event) => {
+            if (
+                event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                !event.shiftKey &&
+                event.key.toLowerCase() === 'o'
+            ) {
+                event.preventDefault()
+                event.stopPropagation()
+                window.open(primaryXmlUrl, '_blank', 'noopener,noreferrer')
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    }, [open, primaryXmlUrl])
+
     if (!list.length) {
         return children
     }
 
     return (
         <Tooltip
-            title={<InstrumentTooltipContent infos={list} showMission={showMission} />}
+            title={
+                <InstrumentTooltipContent
+                    infos={enrichedList}
+                    showMission={showMission}
+                    showHotkeyHint
+                />
+            }
             placement={placement}
             arrow
             enterDelay={enterDelay}
             componentsProps={tooltipSlotProps}
+            onOpen={(event) => {
+                setOpen(true)
+                if (onOpen) {
+                    onOpen(event)
+                }
+            }}
+            onClose={(event) => {
+                setOpen(false)
+                if (onClose) {
+                    onClose(event)
+                }
+            }}
             {...rest}
         >
             {children}
@@ -222,6 +328,8 @@ InstrumentTooltip.propTypes = {
     showMission: PropTypes.bool,
     placement: PropTypes.string,
     enterDelay: PropTypes.number,
+    onOpen: PropTypes.func,
+    onClose: PropTypes.func,
     children: PropTypes.node.isRequired,
 }
 
@@ -233,18 +341,22 @@ export function InstrumentCard({
     className,
 }) {
     const c = useStyles()
-    const entries = getInstrumentsForRecord(mission, instruments)
-    if (!entries.length) {
+    const entries = useMemo(
+        () => getInstrumentsForRecord(mission, instruments),
+        [mission, instruments]
+    )
+    const enrichedEntries = usePdsContext(entries, entries.length > 0)
+    if (!enrichedEntries.length) {
         return null
     }
 
-    const label = entries.length > 1 && heading === 'Instrument' ? 'Instruments' : heading
+    const label = enrichedEntries.length > 1 && heading === 'Instrument' ? 'Instruments' : heading
 
     return (
         <div className={className || c.cardSection}>
             {label && <div className={headingClassName}>{label}</div>}
             <div className={c.cardList}>
-                {entries.map((info) => {
+                {enrichedEntries.map((info) => {
                     const subParts = []
                     if (info.fullName && info.fullName !== info.name) {
                         subParts.push(info.fullName)
@@ -252,6 +364,7 @@ export function InstrumentCard({
                     if (info.variantNote) {
                         subParts.push(info.variantNote)
                     }
+                    const xmlUrl = info.xmlUrl || info.sourceUrl || null
                     return (
                         <div
                             key={`${info.mission}:${info.id}`}
@@ -269,6 +382,18 @@ export function InstrumentCard({
                                     <div className={c.subtitle}>{subParts.join(' · ')}</div>
                                 )}
                                 {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
+                                {xmlUrl && (
+                                    <div className={c.sourceFooter}>
+                                        <a
+                                            className={c.sourceLink}
+                                            href={xmlUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            PDS4 XML
+                                        </a>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )
