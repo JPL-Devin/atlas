@@ -77,11 +77,12 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
     const highlights = useRef(null)
     const pattern = composeRegexSuffix(segments, remainder)
     const warning = validateRegexDraft(segments, remainder)
+    const canRun = !warning && Boolean(pattern.trim())
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
 
     return <form className="regex-panel regex-composer" onSubmit={(event) => {
         event.preventDefault()
-        if (!warning) {onRun({ ...draft, pattern, caseSensitive, includeDirectories })}
+        if (canRun) {onRun({ ...draft, pattern, caseSensitive, includeDirectories })}
     }}>
         <div className="regex-composer-head">
             <div className="regex-composer-title">URI pattern <span>Lucene regex</span></div>
@@ -102,46 +103,46 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
                 }
             }}>{segments ? 'Edit full regex' : 'Use URI fields'}</Button>
         </div>
-        <div className="regex-editor-row">
-            <div className={`regex-editor${warning ? ' regex-editor-invalid' : ''}`}>
-                <Code fontSize="small" />
-                {!segments && <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
-                <div className="regex-editor-input">
-                    <div ref={highlights} className="regex-highlight" aria-hidden="true">
-                        {remainder.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
-                            index % 2 ? <mark key={index}>{token}</mark> : token)}
-                    </div>
-                    <input ref={inputRef} id="regex-pattern" value={remainder} autoComplete="off" spellCheck={false}
-                        placeholder={segments ? 'e.g. /browse/.*[.]xml' : 'e.g. .*[.]IMG'}
-                        aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
-                        onChange={(event) => {
-                            const value = event.target.value
-                            const suffix = regexPatternSuffix(value)
-                            if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
-                            else {setDraft(current => ({ ...current, remainder: suffix }))}
-                        }}
-                        onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
-                    />
+        <div className={`regex-editor${warning ? ' regex-editor-invalid' : ''}`}>
+            <Code fontSize="small" />
+            {!segments && <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
+            <div className="regex-editor-input">
+                <div ref={highlights} className="regex-highlight" aria-hidden="true">
+                    {remainder.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
+                        index % 2 ? <mark key={index}>{token}</mark> : token)}
                 </div>
-                <div className="regex-toggles">
-                    <Tooltip title={`Case sensitive (${caseSensitive ? 'on' : 'off'})`} arrow>
-                        <IconButton type="button" size="small" aria-label="Case sensitive" aria-pressed={caseSensitive}
-                            onClick={() => setCaseSensitive(current => !current)}>
-                            <Spellcheck fontSize="inherit" />
-                        </IconButton>
-                    </Tooltip>
-                    <Tooltip title={`Include directories (${includeDirectories ? 'on' : 'off'})`} arrow>
-                        <IconButton type="button" size="small" aria-label="Include directories" aria-pressed={includeDirectories}
-                            onClick={() => setIncludeDirectories(current => !current)}>
-                            <Folder fontSize="inherit" />
-                        </IconButton>
-                    </Tooltip>
-                </div>
+                <input ref={inputRef} id="regex-pattern" value={remainder} autoComplete="off" spellCheck={false}
+                    placeholder={segments ? 'e.g. /browse/.*[.]xml' : 'e.g. .*[.]IMG'}
+                    aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
+                    onChange={(event) => {
+                        const value = event.target.value
+                        const suffix = regexPatternSuffix(value)
+                        if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
+                        else {setDraft(current => ({ ...current, remainder: suffix }))}
+                    }}
+                    onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
+                />
             </div>
-            <Button className="regex-run" type="submit" variant="contained" disableElevation
-                startIcon={<Search />} disabled={Boolean(warning) || !pattern.trim()}>Run search</Button>
+            <div className="regex-toggles">
+                <Tooltip title={`Case sensitive (${caseSensitive ? 'on' : 'off'})`} arrow>
+                    <IconButton type="button" size="small" aria-label="Case sensitive" aria-pressed={caseSensitive}
+                        onClick={() => setCaseSensitive(current => !current)}>
+                        <Spellcheck fontSize="inherit" />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title={`Include directories (${includeDirectories ? 'on' : 'off'})`} arrow>
+                    <IconButton type="button" size="small" aria-label="Include directories" aria-pressed={includeDirectories}
+                        onClick={() => setIncludeDirectories(current => !current)}>
+                        <Folder fontSize="inherit" />
+                    </IconButton>
+                </Tooltip>
+            </div>
         </div>
-        <div className="regex-composed"><strong>Composed regex</strong> <code>{ATLAS_URI_PREFIX}{pattern}</code></div>
+        <div className="regex-submit-row">
+            <div className="regex-composed"><strong>Composed regex</strong> <code>{ATLAS_URI_PREFIX}{pattern}</code></div>
+            <Button className="regex-run" type="submit" variant="contained" disableElevation aria-label="Run search"
+                startIcon={<Search />} disabled={!canRun}>Search</Button>
+        </div>
         <div id="regex-validation" className={warning ? 'regex-warning' : 'regex-validation'} aria-live="polite">
             {warning ? <><WarningAmber fontSize="small" /> <strong>Invalid pattern.</strong> {warning}</>
                 : segments ? 'Exact values are escaped. Any uses .* and can match across separators.'

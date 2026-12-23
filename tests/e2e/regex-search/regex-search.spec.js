@@ -139,6 +139,41 @@ test('toggles case and directory matching inside both editors on mobile', async 
     await expect(dirs).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('places the compact Search action below both editors and still submits with Enter', async ({ page }) => {
+    let submitted
+    await page.route(/_search/, route => {
+        submitted = route.request().postDataJSON().query.bool.must[0].regexp.uri.value
+        return route.fulfill({ json: results() })
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/regex-search')
+    const editor = page.locator('.regex-editor')
+    const composed = page.locator('.regex-composed')
+    const button = page.getByRole('button', { name: 'Run search' })
+    await page.getByLabel('Remaining path regex').fill('/browse/.*[.]xml')
+    await expect(button).toHaveText('Search')
+    const editorBox = await editor.boundingBox()
+    const composedBox = await composed.boundingBox()
+    const buttonBox = await button.boundingBox()
+    expect(buttonBox.height).toBe(36)
+    expect(buttonBox.y).toBeGreaterThan(editorBox.y + editorBox.height)
+    expect(buttonBox.x).toBeGreaterThan(composedBox.x + composedBox.width)
+    expect(buttonBox.x + buttonBox.width).toBeCloseTo(editorBox.x + editorBox.width, 0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    const fullRegex = page.getByLabel('URI pattern (custom)')
+    await fullRegex.fill('.*[.]IMG')
+    const mobileComposed = await composed.boundingBox()
+    const mobileButton = await button.boundingBox()
+    expect(mobileButton.height).toBeGreaterThanOrEqual(44)
+    expect(mobileButton.y).toBeGreaterThan(mobileComposed.y + mobileComposed.height)
+    expect(mobileButton.x + mobileButton.width).toBeCloseTo(mobileComposed.x + mobileComposed.width, 0)
+    await fullRegex.press('Enter')
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    expect(submitted).toBe('atlas:.*[.]IMG')
+})
+
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {
