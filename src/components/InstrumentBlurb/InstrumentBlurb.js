@@ -212,7 +212,7 @@ export function InstrumentTooltipContent({
                                     PDS4 XML
                                 </a>
                                 {showHotkeyHint && index === firstXmlIndex && (
-                                    <span className={c.hotkeyHint}>Ctrl+O</span>
+                                    <span className={c.hotkeyHint}>Shift+O</span>
                                 )}
                             </div>
                         )}
@@ -270,11 +270,22 @@ export function InstrumentTooltip({
         }
 
         const handleKeyDown = (event) => {
+            const target = event.target
+            const tag = target?.tagName?.toUpperCase()
             if (
-                event.ctrlKey &&
+                tag === 'INPUT' ||
+                tag === 'TEXTAREA' ||
+                tag === 'SELECT' ||
+                target?.isContentEditable
+            ) {
+                return
+            }
+
+            if (
+                event.shiftKey &&
+                !event.ctrlKey &&
                 !event.metaKey &&
                 !event.altKey &&
-                !event.shiftKey &&
                 event.key.toLowerCase() === 'o'
             ) {
                 event.preventDefault()
@@ -283,8 +294,8 @@ export function InstrumentTooltip({
             }
         }
 
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
+        window.addEventListener('keydown', handleKeyDown, true)
+        return () => window.removeEventListener('keydown', handleKeyDown, true)
     }, [open, primaryXmlUrl])
 
     if (!list.length) {
