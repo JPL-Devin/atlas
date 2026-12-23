@@ -96,7 +96,15 @@ const csp = {
             'data:',
             'blob:',
         ],
-        connectSrc: ["'self'", '*.jpl.nasa.gov', '*.amazonaws.com', '*.cloudfront.net', '*.arizona.edu'],
+        connectSrc: [
+            "'self'",
+            '*.jpl.nasa.gov',
+            '*.amazonaws.com',
+            '*.cloudfront.net',
+            '*.arizona.edu',
+            'https://pds.nasa.gov',
+            'https://pds.mcp.nasa.gov',
+        ],
         frameAncestors: ["'self'"],
     },
 }
