@@ -2,12 +2,22 @@ import { HASH_PATHS } from './constants'
 
 export const REGEX_PAGE_SIZE = 200
 export const REGEX_HIT_LIMIT = 10000
+export const ATLAS_URI_PREFIX = 'atlas:'
+
+export function regexPatternSuffix(pattern) {
+    return pattern.replace(/^(?:atlas\\?:)+/i, '')
+}
+
+export function atlasRegexPattern(pattern) {
+    const suffix = regexPatternSuffix(pattern)
+    return suffix.trim() ? ATLAS_URI_PREFIX + suffix : ''
+}
 
 export function readRegexSearch(search) {
     const params = new URLSearchParams(search)
     const page = Number(params.get('page'))
     return {
-        pattern: params.get('pattern') ?? '',
+        pattern: regexPatternSuffix(params.get('pattern') ?? ''),
         caseSensitive: params.get('case') === '1',
         includeDirectories: params.get('dirs') === '1',
         scope: params.get('scope') ?? '',
@@ -18,7 +28,7 @@ export function readRegexSearch(search) {
 
 export function regexSearchPath({ pattern = '', caseSensitive, includeDirectories, scope, fromCart, page = 1 } = {}) {
     const params = new URLSearchParams({
-        pattern,
+        pattern: atlasRegexPattern(pattern),
         case: caseSensitive ? '1' : '0',
         dirs: includeDirectories ? '1' : '0',
         page: String(page),

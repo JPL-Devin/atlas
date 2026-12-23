@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import axios from 'axios'
+import { atlasRegexPattern, readRegexSearch, regexSearchPath, scopedRegexSearchPath } from '../../src/core/regexSearch'
 import { queryFilexRegex } from '../../src/core/redux/actions/actions'
 
 const pattern = String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`
@@ -20,6 +21,21 @@ async function searchWithResponse(status, data) {
 
 test('Regex search accepts a filtered zero-hit response without hits.hits', async () => {
     await expect(searchWithResponse(200, emptyResult)).resolves.toMatchObject({ hits: [], total: 0 })
+})
+
+test('Regex links round-trip editable suffixes and normalize legacy Atlas prefixes', () => {
+    const suffix = String.raw`pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`
+    for (const fullPattern of [suffix, 'atlas:' + suffix, 'ATLAS\\:' + suffix, 'atlas:ATLAS:' + suffix]) {
+        const url = new URL(regexSearchPath({ pattern: fullPattern, fromCart: true }), 'https://example.com')
+        expect(url.searchParams.get('pattern')).toBe('atlas:' + suffix)
+        expect(readRegexSearch(url.search)).toMatchObject({ pattern: suffix, fromCart: true })
+    }
+    const legacyUrl = new URLSearchParams({ pattern })
+    expect(readRegexSearch(legacyUrl.toString()).pattern).toBe(suffix)
+    expect(atlasRegexPattern('ATLAS:')).toBe('')
+    const scope = 'atlas:pds4:mission:spacecraft:/bundle'
+    expect(new URL(scopedRegexSearchPath(scope), 'https://example.com').searchParams.get('pattern'))
+        .toBe(String.raw`atlas:pds4\:mission\:spacecraft\:\/bundle.*`)
 })
 
 test('Regex search accepts a filtered page with no rows even with indexed matches', async () => {

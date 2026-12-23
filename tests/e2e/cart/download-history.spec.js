@@ -981,7 +981,8 @@ test('cart type filters scope selection without excluding hidden items from the 
 
 test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {
     const uri = 'atlas:pds4:mars_2020:perseverance:/bundle/data/example.img'
-    const pattern = 'atlas.*example.*'
+    const suffix = '.*example.*'
+    const pattern = 'atlas:' + suffix
     const requests = []
     await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: {
         properties: { gather: { properties: { common: { properties: {
@@ -992,7 +993,7 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         requests.push(route.request().postDataJSON())
         return route.fulfill({ json: { hits: { total: { value: 0 }, hits: [] }, aggregations: {} } })
     })
-    await page.addInitScript(({ uri, pattern }) => {
+    await page.addInitScript(({ uri, suffix }) => {
         localStorage.setItem('ATLAS_CART', JSON.stringify([
             { type: 'query', item: {
                 name: 'Saved Mars filters',
@@ -1004,11 +1005,11 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
             } },
             { type: 'file', item: { uri, related: { uri: uri + '.xml' } } },
             { type: 'regex', item: { scope: uri.slice(0, uri.lastIndexOf('/')), query: { bool: { must: [
-                { regexp: { uri: { value: pattern, case_insensitive: false } } },
+                { regexp: { uri: { value: 'ATLAS\\:' + suffix, case_insensitive: false } } },
                 { match: { 'archive.fs_type': 'file' } },
             ] } } } },
         ]))
-    }, { uri, pattern })
+    }, { uri, suffix })
     await page.goto('/search?_preset=ml')
     await expect.poll(() => requests.some((body) => body?.size > 0)).toBe(true)
     await expect(page).toHaveURL(/_preset=ml/)
@@ -1035,7 +1036,7 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         url.searchParams.get('pattern') === pattern && url.searchParams.get('case') === '1' &&
         url.searchParams.get('dirs') === '0' && url.searchParams.get('from') === 'cart' &&
         url.searchParams.get('scope') === uri.slice(0, uri.lastIndexOf('/')))
-    await expect(page.getByLabel(/URI pattern/)).toHaveValue(pattern)
+    await expect(page.getByLabel(/URI pattern/)).toHaveValue(suffix)
     await expect(page.getByText('Reopened from Cart')).toBeVisible()
     await expect.poll(() => requests.some((body) =>
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)

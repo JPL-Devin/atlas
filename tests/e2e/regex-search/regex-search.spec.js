@@ -68,7 +68,38 @@ test('opens from Atlas navigation with composer first and examples; validates be
     await expect(patternInput).toHaveValue('.*/document')
     await expect(page.getByLabel('Include directories')).toBeChecked()
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
-    expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: '.*/document', case_insensitive: true } } }])
+    expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: 'atlas:.*/document', case_insensitive: true } } }])
+})
+
+test('restores the detailed help and loads a legacy example without running it', async ({ page }) => {
+    const requests = []
+    await page.route(/_search/, (route) => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: results() })
+    })
+    await page.goto('/regex-search')
+    await page.getByRole('button', { name: 'Regex help' }).click()
+    const help = page.getByRole('dialog', { name: 'Regex help' })
+    await expect(help.getByRole('heading', { name: 'Atlas URI structure' })).toBeVisible()
+    await expect(help.getByRole('heading', { name: 'Reserved characters' })).toBeVisible()
+    await expect(help.getByRole('table', { name: 'Standard operators' }).getByText('[^abc-]', { exact: true })).toBeVisible()
+    await expect(help.getByRole('table', { name: 'Optional operators' }).getByText('@&~(abc.+)', { exact: true })).toBeVisible()
+    await expect(help.getByRole('heading', { name: 'Unsupported operators' })).toBeVisible()
+    await expect(help.getByRole('link', { name: 'Lucene regular expression syntax' })).toHaveAttribute(
+        'href', 'https://www.elastic.co/guide/en/elasticsearch/reference/7.10/regexp-syntax.html'
+    )
+    await help.getByRole('button', { name: /Sol 00090–00300/ }).click()
+    const editor = page.getByLabel(/URI pattern/)
+    await expect(help).toBeHidden()
+    await expect(editor).toHaveValue(String.raw`.*\/00<090-300>\/.*`)
+    expect(requests).toHaveLength(0)
+    await editor.fill(String.raw`ATLAS\:atlas:.*\.IMG`)
+    await expect(editor).toHaveValue(String.raw`.*\.IMG`)
+    await expect(editor).toHaveAccessibleDescription(/atlas:/)
+    await page.getByRole('button', { name: 'Run search' }).click()
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    expect(requests[0].query.bool.must[0].regexp.uri.value).toBe(String.raw`atlas:.*\.IMG`)
+    await expect(page).toHaveURL((url) => url.searchParams.get('pattern') === String.raw`atlas:.*\.IMG`)
 })
 
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
@@ -79,7 +110,8 @@ test('restores deep-linked options and requests no more than the first 10,000 hi
         requests.push(body)
         return route.fulfill({ json: results([fileHit], 17302897) })
     })
-    await page.goto('/regex-search?pattern=atlas%3A.*&case=1&dirs=0&page=2')
+    await page.goto('/regex-search?pattern=ATLAS%5C%3A.*&case=1&dirs=0&page=2')
+    await expect(page.getByLabel(/URI pattern/)).toHaveValue('.*')
     await expect(page.getByText('17,302,897 indexed matches')).toBeVisible()
     await expect(page.getByLabel('Case sensitive')).toBeChecked()
     await expect(page.getByLabel('Include directories')).not.toBeChecked()

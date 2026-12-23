@@ -18,7 +18,8 @@ import { filterCriticalJsErrors } from '../../helpers/atlas-helpers.js'
 const MISSION_LIST_WAIT_MS = 20_000
 const KNOWN_MISSION = 'Mars 2020'
 const scope = 'atlas:pds4:mars_2020:perseverance:/'
-const scopedPattern = 'atlas\\:pds4\\:mars_2020\\:perseverance\\:\\/.*'
+const scopedSuffix = 'pds4\\:mars_2020\\:perseverance\\:\\/.*'
+const scopedPattern = 'atlas:' + scopedSuffix
 
 test.beforeEach(async ({ page }) => {
     await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
@@ -106,7 +107,7 @@ test.describe('Archive Explorer - Regex Search handoff', () => {
         await request
         await expect(page).toHaveURL((url) => url.pathname === '/regex-search' &&
             url.searchParams.get('scope') === scope && url.searchParams.get('pattern') === scopedPattern)
-        await expect(page.getByLabel(/URI pattern/)).toHaveValue(scopedPattern)
+        await expect(page.getByLabel(/URI pattern/)).toHaveValue(scopedSuffix)
         await expect(page.getByText('Opened from Archive Explorer')).toBeVisible()
 
         expect(filterCriticalJsErrors(errors)).toEqual([])

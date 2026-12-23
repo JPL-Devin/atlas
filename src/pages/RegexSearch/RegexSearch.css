@@ -58,7 +58,6 @@
 .regex-editor {
     display: flex;
     align-items: center;
-    gap: 12px;
     color: var(--regex-deep);
     background: #f9fbff;
     border: 1px solid #b6c8e1;
@@ -68,16 +67,18 @@
 }
 .regex-editor:focus-within { border-color: var(--regex-blue); box-shadow: 0 0 0 2px #1c67e326; }
 .regex-editor-invalid { border-color: #c18628; }
+.regex-editor > .MuiSvgIcon-root { flex: none; margin-right: 12px; }
 .regex-editor-input { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-.regex-editor input, .regex-highlight {
+.regex-prefix, .regex-editor input, .regex-highlight {
     font: 600 clamp(14px, 1.35vw, 20px)/40px var(--regex-mono);
     box-sizing: border-box;
     padding: 0;
     margin: 0;
-    width: 100%;
     white-space: pre;
     text-shadow: none;
 }
+.regex-prefix { flex: none; }
+.regex-editor input, .regex-highlight { width: 100%; }
 .regex-editor input {
     position: relative;
     background: transparent;
@@ -238,6 +239,32 @@
 .regex-preview-divider:is(:hover, :focus-visible) { background: var(--regex-blue); opacity: .55; }
 .MuiDrawer-paper > .regex-preview { max-height: 85dvh; }
 .regex-help-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.regex-help-content { color: var(--regex-text); font: 14px/1.55 PublicSans, sans-serif; }
+.regex-help-content h3 { margin: 24px 0 8px; color: var(--regex-deep); font-size: 16px; }
+.regex-help-content p { margin: 8px 0; }
+.regex-help-content a { color: var(--regex-deep); }
+.regex-help-content code {
+    background: var(--regex-pale);
+    color: var(--regex-deep);
+    border-radius: 3px;
+    font: .93em var(--regex-mono);
+    overflow-wrap: anywhere;
+    padding: 1px 3px;
+}
+.regex-help-content ul { padding-inline-start: 22px; }
+.regex-help-examples { display: grid; gap: 8px; list-style: none; }
+.regex-help-content .regex-help-examples { padding-inline-start: 0; }
+.regex-help-examples li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.regex-help-examples button { gap: 6px; }
+.regex-help-operators { width: 100%; border-collapse: collapse; text-align: start; }
+.regex-help-operators th, .regex-help-operators td {
+    text-align: start;
+    vertical-align: top;
+    padding: 7px 10px;
+    border: 1px solid var(--regex-line);
+}
+.regex-help-operators thead { background: var(--regex-pale); }
+.regex-help-operators ul { margin: 4px 0 0; }
 
 @media (max-width: 680px) {
     .regex-composer { padding: 10px 10px 2px; }

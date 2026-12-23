@@ -5,9 +5,6 @@ import { useHref, useLocation, useNavigate } from 'react-router-dom'
 import { DraggableCore } from 'react-draggable'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Drawer from '@mui/material/Drawer'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
@@ -35,14 +32,18 @@ import { FileTypeIcon } from '../../components/ProductIcons/ProductIcons'
 import { ES_PATHS } from '../../core/constants'
 import { streamDownloadFile } from '../../core/downloaders/ZipStream'
 import {
+    ATLAS_URI_PREFIX,
     REGEX_HIT_LIMIT,
     REGEX_PAGE_SIZE,
+    atlasRegexPattern,
     readRegexSearch,
+    regexPatternSuffix,
     regexSearchPath,
     validateRegexPattern,
 } from '../../core/regexSearch'
 import { addToCart, queryFilexRegex } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
+import RegexHelp from './RegexHelp'
 import './RegexSearch.css'
 
 const EXAMPLES = [
@@ -51,7 +52,6 @@ const EXAMPLES = [
     { title: 'IMG files', pattern: '.*[.]IMG' },
 ]
 const FORMAT = new Intl.NumberFormat('en-US')
-const DOCS = 'https://www.elastic.co/guide/en/elasticsearch/reference/7.10/regexp-syntax.html'
 const DEFAULT_PREVIEW_WIDTH = 512
 const MIN_PREVIEW_WIDTH = 320
 
@@ -65,8 +65,9 @@ function PatternExamples({ onExample }) {
     </div>
 }
 
-function RegexComposer({ search, onRun, onHelp, onCopy, inputRef, feedback }) {
+function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback }) {
     const [pattern, setPattern] = useState(search.pattern)
+    const [help, setHelp] = useState(false)
     const [caseSensitive, setCaseSensitive] = useState(search.caseSensitive)
     const [includeDirectories, setIncludeDirectories] = useState(search.includeDirectories)
     const highlights = useRef(null)
@@ -81,20 +82,21 @@ function RegexComposer({ search, onRun, onHelp, onCopy, inputRef, feedback }) {
             <label htmlFor="regex-pattern">URI pattern <span>Lucene regex</span></label>
             <div className="regex-header-actions">
                 <Button variant="outlined" startIcon={<Link />} onClick={onCopy}>Copy search link</Button>
-                <Button variant="outlined" startIcon={<HelpOutline />} onClick={onHelp}>Regex help</Button>
+                <Button variant="outlined" startIcon={<HelpOutline />} onClick={() => setHelp(true)}>Regex help</Button>
             </div>
         </div>
         <div className="regex-editor-row">
             <div className={`regex-editor${warning ? ' regex-editor-invalid' : ''}`}>
                 <Code fontSize="small" />
+                <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>
                 <div className="regex-editor-input">
                     <div ref={highlights} className="regex-highlight" aria-hidden="true">
                         {pattern.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
                             index % 2 ? <mark key={index}>{token}</mark> : token)}
                     </div>
                     <input ref={inputRef} id="regex-pattern" value={pattern} autoComplete="off" spellCheck={false}
-                        placeholder="e.g. .*[.]IMG" aria-invalid={Boolean(warning)} aria-describedby="regex-validation"
-                        onChange={(event) => setPattern(event.target.value)}
+                        placeholder="e.g. .*[.]IMG" aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
+                        onChange={(event) => setPattern(regexPatternSuffix(event.target.value))}
                         onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
                     />
                 </div>
@@ -118,6 +120,15 @@ function RegexComposer({ search, onRun, onHelp, onCopy, inputRef, feedback }) {
             </div>
         </div>
         <div className="regex-header-status" role="status">{feedback}</div>
+        <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix) => {
+            setPattern(suffix)
+            setHelp(false)
+        }}>
+            <PatternExamples onExample={(example) => {
+                setHelp(false)
+                onExample(example)
+            }} />
+        </RegexHelp>
     </form>
 }
 
@@ -179,7 +190,6 @@ export default function RegexSearch() {
     const [response, setResponse] = useState(null)
     const [spinnerKey, setSpinnerKey] = useState(null)
     const [selection, setSelection] = useState(null)
-    const [help, setHelp] = useState(false)
     const [feedback, setFeedback] = useState('')
     const [addingAll, setAddingAll] = useState(false)
     const theme = useTheme()
@@ -206,7 +216,7 @@ export default function RegexSearch() {
         if (!hasQuery) {return}
         const controller = new AbortController()
         const timer = setTimeout(() => setSpinnerKey(requestKey), 350)
-        dispatch(queryFilexRegex(pattern, page - 1, {
+        dispatch(queryFilexRegex(atlasRegexPattern(pattern), page - 1, {
             caseSensitive,
             includeDirectories,
             signal: controller.signal,
@@ -230,7 +240,6 @@ export default function RegexSearch() {
         if (path !== location.pathname + location.search) {navigate(path)}
     }
     const useExample = (example) => {
-        setHelp(false)
         run({ pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
     }
     const changePage = (_, next) => {
@@ -293,7 +302,7 @@ export default function RegexSearch() {
 
     return <div className="regex-page">
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
-            onRun={run} onCopy={copy} onHelp={() => setHelp(true)} />
+            onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
             <section ref={resultsRef} className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
@@ -362,23 +371,12 @@ export default function RegexSearch() {
             {!mobile && details}
         </div>
         {mobile && <Drawer anchor="bottom" open={Boolean(selected)} onClose={close}>{details}</Drawer>}
-        <Dialog className="regex-help-dialog" open={help} onClose={() => setHelp(false)} fullWidth maxWidth="sm" aria-labelledby="regex-help-title">
-            <DialogTitle className="regex-help-heading"><span id="regex-help-title">Regex help</span>
-                <IconButton aria-label="Close regex help" onClick={() => setHelp(false)}><Close /></IconButton>
-            </DialogTitle>
-            <DialogContent>
-                <p>Lucene matches the entire <code>uri</code> field. Use <code>.*</code> to match any prefix or suffix; start and end anchors are not supported.</p>
-                <p>An Atlas archive URI looks like <code>atlas:pds4:mars_2020:perseverance:/bundle/path</code>.</p>
-                <p><a href={DOCS} target="_blank" rel="noreferrer">Lucene regular expression syntax</a></p>
-                <PatternExamples onExample={useExample} />
-            </DialogContent>
-        </Dialog>
     </div>
 }
 
 PatternExamples.propTypes = { onExample: PropTypes.func.isRequired }
 RegexComposer.propTypes = {
-    search: PropTypes.object.isRequired, onRun: PropTypes.func.isRequired, onHelp: PropTypes.func.isRequired,
+    search: PropTypes.object.isRequired, onRun: PropTypes.func.isRequired, onExample: PropTypes.func.isRequired,
     onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
 }
 TypeIcon.propTypes = { item: PropTypes.object.isRequired }
