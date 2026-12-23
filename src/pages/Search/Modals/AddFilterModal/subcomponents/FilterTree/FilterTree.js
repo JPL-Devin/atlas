@@ -21,8 +21,8 @@ import CloseSharpIcon from '@mui/icons-material/CloseSharp'
 
 import Highlighter from 'react-highlight-words'
 
-import { isObject } from '../../../../../../core/utils'
 import FilterHelp from '../../../../../../components/FilterHelp/FilterHelp'
+import { buildFilterTreeData } from './filterTreeData'
 import { Box, Checkbox as SectionCheckbox, FormControlLabel, Typography } from '@mui/material'
 import fields from '../../../../../../config/fields.json'
 import { getInitialActiveFilters } from '../../../../../../facets/FacetBuilder'
@@ -155,7 +155,6 @@ const FilterTreeLabel = withStyles((theme) => ({
     )
 })
 
-let shownExpandedIds = []
 // Makes the addFilter tree and does so with respect to the filterString (which subsets the tree)
 const makeTree = (
     mapping,
@@ -164,128 +163,37 @@ const makeTree = (
     addStagedFilter,
     removeStagedFilter,
     setSelected,
-    toggleExpanded,
     excluded
 ) => {
-    // We'll search with a lowercase string
-    filterString = filterString.toLowerCase()
+    const { nodes, expandedIds } = buildFilterTreeData(mapping, filterString, excluded)
 
-    // Checks if an element is to be filtered out or not
-    // Uses recursion to support visibilities where the parent doesn't match but a child does
-    const isShown = (key, obj, forceShown) => {
-        // fromNesting signifies whether it's only shown because a child is shown
-        // it's useful so that we don't assume all children are shown because one is
-        let shown = { shown: true, fromNesting: false }
-
-        if (obj.hidden === true) return { shown: false, fromNesting: false }
-
-        // If forcing or not filtering
-        // Forcing let's us show ALL children of a matched group
-        if (forceShown || filterString == null || filterString.length == 0) return shown
-        // check key
-        if (key.toLowerCase().includes(filterString)) return shown
-        // check display_name
-        if (
-            obj.display_name &&
-            typeof obj.display_name === 'string' &&
-            obj.display_name.toLowerCase().includes(filterString)
-        )
-            return shown
-        // check display_subname
-        if (
-            obj.display_subname &&
-            typeof obj.display_subname === 'string' &&
-            obj.display_subname.toLowerCase().includes(filterString)
-        )
-            return shown
-        // check tags
-        if (obj.tags && obj.tags.length > 0)
-            for (const tag of obj.tags)
-                if (typeof tag === 'string' && tag.toLowerCase().includes(filterString))
-                    return shown
-        // check description
-        if (
-            obj.description &&
-            typeof obj.description === 'string' &&
-            obj.description.toLowerCase().includes(filterString)
-        )
-            return shown
-
-        // Let's check the children too
-        shown = { shown: false, fromNesting: false }
-        const iter = Object.keys(obj)
-        for (let i = 0; i < iter.length; i++)
-            if (isObject(obj[iter[i]]))
-                if (isShown(iter[i], obj[iter[i]]).shown) shown = { shown: true, fromNesting: true }
-
-        return shown
-    }
-
-    const groupIds = []
-
-    // Iterate this to conveniently make keys in order
-    let keyI = 0
-    // A depth first traversal through the facet json tree to construct the react elements
-    const depthTraversal = (node, type, depth, path, forceShown) => {
-        let tree = []
-        // Sort by type (groups first, then items), then alphabetically within each type
-        let iter = Object.keys(node).sort((a, b) => {
-            const aIsGroup = node[a].groups != null
-            const bIsGroup = node[b].groups != null
-
-            // Groups come before items
-            if (aIsGroup && !bIsGroup) return -1
-            if (!aIsGroup && bIsGroup) return 1
-
-            // Within same type, sort alphabetically
-            return a.localeCompare(b)
-        })
-        //console.log(type, node)
-        for (let i = 0; i < iter.length; i++) {
-            const shown = isShown(iter[i], node[iter[i]], forceShown)
-            let nextPath = `${path}${path.length > 0 ? '.' : ''}${iter[i]}`
-            nextPath = nextPath.replace(/.groups/g, '')
-
-            // After flattening gather, add 'gather.' prefix to its former children
-            // to maintain filter key compatibility (e.g., 'gather.common.mission')
-            const topLevelNonGatherGroups = [
-                'archive', 'pds4_label', 'raws_label', 'related', 'groups', 'facets',
-            ]
-            const pathParts = nextPath.split('.')
-            if (pathParts.length > 0 && !topLevelNonGatherGroups.includes(pathParts[0])) {
-                // This is a former gather child that needs the prefix
-                if (!nextPath.startsWith('gather.')) {
-                    nextPath = 'gather.' + nextPath
-                }
-            }
-
-            if (node[iter[i]].facets != null) {
-                if (excluded.has(nextPath)) {
-                    continue
-                }
-                keyI++
-                tree.push(
+    const renderNodes = (items) =>
+        items.map((item) => {
+            if (item.type === 'item') {
+                return (
                     <StyledTreeItem
-                        itemId={`${keyI}`}
-                        key={keyI}
+                        itemId={item.itemId}
+                        key={item.itemId}
                         style={{
-                            display: shown.shown ? 'inherit' : 'none',
+                            display: item.shown ? 'inherit' : 'none',
                         }}
                         label={
                             <FilterTreeLabel
-                                id={iter[i]}
-                                label={node[iter[i]].display_name || iter[i]}
-                                active={activeFilterIds.includes(nextPath)}
+                                id={item.key}
+                                label={item.label}
+                                active={activeFilterIds.includes(item.filterKey)}
                                 filterString={filterString}
                                 onCheck={() => {
-                                    if (!activeFilterIds.includes(nextPath))
-                                        addStagedFilter(nextPath, node[iter[i]])
-                                    else removeStagedFilter(nextPath)
+                                    if (!activeFilterIds.includes(item.filterKey)) {
+                                        addStagedFilter(item.filterKey, item.node)
+                                    } else {
+                                        removeStagedFilter(item.filterKey)
+                                    }
                                 }}
                                 onInfoClick={() => {
                                     setSelected({
-                                        filter: node[iter[i]],
-                                        filterKey: nextPath,
+                                        filter: item.node,
+                                        filterKey: item.filterKey,
                                     })
                                 }}
                             />
@@ -295,50 +203,30 @@ const makeTree = (
                         }}
                     />
                 )
-            } else if (type === 'groups') {
-                const itemId = String(++keyI)
-                const children = depthTraversal(
-                    node[iter[i]], 'group', depth + 1, nextPath, shown.shown && !shown.fromNesting
-                )
-                if (!children.length && excluded.size > 0) {
-                    continue
-                }
-                if (shown.shown) groupIds.push(itemId)
-                tree.push(
-                    <StyledTreeGroup
-                        itemId={itemId}
-                        key={itemId}
-                        label={
-                            <Highlighter
-                                searchWords={[filterString]}
-                                autoEscape={true}
-                                textToHighlight={String(node[iter[i]].display_name || iter[i])}
-                            />
-                        }
-                        slots={{
-                            groupTransition: TransitionComponent,
-                        }}
-                        style={{ display: shown.shown ? 'inherit' : 'none' }}
-                        onClick={() => toggleExpanded(Number(itemId))}
-                    >
-                        {children}
-                    </StyledTreeGroup>
-                )
-            } else if (type === 'group') {
-                if (iter[i] === 'groups') {
-                    tree.push(...depthTraversal(node[iter[i]], 'groups', depth + 1, nextPath, forceShown))
-                } else if (iter[i] === 'filters') {
-                    tree.push(...depthTraversal(node[iter[i]], 'filters', depth + 1, nextPath, forceShown))
-                }
             }
-        }
-        return tree
-    }
 
-    if (mapping?.groups == null) return []
-    const returnValue = depthTraversal(mapping.groups, 'groups', 0, '')
-    shownExpandedIds = groupIds
-    return returnValue
+            return (
+                <StyledTreeGroup
+                    itemId={item.itemId}
+                    key={item.itemId}
+                    label={
+                        <Highlighter
+                            searchWords={[filterString]}
+                            autoEscape={true}
+                            textToHighlight={item.label}
+                        />
+                    }
+                    slots={{
+                        groupTransition: TransitionComponent,
+                    }}
+                    style={{ display: item.shown ? 'inherit' : 'none' }}
+                >
+                    {renderNodes(item.children)}
+                </StyledTreeGroup>
+            )
+        })
+
+    return { tree: renderNodes(nodes), expandedIds }
 }
 
 const useStyles = makeStyles((theme) => ({
@@ -458,20 +346,15 @@ const FilterTree = (props) => {
 
     const isHelpOpen = selected && selected.filter && selected.filterKey
 
-    const toggleExpanded = (keyI) => {
-        const nextExpandeds = JSON.parse(JSON.stringify(expandeds))
-        keyI = keyI + ''
-        const idx = nextExpandeds.indexOf(keyI)
-        if (idx === -1) {
-            nextExpandeds.push(keyI)
-        } else {
-            nextExpandeds.splice(idx, 1)
-        }
-        setExpandeds(nextExpandeds)
-    }
-
-    let finalExpandeds = expandeds
-    if (filterString != null && filterString.length > 0) finalExpandeds = shownExpandedIds
+    const { tree, expandedIds } = makeTree(
+        atlasMapping,
+        activeFilterIds,
+        filterString,
+        addStagedFilter,
+        removeStagedFilter,
+        setSelected,
+        excluded
+    )
 
     return (
         <div className={c.FilterTree}>
@@ -505,6 +388,7 @@ const FilterTree = (props) => {
                         aria-label="clear filter"
                         size="small"
                         onClick={() => {
+                            clearTimeout(filterStringTimeout)
                             if (filterRef?.current) {
                                 filterRef.current.querySelector('input').value = ''
                                 setFilterString('')
@@ -520,17 +404,16 @@ const FilterTree = (props) => {
                     {renderSection(`Recommended for the ${preset.label} preset`, recommended)}
                     <Typography variant="subtitle2" sx={{ px: 1.5, py: 0.75, fontWeight: 700 }}>Other filters</Typography>
                 </>}
-                <SimpleTreeView className={c.tree} expanded={finalExpandeds}>
-                    {makeTree(
-                        atlasMapping,
-                        activeFilterIds,
-                        filterString,
-                        addStagedFilter,
-                        removeStagedFilter,
-                        setSelected,
-                        toggleExpanded,
-                        excluded
-                    )}
+                <SimpleTreeView
+                    className={c.tree}
+                    expandedItems={filterString ? expandedIds : expandeds}
+                    onExpandedItemsChange={(_, itemIds) => {
+                        if (!filterString) {
+                            setExpandeds(itemIds)
+                        }
+                    }}
+                >
+                    {tree}
                 </SimpleTreeView>
             </div>
             <div
@@ -558,6 +441,8 @@ const FilterTree = (props) => {
 
 FilterTree.propTypes = {
     activeFilterIds: PropTypes.arrayOf(PropTypes.string).isRequired,
+    addStagedFilter: PropTypes.func.isRequired,
+    removeStagedFilter: PropTypes.func.isRequired,
 }
 
 export default FilterTree
