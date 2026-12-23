@@ -272,11 +272,24 @@ export function InstrumentTooltip({
             return undefined
         }
 
+        const nonTextInputTypes = new Set([
+            'checkbox',
+            'radio',
+            'button',
+            'submit',
+            'reset',
+            'range',
+            'color',
+            'file',
+        ])
+
         const handleKeyDown = (event) => {
             const target = event.target
             const tag = target?.tagName?.toUpperCase()
+            const isTextInput =
+                tag === 'INPUT' && !nonTextInputTypes.has((target.type || 'text').toLowerCase())
             if (
-                tag === 'INPUT' ||
+                isTextInput ||
                 tag === 'TEXTAREA' ||
                 tag === 'SELECT' ||
                 target?.isContentEditable
