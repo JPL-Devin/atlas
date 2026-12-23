@@ -347,33 +347,57 @@ test('keeps the composer and results flush with the viewport on desktop and mobi
     }
 })
 
-test('scrolls the delayed spinner into view when paging from the bottom of a long list', async ({ page }) => {
-    const hits = Array.from({ length: 200 }, (_, i) => ({
-        _source: { ...fileHit._source, uri: uri.replace('collection.xml', `collection-${i}.xml`) },
-    }))
-    let release
-    const slow = new Promise((resolve) => { release = resolve })
-    await page.route(/_search/, async (route) => {
-        if (route.request().postDataJSON().from === 200) {
-            await slow
-            return route.fulfill({ json: results([fileHit], 201) })
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`pins pagination below the scrolling results at ${viewport.width}px and resets the list on page change`, async ({ page }) => {
+        await page.setViewportSize(viewport)
+        const hits = Array.from({ length: 200 }, (_, i) => ({
+            _source: {
+                ...fileHit._source,
+                uri: uri.replace('collection.xml', `collection-${i}.xml`),
+                archive: { ...fileHit._source.archive, name: `collection-${i}.xml` },
+            },
+        }))
+        let release
+        const slow = new Promise((resolve) => { release = resolve })
+        await page.route(/_search/, async (route) => {
+            if (route.request().postDataJSON().from === 200) {
+                await slow
+                return route.fulfill({ json: results([fileHit], 201) })
+            }
+            return route.fulfill({ json: results(hits, 201) })
+        })
+        await page.goto(`/regex-search?pattern=${encodeURIComponent(uri.replace('collection.xml', 'collection.*'))}`)
+        const region = page.getByRole('region', { name: 'Results' })
+        const heading = region.getByRole('heading', { name: 'Results' })
+        const list = region.locator('.regex-result-scroll')
+        const first = list.getByRole('button', { name: /^collection-0\.xml/ })
+        const last = list.getByRole('button', { name: /^collection-199\.xml/ })
+        const next = page.getByRole('button', { name: 'Go to page 2' })
+        await expect(first).toBeInViewport()
+        await expect(next).toBeInViewport({ ratio: 1 })
+        expect((await region.boundingBox()).y + (await region.boundingBox()).height).toBeCloseTo(viewport.height, 0)
+        expect(await page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight)).toBe(0)
+        const footer = region.locator('.regex-pagination')
+        const footerBox = await footer.boundingBox()
+        await list.evaluate((element) => { element.scrollTop = element.scrollHeight })
+        await expect(last).toBeInViewport()
+        await expect(first).not.toBeInViewport()
+        await expect(heading).toBeInViewport({ ratio: 1 })
+        expect(await footer.boundingBox()).toEqual(footerBox)
+        await next.click()
+        try {
+            await expect(region.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeInViewport({ ratio: 1 })
+            expect(await list.evaluate((element) => element.scrollTop)).toBe(0)
+            expect(await footer.boundingBox()).toEqual(footerBox)
+        } finally {
+            release()
         }
-        return route.fulfill({ json: results(hits, 201) })
+        await expect(page.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'true')
+        await expect(region).toHaveAttribute('aria-busy', 'false')
+        await expect(page.getByRole('button', { name: /^collection.xml/ })).toBeInViewport()
+        expect(await footer.boundingBox()).toEqual(footerBox)
     })
-    await page.goto('/regex-search?pattern=collection.*')
-    const next = page.getByRole('button', { name: 'Go to page 2' })
-    await next.scrollIntoViewIfNeeded()
-    await expect(page.getByRole('heading', { name: 'Results' })).not.toBeInViewport()
-    await next.click()
-    try {
-        await expect(page.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeInViewport()
-    } finally {
-        release()
-    }
-    await expect(page.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'true')
-    await expect(page.getByRole('region', { name: 'Results' })).toHaveAttribute('aria-busy', 'false')
-    await expect(page.getByRole('button', { name: /^collection.xml/ })).toBeInViewport()
-})
+}
 
 test('delays a circular loader, shows timeout and request errors, and retries the same search', async ({ page }) => {
     const requests = []

@@ -14,6 +14,7 @@
     background: #fff;
     color: var(--regex-text);
     min-width: 0;
+    min-height: 0;
     flex: 1;
 }
 
@@ -41,7 +42,7 @@
     min-width: 0;
 }
 
-.regex-composer { padding: 14px 16px 3px; border-bottom: 1px solid var(--regex-line); }
+.regex-composer { padding: 14px 16px 3px; border-bottom: 1px solid var(--regex-line); flex-shrink: 0; }
 .regex-composer-head,
 .regex-results-head {
     display: flex;
@@ -171,9 +172,16 @@
 .regex-toggles .MuiIconButton-root:focus-visible { outline: 2px solid var(--regex-blue); outline-offset: 2px; }
 .regex-header-status { min-height: 19px; font-size: 12px; color: var(--regex-deep); }
 
-.regex-workspace { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; }
+.regex-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 220px;
+}
 .regex-with-details { grid-template-columns: minmax(0, 1fr) min(var(--regex-preview-width), max(var(--regex-preview-default), 50%)); }
-.regex-results { overflow: hidden; }
+.regex-results { display: flex; flex-direction: column; }
+.regex-results > :not(.regex-result-body) { flex-shrink: 0; }
 .regex-results-head {
     min-height: 53px;
     padding: 9px 14px;
@@ -183,10 +191,12 @@
 .regex-results-head h2 { margin: 0; font: 750 16px Inter, PublicSans, sans-serif; }
 .regex-results-head > div span { color: var(--regex-deep); font-size: 13px; font-weight: 700; }
 .regex-result-body {
-    --regex-state-height: 316px;
+    display: flex;
+    flex: 1;
     position: relative;
-    min-height: var(--regex-state-height);
+    min-height: 0;
 }
+.regex-result-scroll { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 .regex-count-note {
     display: flex;
     align-items: center;
@@ -235,14 +245,14 @@
 .regex-row-actions .MuiIconButton-root:hover { color: var(--regex-blue); }
 .regex-tag { padding: 2px 5px; border: 1px solid #dce6f4; border-radius: 4px; background: #f1f6ff; color: var(--regex-deep); font: 700 11px PublicSans, sans-serif; }
 .regex-no-page { padding: 12px 14px; }
-.regex-pagination { padding: 8px 14px; font-size: 12px; color: var(--regex-muted); }
+.regex-pagination { padding: 8px 14px; border-top: 1px solid var(--regex-line); font-size: 12px; color: var(--regex-muted); }
 .regex-pagination > div { display: flex; justify-content: space-between; align-items: center; gap: 7px; }
 .regex-pagination p { margin: 7px 0 2px; }
 .regex-pagination .MuiPaginationItem-root.Mui-selected { background: var(--regex-pale); color: var(--regex-deep); }
 
 .regex-empty, .regex-loading-status {
     box-sizing: border-box;
-    min-height: var(--regex-state-height);
+    min-height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -257,7 +267,7 @@
 .regex-empty p, .regex-loading span:not(.MuiCircularProgress-root) { color: var(--regex-muted); font-size: 13px; }
 .regex-empty .regex-warning { flex-wrap: nowrap; text-align: left; padding: 12px; margin-bottom: 5px; }
 .regex-empty .regex-warning p { color: inherit; margin-top: 3px; }
-.regex-loading { position: absolute; inset: 0; background: #ffffffee; animation: regex-fade 180ms ease-out both; }
+.regex-loading { position: absolute; inset: 0; overflow: auto; background: #ffffffee; animation: regex-fade 180ms ease-out both; }
 .regex-loading .MuiCircularProgress-root { color: var(--regex-blue); }
 @keyframes regex-fade { from { opacity: 0; } to { opacity: 1; } }
 .regex-examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
@@ -272,6 +282,7 @@
     position: relative;
 }
 .regex-preview > div { height: auto; }
+.regex-workspace > .regex-preview { align-self: stretch; min-height: 0; }
 .regex-preview-divider {
     position: absolute;
     inset: 0 auto 0 -4px;
@@ -321,6 +332,7 @@
     .regex-results-head { padding: 8px; }
     .regex-results-head > div { gap: 2px 7px; }
     .regex-results-head span, .regex-results-head .MuiButton-root { font-size: 11px; }
+    .regex-loading-status { gap: 4px; padding: 4px 10px; }
     .regex-list li { gap: 3px; padding-inline: 5px; }
     .regex-row-meta { gap: 4px; font-size: 11px; }
     .regex-row-actions { gap: 0; }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import { useHref, useLocation, useNavigate } from 'react-router-dom'
@@ -216,7 +216,7 @@ export default function RegexSearch() {
     const location = useLocation()
     const search = readRegexSearch(location.search)
     const inputRef = useRef(null)
-    const resultsRef = useRef(null)
+    const listRef = useRef(null)
     const resizeOffset = useRef(0)
     const facetCache = useRef(new Map())
     const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
@@ -246,6 +246,7 @@ export default function RegexSearch() {
     const pages = Math.ceil(Math.min(REGEX_HIT_LIMIT, total) / REGEX_PAGE_SIZE)
 
     useEffect(() => { document.title = 'Atlas - Regex Search | PDS-IMG' }, [])
+    useLayoutEffect(() => { listRef.current.scrollTop = 0 }, [requestKey])
     useEffect(() => {
         if (!hasQuery) {return}
         const controller = new AbortController()
@@ -277,7 +278,6 @@ export default function RegexSearch() {
         run({ ...parseRegexDraft(example.pattern), pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
     }
     const changePage = (_, next) => {
-        resultsRef.current.scrollIntoView({ block: 'start' })
         navigate(regexSearchPath({ ...search, page: next }))
     }
     const copy = async () => {
@@ -351,7 +351,7 @@ export default function RegexSearch() {
             onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
-            <section ref={resultsRef} className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
+            <section className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
                 <header className="regex-results-head">
                     <div><h2 id="regex-results-title">Results</h2>
                         {visibleData && <span>{FORMAT.format(total)} indexed {total === 1 ? 'match' : 'matches'}</span>}
@@ -360,52 +360,47 @@ export default function RegexSearch() {
                         disabled={loading || !active?.data?.total || addingAll} onClick={addAll}>Add all results to Cart</Button>
                 </header>
                 <div className="regex-result-body">
-                    {visibleData && total > 0 ? <>
-                        <div className="regex-count-note"><InfoOutlined fontSize="small" />
+                    <div className="regex-result-scroll" ref={listRef}>
+                        {total > 0 && <div className="regex-count-note"><InfoOutlined fontSize="small" />
                             Count is before duplicate URIs are collapsed. Each row shows the latest indexed release.
-                        </div>
-                        {items.length > 0 ? <ul className="regex-list">
-                            {items.map((item) => <li key={item.uri} className={item.uri === selectedUri ? 'regex-selected' : ''}>
-                                <button className="regex-result-link" type="button" aria-pressed={item.uri === selectedUri}
-                                    disabled={loading} onClick={() => setSelection({ key: requestKey, uri: item.uri })}>
-                                    <TypeIcon item={item} />
-                                    <span><strong>{item.name}</strong><code>{item.uri}</code></span>
-                                </button>
-                                <div className="regex-row-meta">
-                                    <span className="regex-tag">{item.directory ? 'Directory' : 'File'}</span>
-                                    <span>{itemSize(item)}</span><span className="regex-row-release">Release {item.release ?? '—'}</span>
+                        </div>}
+                        {total > 0 && items.length > 0 ? <ul className="regex-list">
+                                {items.map((item) => <li key={item.uri} className={item.uri === selectedUri ? 'regex-selected' : ''}>
+                                    <button className="regex-result-link" type="button" aria-pressed={item.uri === selectedUri}
+                                        disabled={loading} onClick={() => setSelection({ key: requestKey, uri: item.uri })}>
+                                        <TypeIcon item={item} />
+                                        <span><strong>{item.name}</strong><code>{item.uri}</code></span>
+                                    </button>
+                                    <div className="regex-row-meta">
+                                        <span className="regex-tag">{item.directory ? 'Directory' : 'File'}</span>
+                                        <span>{itemSize(item)}</span><span className="regex-row-release">Release {item.release ?? '—'}</span>
+                                    </div>
+                                    <div className="regex-row-actions">
+                                        {!item.directory && <Tooltip title="Quick download"><span><IconButton size="small"
+                                            aria-label={`Quick download ${item.name}`} disabled={loading} onClick={() => download(item)}><Download fontSize="small" /></IconButton></span></Tooltip>}
+                                        <Tooltip title="Add to Cart"><span><IconButton size="small"
+                                            aria-label={`Add ${item.name} to Cart`} disabled={loading} onClick={() => add(item)}><AddShoppingCartOutlined fontSize="small" /></IconButton></span></Tooltip>
+                                    </div>
+                                </li>)}
+                        </ul> : total > 0 ? <p className="regex-no-page">No matching URIs on this page.</p>
+                        : !loading && <div className="regex-empty">
+                            {invalid ? <>
+                                <WarningAmber /><h3>Search not run</h3><p>Fix the syntax highlighted in the composer and try again.</p>
+                            </> : active?.error ? <>
+                                <div className="regex-warning" role="alert"><WarningAmber />
+                                    <div><strong>{active.error === 'timeout' ? 'Search timed out' : 'Search request failed'}</strong>
+                                        <p>Atlas could not complete this search. Your pattern and options are unchanged.</p></div>
                                 </div>
-                                <div className="regex-row-actions">
-                                    {!item.directory && <Tooltip title="Quick download"><span><IconButton size="small"
-                                        aria-label={`Quick download ${item.name}`} disabled={loading} onClick={() => download(item)}><Download fontSize="small" /></IconButton></span></Tooltip>}
-                                    <Tooltip title="Add to Cart"><span><IconButton size="small"
-                                        aria-label={`Add ${item.name} to Cart`} disabled={loading} onClick={() => add(item)}><AddShoppingCartOutlined fontSize="small" /></IconButton></span></Tooltip>
-                                </div>
-                            </li>)}
-                        </ul> : <p className="regex-no-page">No matching URIs on this page.</p>}
-                        <footer className="regex-pagination">
-                            <div><Pagination count={pages} page={Math.min(page, pages)} size="small" shape="rounded" disabled={loading}
-                                onChange={changePage} />
-                            <span>{REGEX_PAGE_SIZE} per page</span></div>
-                            <p>Browse up to {FORMAT.format(REGEX_HIT_LIMIT)} hits ({REGEX_HIT_LIMIT / REGEX_PAGE_SIZE} pages). Narrow your pattern to reach other matches.</p>
-                        </footer>
-                    </> : !loading && <div className="regex-empty">
-                        {invalid ? <>
-                            <WarningAmber /><h3>Search not run</h3><p>Fix the syntax highlighted in the composer and try again.</p>
-                        </> : active?.error ? <>
-                            <div className="regex-warning" role="alert"><WarningAmber />
-                                <div><strong>{active.error === 'timeout' ? 'Search timed out' : 'Search request failed'}</strong>
-                                    <p>Atlas could not complete this search. Your pattern and options are unchanged.</p></div>
-                            </div>
-                            <Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>Retry search</Button>
-                        </> : active?.data ? <>
-                            <Search /><h3>No matching URIs</h3><p>Try broadening the pattern or turning on Include directories.</p>
-                            <Button variant="outlined" onClick={() => inputRef.current.focus()}>Edit pattern</Button>
-                        </> : <>
-                            <Code /><h3>Start with a URI pattern</h3><p>Choose an example or enter a regular expression to match archive URIs.</p>
-                            <PatternExamples onExample={useExample} />
-                        </>}
-                    </div>}
+                                <Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>Retry search</Button>
+                            </> : active?.data ? <>
+                                <Search /><h3>No matching URIs</h3><p>Try broadening the pattern or turning on Include directories.</p>
+                                <Button variant="outlined" onClick={() => inputRef.current.focus()}>Edit pattern</Button>
+                            </> : <>
+                                <Code /><h3>Start with a URI pattern</h3><p>Choose an example or enter a regular expression to match archive URIs.</p>
+                                <PatternExamples onExample={useExample} />
+                            </>}
+                        </div>}
+                    </div>
                     {loading && spinnerKey === requestKey && <div className="regex-loading">
                         <div className="regex-loading-status" role="status">
                             <CircularProgress size={36} aria-label="Searching archive URIs" />
@@ -413,6 +408,12 @@ export default function RegexSearch() {
                         </div>
                     </div>}
                 </div>
+                {total > 0 && <footer className="regex-pagination">
+                    <div><Pagination count={pages} page={Math.min(page, pages)} size="small" shape="rounded" disabled={loading}
+                        onChange={changePage} />
+                    <span>{REGEX_PAGE_SIZE} per page</span></div>
+                    <p>Browse up to {FORMAT.format(REGEX_HIT_LIMIT)} hits ({REGEX_HIT_LIMIT / REGEX_PAGE_SIZE} pages). Narrow your pattern to reach other matches.</p>
+                </footer>}
             </section>
             {!mobile && details}
         </div>
