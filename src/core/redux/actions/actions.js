@@ -576,6 +576,20 @@ const handleSearchResponse = (
     }
 }
 
+export const extractDateRangeBounds = (agg) => {
+    const min = agg?.min?.value
+    const max = agg?.max?.value
+    if (
+        typeof min !== 'number' ||
+        !Number.isFinite(min) ||
+        typeof max !== 'number' ||
+        !Number.isFinite(max)
+    ) {
+        return null
+    }
+    return { min, max }
+}
+
 /**
  * Applies an aggs-only response to the active missions, geo grid and filter fields
  *
@@ -645,6 +659,8 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                         activeFilters[filter].facets[i].fields, buckets
                     )
                 }
+            } else if (facet.type === 'date_range') {
+                activeFilters[filter].facets[i].bounds = extractDateRangeBounds(aggs[filter])
             } else {
                 let buckets = aggs[filter].buckets
 
@@ -1072,13 +1088,23 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            aggs[filter] = {
-                                date_histogram: {
-                                    field: field,
-                                    fixed_interval: '30d',
-                                    order: { _key: 'asc' },
-                                },
-                            }
+                            aggs[filter] = facet.nestedPath
+                                ? {
+                                      nested: {
+                                          path: facet.nestedPath,
+                                      },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
+                                : {
+                                      filter: { match_all: {} },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
                             break
                         default:
                             if (facet.nestedPath) {
