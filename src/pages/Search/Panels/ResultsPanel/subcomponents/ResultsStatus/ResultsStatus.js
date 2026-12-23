@@ -1,24 +1,24 @@
 import React, { useState } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
-import PropTypes from 'prop-types'
+import { useSelector } from 'react-redux'
 
 import clsx from 'clsx'
 
-import { setFieldState } from '../../../../../../core/redux/actions/actions'
-
-import { getIn, capitalize, prettify, isObject, objectToString } from '../../../../../../core/utils'
 import { resultsStatuses } from '../../../../../../core/constants'
+import { SEARCH_ERROR_MESSAGES } from '../../../../../../core/searchError'
 
 import { makeStyles } from '@mui/styles'
 
 import Paper from '@mui/material/Paper'
 import CircularProgress from '@mui/material/CircularProgress'
 import Fade from '@mui/material/Fade'
-import Tooltip from '@mui/material/Tooltip'
+import Button from '@mui/material/Button'
+import Collapse from '@mui/material/Collapse'
 
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 
 const useStyles = makeStyles((theme) => ({
     ResultsStatus: {
@@ -151,17 +151,56 @@ const useStyles = makeStyles((theme) => ({
         margin: '0px 5%',
         maxWidth: '600px',
     },
+    errorDetailsContainer: {
+        marginTop: theme.spacing(2),
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+    },
+    errorDetailsToggle: {
+        'fontSize': '12px',
+        'textTransform': 'none',
+        'color': 'inherit',
+        'opacity': 0.85,
+        'padding': `${theme.spacing(0.25)} ${theme.spacing(1)}`,
+        '&:hover': {
+            opacity: 1,
+            background: 'rgba(0, 0, 0, 0.08)',
+        },
+    },
+    errorDetailsContent: {
+        margin: `${theme.spacing(1)} 0 0`,
+        padding: theme.spacing(1.5),
+        maxWidth: '560px',
+        maxHeight: '160px',
+        overflowY: 'auto',
+        borderRadius: '4px',
+        background: 'rgba(0, 0, 0, 0.12)',
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        lineHeight: 1.4,
+        textAlign: 'left',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+    },
 }))
 
 const LOADING_MORE_DELAY_MS = 1500
 
-const ResultsStatus = (props) => {
+const ResultsStatus = () => {
     const c = useStyles()
-    const dispatch = useDispatch()
 
     const resultsStatus = useSelector((state) => {
         return state.getIn(['resultsStatus'])
     }).toJS()
+
+    const [expandedDetailsKey, setExpandedDetailsKey] = useState(null)
+    const errorDetails = resultsStatus.message?.details || null
+    const errorDetailsKey =
+        resultsStatus.status === resultsStatuses.ERROR && errorDetails
+            ? `${resultsStatus.status}:${errorDetails}`
+            : null
+    const showErrorDetails = errorDetailsKey != null && expandedDetailsKey === errorDetailsKey
 
     let inner = null
     let isLoadingMore = false
@@ -215,17 +254,34 @@ const ResultsStatus = (props) => {
             break
         case resultsStatuses.ERROR:
             inner = (
-                <div className={c.error}>
+                <div className={c.error} role="alert">
                     <div className={c.errorTitle}>
-                        <Tooltip title={resultsStatus.message?.error} arrow placement="left-end">
-                            <ErrorOutlineOutlinedIcon fontSize="large" />
-                        </Tooltip>
+                        <ErrorOutlineOutlinedIcon fontSize="large" />
                         <div>Search Error</div>
                     </div>
                     <div className={c.errorMessage}>
-                        We encountered an error while trying to search our imaging archive, please
-                        try again. If the issue persists, please contact a site administrator.
+                        {resultsStatus.message?.error || SEARCH_ERROR_MESSAGES.FALLBACK}
                     </div>
+                    {errorDetails && (
+                        <div className={c.errorDetailsContainer}>
+                            <Button
+                                size="small"
+                                className={c.errorDetailsToggle}
+                                onClick={() =>
+                                    setExpandedDetailsKey((prev) =>
+                                        prev === errorDetailsKey ? null : errorDetailsKey
+                                    )
+                                }
+                                aria-expanded={showErrorDetails}
+                                endIcon={showErrorDetails ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                            >
+                                Technical details
+                            </Button>
+                            <Collapse in={showErrorDetails} unmountOnExit>
+                                <pre className={c.errorDetailsContent}>{errorDetails}</pre>
+                            </Collapse>
+                        </div>
+                    )}
                 </div>
             )
             break

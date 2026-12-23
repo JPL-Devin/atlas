@@ -268,7 +268,11 @@ test.describe('Search - lazy filter aggs', () => {
 
         await page.getByText('mission', { exact: true }).first().click()
 
-        await expect(page.getByText("Couldn't load values for this filter.")).toBeVisible({
+        await expect(
+            page.getByText(
+                'Search timed out — try narrowing your filters (e.g. Mission, Instrument, or Start Time) and retry.'
+            )
+        ).toBeVisible({
             timeout: 15_000,
         })
         await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()

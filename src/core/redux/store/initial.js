@@ -58,6 +58,7 @@ export const INITIAL = (() => {
         geoGrid: [],
         expandedFilter: '_text',
         facetsStatus: {},
+        facetsErrors: {},
         // Whether the map panel is open
         mapVisible: false,
         // Full string in the Advanced Filters editor.

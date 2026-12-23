@@ -13,6 +13,7 @@ import {
     loadFilterFacets,
 } from '../../core/redux/actions/actions.js'
 import { facetsStatuses } from '../../core/constants.js'
+import { SEARCH_ERROR_MESSAGES } from '../../core/searchError'
 import { encodeGeoState, normalizeGeoState } from '../../core/geoFilters.js'
 import { hasFilterValue } from '../../core/searchPresetState'
 
@@ -24,12 +25,14 @@ import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Button from '@mui/material/Button'
+import Collapse from '@mui/material/Collapse'
 import Badge from '@mui/material/Badge'
 import TextField from '@mui/material/TextField'
 import InputAdornment from '@mui/material/InputAdornment'
 import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import SettingsIcon from '@mui/icons-material/Settings'
 import SearchIcon from '@mui/icons-material/Search'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
@@ -270,12 +273,18 @@ const useStyles = makeStyles((theme) => ({
     },
     facetsStatus: {
         display: 'flex',
-        alignItems: 'center',
-        gap: theme.spacing(1),
+        flexDirection: 'column',
+        gap: theme.spacing(0.5),
         minHeight: '24px',
         padding: `0px ${theme.spacing(2)} ${theme.spacing(1)}`,
         fontSize: '12px',
         color: theme.palette.swatches.grey.grey600,
+    },
+    facetsStatusRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: theme.spacing(1),
+        width: '100%',
     },
     facetsStatusWarning: {
         margin: `0px ${theme.spacing(2)} ${theme.spacing(1)}`,
@@ -287,6 +296,33 @@ const useStyles = makeStyles((theme) => ({
     },
     facetsStatusText: {
         flex: 1,
+    },
+    facetsDetailsToggle: {
+        'alignSelf': 'flex-start',
+        'minWidth': 'unset',
+        'padding': '0px 4px',
+        'fontSize': '11px',
+        'textTransform': 'none',
+        'color': 'inherit',
+        'opacity': 0.85,
+        '&:hover': {
+            opacity: 1,
+            background: 'rgba(0, 0, 0, 0.08)',
+        },
+    },
+    facetsDetailsContent: {
+        margin: `${theme.spacing(0.5)} 0 0`,
+        padding: theme.spacing(0.75),
+        maxHeight: '120px',
+        overflowY: 'auto',
+        borderRadius: '2px',
+        background: 'rgba(0, 0, 0, 0.08)',
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        lineHeight: 1.35,
+        fontWeight: 400,
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
     },
     expandIconSlot: {
         position: 'relative',
@@ -409,8 +445,12 @@ const getSubFilters = (filter, filterKey, settingsActive) => {
     return subFilters
 }
 
-const FacetsStatus = ({ status, c }) => {
+const FacetsStatus = ({ status, error, c }) => {
     const dispatch = useDispatch()
+    const [expandedDetailsKey, setExpandedDetailsKey] = useState(null)
+    const details = status === facetsStatuses.ERROR ? error?.get('details') || null : null
+    const detailsKey = details ? `${status}:${details}` : null
+    const showDetails = detailsKey != null && expandedDetailsKey === detailsKey
 
     if (status !== facetsStatuses.TIMED_OUT && status !== facetsStatuses.ERROR) {
         return null
@@ -419,19 +459,48 @@ const FacetsStatus = ({ status, c }) => {
     const message =
         status === facetsStatuses.TIMED_OUT
             ? 'Search timed out. Counts may be incomplete.'
-            : "Couldn't load values for this filter."
+            : error?.get('message') || SEARCH_ERROR_MESSAGES.FACETS_FALLBACK
     return (
         <div className={clsx(c.facetsStatus, c.facetsStatusWarning)} role="status">
-            <span className={c.facetsStatusText}>{message}</span>
-            <Button className={c.facetsRetry} onClick={() => dispatch(loadFilterFacets(true))}>
-                Retry
-            </Button>
+            <div className={c.facetsStatusRow}>
+                <span className={c.facetsStatusText}>{message}</span>
+                <Button className={c.facetsRetry} onClick={() => dispatch(loadFilterFacets(true))}>
+                    Retry
+                </Button>
+            </div>
+            {details && (
+                <>
+                    <Button
+                        size="small"
+                        className={c.facetsDetailsToggle}
+                        onClick={() =>
+                            setExpandedDetailsKey((prev) =>
+                                prev === detailsKey ? null : detailsKey
+                            )
+                        }
+                        aria-expanded={showDetails}
+                        endIcon={
+                            showDetails ? (
+                                <ExpandLessIcon fontSize="small" />
+                            ) : (
+                                <ExpandMoreIcon fontSize="small" />
+                            )
+                        }
+                    >
+                        Technical details
+                    </Button>
+                    <Collapse in={showDetails} unmountOnExit>
+                        <pre className={c.facetsDetailsContent}>{details}</pre>
+                    </Collapse>
+                </>
+            )}
         </div>
     )
 }
 
 FacetsStatus.propTypes = {
     status: PropTypes.string,
+    error: PropTypes.object,
     c: PropTypes.object.isRequired,
 }
 
@@ -452,6 +521,7 @@ const Filter = (props) => {
 
     const subFilters = getSubFilters(filter, filterKey, settingsActive)
     const facetsStatus = useSelector((state) => state.getIn(['facetsStatus', filterKey]))
+    const facetsError = useSelector((state) => state.getIn(['facetsErrors', filterKey]))
     const facetsLoading = facetsStatus === facetsStatuses.LOADING
 
     // A newly expanded filter waits (briefly) for its values so it opens once at its full height
@@ -760,7 +830,7 @@ const Filter = (props) => {
                     )}
                 </AccordionSummary>
                 <AccordionDetails>
-                    <FacetsStatus status={facetsStatus} c={c} />
+                    <FacetsStatus status={facetsStatus} error={facetsError} c={c} />
                     {subFilters}
                 </AccordionDetails>
             </Accordion>
