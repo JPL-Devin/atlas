@@ -270,12 +270,12 @@ export const getInitialActiveFilters = (mapping, filterKeys = getAppConfig().def
     filterKeys.forEach((filterKey) => {
         if (filterKey === '_text') {
             initialFilters['_text'] = {
-                display_name: 'Text Search',
+                display_name: 'Filename Search',
                 description:
-                    "A textual search over product names. Regular expressions are supported using ElasticSearch's regexp syntax.",
+                    'Search product filenames and paths (case-insensitive). Wildcards (* and ?) are supported by default; toggle .* to use OpenSearch regular expressions.',
                 facets: [
                     {
-                        field_name: 'Search Product Names (regex supported)',
+                        field_name: 'Search filenames (wildcards * ?)',
                         field: '*',
                         component: 'text',
                         type: 'query_string',

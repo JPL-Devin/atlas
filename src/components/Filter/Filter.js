@@ -546,7 +546,7 @@ const Filter = (props) => {
                 }
                 const clearedState = {}
                 Object.keys(facet.state).forEach((key) => {
-                    if (key === 'exclude') {
+                    if (key === 'exclude' || key === 'regex') {
                         clearedState[key] = facet.state[key]
                     } else if (key === '__filter') {
                         clearedState[key] = null
@@ -577,7 +577,7 @@ const Filter = (props) => {
             }
             if (f.state)
                 Object.keys(f.state).forEach((key) => {
-                    if (key === 'exclude') return
+                    if (key === 'exclude' || key === 'regex') return
                     if (f.state[key] != false && f.state[key] != '' && f.state[key] != null) count++
                 })
         })
