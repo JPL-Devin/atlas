@@ -34,7 +34,7 @@ import { getVisibleViewTabs } from '../../viewTabs'
 import { parseRecordFilename } from '../../../../core/recordPresentation'
 import { useFilenameSelection, FilenameName, FilenameDetails } from './FilenameLegend'
 import ResultNavBreadcrumb from '../ResultNav/ResultNavBreadcrumb'
-import RecordSlide from '../ResultNav/RecordSlide'
+import { useRecordGroup } from '../Group/RecordGroupContext'
 
 const useStyles = makeStyles((theme) => ({
     PanelHeader: {
@@ -153,6 +153,9 @@ const PanelHeader = (props) => {
     const dispatch = useDispatch()
 
     const recordViewTab = useSelector((state) => state.get('recordViewTab'))
+    const recordGroup = useRecordGroup()
+    const hasGroup = Boolean(recordGroup?.hasGroup)
+    const groupTotal = recordGroup?.totalHits || recordGroup?.items?.length || 0
 
     // Missions with no filename spec have nothing to explain.
     const parsedFilename = parseRecordFilename(getIn(recordData, ES_PATHS.file_name), recordData)
@@ -177,8 +180,7 @@ const PanelHeader = (props) => {
     return (
         <div className={c.PanelHeader}>
             <ResultNavBreadcrumb />
-            <RecordSlide>
-                <div className={c.titleBlock}>
+            <div className={c.titleBlock}>
                     <div className={c.identity}>
                         <div className={c.name}>
                             {parsedFilename != null ? (
@@ -297,10 +299,17 @@ const PanelHeader = (props) => {
                 <div className={c.tabs}>
                     <ViewTabs
                         recordViewTab={recordViewTab}
-                        VIEW_TABS={getVisibleViewTabs(recordData)}
+                        VIEW_TABS={getVisibleViewTabs(recordData, { hasGroup })}
+                        tabLabels={
+                            hasGroup
+                                ? {
+                                      'product group':
+                                          groupTotal > 0 ? `Related (${groupTotal})` : 'Related',
+                                  }
+                                : undefined
+                        }
                     />
                 </div>
-            </RecordSlide>
         </div>
     )
 }

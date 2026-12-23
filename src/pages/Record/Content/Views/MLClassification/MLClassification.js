@@ -22,7 +22,6 @@ import { ES_PATHS } from '../../../../../core/constants.js'
 import { useViewerOverlay } from '../../Viewer/RecordViewer'
 import MLLayers from './subcomponents/MLLayers/MLLayers'
 import PanelHeader from '../../PanelHeader/PanelHeader'
-import RecordSlide from '../../ResultNav/RecordSlide'
 
 const useStyles = makeStyles((theme) => ({
     panel: {
@@ -205,8 +204,7 @@ const MLClassification = (props) => {
                     </Tooltip>
                 }
             />
-            <RecordSlide fill>
-                <div className={c.body}>
+            <div className={c.body}>
                     <MLLayers
                         features={features}
                         featuresOn={featuresOn}
@@ -223,9 +221,8 @@ const MLClassification = (props) => {
                                 default:
                             }
                         }}
-                    />
-                </div>
-            </RecordSlide>
+                />
+            </div>
         </div>
     )
 }
