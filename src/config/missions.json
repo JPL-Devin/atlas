@@ -4,50 +4,44 @@
         "type": "Crewed lunar flyby",
         "blurb": "The Artemis II mission was the first crewed test mission under NASA's Artemis program. Four astronauts launched aboard the Orion spacecraft on the Space Launch System (SLS) rocket for a nearly 10-day voyage around the Moon, capturing imagery with vehicle, optical navigation, and crew handheld cameras.",
         "pdsLid": "urn:nasa:pds:context:investigation:mission.artemis2",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.artemis2_1.0.xml",
         "preferCuratedBlurb": true
     },
     "cas": {
         "name": "Cassini-Huygens",
         "type": "Saturn orbiter",
         "blurb": "A joint endeavor of NASA, ESA, and the Italian Space Agency, Cassini launched in 1997 with ESA's Huygens probe and arrived at Saturn in 2004. Orbiting Saturn and its moons, Cassini released Huygens on Titan and observed a complete seasonal period before descending into Saturn's atmosphere.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.cassini-huygens",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.cassini-huygens_1.5.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.cassini-huygens"
     },
     "ch1": {
         "name": "Chandrayaan-1",
         "type": "Lunar orbiter",
         "blurb": "ISRO's first planetary exploration mission, launched October 22, 2008 into lunar polar orbit and operating until August 2009. It carried five Indian payloads, two Indo-Foreign collaborative payloads, and four foreign payloads including NASA's Moon Mineralogy Mapper (M3).",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.ch1_1.0.xml"
+        "pdsLid": "urn:isro:isda:context:investigation:mission.ch1"
     },
     "clem": {
         "name": "Clementine",
         "type": "Lunar orbiter",
         "blurb": "The Deep Space Program Science Experiment (DSPSE), the first in a series of technology demonstrations by the Ballistic Missile Defense Organization (BMDO) and NASA, was launched in 1994. The spacecraft, called Clementine, was expected to be 'lost and gone forever' after its brief mission, similar to the song it was named after.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.deep_space_program_science_experiment",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.deep_space_program_science_experiment_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.deep_space_program_science_experiment"
     },
     "go": {
         "name": "Galileo",
         "type": "Jupiter orbiter",
         "blurb": "The Galileo was sent to Jupiter to study the planet and its moons. It was delivered to space on Space Shuttle Atlantis on October 18, 1989. It sent an atmospheric probe into Jupiter's atmosphere to study the composition.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.galileo",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.galileo_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.galileo"
     },
     "juno": {
         "name": "Juno",
         "type": "Jupiter orbiter",
         "blurb": "Launched August 5, 2011 and arriving at Jupiter in July 2016, Juno orbits Jupiter on high-inclination, high-eccentricity orbits to study the planet's origin, composition, core, and atmosphere, with extended-mission close flybys of Ganymede, Europa, Io, and Jupiter's ring system.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.juno",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.juno_2.3.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.juno"
     },
     "lcro": {
         "name": "LCROSS",
         "fullName": "Lunar Crater Observation and Sensing Satellite",
         "type": "Lunar impactor",
         "blurb": "Launched as a secondary payload with LRO on June 18, 2009, the LCROSS Shepherding Spacecraft guided its spent Centaur upper stage into Cabeus Crater near the lunar south pole on October 9, 2009, then flew through the impact plume with cameras and spectrometers before impacting.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.lunar_crater_observation_and_sensing_satellite",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.lunar_crater_observation_and_sensing_satellite_2.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.lunar_crater_observation_and_sensing_satellite"
     },
     "lo": {
         "name": "Lunar Orbiter",
@@ -58,94 +52,81 @@
         "name": "Lunar Reconnaissance Orbiter",
         "type": "Lunar orbiter",
         "blurb": "The Lunar Reconnaissance Orbiter (LRO), launched on June 18, 2009, continues to orbit and investigate the Moon. The mission objectives include producing a high-resolution global topographic model, mapping the distribution of hydrogen, and identifying lunar landing sites and associated hazards.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.lunar_reconnaissance_orbiter",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.lunar_reconnaissance_orbiter_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.lunar_reconnaissance_orbiter"
     },
     "mars_2020": {
         "name": "Mars 2020",
         "type": "Mars rover",
         "blurb": "The Mars 2020 Perseverance Rover searches for signs of ancient microbial life, to advance NASA's quest to explore the past habitability of Mars. The rover is collecting core samples of Martian rock and soil (broken rock and soil), for potential pickup by a future mission that would bring them to Earth for detailed study.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars2020",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars2020_2.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars2020"
     },
     "mer": {
         "name": "Mars Exploration Rovers",
         "type": "Twin Mars rovers",
         "blurb": "NASA's twin rovers, Spirit and Opportunity, landed on Mars in January 2004 on planned 90-day missions to search for geological clues regarding early Martian environmental conditions. Spirit operated until March 2010 and Opportunity worked for nearly 15 years until February 2019.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_exploration_rover",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars_exploration_rover_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_exploration_rover"
     },
     "mess": {
         "name": "MESSENGER",
         "fullName": "Mercury Surface, Space Environment, Geochemistry, and Ranging",
         "type": "Mercury orbiter",
         "blurb": "Mercury Surface, Space Environment, Geochemistry, and Ranging (MESSENGER) launched in August 2004. It entered into orbit around Mercury on March 18, 2011. It was to study the chemical composition, geology, and magnetic field of Mercury. It impacted the planet on April 30, 2015.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.messenger",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.messenger_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.messenger"
     },
     "mgn": {
         "name": "Magellan",
         "type": "Venus radar orbiter",
         "blurb": "Magellan is a spacecraft that was sent to Venus to study the surface of the planet. It was launched on May 4, 1989 by the Space Shuttle Atlantis. It mapped the surface by radar.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.magellan",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.magellan_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.magellan"
     },
     "mgs": {
         "name": "Mars Global Surveyor",
         "type": "Mars orbiter",
         "blurb": "Mars Global Surveyor orbited Mars for a decade until November 2006, studying the entire Martian surface, atmosphere, and interior. Major findings included evidence of hillside gullies and water-related mineral deposits that aided rover landing site selection.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_global_surveyor",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars_global_surveyor_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_global_surveyor"
     },
     "mpf": {
         "name": "Mars Pathfinder",
         "type": "Mars lander & rover",
         "blurb": "Designed to demonstrate a low-cost method for delivering science instruments to Mars, Mars Pathfinder landed the Sojourner rover using an airbag landing system and petal design. Sojourner spent 83 days exploring the Martian terrain, taking photographs and chemical and atmospheric measurements.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_pathfinder",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars_pathfinder_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_pathfinder"
     },
     "mro": {
         "name": "Mars Reconnaissance Orbiter",
         "type": "Mars orbiter",
         "blurb": "The Mars Reconnaissance Orbiter (MRO) has studied Mars's atmosphere and terrain from orbit since 2006 and serves as a key data relay station for Mars surface missions. Equipped with HiRISE and companion imagers, MRO investigates the planet's surface geology and history of water.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_reconnaissance_orbiter",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars_reconnaissance_orbiter_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_reconnaissance_orbiter"
     },
     "msl": {
         "name": "Mars Science Laboratory",
         "type": "Mars rover",
         "blurb": "Launched November 26, 2011 and landing in Gale Crater on August 6, 2012, the Mars Science Laboratory Curiosity rover assesses past habitability, characterizes local geology around Mt. Sharp, studies planetary processes, and quantifies surface radiation through imaging and spectroscopy.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_science_laboratory",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.mars_science_laboratory_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.mars_science_laboratory"
     },
     "nsyt": {
         "name": "InSight",
         "fullName": "Interior Exploration using Seismic Investigations, Geodesy and Heat Transport",
         "type": "Mars lander",
         "blurb": "NASA's InSight Lander mission placed a lander on Mars that deployed a seismometer and a heat-flow probe, along with cameras, a magnetometer, a meteorology experiment, and a radio science experiment.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.insight",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.insight_3.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.insight"
     },
     "ody": {
         "name": "2001 Mars Odyssey",
         "type": "Mars orbiter",
         "blurb": "The 2001 Mars Odyssey mission consists of an orbiter that investigates the climate and geology of Mars.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.2001_mars_odyssey",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.2001_mars_odyssey_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.2001_mars_odyssey"
     },
     "phx": {
         "name": "Phoenix",
         "type": "Mars polar lander",
         "blurb": "The first Scout-class mission, Phoenix launched August 4, 2007 and landed on Mars's northern plains on May 25, 2008. Operating for 152 sols until November 2008, it investigated subsurface water ice, habitability zones, soil chemistry, and northern summer weather.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.phoenix",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.phoenix_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.phoenix"
     },
     "psyche": {
         "name": "Psyche",
         "type": "Asteroid orbiter",
         "blurb": "The primary objective of the Psyche mission is to map and study the properties of asteroid (16) Psyche. Psyche is the first mission to a metal asteroid which offers a new opportunity for discovery on the building blocks of planet formation. The spacecraft launched successfully on 13 October 2023.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.psyche",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.psyche_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.psyche"
     },
     "scalpss": {
         "name": "SCALPSS",
@@ -157,14 +138,12 @@
         "name": "Voyager",
         "type": "Outer planets flyby",
         "blurb": "Launched in 1977, Voyager 1 and 2 studied Jupiter and Saturn\u2014with Voyager 2 also visiting Uranus and Neptune\u2014before entering interstellar space in 2012 and 2018. Both spacecraft continue transmitting scientific data back to Earth via the Deep Space Network.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.voyager",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.voyager_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.voyager"
     },
     "vik": {
         "name": "Viking",
         "type": "Mars orbiters & landers",
         "blurb": "The Viking mission to Mars (launched 1975, arriving 1976) consisted of four spacecraft: orbiters VO1 and VO2 and landers VL1 and VL2. The orbiters certified landing sites, relayed lander data, and mapped Mars globally while the landers conducted surface imaging and science.",
-        "pdsLid": "urn:nasa:pds:context:investigation:mission.viking",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.viking_2.1.xml"
+        "pdsLid": "urn:nasa:pds:context:investigation:mission.viking"
     }
 }

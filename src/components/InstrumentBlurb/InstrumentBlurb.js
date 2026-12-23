@@ -5,7 +5,7 @@ import Tooltip from '@mui/material/Tooltip'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { getDisplayName } from '../../core/constants'
 import { getInstrumentsForRecord } from '../../core/blurbs'
-import { usePdsContext } from '../../core/pdsContext'
+import { buildPdsContextLink, usePdsContext } from '../../core/pdsContext'
 
 const useStyles = makeStyles((theme) => ({
     tooltipBody: {
@@ -159,7 +159,9 @@ export function InstrumentTooltipContent({
 
     const isCollision = list.length > 1 && list.every((item) => item.mission)
     const rawKey = list[0]?.matchedKey
-    const firstXmlIndex = list.findIndex((item) => Boolean(item?.xmlUrl || item?.sourceUrl))
+    const firstContextIndex = list.findIndex((item) =>
+        Boolean(item?.contextUrl || buildPdsContextLink(item?.pdsLid))
+    )
 
     return (
         <div className={c.tooltipBody}>
@@ -190,7 +192,7 @@ export function InstrumentTooltipContent({
                 if (info.variantNote) {
                     subParts.push(info.variantNote)
                 }
-                const xmlUrl = info.xmlUrl || info.sourceUrl || null
+                const contextUrl = info.contextUrl || buildPdsContextLink(info.pdsLid)
                 return (
                     <div key={`${info.mission || 'unknown'}:${info.id}`} className={c.entry}>
                         <div className={c.headerRow}>
@@ -201,17 +203,17 @@ export function InstrumentTooltipContent({
                             <div className={c.subtitle}>{subParts.join(' · ')}</div>
                         )}
                         {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
-                        {xmlUrl && (
+                        {contextUrl && (
                             <div className={c.sourceFooter}>
                                 <a
                                     className={c.sourceLink}
-                                    href={xmlUrl}
+                                    href={contextUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    PDS4 XML
+                                    PDS Context
                                 </a>
-                                {showHotkeyHint && index === firstXmlIndex && (
+                                {showHotkeyHint && index === firstContextIndex && (
                                     <span className={c.hotkeyHint}>Shift+O</span>
                                 )}
                             </div>
@@ -234,8 +236,7 @@ const instrumentShape = PropTypes.shape({
     matchedKey: PropTypes.string,
     variantNote: PropTypes.string,
     pdsLid: PropTypes.string,
-    sourceUrl: PropTypes.string,
-    xmlUrl: PropTypes.string,
+    contextUrl: PropTypes.string,
     preferCuratedBlurb: PropTypes.bool,
 })
 
@@ -261,11 +262,13 @@ export function InstrumentTooltip({
         [infos]
     )
     const enrichedList = usePdsContext(list, open)
-    const primaryXmlUrl =
-        enrichedList.map((item) => item?.xmlUrl || item?.sourceUrl).find(Boolean) || null
+    const primaryContextUrl =
+        enrichedList
+            .map((item) => item?.contextUrl || buildPdsContextLink(item?.pdsLid))
+            .find(Boolean) || null
 
     useEffect(() => {
-        if (!open || !primaryXmlUrl) {
+        if (!open || !primaryContextUrl) {
             return undefined
         }
 
@@ -290,13 +293,13 @@ export function InstrumentTooltip({
             ) {
                 event.preventDefault()
                 event.stopPropagation()
-                window.open(primaryXmlUrl, '_blank', 'noopener,noreferrer')
+                window.open(primaryContextUrl, '_blank', 'noopener,noreferrer')
             }
         }
 
         window.addEventListener('keydown', handleKeyDown, true)
         return () => window.removeEventListener('keydown', handleKeyDown, true)
-    }, [open, primaryXmlUrl])
+    }, [open, primaryContextUrl])
 
     if (!list.length) {
         return children
@@ -375,7 +378,7 @@ export function InstrumentCard({
                     if (info.variantNote) {
                         subParts.push(info.variantNote)
                     }
-                    const xmlUrl = info.xmlUrl || info.sourceUrl || null
+                    const contextUrl = info.contextUrl || buildPdsContextLink(info.pdsLid)
                     return (
                         <div
                             key={`${info.mission}:${info.id}`}
@@ -393,15 +396,15 @@ export function InstrumentCard({
                                     <div className={c.subtitle}>{subParts.join(' · ')}</div>
                                 )}
                                 {info.blurb && <p className={c.blurb}>{info.blurb}</p>}
-                                {xmlUrl && (
+                                {contextUrl && (
                                     <div className={c.sourceFooter}>
                                         <a
                                             className={c.sourceLink}
-                                            href={xmlUrl}
+                                            href={contextUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                         >
-                                            PDS4 XML
+                                            PDS Context
                                         </a>
                                     </div>
                                 )}

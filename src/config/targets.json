@@ -3,386 +3,331 @@
         "name": "Mercury",
         "type": "Planet",
         "blurb": "The innermost planet in the Solar System. One of the terrestrial (rocky) planets.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.mercury",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.mercury_1.4.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.mercury"
     },
     "VENUS": {
         "name": "Venus",
         "type": "Planet",
         "blurb": "The second planet from the Sun in the Solar System. One of the terrestrial (rocky) planets.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.venus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.venus_1.4.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.venus"
     },
     "EARTH": {
         "name": "Earth",
         "type": "Planet",
         "blurb": "The third planet from the Sun in the Solar System. One of the terrestrial (rocky) planets.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.earth",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.earth_1.4.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.earth"
     },
     "MARS": {
         "name": "Mars",
         "type": "Planet",
         "blurb": "Fourth planet from the Sun, imaged by NASA orbiters, landers, and rovers from Viking through Mars 2020.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.mars",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.mars_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.mars"
     },
     "JUPITER": {
         "name": "Jupiter",
         "type": "Planet",
         "blurb": "Largest gas giant in the Solar System, imaged by Voyager, Galileo, Cassini, and Juno.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.jupiter",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.jupiter_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.jupiter"
     },
     "SATURN": {
         "name": "Saturn",
         "type": "Planet",
         "blurb": "The sixth planet from the Sun in the Solar System. The second largest of the gas giant planets.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.saturn",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.saturn_1.4.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.saturn"
     },
     "URANUS": {
         "name": "Uranus",
         "type": "Planet",
         "blurb": "Ice giant visited by Voyager 2 during its 1986 flyby.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.uranus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.uranus_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.uranus"
     },
     "NEPTUNE": {
         "name": "Neptune",
         "type": "Planet",
         "blurb": "Outermost major planet of the Solar System, visited by Voyager 2 in 1989.",
-        "pdsLid": "urn:nasa:pds:context:target:planet.neptune",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/planet.neptune_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:planet.neptune"
     },
     "SUN": {
         "name": "Sun",
         "type": "Star",
         "blurb": "Solar observations used for atmospheric opacity (tau) measurements, solar-navigation, and radiometric calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:star.sun",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.sun_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.sun"
     },
     "MOON": {
         "name": "Moon",
         "type": "Natural satellite",
         "blurb": "Earth's natural satellite, imaged and mapped by Lunar Orbiter, Clementine, Chandrayaan-1, LCROSS, LRO, SCALPSS, and Artemis II.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.earth.moon",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.earth.moon_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.earth.moon"
     },
     "PHOBOS": {
         "name": "Phobos",
         "type": "Martian moon",
         "blurb": "Larger, inner moon of Mars, imaged by Viking, Mars Global Surveyor, MRO, and surface rovers.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.mars.phobos",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.mars.phobos_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.mars.phobos"
     },
     "DEIMOS": {
         "name": "Deimos",
         "type": "Martian moon",
         "blurb": "Smaller, outer moon of Mars, observed by Mars orbiters and surface cameras.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.mars.deimos",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.mars.deimos_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.mars.deimos"
     },
     "IO": {
         "name": "Io",
         "type": "Jovian moon",
         "blurb": "Innermost Galilean moon of Jupiter and the most volcanically active body in the Solar System.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.io",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.io_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.io"
     },
     "EUROPA": {
         "name": "Europa",
         "type": "Jovian moon",
         "blurb": "Ice-crusted Galilean moon of Jupiter harboring a global subsurface liquid water ocean.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.europa",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.europa_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.europa"
     },
     "GANYMEDE": {
         "name": "Ganymede",
         "type": "Jovian moon",
         "blurb": "Largest moon in the Solar System and the only known moon with an intrinsic magnetic field.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.ganymede",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.ganymede_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.ganymede"
     },
     "CALLISTO": {
         "name": "Callisto",
         "type": "Jovian moon",
         "blurb": "Outermost, heavily cratered Galilean moon of Jupiter.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.callisto",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.callisto_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.callisto"
     },
     "AMALTHEA": {
         "name": "Amalthea",
         "type": "Jovian moon",
         "blurb": "Small, irregularly shaped inner moon of Jupiter.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.amalthea",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.amalthea_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.jupiter.amalthea"
     },
     "TITAN": {
         "name": "Titan",
         "type": "Saturnian moon",
         "blurb": "Largest moon of Saturn, featuring a dense nitrogen-methane atmosphere and liquid hydrocarbon seas mapped by Cassini RADAR and VIMS.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.titan",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.titan_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.titan"
     },
     "ENCELADUS": {
         "name": "Enceladus",
         "type": "Saturnian moon",
         "blurb": "Bright, icy moon of Saturn venting water-ice plumes from its south polar tiger stripes.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.enceladus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.enceladus_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.enceladus"
     },
     "RHEA": {
         "name": "Rhea",
         "type": "Saturnian moon",
         "blurb": "Second-largest moon of Saturn, an icy, heavily cratered satellite.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.rhea",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.rhea_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.rhea"
     },
     "IAPETUS": {
         "name": "Iapetus",
         "type": "Saturnian moon",
         "blurb": "Two-toned moon of Saturn with a dramatic equatorial ridge and contrasting dark/bright hemispheres.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.iapetus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.iapetus_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.iapetus"
     },
     "DIONE": {
         "name": "Dione",
         "type": "Saturnian moon",
         "blurb": "Icy moon of Saturn crossed by bright tectonic ice cliffs (wispy terrain).",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.dione",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.dione_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.dione"
     },
     "TETHYS": {
         "name": "Tethys",
         "type": "Saturnian moon",
         "blurb": "Mid-sized icy moon of Saturn dominated by the giant Odysseus crater and Ithaca Chasma.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tethys",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.tethys_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tethys"
     },
     "MIMAS": {
         "name": "Mimas",
         "type": "Saturnian moon",
         "blurb": "Innermost major moon of Saturn, marked by the giant Herschel impact crater.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.mimas",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.mimas_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.mimas"
     },
     "HYPERION": {
         "name": "Hyperion",
         "type": "Saturnian moon",
         "blurb": "Chaotically rotating, sponge-like porous moon of Saturn.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hyperion",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.hyperion_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hyperion"
     },
     "PHOEBE": {
         "name": "Phoebe",
         "type": "Saturnian moon",
         "blurb": "Dark, retrograde outer moon of Saturn thought to be a captured Kuiper Belt object.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.phoebe",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.phoebe_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.phoebe"
     },
     "PROMETHEUS": {
         "name": "Prometheus",
         "type": "Saturnian moon",
         "blurb": "Inner shepherd moon that sculpts the inner edge of Saturn's F ring.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.prometheus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.prometheus_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.prometheus"
     },
     "PANDORA": {
         "name": "Pandora",
         "type": "Saturnian moon",
         "blurb": "Small inner moon orbiting just outside Saturn's F ring.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pandora",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.pandora_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pandora"
     },
     "JANUS": {
         "name": "Janus",
         "type": "Saturnian moon",
         "blurb": "Co-orbital inner moon of Saturn that periodically swaps orbits with Epimetheus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.janus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.janus_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.janus"
     },
     "EPIMETHEUS": {
         "name": "Epimetheus",
         "type": "Saturnian moon",
         "blurb": "Co-orbital inner moon of Saturn sharing an orbit with Janus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.epimetheus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.epimetheus_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.epimetheus"
     },
     "HELENE": {
         "name": "Helene",
         "type": "Saturnian moon",
         "blurb": "Leading Trojan moon sharing Dione's orbit around Saturn.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.helene",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.helene_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.helene"
     },
     "PAN": {
         "name": "Pan",
         "type": "Saturnian moon",
         "blurb": "Walnut-shaped inner moon orbiting inside the Encke Gap of Saturn's A ring.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pan",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.pan_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pan"
     },
     "ATLAS": {
         "name": "Atlas",
         "type": "Saturnian moon",
         "blurb": "Flying-saucer-shaped inner moon orbiting near the outer edge of Saturn's A ring.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.atlas",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.atlas_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.atlas"
     },
     "DAPHNIS": {
         "name": "Daphnis",
         "type": "Saturnian moon",
         "blurb": "Tiny moon orbiting within the Keeler Gap of Saturn's A ring, raising waves along the gap edges.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.daphnis",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.daphnis_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.daphnis"
     },
     "CALYPSO": {
         "name": "Calypso",
         "type": "Saturnian moon",
         "blurb": "Trailing Trojan moon sharing Tethys's orbit around Saturn.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.calypso",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.calypso_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.calypso"
     },
     "TELESTO": {
         "name": "Telesto",
         "type": "Saturnian moon",
         "blurb": "Leading Trojan moon sharing Tethys's orbit around Saturn.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.telesto",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.telesto_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.telesto"
     },
     "MIRANDA": {
         "name": "Miranda",
         "type": "Uranian moon",
         "blurb": "Innermost major moon of Uranus, noted for giant fault canyons and coronae.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.miranda",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.uranus.miranda_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.miranda"
     },
     "ARIEL": {
         "name": "Ariel",
         "type": "Uranian moon",
         "blurb": "Brightest and most geologically resurfaced major moon of Uranus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.ariel",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.uranus.ariel_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.ariel"
     },
     "UMBRIEL": {
         "name": "Umbriel",
         "type": "Uranian moon",
         "blurb": "Dark, heavily cratered major moon of Uranus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.umbriel",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.uranus.umbriel_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.umbriel"
     },
     "TITANIA": {
         "name": "Titania",
         "type": "Uranian moon",
         "blurb": "Largest moon of Uranus, incised by huge fault valleys.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.titania",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.uranus.titania_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.titania"
     },
     "OBERON": {
         "name": "Oberon",
         "type": "Uranian moon",
         "blurb": "Outermost major moon of Uranus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.oberon",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.uranus.oberon_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.uranus.oberon"
     },
     "TRITON": {
         "name": "Triton",
         "type": "Neptunian moon",
         "blurb": "Largest moon of Neptune, a retrograde captured Kuiper Belt object with active nitrogen geysers.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.neptune.triton",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.neptune.triton_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.neptune.triton"
     },
     "NEREID": {
         "name": "Nereid",
         "type": "Neptunian moon",
         "blurb": "Outer moon of Neptune with one of the most eccentric orbits in the Solar System.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.neptune.nereid",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.neptune.nereid_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.neptune.nereid"
     },
     "PSYCHE": {
         "name": "16 Psyche",
         "type": "Asteroid",
         "blurb": "Metal-rich main-belt asteroid targeted by NASA's Psyche mission.",
-        "pdsLid": "urn:nasa:pds:context:target:asteroid.16_psyche",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/asteroid.16_psyche_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:asteroid.16_psyche"
     },
     "S RINGS": {
         "name": "Saturn Rings",
         "type": "Planetary rings",
         "blurb": "Saturn's icy ring system observed by Voyager and Cassini.",
-        "pdsLid": "urn:nasa:pds:context:target:ring.saturn.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.saturn.rings_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.saturn.rings"
     },
     "S_RINGS": {
         "name": "Saturn Rings",
         "type": "Planetary rings",
         "blurb": "Saturn's icy ring system observed by Voyager and Cassini.",
-        "pdsLid": "urn:nasa:pds:context:target:ring.saturn.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.saturn.rings_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.saturn.rings"
     },
     "U RINGS": {
         "name": "Uranus Rings",
         "type": "Planetary rings",
         "blurb": "Any or all of the rings of Uranus (zeta, 6, 5, 4, alpha, beta, eta, gamma, delta, lambda, epsilon, nu, mu).",
-        "pdsLid": "urn:nasa:pds:context:target:ring.uranus.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.uranus.rings_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.uranus.rings"
     },
     "U_RINGS": {
         "name": "Uranus Rings",
         "type": "Planetary rings",
         "blurb": "Any or all of the rings of Uranus (zeta, 6, 5, 4, alpha, beta, eta, gamma, delta, lambda, epsilon, nu, mu).",
-        "pdsLid": "urn:nasa:pds:context:target:ring.uranus.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.uranus.rings_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.uranus.rings"
     },
     "N RINGS": {
         "name": "Neptune Rings",
         "type": "Planetary rings",
         "blurb": "Faint ring system and ring arcs of Neptune observed by Voyager 2.",
-        "pdsLid": "urn:nasa:pds:context:target:ring.neptune.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.neptune.rings_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.neptune.rings"
     },
     "N_RINGS": {
         "name": "Neptune Rings",
         "type": "Planetary rings",
         "blurb": "Faint ring system and ring arcs of Neptune observed by Voyager 2.",
-        "pdsLid": "urn:nasa:pds:context:target:ring.neptune.rings",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/ring.neptune.rings_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:ring.neptune.rings"
     },
     "SKY": {
         "name": "Sky",
         "type": "Atmospheric / sky",
         "blurb": "Sky observation used for atmospheric dust, cloud, twilight, or flat-field calibration studies.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.sky",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.sky_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.sky"
     },
     "DARK SKY": {
         "name": "Dark Sky",
         "type": "Calibration",
         "blurb": "Deep-space or dark-sky exposure used for background, stray-light, and dark-current calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.dark_sky",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.dark_sky_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.dark_sky"
     },
     "BLACK_SKY": {
         "name": "Black Sky",
         "type": "Calibration",
         "blurb": "Blank deep-space sky exposure used for background and noise calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.black_sky",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.black_sky_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.black_sky"
     },
     "SPACE": {
         "name": "Space",
         "type": "Calibration / sky",
         "blurb": "An arbitrary area of the sky imaged during a flight calibration sequence.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.space",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.space_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.space"
     },
     "STAR": {
         "name": "Star",
         "type": "Astronomical target",
         "blurb": "Stellar observation used for geometric pointing, focus, or photometric calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.star",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.star_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.star"
     },
     "COMET": {
         "name": "Comet",
@@ -393,29 +338,25 @@
         "name": "Calibration",
         "type": "Calibration",
         "blurb": "Instrument calibration observation (flat-field, dark frame, or onboard calibration target).",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.calibration",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.calibration_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.calibration"
     },
     "CALIBRATION": {
         "name": "Calibration",
         "type": "Calibration",
         "blurb": "A ground-, laboratory-, or space-based target or illumination source used to calibrate an instrument.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.calibration",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.calibration_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.calibration"
     },
     "CALIMG": {
         "name": "Calibration Image",
         "type": "Calibration",
         "blurb": "Calibration image frame used for detector flat-fielding, bias, or radiometric characterization.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.calimg",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.calimg_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.calimg"
     },
     "CAL_TARGET": {
         "name": "Calibration Target",
         "type": "Calibration",
         "blurb": "Onboard spacecraft radiometric or color calibration target image.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.cal_target",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.cal_target_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.cal_target"
     },
     "CALTARGET": {
         "name": "Calibration Target",
@@ -426,8 +367,7 @@
         "name": "Calibration Lamps",
         "type": "Calibration",
         "blurb": "Internal calibration lamp exposure used to measure detector response.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.cal_lamps",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.cal_lamps_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.cal_lamps"
     },
     "CALLAMPS": {
         "name": "Calibration Lamps",
@@ -438,36 +378,31 @@
         "name": "Dark",
         "type": "Calibration",
         "blurb": "Closed-shutter or zero-illumination dark frame measuring detector dark current and bias.",
-        "pdsLid": "urn:nasa:pds:context:target:calibration_field.dark",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibration_field.dark_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibration_field.dark"
     },
     "CHECKOUT": {
         "name": "Checkout",
         "type": "Engineering",
         "blurb": "Instrument checkout or commissioning observation verifying camera health and configuration.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.checkout",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.checkout_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.checkout"
     },
     "TEST_IMAGE": {
         "name": "Test Image",
         "type": "Engineering",
         "blurb": "The TEST_IMAGE target is used for housekeeping and calibration observations.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.test_image",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.test_image_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.test_image"
     },
     "ROVER": {
         "name": "Rover",
         "type": "Spacecraft hardware",
         "blurb": "A robotic rover when used as the target of an image.",
-        "pdsLid": "urn:nasa:pds:context:target:equipment.rover",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/equipment.rover_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:equipment.rover"
     },
     "SPACECRAFT_DECK": {
         "name": "Spacecraft Deck",
         "type": "Spacecraft hardware",
         "blurb": "Image of the lander or rover deck for hardware inspection or calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.spacecraft_deck",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.spacecraft_deck_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.spacecraft_deck"
     },
     "SPACECRAFTDECK": {
         "name": "Spacecraft Deck",
@@ -503,22 +438,19 @@
         "name": "Non-Science",
         "type": "Engineering",
         "blurb": "Engineering, housekeeping, or diagnostic image not intended as a primary science observation.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.non_science",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.non_science_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.non_science"
     },
     "NON_SCIENCE": {
         "name": "Non-Science",
         "type": "Engineering",
         "blurb": "Engineering, housekeeping, or diagnostic image not intended as a primary science observation.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.non_science",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.non_science_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.non_science"
     },
     "UNK": {
         "name": "Unknown",
         "type": "Unspecified",
         "blurb": "Target not identified or recorded as unknown in the source archival label.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.unk",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.unk_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.unk"
     },
     "NONE": {
         "name": "None",
@@ -534,211 +466,181 @@
         "name": "Kiviuq",
         "type": "Saturnian moon",
         "blurb": "Irregular prograde outer moon of Saturn in the Inuit group, observed by Cassini to determine its shape and rotation period.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.kiviuq",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.kiviuq_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.kiviuq"
     },
     "PAALIAQ": {
         "name": "Paaliaq",
         "type": "Saturnian moon",
         "blurb": "Irregular prograde outer moon of Saturn in the Inuit group, ~22 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.paaliaq",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.paaliaq_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.paaliaq"
     },
     "IJIRAQ": {
         "name": "Ijiraq",
         "type": "Saturnian moon",
         "blurb": "Small irregular prograde outer moon of Saturn in the Inuit group, ~12 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.ijiraq",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.ijiraq_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.ijiraq"
     },
     "ERRIAPUS": {
         "name": "Erriapus",
         "type": "Saturnian moon",
         "blurb": "Irregular prograde outer moon of Saturn in the Gallic group, ~10 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.erriapus",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.erriapus_1.3.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.erriapus"
     },
     "ALBIORIX": {
         "name": "Albiorix",
         "type": "Saturnian moon",
         "blurb": "Largest irregular outer moon in Saturn's Gallic group, ~29 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.albiorix",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.albiorix_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.albiorix"
     },
     "TARQEQ": {
         "name": "Tarqeq",
         "type": "Saturnian moon",
         "blurb": "Small irregular prograde outer moon of Saturn in the Inuit group, ~7 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tarqeq",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.tarqeq_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tarqeq"
     },
     "THRYMR": {
         "name": "Thrymr",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~7 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.thrymr",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.thrymr_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.thrymr"
     },
     "TARVOS": {
         "name": "Tarvos",
         "type": "Saturnian moon",
         "blurb": "Irregular prograde outer moon of Saturn in the Gallic group, ~15 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tarvos",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.tarvos_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.tarvos"
     },
     "SIARNAQ": {
         "name": "Siarnaq",
         "type": "Saturnian moon",
         "blurb": "Largest irregular prograde outer moon of Saturn (Inuit group), ~39 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.siarnaq",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.siarnaq_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.siarnaq"
     },
     "BESTLA": {
         "name": "Bestla",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~7 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bestla",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.bestla_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bestla"
     },
     "SKATHI": {
         "name": "Skathi",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~8 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.skathi",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.skathi_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.skathi"
     },
     "YMIR": {
         "name": "Ymir",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~19 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.ymir",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.ymir_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.ymir"
     },
     "BEBHIONN": {
         "name": "Bebhionn",
         "type": "Saturnian moon",
         "blurb": "Small irregular prograde outer moon of Saturn in the Gallic group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bebhionn",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.bebhionn_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bebhionn"
     },
     "HYROKKIN": {
         "name": "Hyrrokkin",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~8 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hyrrokkin",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.hyrrokkin_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hyrrokkin"
     },
     "FORNJOT": {
         "name": "Fornjot",
         "type": "Saturnian moon",
         "blurb": "Distant irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.fornjot",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.fornjot_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.fornjot"
     },
     "LOGE": {
         "name": "Loge",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.loge",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.loge_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.loge"
     },
     "SKOLL": {
         "name": "Skoll",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.skoll",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.skoll_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.skoll"
     },
     "BERGELMIR": {
         "name": "Bergelmir",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bergelmir",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.bergelmir_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.bergelmir"
     },
     "HATI": {
         "name": "Hati",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hati",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.hati_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.hati"
     },
     "NARVI": {
         "name": "Narvi",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~7 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.narvi",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.narvi_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.narvi"
     },
     "SURTUR": {
         "name": "Surtur",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.surtur",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.surtur_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.surtur"
     },
     "GREIP": {
         "name": "Greip",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~6 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.greip",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.greip_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.greip"
     },
     "SUTTUNGR": {
         "name": "Suttungr",
         "type": "Saturnian moon",
         "blurb": "Irregular retrograde outer moon of Saturn in the Norse group, ~7 km across.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.suttungr",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.suttungr_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.suttungr"
     },
     "METHONE": {
         "name": "Methone",
         "type": "Saturnian moon",
         "blurb": "Smooth, egg-shaped ~3 km inner moon of Saturn orbiting between Mimas and Enceladus.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.methone",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.methone_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.methone"
     },
     "PALLENE": {
         "name": "Pallene",
         "type": "Saturnian moon",
         "blurb": "Small ~5 km inner moon of Saturn orbiting between Mimas and Enceladus in the Alkyonides group.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pallene",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.pallene_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.pallene"
     },
     "ANTHE": {
         "name": "Anthe",
         "type": "Saturnian moon",
         "blurb": "Tiny ~2 km inner moon of Saturn orbiting between Mimas and Enceladus, discovered by Cassini.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.anthe",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.anthe_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.anthe"
     },
     "AEGAEON": {
         "name": "Aegaeon",
         "type": "Saturnian moon",
         "blurb": "Tiny ~0.7 km moonlet embedded within Saturn's G ring, discovered by Cassini.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.aegaeon",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.aegaeon_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.aegaeon"
     },
     "POLYDEUCES": {
         "name": "Polydeuces",
         "type": "Saturnian moon",
         "blurb": "Small ~3 km Trojan moon trailing Dione at the Saturn\u2013Dione L5 Lagrange point.",
-        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.polydeuces",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.saturn.polydeuces_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:satellite.saturn.polydeuces"
     },
     "PLAQUE": {
         "name": "Calibration plaque",
         "type": "Calibration target",
         "blurb": "Onboard lander or rover calibration plaque imaged to verify camera focus, color balance, or radiometric response.",
-        "pdsLid": "urn:nasa:pds:context:target:calibrator.plaque",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/calibrator.plaque_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:calibrator.plaque"
     },
     "WINDSOCK": {
         "name": "Windsock / Telltale",
         "type": "Engineering target",
         "blurb": "Lander wind-indicator mast target (e.g. Mars Pathfinder windsock or Phoenix Telltale) imaged to measure near-surface Martian wind speed and direction.",
-        "pdsLid": "urn:nasa:pds:context:target:equipment.windsock",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/equipment.windsock_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:equipment.windsock"
     },
     "LCROSS_CENTAUR": {
         "name": "LCROSS Centaur",
@@ -749,8 +651,7 @@
         "name": "Magnetometer boom",
         "type": "Spacecraft target",
         "blurb": "Spacecraft magnetometer boom or sensor imaged for hardware inspection, alignment, or calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:equipment.mag",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/equipment.mag_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:equipment.mag"
     },
     "orientale basin": {
         "name": "Orientale Basin",
@@ -806,36 +707,31 @@
         "name": "Sirius",
         "type": "Calibration star",
         "blurb": "Brightest star in Earth's night sky (Alpha Canis Majoris), used for geometric, photometric, and stray-light camera calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:star.alf_cma",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.alf_cma_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.alf_cma"
     },
     "ARCTURUS": {
         "name": "Arcturus",
         "type": "Calibration star",
         "blurb": "Bright orange giant star (Alpha Bo\u00f6tis), used as a photometric and astrometric calibration target.",
-        "pdsLid": "urn:nasa:pds:context:target:star.alf_boo",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.alf_boo_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.alf_boo"
     },
     "VEGA": {
         "name": "Vega",
         "type": "Calibration star",
         "blurb": "Primary photometric standard star (Alpha Lyrae), used for absolute radiometric camera calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:star.alf_lyr",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.alf_lyr_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.alf_lyr"
     },
     "PLEIADES": {
         "name": "Pleiades (M45)",
         "type": "Star cluster",
         "blurb": "Open star cluster in Taurus used for wide-field geometric distortion, pointing, and sensitivity calibration.",
-        "pdsLid": "urn:nasa:pds:context:target:star_cluster.cl_melotte_22",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star_cluster.cl_melotte_22_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star_cluster.cl_melotte_22"
     },
     "MIRZAM": {
         "name": "Mirzam",
         "type": "Calibration star",
         "blurb": "Bright blue-white star (Beta Canis Majoris), used as a stellar calibration target.",
-        "pdsLid": "urn:nasa:pds:context:target:star.bet_cma",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.bet_cma_1.2.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.bet_cma"
     },
     "ALPHA_ORI": {
         "name": "Betelgeuse (Alpha Orionis)",
@@ -846,15 +742,13 @@
         "name": "Fomalhaut",
         "type": "Calibration star",
         "blurb": "Bright star (Alpha Piscis Austrini) used for optical calibration and pointing verification.",
-        "pdsLid": "urn:nasa:pds:context:target:star.alf_psa",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/star.alf_psa_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:star.alf_psa"
     },
     "m 31": {
         "name": "Andromeda Galaxy (M31)",
         "type": "Deep-sky target",
         "blurb": "Nearest major spiral galaxy, imaged during cruise or low-light camera calibration tests.",
-        "pdsLid": "urn:nasa:pds:context:target:galaxy.m_31",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/target/galaxy.m_31_1.1.xml"
+        "pdsLid": "urn:nasa:pds:context:target:galaxy.m_31"
     },
     "2P/ENCKE 1 (1818 W1": {
         "name": "Comet 2P/Encke",

@@ -11,11 +11,7 @@ const DESCRIPTION_FIELDS = [
     'pds:Facility.pds:description',
 ]
 
-const REQUEST_FIELDS = [
-    'title',
-    'ops:Label_File_Info.ops:file_ref',
-    ...DESCRIPTION_FIELDS,
-].join(',')
+const REQUEST_FIELDS = ['title', ...DESCRIPTION_FIELDS].join(',')
 
 const ABBREVIATIONS = new Set([
     'e.g.',
@@ -206,11 +202,18 @@ export const extractShortPdsDescription = (raw) => {
     return first
 }
 
+export const buildPdsContextLink = (pdsLid) => {
+    if (!pdsLid) {
+        return null
+    }
+    return `${PDS_SEARCH_API_BASE}/${encodeURIComponent(pdsLid)}`
+}
+
 export const buildPdsProductUrl = (pdsLid) => {
     if (!pdsLid) {
         return null
     }
-    return `${PDS_SEARCH_API_BASE}/${encodeURIComponent(pdsLid)}?fields=${encodeURIComponent(REQUEST_FIELDS)}`
+    return `${buildPdsContextLink(pdsLid)}?fields=${encodeURIComponent(REQUEST_FIELDS)}`
 }
 
 const parseApiResponse = (payload) => {
@@ -232,12 +235,8 @@ const parseApiResponse = (payload) => {
         }
     }
 
-    const fileRef = props['ops:Label_File_Info.ops:file_ref']
-    const xmlUrl = Array.isArray(fileRef) ? fileRef[0] || null : fileRef || null
-
     return {
         description: extractShortPdsDescription(rawDescription),
-        xmlUrl,
     }
 }
 
@@ -256,7 +255,7 @@ export const clearPdsContextCache = () => {
 /**
  * Fetch and cache a single PDS4 context product from the PDS Search API.
  * Silently resolves to null on network/CORS errors so callers fall back to
- * static Atlas blurbs and sourceUrl links.
+ * static Atlas blurbs while keeping the PDS Search API link.
  */
 export const fetchPdsContext = (pdsLid) => {
     if (!pdsLid || typeof fetch !== 'function') {
@@ -344,15 +343,15 @@ export const usePdsContext = (infos, enabled = true) => {
         const cached = info.pdsLid ? resultCache.get(info.pdsLid) : null
         const blurb =
             cached?.description && !info.preferCuratedBlurb ? cached.description : info.blurb
-        const xmlUrl = cached?.xmlUrl || info.sourceUrl || null
+        const contextUrl = buildPdsContextLink(info.pdsLid)
 
-        if (blurb === info.blurb && xmlUrl === (info.xmlUrl || null)) {
+        if (blurb === info.blurb && contextUrl === (info.contextUrl || null)) {
             return info
         }
         return {
             ...info,
             blurb,
-            xmlUrl,
+            contextUrl,
         }
     })
 }

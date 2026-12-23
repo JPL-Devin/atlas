@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 import {
     PDS_SEARCH_API_BASE,
+    buildPdsContextLink,
     buildPdsProductUrl,
     clearPdsContextCache,
     extractShortPdsDescription,
@@ -80,7 +81,7 @@ test.describe('fetchPdsContext', () => {
         clearPdsContextCache()
     })
 
-    test('fetches from pds.nasa.gov Search API, extracts description + XML URL, and caches', async () => {
+    test('fetches from pds.nasa.gov Search API, extracts description, and caches', async () => {
         let calls = 0
         let requestedUrl = ''
         global.fetch = async (url) => {
@@ -93,15 +94,15 @@ test.describe('fetchPdsContext', () => {
                         'pds:Instrument.pds:description': [
                             'First sentence about IMP. Second sentence with details. Third sentence that should be dropped because it is extra detail beyond two sentences and pushes length over the tooltip cap.',
                         ],
-                        'ops:Label_File_Info.ops:file_ref': [
-                            'https://pds.nasa.gov/data/pds4/context-pds4/instrument/mpfl.imp_1.2.xml',
-                        ],
                     },
                 }),
             }
         }
 
         const lid = 'urn:nasa:pds:context:instrument:imp.mpfl'
+        expect(buildPdsContextLink(lid)).toBe(
+            `${PDS_SEARCH_API_BASE}/${encodeURIComponent(lid)}`
+        )
         expect(buildPdsProductUrl(lid)).toContain(PDS_SEARCH_API_BASE)
 
         const first = await fetchPdsContext(lid)
@@ -111,7 +112,6 @@ test.describe('fetchPdsContext', () => {
         expect(requestedUrl).toBe(buildPdsProductUrl(lid))
         expect(first).toEqual({
             description: 'First sentence about IMP. Second sentence with details.',
-            xmlUrl: 'https://pds.nasa.gov/data/pds4/context-pds4/instrument/mpfl.imp_1.2.xml',
         })
         expect(second).toEqual(first)
         expect(getCachedPdsContext(lid)).toEqual(first)
@@ -134,21 +134,15 @@ test.describe('fetchPdsContext', () => {
     })
 })
 
-test.describe('config pdsLid and sourceUrl metadata', () => {
+test.describe('config pdsLid metadata', () => {
     const checkEntry = (entry, label) => {
         if (entry.pdsLid) {
-            expect(entry.pdsLid.startsWith('urn:nasa:pds:context:'), label).toBe(true)
+            expect(entry.pdsLid, label).toMatch(/^urn:[a-z0-9_-]+:[a-z0-9_-]+:context:/)
         }
-        if (entry.sourceUrl) {
-            expect(
-                entry.sourceUrl.startsWith('https://pds.nasa.gov/data/pds4/context-pds4/') &&
-                    entry.sourceUrl.endsWith('.xml'),
-                label
-            ).toBe(true)
-        }
+        expect(entry.sourceUrl, `${label} must not store deprecated context-pds4 sourceUrl`).toBeUndefined()
     }
 
-    test('all configured pdsLid and sourceUrl fields are well-formed', () => {
+    test('all configured pdsLid fields are well-formed and no context-pds4 URLs remain', () => {
         Object.entries(missionsConfig).forEach(([k, v]) => checkEntry(v, `mission:${k}`))
         Object.entries(spacecraftConfig).forEach(([k, v]) => checkEntry(v, `spacecraft:${k}`))
         Object.entries(targetsConfig).forEach(([k, v]) => checkEntry(v, `target:${k}`))
@@ -157,6 +151,7 @@ test.describe('config pdsLid and sourceUrl metadata', () => {
         })
 
         expect(missionsConfig.mpf.pdsLid).toBe('urn:nasa:pds:context:investigation:mission.mars_pathfinder')
+        expect(missionsConfig.ch1.pdsLid).toBe('urn:isro:isda:context:investigation:mission.ch1')
         expect(spacecraftConfig.csms.pdsLid).toBe('urn:nasa:pds:context:instrument_host:spacecraft.mpfl')
         expect(targetsConfig.MARS.pdsLid).toBe('urn:nasa:pds:context:target:planet.mars')
     })
