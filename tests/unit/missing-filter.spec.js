@@ -129,6 +129,21 @@ test('numeric and date range filters emit must_not exists when __missing is true
             ],
         },
     })
+
+    // skipCheckedFilter omits the range/date filter's own active clause so its missing agg count stays accurate
+    const activeRangeFilters = {
+        size: rangeFilter('archive.size', 'slider_range', { range: [10, 50] }),
+        start_time: rangeFilter('gather.time.start_time', 'date_range', {
+            daterange: { start: '2020-01-01T00:00:00.000Z', end: '2021-01-01T00:00:00.000Z' },
+        }),
+    }
+    const skippedSize = buildSearchQuery(state, activeRangeFilters, { skipCheckedFilter: 'size' }).query
+    expect(JSON.stringify(skippedSize)).not.toContain('archive.size')
+    expect(JSON.stringify(skippedSize)).toContain('gather.time.start_time')
+
+    const skippedDate = buildSearchQuery(state, activeRangeFilters, { skipCheckedFilter: 'start_time' }).query
+    expect(JSON.stringify(skippedDate)).not.toContain('gather.time.start_time')
+    expect(JSON.stringify(skippedDate)).toContain('archive.size')
 })
 
 test('mergeKeywordValues does not inject __missing as a regular term row', () => {

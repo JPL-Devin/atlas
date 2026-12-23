@@ -860,7 +860,10 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     }
     const filter = state.getIn(['activeFilters', filterKey]).toJS()
     const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
-    const query = isKeywordList && state.get('filterType') !== 'advanced'
+    const isSelfSkippingFilter =
+        isKeywordList ||
+        filter.facets.some((facet) => ['input_range', 'slider_range', 'date_range'].includes(facet.type))
+    const query = isSelfSkippingFilter && state.get('filterType') !== 'advanced'
         ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
         : currentFacetsQuery
     const requestAggs = { [filterKey]: filterAggs[filterKey] }
@@ -1199,6 +1202,9 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                         case 'input_range':
                         case 'slider_range':
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
                             if (facet.state[MISSING_FILTER_KEY] === true) {
                                 query.bool = query.bool || {
                                     must: [],
@@ -1247,6 +1253,9 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
                             if (facet.state[MISSING_FILTER_KEY] === true) {
                                 query.bool = query.bool || {
                                     must: [],
