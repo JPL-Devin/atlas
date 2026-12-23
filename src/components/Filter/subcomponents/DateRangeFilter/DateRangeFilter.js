@@ -463,11 +463,6 @@ const DateRangeFilter = (props) => {
                     <div className={c.datesOutOfOrder}>Start Date occurs after End Date!</div>
                 )}
             </div>
-            <MissingToggle
-                checked={isMissing}
-                count={facet.missingCount}
-                onToggle={handleToggleMissing}
-            />
             <div className={c.bottom}>
                 <Button
                     className={c.clear}
@@ -488,6 +483,12 @@ const DateRangeFilter = (props) => {
                     Search
                 </Button>
             </div>
+            <MissingToggle
+                label="Only null"
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
         </div>
     )
 }

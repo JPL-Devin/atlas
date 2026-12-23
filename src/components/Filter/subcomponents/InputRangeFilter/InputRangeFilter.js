@@ -155,12 +155,6 @@ const InputRangeFilter = (props) => {
                 parseFloat(filterInputStart) > parseFloat(filterInputEnd) && (
                     <div className={c.outOfOrder}>Start Value is greater than End Value!</div>
                 )}
-            <MissingToggle
-                className={c.missingToggle}
-                checked={isMissing}
-                count={facet.missingCount}
-                onToggle={handleToggleMissing}
-            />
             <div className={c.bottom}>
                 <Button
                     className={c.clear}
@@ -181,6 +175,13 @@ const InputRangeFilter = (props) => {
                     Search
                 </Button>
             </div>
+            <MissingToggle
+                className={c.missingToggle}
+                label="Only null"
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
         </div>
     )
 }

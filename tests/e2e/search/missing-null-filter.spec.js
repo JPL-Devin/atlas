@@ -54,7 +54,7 @@ const routeSearch = async (page) => {
 }
 
 test.describe('Search - basic filter Missing / null', () => {
-    test('ListFilter shows (Missing / null) with count, composes with checked values, updates URL, and survives reload', async ({
+    test('ListFilter shows Match null footer with count, composes with checked values, updates URL, and survives reload', async ({
         page,
     }) => {
         const requests = await routeSearch(page)
@@ -65,12 +65,12 @@ test.describe('Search - basic filter Missing / null', () => {
 
         await page.getByText('mission', { exact: true }).first().click()
 
-        const missingRow = page.locator('li').filter({ hasText: '(Missing / null)' })
-        await expect(missingRow).toBeVisible({ timeout: 15_000 })
-        await expect(missingRow).toContainText('(42)')
+        const missingSwitch = page.getByRole('checkbox', { name: 'Match null' })
+        await expect(missingSwitch).toBeVisible({ timeout: 15_000 })
+        await expect(page.locator('label').filter({ hasText: 'Match null' })).toContainText('(42)')
 
-        await missingRow.click()
-        await expect(missingRow.getByRole('checkbox')).toBeChecked()
+        await missingSwitch.click()
+        await expect(missingSwitch).toBeChecked()
         await expect(page).toHaveURL(/gather\.common\.mission=__missing/)
         await expect(page.getByText('Mission: Missing / null')).toBeVisible()
 
@@ -93,7 +93,7 @@ test.describe('Search - basic filter Missing / null', () => {
         await waitForAppReady(page)
         await expect(page.getByText('Mission: Missing / null')).toBeVisible({ timeout: 15_000 })
         await page.getByText('mission', { exact: true }).first().click()
-        await expect(page.locator('li').filter({ hasText: '(Missing / null)' }).getByRole('checkbox')).toBeChecked()
+        await expect(page.getByRole('checkbox', { name: 'Match null' })).toBeChecked()
     })
 
     test('DateRangeFilter supports Missing / null toggle, URL serialization, and reload preservation', async ({
@@ -107,7 +107,7 @@ test.describe('Search - basic filter Missing / null', () => {
 
         await page.getByText('start time', { exact: true }).first().click()
 
-        const missingCheckbox = page.getByRole('checkbox', { name: 'Missing / null' })
+        const missingCheckbox = page.getByRole('checkbox', { name: 'Only null' })
         await expect(missingCheckbox).toBeVisible({ timeout: 15_000 })
         await expect(page.getByText('(7)')).toBeVisible()
 
@@ -127,7 +127,7 @@ test.describe('Search - basic filter Missing / null', () => {
         await waitForAppReady(page)
         await expect(page.getByText('Start_time: Missing / null')).toBeVisible({ timeout: 15_000 })
         await page.getByText('start time', { exact: true }).first().click()
-        await expect(page.getByRole('checkbox', { name: 'Missing / null' })).toBeChecked()
+        await expect(page.getByRole('checkbox', { name: 'Only null' })).toBeChecked()
     })
 
     test('SliderRangeFilter Missing / null is mutually exclusive with numeric range and survives reload', async ({
@@ -140,7 +140,7 @@ test.describe('Search - basic filter Missing / null', () => {
         await expect(page.getByText('Size: Missing / null')).toBeVisible({ timeout: 15_000 })
 
         await page.getByText('size', { exact: true }).first().click()
-        const missingCheckbox = page.getByRole('checkbox', { name: 'Missing / null' })
+        const missingCheckbox = page.getByRole('checkbox', { name: 'Only null' })
         await expect(missingCheckbox).toBeChecked()
 
         // Submitting a numeric range clears Missing / null

@@ -246,11 +246,6 @@ const SliderRangeFilter = (props) => {
                     }}
                 />
             </div>
-            <MissingToggle
-                checked={isMissing}
-                count={facet.missingCount}
-                onToggle={handleToggleMissing}
-            />
             <div className={c.bottom}>
                 <Button
                     className={c.clear}
@@ -276,6 +271,12 @@ const SliderRangeFilter = (props) => {
                     Search
                 </Button>
             </div>
+            <MissingToggle
+                label="Only null"
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
         </div>
     )
 }

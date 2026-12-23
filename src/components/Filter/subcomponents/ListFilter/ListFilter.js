@@ -23,6 +23,7 @@ import {
     getFilterBlurbInfos,
 } from '../../../../core/blurbs.js'
 import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
+import MissingToggle from '../MissingToggle/MissingToggle'
 
 const useStyles = makeStyles((theme) => ({
     ListFilter: {
@@ -81,16 +82,6 @@ const useStyles = makeStyles((theme) => ({
         padding: '0px 2px',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-    },
-    missingRow: {
-        display: 'flex',
-        flex: 1,
-        minWidth: 0,
-        alignItems: 'center',
-        cursor: 'pointer',
-    },
-    missingName: {
-        fontStyle: 'italic',
     },
     count: {
         flexShrink: 0,
@@ -168,38 +159,6 @@ const ListFilter = (props) => {
     return (
         <div className={c.ListFilter}>
             <ul className={clsx(c.list, { [c.listStale]: isStale && hasRows })}>
-                {showMissingRow && (
-                    <li
-                        className={clsx(c.listItem, {
-                            [c.listItemZero]: hasMissingCount && facet.missingCount === 0 && !isMissingChecked,
-                        })}
-                        key={MISSING_FILTER_KEY}
-                    >
-                        <label className={c.missingRow}>
-                            <Checkbox
-                                className={c.checkbox}
-                                color="default"
-                                checked={isMissingChecked}
-                                onChange={(e) => {
-                                    dispatch(
-                                        setFieldState(filterKey, facetId, {
-                                            [MISSING_FILTER_KEY]: e.target.checked,
-                                        })
-                                    )
-                                }}
-                                size="small"
-                                title="Select records missing this field"
-                                inputProps={{ 'aria-label': 'Missing / null' }}
-                            />
-                            <span className={c.label}>
-                                <span className={clsx(c.name, c.missingName)} title="Missing / null">
-                                    (Missing / null)
-                                </span>
-                                {hasMissingCount && <span className={c.count}>({facet.missingCount})</span>}
-                            </span>
-                        </label>
-                    </li>
-                )}
                 {visibleFields.length > 0
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
@@ -296,6 +255,20 @@ const ListFilter = (props) => {
                     <li className={c.moreResults}>Only showing the first 500 results.</li>
                 )}
             </ul>
+            {showMissingRow && (
+                <MissingToggle
+                    label="Match null"
+                    checked={isMissingChecked}
+                    count={hasMissingCount ? facet.missingCount : undefined}
+                    onToggle={(checked) => {
+                        dispatch(
+                            setFieldState(filterKey, facetId, {
+                                [MISSING_FILTER_KEY]: checked,
+                            })
+                        )
+                    }}
+                />
+            )}
         </div>
     )
 }
