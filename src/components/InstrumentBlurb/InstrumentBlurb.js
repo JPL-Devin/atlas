@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { makeStyles } from '@mui/styles'
 import Tooltip from '@mui/material/Tooltip'
@@ -246,6 +246,65 @@ InstrumentTooltipContent.propTypes = {
     showHotkeyHint: PropTypes.bool,
 }
 
+const NON_TEXT_INPUT_TYPES = new Set([
+    'checkbox',
+    'radio',
+    'button',
+    'submit',
+    'reset',
+    'range',
+    'color',
+    'file',
+])
+
+const activeTooltipEntries = []
+
+const handleGlobalTooltipKeyDown = (event) => {
+    if (!activeTooltipEntries.length) {
+        return
+    }
+    const target = event.target
+    const tag = target?.tagName?.toUpperCase()
+    const isTextInput =
+        tag === 'INPUT' && !NON_TEXT_INPUT_TYPES.has((target.type || 'text').toLowerCase())
+    if (
+        isTextInput ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+    ) {
+        return
+    }
+
+    if (
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'o'
+    ) {
+        let winner = null
+        if (target && typeof target === 'object') {
+            for (let i = activeTooltipEntries.length - 1; i >= 0; i -= 1) {
+                const candidate = activeTooltipEntries[i]
+                if (candidate.triggerEl && candidate.triggerEl.contains(target)) {
+                    winner = candidate
+                    break
+                }
+            }
+        }
+        if (!winner) {
+            winner = activeTooltipEntries[activeTooltipEntries.length - 1]
+        }
+        if (!winner?.url) {
+            return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        window.open(winner.url, '_blank', 'noopener,noreferrer')
+    }
+}
+
 export function InstrumentTooltip({
     infos,
     showMission = false,
@@ -257,6 +316,7 @@ export function InstrumentTooltip({
     ...rest
 }) {
     const [open, setOpen] = useState(false)
+    const triggerElRef = useRef(null)
     const list = useMemo(
         () => (Array.isArray(infos) ? infos.filter(Boolean) : infos ? [infos] : []),
         [infos]
@@ -272,46 +332,24 @@ export function InstrumentTooltip({
             return undefined
         }
 
-        const nonTextInputTypes = new Set([
-            'checkbox',
-            'radio',
-            'button',
-            'submit',
-            'reset',
-            'range',
-            'color',
-            'file',
-        ])
+        const entry = {
+            url: primaryContextUrl,
+            triggerEl: triggerElRef.current,
+        }
+        if (activeTooltipEntries.length === 0) {
+            window.addEventListener('keydown', handleGlobalTooltipKeyDown, true)
+        }
+        activeTooltipEntries.push(entry)
 
-        const handleKeyDown = (event) => {
-            const target = event.target
-            const tag = target?.tagName?.toUpperCase()
-            const isTextInput =
-                tag === 'INPUT' && !nonTextInputTypes.has((target.type || 'text').toLowerCase())
-            if (
-                isTextInput ||
-                tag === 'TEXTAREA' ||
-                tag === 'SELECT' ||
-                target?.isContentEditable
-            ) {
-                return
+        return () => {
+            const idx = activeTooltipEntries.indexOf(entry)
+            if (idx !== -1) {
+                activeTooltipEntries.splice(idx, 1)
             }
-
-            if (
-                event.shiftKey &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.altKey &&
-                event.key.toLowerCase() === 'o'
-            ) {
-                event.preventDefault()
-                event.stopPropagation()
-                window.open(primaryContextUrl, '_blank', 'noopener,noreferrer')
+            if (activeTooltipEntries.length === 0) {
+                window.removeEventListener('keydown', handleGlobalTooltipKeyDown, true)
             }
         }
-
-        window.addEventListener('keydown', handleKeyDown, true)
-        return () => window.removeEventListener('keydown', handleKeyDown, true)
     }, [open, primaryContextUrl])
 
     if (!list.length) {
@@ -332,6 +370,7 @@ export function InstrumentTooltip({
             enterDelay={enterDelay}
             componentsProps={tooltipSlotProps}
             onOpen={(event) => {
+                triggerElRef.current = event?.currentTarget || null
                 setOpen(true)
                 if (onOpen) {
                     onOpen(event)
