@@ -61,7 +61,7 @@ const Accordion = withStyles({
             borderLeft: 'none !important',
         },
         'position': 'inherit',
-        'overflow': 'hidden',
+        'overflow': 'clip',
         'borderRadius': '0 !important',
     },
     expanded: {},

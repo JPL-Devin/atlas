@@ -40,7 +40,13 @@ const routeSearch = async (page) => {
                 }
             } else {
                 aggregations[key] = {
-                    buckets: [{ key: 'mars_2020', doc_count: 100 }],
+                    buckets: [
+                        { key: 'mars_2020', doc_count: 100 },
+                        ...Array.from({ length: 80 }, (_, idx) => ({
+                            key: `extra_value_${idx}`,
+                            doc_count: 10,
+                        })),
+                    ],
                 }
             }
         })
@@ -66,8 +72,18 @@ test.describe('Search - basic filter Missing / null', () => {
         await page.getByText('mission', { exact: true }).first().click()
 
         const missingSwitch = page.getByRole('checkbox', { name: 'Match null' })
+        const missingFooter = page.locator('label').filter({ hasText: 'Match null' })
         await expect(missingSwitch).toBeVisible({ timeout: 15_000 })
-        await expect(page.locator('label').filter({ hasText: 'Match null' })).toContainText('(42)')
+        await expect(missingFooter).toContainText('(42)')
+
+        // Verify Match null footer is sticky and visible inside the viewport even with 80+ list items
+        const viewport = page.viewportSize()
+        await expect
+            .poll(async () => {
+                const box = await missingFooter.boundingBox()
+                return box ? box.y + box.height : Infinity
+            })
+            .toBeLessThanOrEqual(viewport.height)
 
         await missingSwitch.click()
         await expect(missingSwitch).toBeChecked()

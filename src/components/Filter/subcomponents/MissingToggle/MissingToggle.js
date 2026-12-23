@@ -17,6 +17,7 @@ const useStyles = makeStyles((theme) => ({
         'minHeight': '34px',
         'padding': `2px ${theme.spacing(2)}`,
         'marginTop': theme.spacing(1),
+        'marginBottom': `-${theme.spacing(2)}`,
         'borderTop': `1px solid ${theme.palette.swatches.grey.grey200}`,
         'background': theme.palette.swatches.grey.grey100,
         'cursor': 'pointer',
