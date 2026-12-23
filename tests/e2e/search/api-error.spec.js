@@ -248,4 +248,57 @@ test.describe('Search - API error handling', () => {
         await expect(page.getByText(/too_many_clauses/)).toBeVisible()
     })
 
+    test('new search returning identical error diagnostics resets Technical details to collapsed', async ({
+        page,
+    }) => {
+        await page.route(/_mapping/, async (route) => {
+            const response = await route.fetch({
+                url: 'https://pds-imaging.jpl.nasa.gov/api/search/atlas/_mapping',
+            })
+            await route.fulfill({
+                response,
+                headers: { ...response.headers(), 'access-control-allow-origin': '*' },
+            })
+        })
+        let searchCount = 0
+        await page.route(/_search/, async (route) => {
+            searchCount += 1
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: {
+                        root_cause: [
+                            {
+                                type: 'too_many_clauses',
+                                reason: 'maxClauseCount is set to 1024',
+                            },
+                        ],
+                        type: 'search_phase_execution_exception',
+                        reason: 'all shards failed',
+                    },
+                    status: 400,
+                }),
+            })
+        })
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        const toggle = page.getByRole('button', { name: 'Technical details' })
+        await expect(toggle).toBeVisible({ timeout: 30_000 })
+        await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+        await expect(page.getByText(/maxClauseCount is set to 1024/)).toBeVisible()
+
+        const prevCount = searchCount
+        const textInput = page.getByPlaceholder(/search/i).first()
+        await textInput.fill('atlas-qa-repeat')
+        await textInput.press('Enter')
+
+        await expect.poll(() => searchCount).toBeGreaterThan(prevCount)
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+        await expect(page.getByText(/maxClauseCount is set to 1024/)).toHaveCount(0)
+    })
+
 })

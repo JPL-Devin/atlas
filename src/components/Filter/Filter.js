@@ -449,7 +449,8 @@ const FacetsStatus = ({ status, error, c }) => {
     const dispatch = useDispatch()
     const [expandedDetailsKey, setExpandedDetailsKey] = useState(null)
     const details = status === facetsStatuses.ERROR ? error?.get('details') || null : null
-    const detailsKey = details ? `${status}:${details}` : null
+    const errorId = status === facetsStatuses.ERROR ? error?.get('id') : null
+    const detailsKey = details ? `${status}:${errorId ?? details}` : null
     const showDetails = detailsKey != null && expandedDetailsKey === detailsKey
 
     if (status !== facetsStatuses.TIMED_OUT && status !== facetsStatuses.ERROR) {

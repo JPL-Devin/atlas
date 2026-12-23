@@ -51,6 +51,7 @@ let pendingCachedReplay = null
 let currentSearchSignature = null
 let resultsAbortController = null
 let recordAbortController = null
+let nextErrorId = 1
 const getSearchSignature = (dsl) => JSON.stringify({ ...dsl, from: undefined })
 
 const getCachedSearch = (key) => {
@@ -792,7 +793,12 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
         console.error('Failed to load filter aggregations', err)
         if (filterKeys.length > 0) {
             const formatted = formatSearchError(err, { context: 'facets' })
-            dispatch(setFacetsStatus(getActiveFilterKeys(), facetsStatuses.ERROR, formatted))
+            dispatch(
+                setFacetsStatus(getActiveFilterKeys(), facetsStatuses.ERROR, {
+                    ...formatted,
+                    id: nextErrorId++,
+                })
+            )
         } else {
             secondaryQueryKey = null
             if (getAppConfig().enableMap) {
@@ -1444,6 +1450,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
             const formatted = formatSearchError(err, { context: 'search' })
             dispatch(
                 setResultsStatus(resultsStatuses.ERROR, {
+                    id: nextErrorId++,
                     error: formatted.message,
                     details: formatted.details,
                     code: formatted.code,

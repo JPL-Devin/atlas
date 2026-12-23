@@ -294,6 +294,7 @@ function setFacetsStatus(state, payload) {
                 return acc.set(
                     key,
                     fromJS({
+                        id: payload.error.id,
                         message: payload.error.message,
                         details: payload.error.details,
                         code: payload.error.code,

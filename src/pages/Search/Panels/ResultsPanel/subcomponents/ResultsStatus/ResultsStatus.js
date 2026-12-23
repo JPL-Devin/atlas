@@ -196,9 +196,10 @@ const ResultsStatus = () => {
 
     const [expandedDetailsKey, setExpandedDetailsKey] = useState(null)
     const errorDetails = resultsStatus.message?.details || null
+    const errorId = resultsStatus.message?.id
     const errorDetailsKey =
         resultsStatus.status === resultsStatuses.ERROR && errorDetails
-            ? `${resultsStatus.status}:${errorDetails}`
+            ? `${resultsStatus.status}:${errorId ?? errorDetails}`
             : null
     const showErrorDetails = errorDetailsKey != null && expandedDetailsKey === errorDetailsKey
 
