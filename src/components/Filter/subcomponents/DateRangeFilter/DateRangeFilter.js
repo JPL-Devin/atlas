@@ -282,6 +282,7 @@ const DateRangeFilter = (props) => {
     const resolvedBounds = resolveDateBounds(facet.bounds)
     const boundsMin = resolvedBounds ? resolvedBounds.min.valueOf() : null
     const boundsMax = resolvedBounds ? resolvedBounds.max.valueOf() : null
+    const hasBounds = boundsMin != null && boundsMax != null
 
     const [minDate, setMinDate] = useState(() =>
         resolvedBounds ? resolvedBounds.min.clone() : getDefaultMinDate()
@@ -435,7 +436,9 @@ const DateRangeFilter = (props) => {
                                 InputLabelProps: {
                                     shrink: false,
                                 },
-                                helperText: `Min: ${moment.utc(minDate).format(dateFormat)} UTC`,
+                                helperText: hasBounds
+                                    ? `Min: ${moment.utc(minDate).format(dateFormat)} UTC`
+                                    : '',
                             },
                         }}
                         views={formats[dateFormatIdx].views}
@@ -474,7 +477,9 @@ const DateRangeFilter = (props) => {
                                 InputLabelProps: {
                                     shrink: false,
                                 },
-                                helperText: `Max: ${moment.utc(maxDate).format(dateFormat)} UTC`,
+                                helperText: hasBounds
+                                    ? `Max: ${moment.utc(maxDate).format(dateFormat)} UTC`
+                                    : '',
                             },
                         }}
                         views={formats[dateFormatIdx].views}

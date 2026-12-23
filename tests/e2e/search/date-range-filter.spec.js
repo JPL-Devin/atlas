@@ -40,11 +40,21 @@ const routeSearch = async (page) => {
         const aggregations = {}
         aggKeys.forEach((key) => {
             if (key === START_TIME) {
-                const bounds = hasMissionFilter(body, 'mars_2020') ? FILTERED_BOUNDS : ALL_BOUNDS
-                aggregations[key] = {
-                    doc_count: 10,
-                    min: { value: bounds.min },
-                    max: { value: bounds.max },
+                if (hasMissionFilter(body, 'cassini')) {
+                    aggregations[key] = {
+                        doc_count: 0,
+                        min: { value: null },
+                        max: { value: null },
+                    }
+                } else {
+                    const bounds = hasMissionFilter(body, 'mars_2020')
+                        ? FILTERED_BOUNDS
+                        : ALL_BOUNDS
+                    aggregations[key] = {
+                        doc_count: 10,
+                        min: { value: bounds.min },
+                        max: { value: bounds.max },
+                    }
                 }
             } else if (key === '_activeMissions' || key === '_geoGrid') {
                 aggregations[key] = { buckets: [] }
@@ -202,5 +212,40 @@ test.describe('Search - DateRangeFilter pre-population', () => {
         await expect(page.getByText('Max: 2026-04-02 22:45 UTC', { exact: true })).toBeVisible()
         await expect(startInput).toHaveValue('2026-04-02 05:00')
         await expect(endInput).toHaveValue('2026-04-02 09:00')
+    })
+
+    test('clears populated drafts and hides Min/Max helper text when bounds become null', async ({
+        page,
+    }) => {
+        await routeSearch(page)
+        await page.goto('/search')
+        await waitForAppReady(page)
+
+        const startTimeHeader = accordionHeaderFor(page, 'start_time')
+        await startTimeHeader.click()
+        await expect(startTimeHeader).toHaveAttribute('aria-expanded', 'true')
+
+        const filterRegion = startTimeHeader.locator(
+            'xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]'
+        )
+        const { startInput, endInput } = startEndInputs(filterRegion)
+        await expect(startInput).toHaveValue('2021-02-18 20:55')
+        await expect(endInput).toHaveValue('2026-04-10 18:30')
+
+        // Switch to Cassini (mocked to return null min/max bounds)
+        const missionHeader = accordionHeaderFor(page, 'mission')
+        await missionHeader.click()
+        await expect(missionHeader).toHaveAttribute('aria-expanded', 'true')
+        const missionRegion = missionHeader.locator(
+            'xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]'
+        )
+        await missionRegion.getByText('Cassini', { exact: true }).click()
+
+        await startTimeHeader.click()
+        await expect(startTimeHeader).toHaveAttribute('aria-expanded', 'true')
+        await expect(startInput).toHaveValue('')
+        await expect(endInput).toHaveValue('')
+        await expect(filterRegion.getByText(/^Min:/)).toHaveCount(0)
+        await expect(filterRegion.getByText(/^Max:/)).toHaveCount(0)
     })
 })
