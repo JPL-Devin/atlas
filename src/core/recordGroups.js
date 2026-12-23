@@ -216,6 +216,10 @@ export function getGroupQuery(groupId) {
     return {
         size: GROUP_FETCH_SIZE,
         track_total_hits: true,
+        sort: [{ [ES_PATHS.release_id.join('.')]: 'desc' }],
+        collapse: {
+            field: ES_PATHS.uri.join('.'),
+        },
         query: {
             bool: {
                 filter: [
@@ -287,6 +291,11 @@ export function normalizeGroupSource(source) {
     }
 }
 
+function toReleaseOrder(releaseId) {
+    const num = Number(releaseId)
+    return Number.isFinite(num) ? num : -Infinity
+}
+
 export function normalizeGroupHits(hits, currentRecordData) {
     const byUri = new Map()
     const sources = [
@@ -295,10 +304,13 @@ export function normalizeGroupHits(hits, currentRecordData) {
     ]
     for (const source of sources) {
         const item = normalizeGroupSource(source)
-        if (!item || byUri.has(item.uri)) {
+        if (!item) {
             continue
         }
-        byUri.set(item.uri, item)
+        const existing = byUri.get(item.uri)
+        if (!existing || toReleaseOrder(item.releaseId) > toReleaseOrder(existing.releaseId)) {
+            byUri.set(item.uri, item)
+        }
     }
     return [...byUri.values()]
 }

@@ -287,6 +287,32 @@ test('buildCartPayload preserves related files and populates related.src', () =>
     })
 })
 
+test('normalizeGroupHits keeps newest release_id_num when duplicate URIs appear out of order', () => {
+    const items = normalizeGroupHits([
+        makeHit({
+            uri: 'atlas:rad-dup',
+            fileName: 'ZLF_0466_0708310369_776RAD_N0260756ZCAM08486_1100LMJ01.IMG',
+            releaseId: 3,
+        }),
+        makeHit({
+            uri: 'atlas:rad-dup',
+            fileName: 'ZLF_0466_0708310369_776RAD_N0260756ZCAM08486_1100LMJ01.IMG',
+            releaseId: 9,
+        }),
+        makeHit({
+            uri: 'atlas:rad-dup',
+            fileName: 'ZLF_0466_0708310369_776RAD_N0260756ZCAM08486_1100LMJ01.IMG',
+            releaseId: 5,
+        }),
+    ])
+    expect(items).toHaveLength(1)
+    expect(items[0].releaseId).toBe(9)
+
+    const query = getGroupQuery('466_0708310369_776_26_756_zcam_110')
+    expect(query.sort).toEqual([{ release_id_num: 'desc' }])
+    expect(query.collapse).toEqual({ field: 'uri' })
+})
+
 test('getVisibleViewTabs includes product group tab only when hasGroup is true', () => {
     const record = {}
     expect(getVisibleViewTabs(record)).toEqual(['overview', 'product label', 'atlas metadata'])
