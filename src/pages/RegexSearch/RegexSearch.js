@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import { useHref, useLocation, useNavigate } from 'react-router-dom'
-import { DraggableCore } from 'react-draggable'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Drawer from '@mui/material/Drawer'
@@ -210,7 +209,7 @@ export default function RegexSearch() {
     const search = readRegexSearch(location.search)
     const inputRef = useRef(null)
     const resultsRef = useRef(null)
-    const resizeRef = useRef(null)
+    const resizeOffset = useRef(0)
     const facetCache = useRef(new Map())
     const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
     const [attempt, setAttempt] = useState(0)
@@ -306,27 +305,36 @@ export default function RegexSearch() {
     const download = (item) => streamDownloadFile(getPDSUrl(item.uri, item.release), item.name)
     const close = () => setSelection({ key: visibleKey, uri: null })
     const maxPreviewWidth = Math.max(DEFAULT_PREVIEW_WIDTH, window.innerWidth / 2)
-    const resizePreview = (delta) => {
-        const panel = resizeRef.current.parentElement
-        const maxWidth = Math.max(DEFAULT_PREVIEW_WIDTH, panel.parentElement.clientWidth / 2)
-        const width = panel.getBoundingClientRect().width
-        setPreviewWidth(Math.max(MIN_PREVIEW_WIDTH, Math.min(maxWidth, width + delta)))
+    const resizePreview = (workspace, width) => {
+        const maxWidth = Math.max(DEFAULT_PREVIEW_WIDTH, workspace.clientWidth / 2)
+        setPreviewWidth(Math.max(MIN_PREVIEW_WIDTH, Math.min(maxWidth, width)))
     }
-    const resizeHandle = !mobile && (
-        <DraggableCore nodeRef={resizeRef} onDrag={(_, { deltaX }) => {
-            if (deltaX) {resizePreview(-deltaX)}
-        }}>
-            <div ref={resizeRef} className="regex-preview-divider" role="separator" tabIndex={0}
-                aria-label="Resize preview" aria-orientation="vertical" aria-controls="regex-uri-preview"
-                aria-valuemin={MIN_PREVIEW_WIDTH} aria-valuemax={Math.round(maxPreviewWidth)}
-                aria-valuenow={Math.round(Math.min(maxPreviewWidth, previewWidth))}
-                onKeyDown={(event) => {
-                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {return}
-                    event.preventDefault()
-                    resizePreview(event.key === 'ArrowLeft' ? 16 : -16)
-                }} />
-        </DraggableCore>
-    )
+    const resizeWithPointer = (event) => {
+        const divider = event.currentTarget
+        if (!divider.hasPointerCapture(event.pointerId)) {return}
+        const workspace = divider.parentElement.parentElement
+        resizePreview(workspace, workspace.getBoundingClientRect().right - event.clientX + resizeOffset.current)
+    }
+    const resizeHandle = !mobile && <div className="regex-preview-divider" role="separator" tabIndex={0}
+        aria-label="Resize preview" aria-orientation="vertical" aria-controls="regex-uri-preview"
+        aria-valuemin={MIN_PREVIEW_WIDTH} aria-valuemax={Math.round(maxPreviewWidth)}
+        aria-valuenow={Math.round(Math.min(maxPreviewWidth, previewWidth))}
+        onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) {return}
+            event.preventDefault()
+            const divider = event.currentTarget
+            resizeOffset.current = event.clientX - divider.parentElement.getBoundingClientRect().left
+            divider.focus({ preventScroll: true })
+            divider.setPointerCapture(event.pointerId)
+        }}
+        onPointerMove={resizeWithPointer} onPointerUp={resizeWithPointer}
+        onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {return}
+            event.preventDefault()
+            const panel = event.currentTarget.parentElement
+            const delta = event.key === 'ArrowLeft' ? 16 : -16
+            resizePreview(panel.parentElement, panel.getBoundingClientRect().width + delta)
+        }} />
     const details = selected && <RegexPreview key={JSON.stringify([selected.uri, selected.release])}
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 

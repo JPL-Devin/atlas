@@ -253,11 +253,14 @@ test('keeps the composer and results flush with the viewport on desktop and mobi
             expect(detailsBox.x + detailsBox.width).toBe(width)
             const divider = page.getByRole('separator', { name: 'Resize preview' })
             const handleBox = await divider.boundingBox()
-            const x = handleBox.x + handleBox.width / 2
+            const x = handleBox.x + handleBox.width / 2 + 2
             const y = handleBox.y + 32
             await page.mouse.move(x, y)
             await page.mouse.down()
-            await page.mouse.move(x - 80, y)
+            for (const distance of [16, 32, 48, 64, 80]) {
+                await page.mouse.move(x - distance, y)
+                await expect.poll(async () => (await details.boundingBox()).width).toBe(512 + distance)
+            }
             await page.mouse.up()
             await expect.poll(async () => (await details.boundingBox()).width).toBe(592)
             expect((await resultsPanel.boundingBox()).width).toBe(width - 592)
