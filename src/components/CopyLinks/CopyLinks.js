@@ -344,9 +344,11 @@ const CopyLinks = (props) => {
                                                             className={c.menuliAction}
                                                             aria-label={`open ${item.label}`}
                                                             size="small"
+                                                            href={item.url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
                                                             onClick={(e) => {
                                                                 e.stopPropagation()
-                                                                window.open(item.url, '_blank')
                                                                 setOpen(false)
                                                             }}
                                                         >

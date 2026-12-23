@@ -21,6 +21,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 import NavigationDrawer from '../NavigationDrawer/NavigationDrawer'
 import TopbarCopyLinks from '../CopyLinks/TopbarCopyLinks'
+import { isModifiedClick } from '../ContextMenu/ContextMenu'
 
 import {
     setModal,
@@ -228,6 +229,13 @@ const Topbar = () => {
     const { hasUpdate } = useReleaseNotes()
 
     const recordUri = useSelector((state) => state.getIn(['recordData', ...ES_PATHS.uri]))
+    const baseUrl = getPublicUrl()
+    const recordArchivePath =
+        location.pathname === HASH_PATHS.record &&
+        new URLSearchParams(location.search).get('uri') === recordUri
+            ? getArchiveExplorerPath(recordUri)
+            : null
+    const archiveHref = `${baseUrl}${recordArchivePath || HASH_PATHS.fileExplorer}`
 
     let pageName = null
     switch (location.pathname) {
@@ -301,11 +309,9 @@ const Topbar = () => {
                     <IconButton
                         className={clsx(c.button)}
                         aria-label="go to api documentation"
-                        onClick={() => {
-                            window
-                                .open(`${publicUrl}${HASH_PATHS.apiDocumentation}`, '_blank')
-                                .focus()
-                        }}
+                        href={`${publicUrl}${HASH_PATHS.apiDocumentation}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         size="large"
                     >
                         <svg
@@ -323,7 +329,10 @@ const Topbar = () => {
                             [c.buttonActive]: pageName === 'Image Search',
                         })}
                         aria-label="go to image search"
-                        onClick={() => {
+                        href={`${baseUrl}${HASH_PATHS.search}`}
+                        onClick={(e) => {
+                            if (isModifiedClick(e)) {return}
+                            e.preventDefault()
                             navigate(HASH_PATHS.search)
                         }}
                         size="large"
@@ -339,12 +348,11 @@ const Topbar = () => {
                                 [c.buttonActive]: pageName === 'Archive Explorer',
                             })}
                             aria-label="go to archive explorer"
-                            onClick={() => {
-                                if (
-                                    location.pathname === HASH_PATHS.record &&
-                                    new URLSearchParams(location.search).get('uri') === recordUri &&
-                                    getArchiveExplorerPath(recordUri)
-                                ) {
+                            href={archiveHref}
+                            onClick={(e) => {
+                                if (isModifiedClick(e)) {return}
+                                e.preventDefault()
+                                if (recordArchivePath) {
                                     dispatch(openInArchiveExplorer(recordUri, navigate))
                                 } else {
                                     navigate(HASH_PATHS.fileExplorer)
@@ -362,7 +370,10 @@ const Topbar = () => {
                         <IconButton
                             className={clsx(c.button, { [c.buttonActive]: pageName === 'Cart' })}
                             aria-label="go to cart"
-                            onClick={() => {
+                            href={`${baseUrl}${HASH_PATHS.cart}`}
+                            onClick={(e) => {
+                                if (isModifiedClick(e)) {return}
+                                e.preventDefault()
                                 navigate(HASH_PATHS.cart)
                             }}
                             size="large"

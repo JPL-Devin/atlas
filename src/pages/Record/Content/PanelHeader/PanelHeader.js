@@ -24,6 +24,10 @@ import {
 } from '../../../../core/redux/actions/actions'
 import { getDownloadProducts } from '../../../../core/recordDownloads'
 import { getAppConfig } from '../../../../core/appConfig'
+import {
+    archiveExplorerUrl,
+    isModifiedClick,
+} from '../../../../components/ContextMenu/ContextMenu'
 import SplitButton from '../../../../components/SplitButton/SplitButton'
 import ViewTabs from '../ViewTabs/ViewTabs'
 import { getVisibleViewTabs } from '../../viewTabs'
@@ -167,6 +171,9 @@ const PanelHeader = (props) => {
 
     const filename = getIn(recordData, ES_PATHS.file_name, '--')
 
+    const recordUri = getIn(recordData, ES_PATHS.uri)
+    const archiveHref = archiveExplorerUrl(recordUri)
+
     return (
         <div className={c.PanelHeader}>
             <ResultNavBreadcrumb />
@@ -247,7 +254,7 @@ const PanelHeader = (props) => {
                         })
                     }}
                 />
-                {getAppConfig().enableArchiveExplorer && getIn(recordData, ES_PATHS.uri) && (
+                {getAppConfig().enableArchiveExplorer && recordUri && (
                     <Tooltip title="Open this file in the Archive Explorer" arrow>
                         <Button
                             className={c.copyAction}
@@ -255,13 +262,11 @@ const PanelHeader = (props) => {
                             size="small"
                             aria-label="open record in archive explorer"
                             startIcon={<FolderOpenIcon fontSize="small" />}
-                            onClick={() => {
-                                dispatch(
-                                    openInArchiveExplorer(
-                                        getIn(recordData, ES_PATHS.uri),
-                                        navigate
-                                    )
-                                )
+                            href={archiveHref || undefined}
+                            onClick={(e) => {
+                                if (archiveHref && isModifiedClick(e)) {return}
+                                if (archiveHref) {e.preventDefault()}
+                                dispatch(openInArchiveExplorer(recordUri, navigate))
                             }}
                         >
                             Archive Explorer

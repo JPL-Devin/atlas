@@ -444,7 +444,7 @@ test('download history has a reloadable URL and the back arrow and cart icon nav
     await page.goBack()
     await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')
     await historyLink(page).click()
-    await page.getByRole('button', { name: 'go to cart', exact: true }).click()
+    await page.getByRole('link', { name: 'go to cart', exact: true }).click()
     await expect(page).toHaveURL(/\/cart$/)
 })
 
@@ -745,7 +745,7 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     const placeholder = second.locator('[data-cart-preview]')
     await expect(placeholder.locator('img')).toHaveCount(0)
     await expect(placeholder.locator('svg')).toBeVisible()
-    await expect(first.locator('[data-cart-bar]').getByRole('button', { name: 'Open query in Search' })).toBeVisible()
+    await expect(first.locator('[data-cart-bar]').getByRole('link', { name: 'Open query in Search' })).toBeVisible()
     await expect(image.locator('[data-cart-bar]').getByRole('button', { name: 'download product' })).toHaveCount(0)
     const checkRegister = async () => {
         const [strip, folderStrip, imageStrip, name, metrics, folderMetrics, imageMetrics, path, a, b, c] = await Promise.all([
@@ -826,8 +826,8 @@ test('cart names, shortened paths and responsive layouts keep items readable', a
     await page.setViewportSize({ width: 1440, height: 900 })
     await checkRegister()
     await expect(previews.last()).toBeVisible()
-    await expect(first.getByRole('button', { name: 'Open query in Search' })).toBeVisible()
-    await second.getByRole('button', { name: 'Open folder in Archive Explorer' }).click()
+    await expect(first.getByRole('link', { name: 'Open query in Search' })).toBeVisible()
+    await second.getByRole('link', { name: 'Open folder in Archive Explorer' }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/archive-explorer' &&
         url.searchParams.get('uri') === uri.slice(0, -1))
     await page.goBack()
@@ -1012,8 +1012,8 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
     await page.goto('/search?_preset=ml')
     await expect.poll(() => requests.some((body) => body?.size > 0)).toBe(true)
     await expect(page).toHaveURL(/_preset=ml/)
-    await page.getByRole('button', { name: 'go to cart' }).click()
-    await page.getByRole('button', { name: 'Open query in Search' }).click()
+    await page.getByRole('link', { name: 'go to cart' }).click()
+    await page.getByRole('link', { name: 'Open query in Search' }).click()
     await expect(page).toHaveURL((url) => url.pathname === '/search' &&
         !url.searchParams.has('_preset') && url.searchParams.get('gather.common.mission') === 'mars_2020')
     await expect.poll(() => requests.some((body) => body?.size > 0 &&
@@ -1030,7 +1030,7 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         url.searchParams.get('uri') === uri.slice(0, uri.lastIndexOf('/')))
 
     await page.goto('/cart')
-    await page.getByRole('button', { name: 'Open regex in Archive Explorer' }).click()
+    await page.getByRole('link', { name: 'Open regex in Archive Explorer' }).click()
     await expect(page.getByPlaceholder('Enter a Regular Expression')).toHaveValue(pattern)
     await expect.poll(() => requests.some((body) =>
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
@@ -1157,7 +1157,7 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(query.getByText(/Finds products with mission matching/)).toHaveCount(0)
     await expect(query.getByRole('heading', { name: 'What this finds' })).toHaveCount(0)
     await expect(query.getByRole('heading', { name: 'Saved Mars search' })).toHaveCSS('font-size', '18px')
-    await expect(query.getByRole('button', { name: 'Open query in Search' })).toBeVisible()
+    await expect(query.getByRole('link', { name: 'Open query in Search' })).toBeVisible()
     await expect(query.getByRole('button', { name: 'Open alternatives' })).toHaveCount(0)
     await query.getByRole('button', { name: 'Copy query' }).click()
     await expect(query.getByRole('status')).toHaveText('Query copied.')
@@ -1204,7 +1204,7 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(regex.getByText('.*NAVCAM.*', { exact: true })).toBeVisible()
     await expect(regex.getByText(/Case insensitive/)).toBeVisible()
     await expect(regex.getByRole('heading', { name: 'How to read this pattern' })).toBeVisible()
-    await expect(regex.getByRole('button', { name: 'Open regex in Archive Explorer' })).toBeVisible()
+    await expect(regex.getByRole('link', { name: 'Open regex in Archive Explorer' })).toBeVisible()
     await expect(regex.getByText('Does not match', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     expect(searches).toHaveLength(0)

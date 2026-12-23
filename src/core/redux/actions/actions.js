@@ -2126,6 +2126,7 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                             function add(pathId) {
                                 const key = splitPath[pathId]
                                 const isFinalFile = key.includes('.') && key[key.length - 1] === '-'
+                                const isFinalItem = pathId + 1 === splitPath.length
                                 let lastMatch = rawPath.lastIndexOf(
                                     `/${key}${isFinalFile ? '' : '/'}`
                                 )
@@ -2141,8 +2142,8 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                                             active: {
                                                 key: isFinalFile ? key.slice(0, -1) : key,
                                                 uri: isFinalFile ? uri.slice(0, -1) : uri,
-                                                fs_type: isFinalFile ? 'file' : null,
-                                                _needsData: isFinalFile,
+                                                fs_type: isFinalFile ? 'file' : 'directory',
+                                                _needsData: isFinalItem,
                                             },
                                         },
                                         isFinalFile
@@ -2575,6 +2576,7 @@ export const goToFilexURI = (uri) => {
             const key = splitPath[pathId]
             const uri = uriPrefix + rawPath.substring(0, rawPath.lastIndexOf(key) + key.length)
             const isFinalFile = key.includes('.') && key[key.length - 1] === '-'
+            const isFinalItem = pathId + 1 === splitPath.length
             // || rawPathFinal === key
 
             dispatch(
@@ -2584,8 +2586,8 @@ export const goToFilexURI = (uri) => {
                         active: {
                             key: isFinalFile ? key.slice(0, -1) : key,
                             uri: isFinalFile ? uri.slice(0, -1) : uri,
-                            fs_type: isFinalFile ? 'file' : null,
-                            _needsData: isFinalFile,
+                            fs_type: isFinalFile ? 'file' : 'directory',
+                            _needsData: isFinalItem,
                         },
                     },
                     isFinalFile

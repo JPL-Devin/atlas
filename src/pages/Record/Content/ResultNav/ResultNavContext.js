@@ -21,6 +21,10 @@ import {
     setSnackBarText,
 } from '../../../../core/redux/actions/actions'
 import {
+    openRecordInNewTab,
+    recordPageUrl,
+} from '../../../../components/ContextMenu/ContextMenu'
+import {
     RECORD_SOURCES,
     computeResultNavState,
     getResultHitUri,
@@ -63,8 +67,20 @@ export const RecordResultNavProvider = ({ children }) => {
     })
 
     const [pendingStep, setPendingStep] = useState(null)
+    const pendingStepRef = useRef(null)
+    pendingStepRef.current = pendingStep
     const navSeqRef = useRef(0)
     const handledStepRef = useRef(null)
+    const pendingFetchStartedRef = useRef(false)
+
+    useEffect(() => {
+        return () => {
+            const popup = pendingStepRef.current?.popup
+            if (popup && !popup.closed) {
+                popup.close()
+            }
+        }
+    }, [])
 
     const isPendingForUri = pendingStep != null && pendingStep.fromUri === uri
     const isResultsFetching = resultsStatus === 'loading' || resultsStatus === 'searching'
@@ -121,13 +137,36 @@ export const RecordResultNavProvider = ({ children }) => {
 
     // Advance once a page-boundary search fetch lands (or notify on error).
     useEffect(() => {
-        if (!isPendingForUri || handledStepRef.current === pendingStep) {
+        if (!pendingStep) {
+            pendingFetchStartedRef.current = false
             return
+        }
+        if (!isPendingForUri) {
+            if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+            }
+            setPendingStep(null)
+            return
+        }
+        if (handledStepRef.current === pendingStep) {
+            return
+        }
+        if (isResultsFetching) {
+            pendingFetchStartedRef.current = true
         }
         if (targetHit) {
             handledStepRef.current = pendingStep
             const targetUri = getResultHitUri(targetHit)
             if (targetUri) {
+                if (pendingStep.newTab) {
+                    if (pendingStep.popup && !pendingStep.popup.closed) {
+                        pendingStep.popup.location.replace(recordPageUrl(targetUri))
+                    } else {
+                        openRecordInNewTab(targetUri)
+                    }
+                    setPendingStep(null)
+                    return
+                }
                 navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${targetUri}`, {
                     replace: true,
@@ -137,22 +176,52 @@ export const RecordResultNavProvider = ({ children }) => {
                         navSeq: navSeqRef.current,
                     },
                 })
+            } else if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+                setPendingStep(null)
             }
             return
         }
         if (resultsStatus === 'error') {
             handledStepRef.current = pendingStep
+            if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+            }
+            setPendingStep(null)
             dispatch(setSnackBarText('Could not load additional search results.', 'error'))
+            return
         }
-    }, [isPendingForUri, targetHit, resultsStatus, pendingStep, navigate, dispatch])
+        if (pendingFetchStartedRef.current && !isResultsFetching) {
+            handledStepRef.current = pendingStep
+            if (pendingStep.popup && !pendingStep.popup.closed) {
+                pendingStep.popup.close()
+            }
+            setPendingStep(null)
+        }
+    }, [isPendingForUri, isResultsFetching, targetHit, resultsStatus, pendingStep, navigate, dispatch])
 
     const stepTo = useCallback(
-        (direction, state) => {
+        (direction, state, { newTab = false } = {}) => {
+            const openPendingPopup = () => {
+                if (!newTab) {
+                    return null
+                }
+                const popup = window.open('', '_blank')
+                if (popup) {
+                    popup.opener = null
+                }
+                return popup
+            }
+
             if (direction === 'prev') {
                 if (!state.canPrev) {
                     return
                 }
                 if (state.prev?.uri) {
+                    if (newTab) {
+                        openRecordInNewTab(state.prev.uri)
+                        return
+                    }
                     navSeqRef.current += 1
                     navigate(`${HASH_PATHS.record}?uri=${state.prev.uri}`, {
                         replace: true,
@@ -169,6 +238,8 @@ export const RecordResultNavProvider = ({ children }) => {
                         direction: 'prev',
                         targetGlobalIndex: state.globalIndex - 1,
                         fromUri: new URLSearchParams(window.location.search).get('uri'),
+                        newTab,
+                        popup: openPendingPopup(),
                     })
                     if (resultsStatus !== 'loading' && resultsStatus !== 'searching') {
                         dispatch(search(state.prevPage))
@@ -181,6 +252,10 @@ export const RecordResultNavProvider = ({ children }) => {
                 return
             }
             if (state.next?.uri) {
+                if (newTab) {
+                    openRecordInNewTab(state.next.uri)
+                    return
+                }
                 navSeqRef.current += 1
                 navigate(`${HASH_PATHS.record}?uri=${state.next.uri}`, {
                     replace: true,
@@ -197,6 +272,8 @@ export const RecordResultNavProvider = ({ children }) => {
                     direction: 'next',
                     targetGlobalIndex: state.globalIndex + 1,
                     fromUri: new URLSearchParams(window.location.search).get('uri'),
+                    newTab,
+                    popup: openPendingPopup(),
                 })
                 if (resultsStatus !== 'loading' && resultsStatus !== 'searching') {
                     dispatch(search(state.nextPage))
@@ -206,13 +283,19 @@ export const RecordResultNavProvider = ({ children }) => {
         [navigate, dispatch, resultsStatus]
     )
 
-    const goPrev = useCallback(() => {
-        stepTo('prev', navState)
-    }, [stepTo, navState])
+    const goPrev = useCallback(
+        (options) => {
+            stepTo('prev', navState, options)
+        },
+        [stepTo, navState]
+    )
 
-    const goNext = useCallback(() => {
-        stepTo('next', navState)
-    }, [stepTo, navState])
+    const goNext = useCallback(
+        (options) => {
+            stepTo('next', navState, options)
+        },
+        [stepTo, navState]
+    )
 
     const goBack = useCallback(() => {
         if (!navState.backLink) {

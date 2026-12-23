@@ -625,7 +625,9 @@ const RecordViewer = (props) => {
                         title="Open in new tab"
                         aria-label="open source in new tab"
                         className={c.toolbarButton}
-                        onClick={() => window.open(sourceURL, '_blank', 'noopener')}
+                        href={sourceURL}
+                        target="_blank"
+                        rel="noopener noreferrer"
                     >
                         <OpenInNewIcon />
                     </ToolbarButton>

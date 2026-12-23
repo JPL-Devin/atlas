@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useRef, useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 
@@ -36,8 +36,11 @@ import { setInitialVolume } from '../../../core/media'
 import { getVersionQuery, getVersionOptions } from '../../../core/recordVersions'
 import { streamDownloadFile } from '../../../core/downloaders/ZipStream.js'
 import ContextMenu, {
+    archiveExplorerUrl,
     useContextMenu,
     buildRecordMenuItems,
+    isNewTabClick,
+    openUrlInNewTab,
     recordClickHandlers,
     useCartIndex,
 } from '../../../components/ContextMenu/ContextMenu'
@@ -540,13 +543,13 @@ const ButtonBar = (props) => {
                         aria-label="open"
                         startIcon={<LaunchIcon fontSize="small" />}
                         disabled={preview.fs_type !== 'file'}
-                        onClick={() => {
-                            if (preview.uri)
-                                window.open(
-                                    getPDSUrl(preview.uri, getIn(preview, ES_PATHS.release_id)),
-                                    '_blank'
-                                )
-                        }}
+                        href={
+                            preview.fs_type === 'file' && preview.uri
+                                ? getPDSUrl(preview.uri, getIn(preview, ES_PATHS.release_id))
+                                : undefined
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
                     >
                         Open
                     </Button>
@@ -623,6 +626,7 @@ const Preview = (props) => {
 
     const c = useStyles()
     const dispatch = useDispatch()
+    const skipVersionChangeRef = useRef(false)
 
     const [related, setRelated] = useState(null)
     const [versions, setVersions] = useState([])
@@ -794,10 +798,6 @@ const Preview = (props) => {
         )
     }
 
-    const openPDS = (uri, size) => {
-        if (uri) window.open(getPDSUrl(uri, release_id, size), '_blank')
-    }
-
     // Matches the record Overview's Files card: badge, name + extension, path, actions.
     const renderRelatedCard = (label, Icon, uri, actions, stacked) => {
         const filename = getFilename(uri) || ''
@@ -830,12 +830,33 @@ const Preview = (props) => {
                     className={c.fileOpen}
                     aria-label={`open ${filename}`}
                     size="small"
-                    onClick={() => openPDS(uri, size)}
+                    href={uri ? getPDSUrl(uri, release_id, size) : undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
                 >
                     <OpenInNewIcon />
                 </IconButton>
             </Tooltip>
         )
+    }
+
+    const latestVersionUri = versions[0]?.uri
+    const latestVersionUrl = latestVersionUri ? archiveExplorerUrl(latestVersionUri) : null
+    const latestVersionBannerHandlers = {
+        onClick: (e) => {
+            if (isNewTabClick(e)) {
+                e.preventDefault()
+                openUrlInNewTab(latestVersionUrl)
+                return
+            }
+            dispatch(goToFilexURI(latestVersionUri))
+        },
+        onAuxClick: (e) => {
+            if (e.button === 1) {
+                e.preventDefault()
+                openUrlInNewTab(latestVersionUrl)
+            }
+        },
     }
 
     return (
@@ -880,9 +901,7 @@ const Preview = (props) => {
                         <div
                             className={c.headerBanner}
                             aria-label="go to latest version"
-                            onClick={() => {
-                                dispatch(goToFilexURI(versions[0].uri))
-                            }}
+                            {...latestVersionBannerHandlers}
                         >
                             <div>
                                 <WarningIcon fontSize="small" />
@@ -913,9 +932,7 @@ const Preview = (props) => {
                         <div
                             className={c.headerBanner}
                             aria-label="go to latest version"
-                            onClick={() => {
-                                dispatch(goToFilexURI(versions[0].uri))
-                            }}
+                            {...latestVersionBannerHandlers}
                         >
                             <div>
                                 <WarningIcon fontSize="small" />
@@ -1070,15 +1087,16 @@ const Preview = (props) => {
                                                 size="small"
                                                 variant="outlined"
                                                 endIcon={<LaunchIcon className={c.buttonIcon} />}
-                                                onClick={() =>
-                                                    openPDS(
-                                                        getIn(
-                                                            related,
-                                                            'gather.pds_archive.related.browse.uri'
-                                                        ),
-                                                        size
-                                                    )
-                                                }
+                                                href={getPDSUrl(
+                                                    getIn(
+                                                        related,
+                                                        'gather.pds_archive.related.browse.uri'
+                                                    ),
+                                                    release_id,
+                                                    size
+                                                )}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                             >
                                                 {label}
                                             </Button>
@@ -1118,6 +1136,10 @@ const Preview = (props) => {
                                                         <Select
                                                             className={c.select}
                                                             onChange={(e) => {
+                                                                if (skipVersionChangeRef.current) {
+                                                                    skipVersionChangeRef.current = false
+                                                                    return
+                                                                }
                                                                 dispatch(
                                                                     goToFilexURI(
                                                                         versions[e.target.value].uri
@@ -1138,6 +1160,29 @@ const Preview = (props) => {
                                                                         }
                                                                         key={idx}
                                                                         value={idx}
+                                                                        onClick={(e) => {
+                                                                            if (isNewTabClick(e)) {
+                                                                                skipVersionChangeRef.current = true
+                                                                                e.preventDefault()
+                                                                                e.stopPropagation()
+                                                                                openUrlInNewTab(
+                                                                                    archiveExplorerUrl(
+                                                                                        v.uri
+                                                                                    )
+                                                                                )
+                                                                            }
+                                                                        }}
+                                                                        onAuxClick={(e) => {
+                                                                            if (e.button === 1) {
+                                                                                e.preventDefault()
+                                                                                e.stopPropagation()
+                                                                                openUrlInNewTab(
+                                                                                    archiveExplorerUrl(
+                                                                                        v.uri
+                                                                                    )
+                                                                                )
+                                                                            }
+                                                                        }}
                                                                     >
                                                                         <div>{v.version}</div>
                                                                     </MenuItem>

@@ -62,7 +62,7 @@ test.describe('E2E - search → record → cart', () => {
         //    `src/components/Topbar/index.js`).
         await addToCart.click()
 
-        const cartButton = page.getByRole('button', { name: /go to cart/i })
+        const cartButton = page.getByRole('link', { name: /go to cart/i })
         await expect(cartButton).toBeVisible()
         // The badge text is the item count. We accept any digit because
         // the Redux cart state may already contain prior items.
@@ -103,7 +103,7 @@ test.describe('E2E - search → record → cart', () => {
 
         // Cross-route persistence check: navigate back to /search and
         // forward to /archive-explorer. The cart badge must follow.
-        const cartButton = page.getByRole('button', { name: /go to cart/i })
+        const cartButton = page.getByRole('link', { name: /go to cart/i })
         await expect(cartButton).toContainText(/\d/, { timeout: SHORT_RESULT_WAIT_MS })
 
         await page.goto('/search', { waitUntil: 'domcontentloaded' })

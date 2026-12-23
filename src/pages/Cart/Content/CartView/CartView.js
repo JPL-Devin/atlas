@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useSelector, useDispatch } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { makeStyles } from '@mui/styles'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
@@ -31,12 +31,17 @@ import ContextMenu, {
     useContextMenu,
     buildRecordMenuItems,
     archiveExplorerMenuItem,
-    isNewTabClick,
+    isModifiedClick,
     recordPageUrl,
 } from '../../../../components/ContextMenu/ContextMenu'
 import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryType'
 import { cartEntryDisplay } from '../cartEntryDisplay'
-import { savedCartRegex, savedCartSearch } from '../cartEntryNavigation'
+import {
+    savedCartRegex,
+    savedCartRegexUrl,
+    savedCartSearch,
+    savedCartSearchUrl,
+} from '../cartEntryNavigation'
 import { cardBarBackground, cardBarDivider } from '../cardBarColors'
 import CartItemDetails from './CartItemDetails'
 
@@ -256,7 +261,6 @@ const useStyles = makeStyles((theme) => ({
 const CartView = ({ badgeDates, filters, setFilters }) => {
     const c = useStyles()
     const compact = useMediaQuery((theme) => theme.breakpoints.down('sm'))
-    const navigate = useNavigate()
     const dispatch = useDispatch()
     const stored = useSelector((state) => state.get('cart'))
     const [sort, setSort] = useState(() => {
@@ -417,8 +421,8 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                     <Typography className={c.emptyMessage} component="h3">Your Cart&apos;s Empty</Typography>
                     <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
-                        <Button className={c.button1} variant="contained" aria-label="search images button" size="small" onClick={() => navigate(HASH_PATHS.search)}>Search Images</Button>
-                        <Button className={c.button1} variant="outlined" size="small" onClick={() => navigate(HASH_PATHS.fileExplorer)}>Archive Explorer</Button>
+                        <Button className={c.button1} variant="contained" aria-label="search images button" size="small" component={Link} to={HASH_PATHS.search}>Search Images</Button>
+                        <Button className={c.button1} variant="outlined" size="small" component={Link} to={HASH_PATHS.fileExplorer}>Archive Explorer</Button>
                     </div>
                 </div>
             )}
@@ -454,7 +458,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                 label: 'Open record',
                 href: recordPageUrl(recordUri),
                 onClick: (event) => {
-                    if (isNewTabClick(event) || event.shiftKey || event.altKey) {return}
+                    if (isModifiedClick(event)) {return}
                     event.preventDefault()
                     dispatch(setRecordData({}))
                     navigate(`${HASH_PATHS.record}?uri=${recordUri}`, {
@@ -478,7 +482,17 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         if (folder) {menuItems.unshift({ ...folder, label: 'Open containing folder in Archive Explorer' })}
     } else if (!readOnly && type === 'directory') {
         const folder = archiveExplorerMenuItem(dispatch, navigate, uri)
-        if (folder) {open = { ...folder, label: 'Open folder in Archive Explorer' }}
+        if (folder) {
+            open = {
+                ...folder,
+                label: 'Open folder in Archive Explorer',
+                onClick: (event) => {
+                    if (folder.href && isModifiedClick(event)) {return}
+                    if (folder.href) {event.preventDefault()}
+                    folder.onClick()
+                },
+            }
+        }
         menuItems = uri ? [
             {
                 label: 'Copy name',
@@ -503,15 +517,28 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         const regex = type === 'regex' && savedCartRegex(item.query)
         const search = type === 'query' && savedCartSearch(item)
         if (regex && getAppConfig().enableArchiveExplorer) {
+            const href = savedCartRegexUrl(regex)
             open = {
                 label: 'Open regex in Archive Explorer',
-                onClick: () => {
+                href: href || undefined,
+                onClick: (event) => {
+                    if (href && isModifiedClick(event)) {return}
+                    if (href) {event.preventDefault()}
                     navigate(HASH_PATHS.fileExplorer)
                     dispatch(setModal('regex', regex))
                 },
             }
         } else if (search) {
-            open = { label: 'Open query in Search', onClick: () => navigate(HASH_PATHS.search, { state: { cartSearch: search } }) }
+            const href = savedCartSearchUrl(search)
+            open = {
+                label: 'Open query in Search',
+                href: href || undefined,
+                onClick: (event) => {
+                    if (href && isModifiedClick(event)) {return}
+                    if (href) {event.preventDefault()}
+                    navigate(HASH_PATHS.search, { state: { cartSearch: search } })
+                },
+            }
         }
         const serializeQuery = () => JSON.stringify(item.query, null, 1)
         menuItems = [{

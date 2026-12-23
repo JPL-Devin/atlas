@@ -1,4 +1,5 @@
 import React from 'react'
+import { useSelector } from 'react-redux'
 
 import { makeStyles } from '@mui/styles'
 
@@ -8,6 +9,16 @@ import Tooltip from '@mui/material/Tooltip'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 
+import { HASH_PATHS } from '../../../../core/constants'
+import { getPublicUrl } from '../../../../core/runtimeConfig'
+import { removeComments, getSortURLParams } from '../../../../core/utils'
+import { PRESET_PARAM } from '../../../../config/filterPresets'
+import {
+    archiveExplorerUrl,
+    isNewTabClick,
+    openUrlInNewTab,
+} from '../../../../components/ContextMenu/ContextMenu'
+import { getSearchURL } from '../../../Search/Panels/FiltersPanel/subcomponents/FilterList/FilterList'
 import { useRecordResultNav } from './ResultNavContext'
 
 const useStyles = makeStyles((theme) => ({
@@ -118,6 +129,11 @@ const useStyles = makeStyles((theme) => ({
 const ResultNavBreadcrumb = () => {
     const nav = useRecordResultNav()
     const c = useStyles()
+    const activeFilters = useSelector((state) => state.get('activeFilters'))
+    const presetId = useSelector((state) => state.get('searchPresetId'))
+    const resultSorting = useSelector((state) => state.get('resultSorting'))
+    const filterType = useSelector((state) => state.get('filterType'))
+    const advancedFilters = useSelector((state) => state.get('advancedFilters'))
 
     if (!nav) {
         return null
@@ -146,6 +162,29 @@ const ResultNavBreadcrumb = () => {
         ? `Result ${(nav.globalIndex + 1).toLocaleString()} of ${nav.total.toLocaleString()}`
         : ''
 
+    const buildSearchBackUrl = () => {
+        const base = getPublicUrl()
+        const sorting = typeof resultSorting?.toJS === 'function' ? resultSorting.toJS() : resultSorting
+        if (filterType === 'advanced' && typeof advancedFilters === 'string') {
+            const params = [`_adv=${encodeURIComponent(removeComments(advancedFilters))}`]
+            if (presetId) {
+                params.push(`${PRESET_PARAM}=${encodeURIComponent(presetId)}`)
+            }
+            params.push(...getSortURLParams(sorting))
+            return `${base}${HASH_PATHS.search}?${params.join('&')}`
+        }
+        const filters = typeof activeFilters?.toJS === 'function' ? activeFilters.toJS() : activeFilters || {}
+        return `${base}${getSearchURL(filters, presetId, sorting)}`
+    }
+
+    const currentUri = new URLSearchParams(window.location.search).get('uri')
+    const backUrl =
+        nav.backLink?.ariaLabel === 'back to archive explorer'
+            ? archiveExplorerUrl(currentUri) || `${getPublicUrl()}${HASH_PATHS.fileExplorer}`
+            : nav.backLink?.ariaLabel === 'back to cart'
+            ? `${getPublicUrl()}${HASH_PATHS.cart}`
+            : buildSearchBackUrl()
+
     return (
         <nav className={c.ResultNavBreadcrumb} aria-label="result navigation">
             <div className={c.side}>
@@ -156,7 +195,20 @@ const ResultNavBreadcrumb = () => {
                             aria-label="previous result"
                             aria-busy={nav.loadingPrev}
                             disabled={!nav.canPrev}
-                            onClick={nav.goPrev}
+                            onClick={(e) => {
+                                if (isNewTabClick(e)) {
+                                    e.preventDefault()
+                                    nav.goPrev({ newTab: true })
+                                    return
+                                }
+                                nav.goPrev()
+                            }}
+                            onAuxClick={(e) => {
+                                if (e.button === 1) {
+                                    e.preventDefault()
+                                    nav.goPrev({ newTab: true })
+                                }
+                            }}
                         >
                             {nav.loadingPrev ? (
                                 <>
@@ -187,7 +239,20 @@ const ResultNavBreadcrumb = () => {
                     <ButtonBase
                         className={c.backButton}
                         aria-label={nav.backLink.ariaLabel}
-                        onClick={nav.goBack}
+                        onClick={(e) => {
+                            if (isNewTabClick(e)) {
+                                e.preventDefault()
+                                openUrlInNewTab(backUrl)
+                                return
+                            }
+                            nav.goBack()
+                        }}
+                        onAuxClick={(e) => {
+                            if (e.button === 1) {
+                                e.preventDefault()
+                                openUrlInNewTab(backUrl)
+                            }
+                        }}
                     >
                         <span>{nav.backLink.label}</span>
                         {positionText && (
@@ -217,7 +282,20 @@ const ResultNavBreadcrumb = () => {
                             aria-label="next result"
                             aria-busy={nav.loadingNext}
                             disabled={!nav.canNext}
-                            onClick={nav.goNext}
+                            onClick={(e) => {
+                                if (isNewTabClick(e)) {
+                                    e.preventDefault()
+                                    nav.goNext({ newTab: true })
+                                    return
+                                }
+                                nav.goNext()
+                            }}
+                            onAuxClick={(e) => {
+                                if (e.button === 1) {
+                                    e.preventDefault()
+                                    nav.goNext({ newTab: true })
+                                }
+                            }}
                         >
                             {nav.loadingNext ? (
                                 <>

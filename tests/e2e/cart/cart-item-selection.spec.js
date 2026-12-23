@@ -57,7 +57,7 @@ async function addOneItemAndOpenCart(page) {
     await addBtn.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
     await addBtn.click()
 
-    await page.getByRole('button', { name: /go to cart/i }).click()
+    await page.getByRole('link', { name: /go to cart/i }).click()
     await page.waitForURL(/\/cart/, { timeout: SHORT_RESULT_WAIT_MS })
     await waitForAppReady(page)
     return true

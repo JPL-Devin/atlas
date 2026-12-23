@@ -25,6 +25,7 @@ import {
     addToCart,
     removeFromCart,
     setSnackBarText,
+    getArchiveExplorerPath,
     openInArchiveExplorer,
 } from '../../core/redux/actions/actions'
 
@@ -57,14 +58,16 @@ export const cartMenuItem = (dispatch, type, item, cartIndex) =>
           }
 
 // "Open in Archive Explorer" menu item, or null when the explorer is disabled
-export const archiveExplorerMenuItem = (dispatch, navigate, uri) =>
-    uri && navigate && getAppConfig().enableArchiveExplorer
-        ? {
-              label: 'Open in Archive Explorer',
-              icon: 'archive',
-              onClick: () => dispatch(openInArchiveExplorer(uri, navigate)),
-          }
-        : null
+export const archiveExplorerMenuItem = (dispatch, navigate, uri) => {
+    if (!uri || !navigate || !getAppConfig().enableArchiveExplorer) {return null}
+    const href = archiveExplorerUrl(uri)
+    return {
+        label: 'Open in Archive Explorer',
+        icon: 'archive',
+        href: href || undefined,
+        onClick: () => dispatch(openInArchiveExplorer(uri, navigate)),
+    }
+}
 
 // Cart payload for a search record `_source`, mirroring ProductToolbar's add-to-cart
 export const recordCartItem = (s) => {
@@ -152,13 +155,25 @@ export const contextMenuIcons = {
 
 export const recordPageUrl = (uri) => `${getPublicUrl()}${HASH_PATHS.record}?uri=${uri}`
 
+export const archiveExplorerUrl = (uri) => {
+    const path = uri ? getArchiveExplorerPath(uri) : null
+    return path ? `${getPublicUrl()}${path}` : null
+}
+
+export const openUrlInNewTab = (url) => {
+    if (url) {window.open(url, '_blank', 'noopener')}
+}
+
 export const openRecordInNewTab = (uri) => {
-    if (uri) {window.open(recordPageUrl(uri), '_blank')}
+    if (uri) {openUrlInNewTab(recordPageUrl(uri))}
 }
 
 // True when a mouse event should open the target in a new tab instead of
 // navigating in-app (ctrl/cmd+click or middle-click)
 export const isNewTabClick = (e) => e != null && (e.ctrlKey || e.metaKey || e.button === 1)
+
+// True when a click carries any browser link modifier (new tab, new window, download)
+export const isModifiedClick = (e) => e != null && (isNewTabClick(e) || e.shiftKey || e.altKey)
 
 // Shared click handling for elements that navigate to a record page
 export const recordClickHandlers = (uri, navigate, extraParams, navOptions) => {
@@ -239,6 +254,9 @@ export const buildRecordMenuItems = ({
         {openItems.push({
             label: 'Open in new tab',
             icon: 'open',
+            href: recordPageUrl(recordUri),
+            target: '_blank',
+            rel: 'noopener noreferrer',
             onClick: () => openRecordInNewTab(recordUri),
         })}
     const archiveItem = archiveExplorerMenuItem(dispatch, navigate, sourceUri)
@@ -312,6 +330,7 @@ const ContextMenu = (props) => {
             classes={{ paper: c.paper }}
             MenuListProps={{ dense: true }}
             onClick={(e) => e.stopPropagation()}
+            onAuxClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
@@ -346,12 +365,27 @@ const ContextMenu = (props) => {
                 return (
                     <MenuItem
                         key={idx}
+                        component={item.href ? 'a' : 'li'}
+                        href={item.href}
+                        target={item.target}
+                        rel={item.rel}
                         className={`${c.item} ${item.danger ? c.danger : ''}`}
                         disabled={item.disabled === true}
                         onClick={(e) => {
                             e.stopPropagation()
-                            if (typeof item.onClick === 'function') {item.onClick(contextMenu.data)}
+                            if (item.href && (item.target === '_blank' || isModifiedClick(e))) {
+                                onClose()
+                                return
+                            }
+                            if (item.href) {e.preventDefault()}
+                            if (typeof item.onClick === 'function') {item.onClick(contextMenu.data, e)}
                             onClose()
+                        }}
+                        onAuxClick={(e) => {
+                            e.stopPropagation()
+                            if (e.button === 1 && item.href) {
+                                onClose()
+                            }
                         }}
                     >
                         {Icon ? (
