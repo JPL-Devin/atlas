@@ -59,6 +59,38 @@ test.describe('getInstrumentInfo', () => {
         expect(lampLower).not.toBe(null)
         expect(lampLower.name).toBe('LAMP')
 
+        const lroc = getInstrumentInfo('lro', 'LROC')
+        expect(lroc).not.toBe(null)
+        expect(lroc.fullName).toBe('Lunar Reconnaissance Orbiter Camera')
+
+        const sru = getInstrumentInfo('juno', 'SRU')
+        expect(sru).not.toBe(null)
+        expect(sru.fullName).toBe('Juno Stellar Reference Unit')
+
+        const casNac = getInstrumentInfo('cas', 'ISSNA')
+        expect(casNac).not.toBe(null)
+        expect(casNac.id).toBe('issna')
+
+        const casWac = getInstrumentInfo('cas', 'ISSWA')
+        expect(casWac).not.toBe(null)
+        expect(casWac.id).toBe('isswa')
+
+        expect(getInstrumentInfo('msl', 'MAST_RIGHT')?.pdsLid).toBe(
+            'urn:nasa:pds:context:instrument:mast_right.msl'
+        )
+        expect(getInstrumentInfo('mess', 'MDIS-WAC')?.pdsLid).toBe(
+            'urn:nasa:pds:context:instrument:mdis-wac.mess'
+        )
+        expect(getInstrumentInfo('clem', 'B-STAR')?.pdsLid).toBe(
+            'urn:nasa:pds:context:instrument:clem1.b-star'
+        )
+        expect(getInstrumentInfo('scalpss', 'SFL2')?.pdsLid).toBe(
+            'urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl2'
+        )
+        expect(getInstrumentInfo('scalpss', 'LFL1')?.pdsLid).toBe(
+            'urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.lfl1'
+        )
+
         const navById = getInstrumentInfo('mars_2020', 'navcam')
         expect(navById).not.toBe(null)
         expect(navById.name).toBe('Navcam')

@@ -33,7 +33,18 @@ Object.keys(instrumentMissions).forEach((mission) => {
                 variantMap.set(normalizeKey(key), entry.variantNotes[key])
             })
         }
-        const indexed = { mission, ...entry, _variantMap: variantMap }
+        const variantPdsLidMap = new Map()
+        if (entry.variantPdsLids) {
+            Object.keys(entry.variantPdsLids).forEach((key) => {
+                variantPdsLidMap.set(normalizeKey(key), entry.variantPdsLids[key])
+            })
+        }
+        const indexed = {
+            mission,
+            ...entry,
+            _variantMap: variantMap,
+            _variantPdsLidMap: variantPdsLidMap,
+        }
         asList(entry.keys).forEach((key) => {
             const upper = normalizeKey(key)
             if (!upper) {
@@ -58,9 +69,10 @@ const materializeInstrument = (entry, rawKey) => {
         return null
     }
     const upper = normalizeKey(rawKey)
-    const { _variantMap, ...rest } = entry
+    const { _variantMap, _variantPdsLidMap, ...rest } = entry
     return {
         ...rest,
+        pdsLid: _variantPdsLidMap.get(upper) || rest.pdsLid || null,
         matchedKey: String(rawKey),
         variantNote: _variantMap.get(upper) || null,
     }
@@ -205,18 +217,21 @@ export const getProductTypeBlurbs = (productType, activeMissions = null) => {
         return []
     }
     if (entry.byMission) {
+        const missionFilter = asList(activeMissions).filter(Boolean)
         const all = Object.keys(entry.byMission).map((mission) => ({
             id: `${mission}:${entry.id}`,
             mission,
             ...entry.byMission[mission],
             matchedKey: String(productType),
         }))
-        const missionFilter = asList(activeMissions).filter(Boolean)
         if (missionFilter.length > 0) {
             const narrowed = all.filter((item) => missionFilter.includes(item.mission))
             if (narrowed.length > 0) {
                 return narrowed
             }
+        }
+        if (entry.default) {
+            return [{ id: entry.id, ...entry.default, matchedKey: String(productType) }]
         }
         return all
     }

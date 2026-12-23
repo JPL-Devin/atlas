@@ -1,182 +1,212 @@
 {
-  "2001_mars_odyssey": {
-    "name": "2001 Mars Odyssey",
-    "mission": "ody",
-    "type": "Mars orbiter",
-    "blurb": "NASA orbiter at Mars since 2001, operating the THEMIS thermal-IR/visible imager and serving as a communications relay for surface missions."
-  },
-  "artemis2": {
-    "name": "Orion (Artemis II)",
-    "mission": "artemis2",
-    "type": "Crewed spacecraft",
-    "blurb": "NASA Orion crew vehicle for the Artemis II lunar flyby, equipped with the Optical Navigation camera and four solar-array wing engineering cameras."
-  },
-  "cassini_orbiter": {
-    "name": "Cassini Orbiter",
-    "mission": "cas",
-    "type": "Saturn orbiter",
-    "blurb": "Flagship NASA orbiter that completed 294 orbits of Saturn from 2004 to 2017, imaging the planet, rings, and moons before its Grand Finale plunge."
-  },
-  "chandrayaan_1": {
-    "name": "Chandrayaan-1",
-    "mission": "ch1",
-    "type": "Lunar orbiter",
-    "blurb": "ISRO lunar orbiter that operated from 2008 to 2009 in a polar lunar orbit, hosting NASA's Moon Mineralogy Mapper (M3)."
-  },
-  "clementine": {
-    "name": "Clementine",
-    "mission": "clem",
-    "type": "Lunar orbiter",
-    "blurb": "Deep Space Program Science Experiment spacecraft that spent two months in lunar polar orbit in 1994 mapping the Moon across 11 spectral bands."
-  },
-  "csms": {
-    "name": "Carl Sagan Memorial Station",
-    "mission": "mpf",
-    "type": "Mars lander",
-    "blurb": "Mars Pathfinder stationary lander in Ares Vallis (1997), carrying the stereo Imager for Mars Pathfinder (IMP) and deploying the Sojourner rover."
-  },
-  "curiosity": {
-    "name": "Curiosity",
-    "mission": "msl",
-    "type": "Mars rover",
-    "blurb": "Nuclear-powered Mars Science Laboratory rover exploring Gale Crater and Mount Sharp since August 2012 with 17 cameras including Mastcam, MAHLI, MARDI, Navcam, and Hazcam."
-  },
-  "firefly-bg1": {
-    "name": "Blue Ghost Mission 1",
-    "mission": "scalpss",
-    "type": "Commercial lunar lander",
-    "blurb": "Firefly Aerospace CLPS lunar lander that landed in Mare Crisium carrying NASA's six-camera SCALPSS 1.1 plume-surface stereo imaging suite."
-  },
-  "galileo_orbiter": {
-    "name": "Galileo Orbiter",
-    "mission": "go",
-    "type": "Jupiter orbiter",
-    "blurb": "NASA spacecraft that orbited Jupiter from 1995 to 2003, making 35 close flybys of Jupiter's moons (34 Galilean moon encounters plus Amalthea) and capturing high-resolution SSI and NIMS observations."
-  },
-  "insight_lander": {
-    "name": "InSight Lander",
-    "mission": "nsyt",
-    "type": "Mars lander",
-    "blurb": "Stationary Mars geophysical lander in Elysium Planitia (2018–2022) equipped with the robotic-arm IDC camera and deck-mounted ICC context camera."
-  },
-  "juno": {
-    "name": "Juno",
-    "mission": "juno",
-    "type": "Jupiter orbiter",
-    "blurb": "Solar-powered spinning NASA orbiter in polar orbit around Jupiter since 2016, capturing close-up perijove and moon imagery with JunoCam."
-  },
-  "lcross": {
-    "name": "LCROSS Shepherding Spacecraft",
-    "mission": "lcro",
-    "type": "Lunar impactor",
-    "blurb": "Shepherding spacecraft that guided the Centaur upper stage into Cabeus crater and flew through the resulting lunar impact plume while imaging and measuring spectra."
-  },
-  "lunar_orbiters": {
-    "name": "Lunar Orbiters 1–5",
-    "mission": "lo",
-    "type": "Lunar orbiter series",
-    "blurb": "Five NASA photographic reconnaissance orbiters (1966–1967) that exposed, developed, and radio-scanned high- and medium-resolution film frames of the lunar surface."
-  },
-  "lunar_reconnaissance_orbiter": {
-    "name": "Lunar Reconnaissance Orbiter",
-    "mission": "lro",
-    "type": "Lunar orbiter",
-    "blurb": "NASA polar orbiter at the Moon since 2009 carrying seven science instruments, including the LAMP far-ultraviolet imaging spectrograph."
-  },
-  "magellan": {
-    "name": "Magellan",
-    "mission": "mgn",
-    "type": "Venus orbiter",
-    "blurb": "NASA Venus radar mapper (1990–1994) that used a 3.7-meter high-gain antenna for synthetic aperture radar imaging and radiometry alongside a separate nadir-pointing altimeter horn antenna."
-  },
-  "mars_global_surveyor": {
-    "name": "Mars Global Surveyor",
-    "mission": "mgs",
-    "type": "Mars orbiter",
-    "blurb": "NASA Mars orbiter (1997–2006) that captured over 240,000 narrow- and wide-angle Mars Orbiter Camera (MOC) images."
-  },
-  "mars_reconnaissance_orbiter": {
-    "name": "Mars Reconnaissance Orbiter",
-    "mission": "mro",
-    "type": "Mars orbiter",
-    "blurb": "NASA orbiter operating at Mars since 2006, carrying HiRISE, CTX, and MARCI cameras alongside CRISM, SHARAD, and MCS."
-  },
-  "messenger": {
-    "name": "MESSENGER",
-    "mission": "mess",
-    "type": "Mercury orbiter",
-    "blurb": "First spacecraft to orbit Mercury (2011–2015), carrying the dual-camera MDIS imaging system and MASCS spectrometer."
-  },
-  "opportunity": {
-    "name": "Opportunity (MER-B)",
-    "mission": "mer",
-    "type": "Mars rover",
-    "blurb": "Mars Exploration Rover that drove 45.16 km across Meridiani Planum from 2004 to 2018, documenting ancient water-laid hematite and sedimentary rocks."
-  },
-  "perseverance": {
-    "name": "Perseverance",
-    "mission": "mars_2020",
-    "type": "Mars rover",
-    "blurb": "NASA Mars 2020 rover exploring Jezero Crater since February 2021 with 23 cameras including Mastcam-Z, SuperCam RMI, SHERLOC/WATSON, Navcam, Hazcam, and CacheCam."
-  },
-  "phoenix_lander": {
-    "name": "Phoenix Lander",
-    "mission": "phx",
-    "type": "Mars lander",
-    "blurb": "Solar-powered Mars polar lander that operated in Vastitas Borealis in 2008 with the stereo SSI mast camera, robotic-arm RAC, and MECA Optical Microscope (OM)."
-  },
-  "psyche": {
-    "name": "Psyche",
-    "mission": "psyche",
-    "type": "Asteroid orbiter",
-    "blurb": "Solar-electric NASA spacecraft launched in 2023 to orbit asteroid 16 Psyche, carrying twin Multispectral Imagers."
-  },
-  "sojourner": {
-    "name": "Sojourner",
-    "mission": "mpf",
-    "type": "Mars rover",
-    "blurb": "First planetary rover on Mars (1997), a 10.6 kg six-wheeled rover that operated around the Mars Pathfinder lander with front monochrome stereo cameras and a rear color camera."
-  },
-  "spirit": {
-    "name": "Spirit (MER-A)",
-    "mission": "mer",
-    "type": "Mars rover",
-    "blurb": "Mars Exploration Rover that explored Gusev Crater and the Columbia Hills from 2004 to 2010, uncovering evidence of ancient hydrothermal silica and carbonate deposits."
-  },
-  "viking_lander_1": {
-    "name": "Viking Lander 1",
-    "mission": "vik",
-    "type": "Mars lander",
-    "blurb": "First spacecraft to successfully operate long-term on Mars (1976–1982 in Chryse Planitia), capturing panoramic surface imagery with twin facsimile cameras."
-  },
-  "viking_lander_2": {
-    "name": "Viking Lander 2",
-    "mission": "vik",
-    "type": "Mars lander",
-    "blurb": "NASA lander that operated in Utopia Planitia from 1976 to 1980, imaging frost-covered northern plains and conducting soil biology experiments."
-  },
-  "viking_orbiter_1": {
-    "name": "Viking Orbiter 1",
-    "mission": "vik",
-    "type": "Mars orbiter",
-    "blurb": "NASA Mars orbiter (1976–1980) that imaged landing sites, moons Phobos and Deimos, and global Martian geology with dual Visual Imaging Subsystem (VIS) vidicon cameras."
-  },
-  "viking_orbiter_2": {
-    "name": "Viking Orbiter 2",
-    "mission": "vik",
-    "type": "Mars orbiter",
-    "blurb": "NASA Mars orbiter (1976–1978) that operated in high-inclination orbit to image Mars's polar regions and northern plains with its dual VIS cameras."
-  },
-  "voyager_1": {
-    "name": "Voyager 1",
-    "mission": "vgr",
-    "type": "Outer planets probe",
-    "blurb": "NASA spacecraft launched in 1977 that flew past Jupiter (1979) and Saturn (1980), capturing iconic imagery of Io's volcanoes, Titan, and Saturn's rings before entering interstellar space."
-  },
-  "voyager_2": {
-    "name": "Voyager 2",
-    "mission": "vgr",
-    "type": "Outer planets probe",
-    "blurb": "Only spacecraft to visit all four giant planets—Jupiter (1979), Saturn (1981), Uranus (1986), and Neptune (1989)—imaging their atmospheres, rings, and moons."
-  }
+    "2001_mars_odyssey": {
+        "name": "2001 Mars Odyssey",
+        "mission": "ody",
+        "type": "Mars orbiter",
+        "blurb": "Launched in 2001, the 2001 Mars Odyssey spacecraft continues to orbit Mars, collect data, and relay data from surface spacecraft to Earth. Its science deck houses THEMIS, GRS, HEND, and NS alongside propulsion, solar power, and telecommunications modules.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.ody"
+    },
+    "artemis2": {
+        "name": "Orion (Artemis II)",
+        "mission": "artemis2",
+        "type": "Crewed spacecraft",
+        "blurb": "The Orion spacecraft (named Integrity by the Artemis II crew) is NASA's deep-space vehicle designed to carry up to four astronauts around the Moon. It consists of the U.S. Crew Module and European Service Module with life support, heat shield, propulsion, and deep-space navigation.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.artemis2_orion"
+    },
+    "cassini_orbiter": {
+        "name": "Cassini Orbiter",
+        "mission": "cas",
+        "type": "Saturn orbiter",
+        "blurb": "Part of the NASA/ESA Cassini-Huygens mission launched in 1997, the three-axis stabilized Cassini Orbiter entered Saturn orbit in 2004 and operated until September 2017. Powered by three RTGs and carrying 12 orbiter instruments, it studied Saturn, its rings, Titan, and its icy moons.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.co"
+    },
+    "chandrayaan_1": {
+        "name": "Chandrayaan-1",
+        "mission": "ch1",
+        "type": "Lunar orbiter",
+        "blurb": "Launched October 22, 2008 aboard a PSLV-C11, the Chandrayaan-1 Orbiter operated for 10 months in lunar polar orbit studying surface mineralogy and water-ice deposits. Key payloads included NASA's Moon Mineralogy Mapper (M3), the Terrain Mapping Camera (TMC), and Mini-SAR.",
+        "pdsLid": "urn:isro:isda:context:instrument_host:spacecraft.ch1_cho"
+    },
+    "clementine": {
+        "name": "Clementine",
+        "mission": "clem",
+        "type": "Lunar orbiter",
+        "blurb": "Launched in 1994 as a joint BMDO/NASA mission, Clementine 1 operated in lunar polar orbit carrying multispectral imaging cameras, a laser altimeter, and spectrometers to map the Moon's surface, mineral composition, topography, and polar regions.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.clem1"
+    },
+    "csms": {
+        "name": "Carl Sagan Memorial Station",
+        "mission": "mpf",
+        "type": "Mars lander",
+        "blurb": "The Mars Pathfinder surface lander (1997) delivered the Sojourner rover to Mars using an entry, descent, and landing system with a heatshield, parachute, retrorockets, and airbags. Powered by solar arrays, it communicated with Earth via the Deep Space Network.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mpfl",
+        "fullName": "Mars Pathfinder Lander"
+    },
+    "curiosity": {
+        "name": "Curiosity",
+        "mission": "msl",
+        "type": "Mars rover",
+        "blurb": "The Mars Science Laboratory (MSL) rover landed in Gale Crater in 2012 to assess past habitability, geology, and surface radiation. Its payload spans arm-mounted contact instruments (APXS, MAHLI), mast-mounted remote sensing (Mastcam, ChemCam), environmental sensors (MARDI, RAD, DAN, REMS), and internal labs (CheMin, SAM).",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.msl"
+    },
+    "firefly-bg1": {
+        "name": "Blue Ghost Mission 1",
+        "mission": "scalpss",
+        "type": "Commercial lunar lander",
+        "blurb": "The Blue Ghost is a commercial lunar lander by Firefly Aerospace designed to deliver payloads to the Moon with power and data for surface operations. Standing 2 m tall and 3.5 m wide with four shock-absorbing legs, it features solar power, batteries, and deep-space communications.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.clps_to_19d_bgl"
+    },
+    "galileo_orbiter": {
+        "name": "Galileo Orbiter",
+        "mission": "go",
+        "type": "Jupiter orbiter",
+        "blurb": "Launched October 18, 1989 aboard Space Shuttle Atlantis, the Galileo Orbiter flew past asteroids 951 Gaspra and 243 Ida before orbiting Jupiter from December 1995 to September 2003. Its cameras, spectrometers, and fields instruments studied Jupiter's atmosphere, magnetosphere, and moons.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.go"
+    },
+    "insight_lander": {
+        "name": "InSight Lander",
+        "mission": "nsyt",
+        "type": "Mars lander",
+        "blurb": "The InSight Mars Lander is part of a NASA Discovery mission that landed on Mars in November 2018 and conducted surface observations until December 2022. It carried cameras, an X-band transponder, and seismic and heat-flow instruments to investigate Mars's interior structure and tectonic activity.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.insight"
+    },
+    "juno": {
+        "name": "Juno",
+        "mission": "juno",
+        "type": "Jupiter orbiter",
+        "blurb": "Operated by NASA JPL, the Juno spacecraft launched August 5, 2011 and entered Jupiter orbit in July 2016. Carrying nine science instruments including JunoCam, MWR, JIRAM, MAG, and UVS, Juno explores below Jupiter's dense clouds to study the planet's origin, structure, atmosphere, magnetosphere, and moons.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.jno"
+    },
+    "lcross": {
+        "name": "LCROSS Shepherding Spacecraft",
+        "mission": "lcro",
+        "type": "Lunar impactor",
+        "blurb": "The Lunar Crater Observation and Sensing Satellite (LCROSS) spacecraft launched June 18, 2009 alongside LRO to analyze hydrogen at the Moon's polar regions. Its nine-instrument science payload consisted of visible and infrared cameras, a photometer, and spectrometers.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.lcross"
+    },
+    "lunar_orbiters": {
+        "name": "Lunar Orbiters 1\u20135",
+        "mission": "lo",
+        "type": "Lunar orbiter series",
+        "blurb": "Five NASA photographic reconnaissance orbiters (1966\u20131967) that exposed, developed, and radio-scanned high- and medium-resolution film frames of the lunar surface."
+    },
+    "lunar_reconnaissance_orbiter": {
+        "name": "Lunar Reconnaissance Orbiter",
+        "mission": "lro",
+        "type": "Lunar orbiter",
+        "blurb": "Launched in 2009 alongside LCROSS, the Lunar Reconnaissance Orbiter (LRO) operates in lunar polar orbit. Its science payload includes CRaTER, Diviner (DLRE), LAMP, LEND, LOLA, and LROC.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.lro"
+    },
+    "magellan": {
+        "name": "Magellan",
+        "mission": "mgn",
+        "type": "Venus orbiter",
+        "blurb": "The Magellan spacecraft, launched in 1989, mapped the surface of Venus from orbit until 1994. Its radar system operated in synthetic aperture radar (SAR), altimetry (ALT), and radiometry (RAD) modes using a high-gain antenna, forward equipment module, and solar-powered bus.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mgn"
+    },
+    "mars_global_surveyor": {
+        "name": "Mars Global Surveyor",
+        "mission": "mgs",
+        "type": "Mars orbiter",
+        "blurb": "Built by Lockheed Martin Astronautics, Mars Global Surveyor (MGS) carried an equipment module, propulsion module, solar arrays, high-gain antenna, and Mars Relay. Its science payload included MAG/ER, TES, MOLA, the Mars Orbiter Camera (MOC), and an Ultra-Stable Oscillator.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mgs"
+    },
+    "mars_reconnaissance_orbiter": {
+        "name": "Mars Reconnaissance Orbiter",
+        "mission": "mro",
+        "type": "Mars orbiter",
+        "blurb": "Launched in 2005, the Mars Reconnaissance Orbiter continues to collect images and data of Mars from orbit and relay data from surface spacecraft. Its science suite includes MARCI, MCS, HiRISE, CRISM, CTX, and SHARAD.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mro"
+    },
+    "messenger": {
+        "name": "MESSENGER",
+        "mission": "mess",
+        "type": "Mercury orbiter",
+        "blurb": "Launched August 3, 2004, the MESSENGER spacecraft became the first probe to orbit Mercury, operating in orbit for four years (one-year prime mission plus extensions) and relaying instrument and radio science data via NASA's Deep Space Network.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mess"
+    },
+    "opportunity": {
+        "name": "Opportunity (MER-B)",
+        "mission": "mer",
+        "type": "Mars rover",
+        "blurb": "The Mars Exploration Rover (MER) Opportunity is one of two identical solar-powered spacecraft launched in 2003 to different Mars landing sites. Its Athena Science Payload enabled soil and rock analysis with robotic-arm instruments and a panoramic camera.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mer1"
+    },
+    "perseverance": {
+        "name": "Perseverance",
+        "mission": "mars_2020",
+        "type": "Mars rover",
+        "blurb": "The Mars 2020 Perseverance rover landed in Jezero Crater on February 18, 2021 to search for signs of past habitable conditions and microbial life and drill samples for potential return. Its science payload includes Mastcam-Z, SuperCam, SHERLOC, WATSON, PIXL, MEDA, MOXIE, and RIMFAX.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mars2020"
+    },
+    "phoenix_lander": {
+        "name": "Phoenix Lander",
+        "mission": "phx",
+        "type": "Mars lander",
+        "blurb": "Refurbished from the canceled Mars 2000 Lander, the solar-powered Mars Phoenix Lander operated on Mars from May to November 2008. It collected scientific data with MECA, the Surface Stereo Imager (SSI), TEGA, the Robotic Arm Camera (RAC), and the MET station.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.phx"
+    },
+    "psyche": {
+        "name": "Psyche",
+        "mission": "psyche",
+        "type": "Asteroid orbiter",
+        "blurb": "The Psyche spacecraft features a 4.9 m \u00d7 2.2 m \u00d7 7.8 m main body and two five-panel solar arrays spanning 24.8 m \u00d7 7.3 m. Its payload includes three science instruments plus a Deep Space Optical Communications infrared laser technology demonstration.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.psyche"
+    },
+    "sojourner": {
+        "name": "Sojourner",
+        "mission": "mpf",
+        "type": "Mars rover",
+        "blurb": "The Microrover Flight Experiment (MFEX), also known as the Mars Pathfinder Rover or Sojourner, landed on Mars on July 4, 1997. The solar-powered six-wheeled rocker-bogie rover tested autonomous navigation, hazard avoidance, and wheel-soil interactions while imaging the terrain.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mpfr"
+    },
+    "spirit": {
+        "name": "Spirit (MER-A)",
+        "mission": "mer",
+        "type": "Mars rover",
+        "blurb": "The Mars Exploration Rover (MER) Spirit is one of two identical solar-powered spacecraft launched in 2003 to different Mars landing sites. Its Athena Science Payload enabled soil and rock analysis with robotic-arm instruments and a panoramic camera.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mer2"
+    },
+    "viking_lander_1": {
+        "name": "Viking Lander 1",
+        "mission": "vik",
+        "type": "Mars lander",
+        "blurb": "One of the first two spacecraft to operate long-term on Mars (continuing until 1982) and later renamed the Thomas A. Mutch Memorial Station. Powered by two RTGs, the hexagonal lander carried twin cameras, a surface sampler arm, meteorology boom, biology/chemistry labs, and a seismometer.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vl1"
+    },
+    "viking_lander_2": {
+        "name": "Viking Lander 2",
+        "mission": "vik",
+        "type": "Mars lander",
+        "blurb": "One of the first two spacecraft to operate long-term on Mars (continuing until 1980), identical to Viking Lander 1. Powered by two RTGs, the hexagonal lander carried twin cameras, a surface sampler arm, meteorology boom, biology/chemistry labs, and an active seismometer.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vl2"
+    },
+    "viking_orbiter_1": {
+        "name": "Viking Orbiter 1",
+        "mission": "vik",
+        "type": "Mars orbiter",
+        "blurb": "Derived from earlier Mariner designs, Viking Orbiter 1 was a solar-powered, three-axis stabilized spacecraft carrying three remote sensing investigations on its two-axis scan platform: the dual-camera Visual Imaging Subsystem (VIS), MAWD, and IRTM.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vo1"
+    },
+    "viking_orbiter_2": {
+        "name": "Viking Orbiter 2",
+        "mission": "vik",
+        "type": "Mars orbiter",
+        "blurb": "Derived from earlier Mariner designs, Viking Orbiter 2 was a solar-powered, three-axis stabilized spacecraft carrying three remote sensing investigations on its two-axis scan platform: the dual-camera Visual Imaging Subsystem (VIS), MAWD, and IRTM.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vo2"
+    },
+    "voyager_1": {
+        "name": "Voyager 1",
+        "mission": "vgr",
+        "type": "Outer planets probe",
+        "blurb": "One of two identical 815 kg JPL spacecraft built around a decagonal prism bus and powered by RTGs. Equipped with a high-gain antenna, digital tape recorder, remote sensing imagers, and in situ sensors for outer-planet and interstellar exploration.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vg1"
+    },
+    "voyager_2": {
+        "name": "Voyager 2",
+        "mission": "vgr",
+        "type": "Outer planets probe",
+        "blurb": "One of two identical 815 kg JPL spacecraft built around a decagonal prism bus and powered by RTGs. Equipped with a high-gain antenna, digital tape recorder, remote sensing imagers, and in situ sensors for outer-planet and interstellar exploration.",
+        "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.vg2"
+    }
 }
