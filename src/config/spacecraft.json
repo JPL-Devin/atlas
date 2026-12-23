@@ -44,7 +44,8 @@
         "type": "Mars lander",
         "blurb": "The Mars Pathfinder surface lander (1997) delivered the Sojourner rover to Mars using an entry, descent, and landing system with a heatshield, parachute, retrorockets, and airbags. Powered by solar arrays, it communicated with Earth via the Deep Space Network.",
         "pdsLid": "urn:nasa:pds:context:instrument_host:spacecraft.mpfl",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/instrument_host/spacecraft.mpfl_1.2.xml"
+        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/instrument_host/spacecraft.mpfl_1.2.xml",
+        "fullName": "Mars Pathfinder Lander"
     },
     "curiosity": {
         "name": "Curiosity",

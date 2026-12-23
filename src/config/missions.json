@@ -2,9 +2,10 @@
     "artemis2": {
         "name": "Artemis II",
         "type": "Crewed lunar flyby",
-        "blurb": "The Artemis II mission was the first crewed test mission under NASA's Artemis program. Four astronauts launched aboard the Orion spacecraft on the Space Launch System (SLS) rocket for a nearly 10-day voyage around the Moon, including opportunistic imaging around Earth, during lunar transit, and at Lunar Flyby.",
+        "blurb": "The Artemis II mission was the first crewed test mission under NASA's Artemis program. Four astronauts launched aboard the Orion spacecraft on the Space Launch System (SLS) rocket for a nearly 10-day voyage around the Moon, capturing imagery with vehicle, optical navigation, and crew handheld cameras.",
         "pdsLid": "urn:nasa:pds:context:investigation:mission.artemis2",
-        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.artemis2_1.0.xml"
+        "sourceUrl": "https://pds.nasa.gov/data/pds4/context-pds4/investigation/mission.artemis2_1.0.xml",
+        "preferCuratedBlurb": true
     },
     "cas": {
         "name": "Cassini-Huygens",
@@ -51,7 +52,7 @@
     "lo": {
         "name": "Lunar Orbiter",
         "type": "Lunar orbiter series",
-        "blurb": "Series of five NASA photographic orbiters (1966\u20131967) that mapped 99% of the Moon's surface on film to select Apollo landing sites, later digitized for PDS archival."
+        "blurb": "Series of five NASA photographic orbiters (1966\u20131967) that mapped 99% of the Moon's surface on film to select Apollo landing sites, later digitized for the PDS archive."
     },
     "lro": {
         "name": "Lunar Reconnaissance Orbiter",

@@ -39,13 +39,22 @@
     "blurb": "Summary table of Cassini RADAR altimetry height and backscatter measurements."
   },
   "BASEMAP MOSAIC": {
-    "name": "Basemap Mosaic",
-    "type": "Lunar mosaic",
-    "blurb": "Clementine global 750 nm albedo basemap mosaic of the Moon."
+    "default": {
+      "name": "Basemap Mosaic",
+      "type": "Map mosaic",
+      "blurb": "Map-projected basemap image mosaic compiled from multiple calibrated observations."
+    },
+    "byMission": {
+      "clem": {
+        "name": "Basemap Mosaic",
+        "type": "Lunar mosaic",
+        "blurb": "Clementine global 750 nm albedo basemap mosaic of the Moon."
+      }
+    }
   },
   "BAY": {
     "name": "BAY",
-    "blurb": "Bayer pattern (identical to “EDR” except for Bayer pattern extract).",
+    "blurb": "Bayer pattern (identical to \u201cEDR\u201d except for Bayer pattern extract).",
     "type": "EDR-like"
   },
   "BDR": {
@@ -55,10 +64,26 @@
     "blurb": "MESSENGER MDIS monochrome basemap tile of Mercury at 166 m/pixel."
   },
   "BIDR": {
-    "name": "BIDR",
-    "fullName": "Basic Image Data Record",
-    "type": "Cassini RADAR",
-    "blurb": "Map-projected synthetic aperture radar (SAR) backscatter image swath of Titan or icy satellites from Cassini RADAR."
+    "default": {
+      "name": "BIDR",
+      "fullName": "Basic Image Data Record",
+      "type": "Radar image",
+      "blurb": "Map-projected synthetic aperture radar (SAR) backscatter image swath."
+    },
+    "byMission": {
+      "cas": {
+        "name": "BIDR",
+        "fullName": "Basic Image Data Record",
+        "type": "Cassini RADAR",
+        "blurb": "Map-projected synthetic aperture radar (SAR) backscatter image swath of Titan or icy satellites from Cassini RADAR."
+      },
+      "mgn": {
+        "name": "BIDR",
+        "fullName": "Basic Image Data Record",
+        "type": "Magellan SAR",
+        "blurb": "Map-projected Magellan full-resolution or compressed synthetic aperture radar (F-BIDR/C-BIDR) image strip of Venus."
+      }
+    }
   },
   "BTR": {
     "name": "BTR",
@@ -72,19 +97,46 @@
     "blurb": "Radiometrically and/or geometrically calibrated image product."
   },
   "CALIBRATED IMAGE": {
-    "name": "Calibrated Image",
-    "type": "Calibrated",
-    "blurb": "Radiometrically calibrated spectral radiance image cube from Chandrayaan-1 M3 (Level 1B)."
+    "default": {
+      "name": "Calibrated Image",
+      "type": "Calibrated",
+      "blurb": "Radiometrically calibrated image or spectral image cube."
+    },
+    "byMission": {
+      "ch1": {
+        "name": "Calibrated Image",
+        "type": "Calibrated",
+        "blurb": "Radiometrically calibrated spectral radiance image cube from Chandrayaan-1 M3 (Level 1B)."
+      }
+    }
   },
   "CALIBRATED_IMAGE": {
-    "name": "CALIBRATED_IMAGE",
-    "type": "LCROSS calibrated",
-    "blurb": "Radiometrically calibrated image frame from an LCROSS visible or infrared camera."
+    "default": {
+      "name": "CALIBRATED_IMAGE",
+      "type": "Calibrated",
+      "blurb": "Radiometrically calibrated camera image frame."
+    },
+    "byMission": {
+      "lcro": {
+        "name": "CALIBRATED_IMAGE",
+        "type": "Calibrated",
+        "blurb": "Radiometrically calibrated image frame from an LCROSS visible or infrared camera."
+      }
+    }
   },
   "CALIBRATED_SPECTRUM": {
-    "name": "CALIBRATED_SPECTRUM",
-    "type": "LCROSS calibrated",
-    "blurb": "Radiometrically calibrated spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+    "default": {
+      "name": "CALIBRATED_SPECTRUM",
+      "type": "Calibrated",
+      "blurb": "Radiometrically calibrated spectrometer observation."
+    },
+    "byMission": {
+      "lcro": {
+        "name": "CALIBRATED_SPECTRUM",
+        "type": "Calibrated",
+        "blurb": "Radiometrically calibrated spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+      }
+    }
   },
   "CALIBRATION": {
     "name": "Calibration",
@@ -143,9 +195,18 @@
     "type": "Color"
   },
   "DATA": {
-    "name": "Data",
-    "type": "Science data",
-    "blurb": "Voyager science data product."
+    "default": {
+      "name": "Data",
+      "type": "Science data",
+      "blurb": "Science data product."
+    },
+    "byMission": {
+      "vgr": {
+        "name": "Data",
+        "type": "Science data",
+        "blurb": "Voyager science data product."
+      }
+    }
   },
   "DDR": {
     "name": "DDR",
@@ -164,15 +225,34 @@
     "type": "Correlation"
   },
   "DIM": {
-    "name": "DIM",
-    "fullName": "Digital Image Model",
-    "type": "Map mosaic",
-    "blurb": "Map-projected, radiometrically balanced digital image mosaic (Viking MDIM)."
+    "default": {
+      "name": "DIM",
+      "fullName": "Digital Image Model",
+      "type": "Map mosaic",
+      "blurb": "Map-projected, radiometrically balanced digital image mosaic."
+    },
+    "byMission": {
+      "vik": {
+        "name": "DIM",
+        "fullName": "Digital Image Model",
+        "type": "Map mosaic",
+        "blurb": "Map-projected, radiometrically balanced Viking Orbiter digital image mosaic (MDIM)."
+      }
+    }
   },
   "DIM MOSAIC": {
-    "name": "Dim Mosaic",
-    "type": "Lunar mosaic",
-    "blurb": "Clementine Digital Image Model mosaic of radiometrically calibrated, map-projected lunar frames."
+    "default": {
+      "name": "Dim Mosaic",
+      "type": "Map mosaic",
+      "blurb": "Digital Image Model mosaic of radiometrically calibrated, map-projected frames."
+    },
+    "byMission": {
+      "clem": {
+        "name": "Dim Mosaic",
+        "type": "Lunar mosaic",
+        "blurb": "Clementine Digital Image Model mosaic of radiometrically calibrated, map-projected lunar frames."
+      }
+    }
   },
   "DNF": {
     "name": "DNF",
@@ -309,9 +389,18 @@
     "fullName": "Fundamental Data Record"
   },
   "FIXED": {
-    "name": "Fixed",
-    "type": "Corrected",
-    "blurb": "Voyager image with telemetry or bit-error corrections applied."
+    "default": {
+      "name": "Fixed",
+      "type": "Corrected",
+      "blurb": "Image with telemetry or bit-error corrections applied."
+    },
+    "byMission": {
+      "vgr": {
+        "name": "Fixed",
+        "type": "Corrected",
+        "blurb": "Voyager image with telemetry or bit-error corrections applied."
+      }
+    }
   },
   "GDR": {
     "name": "GDR",
@@ -445,10 +534,26 @@
     "type": "Correlation"
   },
   "MIDR": {
-    "name": "MIDR",
-    "fullName": "Mosaicked Image Data Record",
-    "type": "Map mosaic",
-    "blurb": "Map-projected, radiometrically balanced radar (Magellan) or photographic (Lunar Orbiter) image mosaic."
+    "default": {
+      "name": "MIDR",
+      "fullName": "Mosaicked Image Data Record",
+      "type": "Map mosaic",
+      "blurb": "Map-projected, radiometrically balanced mosaicked image data record."
+    },
+    "byMission": {
+      "mgn": {
+        "name": "MIDR",
+        "fullName": "Mosaicked Image Data Record",
+        "type": "Map mosaic",
+        "blurb": "Map-projected, radiometrically balanced Magellan Venus SAR image mosaic."
+      },
+      "lo": {
+        "name": "MIDR",
+        "fullName": "Mosaicked Image Data Record",
+        "type": "Map mosaic",
+        "blurb": "Map-projected Lunar Orbiter photographic image mosaic."
+      }
+    }
   },
   "MIDR-CAL": {
     "name": "MIDR-CAL",
@@ -559,14 +664,23 @@
     "blurb": "Odyssey THEMIS reduced data record projected into polar stereographic coordinates."
   },
   "POLAR MOSAIC": {
-    "name": "Polar Mosaic",
-    "type": "Lunar mosaic",
-    "blurb": "Clementine polar-stereographic mosaic covering the lunar north or south polar region."
+    "default": {
+      "name": "Polar Mosaic",
+      "type": "Map mosaic",
+      "blurb": "Polar-stereographic mosaic covering a north or south polar region."
+    },
+    "byMission": {
+      "clem": {
+        "name": "Polar Mosaic",
+        "type": "Lunar mosaic",
+        "blurb": "Clementine polar-stereographic mosaic covering the lunar north or south polar region."
+      }
+    }
   },
   "PROCESSED": {
     "name": "Processed",
     "type": "Processed",
-    "blurb": "Processed image product generated from raw spacecraft imagery (e.g. color-balanced or calibrated Artemis II imagery)."
+    "blurb": "Processed image product generated from raw spacecraft imagery (e.g. color-balanced or calibrated)."
   },
   "RAD": {
     "name": "RAD",
@@ -594,19 +708,46 @@
     "blurb": "Unprocessed or minimally processed raw instrument image directly from spacecraft telemetry."
   },
   "RAW IMAGE": {
-    "name": "Raw Image",
-    "type": "Raw data",
-    "blurb": "Uncalibrated raw spectral image cube from Chandrayaan-1 M3 (Level 0)."
+    "default": {
+      "name": "Raw Image",
+      "type": "Raw data",
+      "blurb": "Uncalibrated raw image or spectral image cube (Level 0)."
+    },
+    "byMission": {
+      "ch1": {
+        "name": "Raw Image",
+        "type": "Raw data",
+        "blurb": "Uncalibrated raw spectral image cube from Chandrayaan-1 M3 (Level 0)."
+      }
+    }
   },
   "RAW_IMAGE": {
-    "name": "RAW_IMAGE",
-    "type": "LCROSS raw",
-    "blurb": "Uncalibrated raw image frame from an LCROSS visible or infrared camera."
+    "default": {
+      "name": "RAW_IMAGE",
+      "type": "Raw data",
+      "blurb": "Uncalibrated raw camera image frame."
+    },
+    "byMission": {
+      "lcro": {
+        "name": "RAW_IMAGE",
+        "type": "Raw data",
+        "blurb": "Uncalibrated raw image frame from an LCROSS visible or infrared camera."
+      }
+    }
   },
   "RAW_SPECTRUM": {
-    "name": "RAW_SPECTRUM",
-    "type": "LCROSS raw",
-    "blurb": "Uncalibrated raw spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+    "default": {
+      "name": "RAW_SPECTRUM",
+      "type": "Raw data",
+      "blurb": "Uncalibrated raw spectrometer observation."
+    },
+    "byMission": {
+      "lcro": {
+        "name": "RAW_SPECTRUM",
+        "type": "Raw data",
+        "blurb": "Uncalibrated raw spectrum from an LCROSS ultraviolet-visible or near-infrared spectrometer."
+      }
+    }
   },
   "RAY": {
     "name": "RAY",
@@ -625,14 +766,32 @@
     "blurb": "Calibrated, map-projected, or derived science data product generated from raw EDRs (Level 1B/2+)."
   },
   "RDR (MAPS)": {
-    "name": "RDR (Maps)",
-    "type": "Map product",
-    "blurb": "Map-projected Cassini reduced data record mosaic or regional map."
+    "default": {
+      "name": "RDR (Maps)",
+      "type": "Map product",
+      "blurb": "Map-projected reduced data record mosaic or regional map."
+    },
+    "byMission": {
+      "cas": {
+        "name": "RDR (Maps)",
+        "type": "Map product",
+        "blurb": "Map-projected Cassini reduced data record mosaic or regional map."
+      }
+    }
   },
   "REFLECTANCE IMAGE": {
-    "name": "Reflectance Image",
-    "type": "Reflectance",
-    "blurb": "Thermally and photometrically corrected surface reflectance image cube from Chandrayaan-1 M3 (Level 2)."
+    "default": {
+      "name": "Reflectance Image",
+      "type": "Reflectance",
+      "blurb": "Photometrically corrected surface reflectance image or spectral cube."
+    },
+    "byMission": {
+      "ch1": {
+        "name": "Reflectance Image",
+        "type": "Reflectance",
+        "blurb": "Thermally and photometrically corrected surface reflectance image cube from Chandrayaan-1 M3 (Level 2)."
+      }
+    }
   },
   "RGS": {
     "name": "RGS",
@@ -921,9 +1080,38 @@
     "type": "XYZ"
   },
   "XYZ": {
-    "name": "XYZ",
-    "blurb": "XYZ expressed in Site frame.",
-    "type": "XYZ"
+    "default": {
+      "name": "XYZ",
+      "type": "XYZ",
+      "blurb": "3D surface point coordinates (X, Y, Z) per pixel."
+    },
+    "byMission": {
+      "mer": {
+        "name": "XYZ",
+        "type": "XYZ",
+        "blurb": "XYZ 3D surface coordinates expressed in Site frame."
+      },
+      "msl": {
+        "name": "XYZ",
+        "type": "XYZ",
+        "blurb": "XYZ 3D surface coordinates expressed in Site frame."
+      },
+      "mars_2020": {
+        "name": "XYZ",
+        "type": "XYZ",
+        "blurb": "XYZ 3D surface coordinates expressed in Site frame."
+      },
+      "nsyt": {
+        "name": "XYZ",
+        "type": "XYZ",
+        "blurb": "XYZ 3D surface coordinates expressed in Site frame."
+      },
+      "phx": {
+        "name": "XYZ",
+        "type": "XYZ",
+        "blurb": "XYZ 3D surface coordinates expressed in Site frame."
+      }
+    }
   },
   "ZIH": {
     "byMission": {
