@@ -43,7 +43,11 @@
     min-width: 0;
 }
 
-.regex-composer { padding: 14px 16px 3px; border-bottom: 1px solid var(--regex-line); flex-shrink: 0; }
+.regex-composer {
+    padding: 14px max(16px, calc((100% - 1040px) / 2)) 3px;
+    border-bottom: 1px solid var(--regex-line);
+    flex-shrink: 0;
+}
 .regex-composer-head,
 .regex-results-head {
     display: flex;
@@ -58,7 +62,6 @@
 .regex-segment-fields {
     display: grid;
     grid-template-columns: auto minmax(0, .85fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr);
-    max-width: 1040px;
     gap: 12px;
     align-items: start;
     margin-block: 14px 4px;

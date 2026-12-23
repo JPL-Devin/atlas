@@ -288,29 +288,44 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     await expect(page.locator('.regex-composed code')).toContainText(':perseverance:/')
 })
 
-test('keeps URI fields compact on wide screens and stacked on mobile', async ({ page }) => {
+test('centers the composer on wide screens and keeps URI fields stacked on mobile', async ({ page }) => {
     await page.goto('/regex-search')
     const fields = page.locator('.regex-segment-fields')
     const standard = page.getByRole('combobox', { name: 'Standard' })
     const mission = page.getByRole('combobox', { name: 'Mission' })
     const outline = standard.locator('..').locator('fieldset')
     const remainingPath = page.getByLabel('Remaining path regex')
-    for (const [width, height] of [[3840, 2160], [2560, 1440]]) {
+    const editor = page.locator('.regex-editor')
+    const composerRow = page.locator('.regex-composer-head')
+    const submitRow = page.locator('.regex-submit-row')
+    const hint = page.locator('#regex-validation')
+    for (const [width, height] of [[3840, 2160], [2560, 1440], [1440, 900], [1000, 900]]) {
         await page.setViewportSize({ width, height })
-        expect((await fields.boundingBox()).width).toBeLessThanOrEqual(1040)
-        expect((await remainingPath.boundingBox()).width).toBeGreaterThan(1040)
+        const columnWidth = Math.min(width - 32, 1040)
+        for (const row of [composerRow, fields, editor, submitRow, hint]) {
+            const box = await row.boundingBox()
+            expect(box.width).toBe(columnWidth)
+            expect(box.x).toBe((width - columnWidth) / 2)
+        }
         expect((await standard.boundingBox()).y).toBe((await mission.boundingBox()).y)
     }
     await standard.focus()
     await expect(outline).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
     await expect(outline).toHaveCSS('border-top-width', '2px')
     await remainingPath.focus()
-    await expect(page.locator('.regex-editor')).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
+    await expect(editor).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
     await page.setViewportSize({ width: 390, height: 844 })
     const standardBox = await standard.boundingBox()
     const missionBox = await mission.boundingBox()
     expect(missionBox.x).toBe(standardBox.x)
     expect(missionBox.y).toBeGreaterThan(standardBox.y + standardBox.height)
+    expect((await editor.boundingBox()).width).toBe(370)
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await expect(editor.getByLabel('URI pattern (custom)')).toBeVisible()
+    expect((await editor.boundingBox()).width).toBe(1040)
+    expect((await editor.boundingBox()).x).toBe(200)
 })
 
 test('keeps the results card the same height while loading a filtered zero-hit search', async ({ page }) => {
