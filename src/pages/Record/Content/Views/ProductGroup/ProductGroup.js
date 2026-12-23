@@ -574,7 +574,9 @@ const ProductGroup = ({ recordData }) => {
     const availableGeometries = recordGroup?.availableGeometries || []
     const cartUris = useMemo(() => recordGroup?.cartUris || new Set(), [recordGroup?.cartUris])
 
+    const groupId = recordGroup?.groupId || null
     const defaultIncludeThumbnails = Boolean(currentItem?.isThumbnail)
+    const [trackedGroupId, setTrackedGroupId] = useState(groupId)
     const [search, setSearch] = useState('')
     const [eyeFilter, setEyeFilter] = useState('all')
     const [geomFilter, setGeomFilter] = useState('all')
@@ -582,6 +584,17 @@ const ProductGroup = ({ recordData }) => {
     const [includeThumbnails, setIncludeThumbnails] = useState(defaultIncludeThumbnails)
     const [selectedUris, setSelectedUris] = useState(() => new Set())
     const [expandedBuckets, setExpandedBuckets] = useState(() => new Set())
+
+    if (trackedGroupId !== groupId) {
+        setTrackedGroupId(groupId)
+        setSearch('')
+        setEyeFilter('all')
+        setGeomFilter('all')
+        setCategoryFilter('all')
+        setIncludeThumbnails(defaultIncludeThumbnails)
+        setSelectedUris(new Set())
+        setExpandedBuckets(new Set())
+    }
 
     const hasActiveFilters = Boolean(
         search.trim() ||
@@ -1386,8 +1399,8 @@ const ProductGroup = ({ recordData }) => {
                     <div className={c.footer} aria-label="group cart actions">
                         <div className={c.footerLeft}>
                             <span>
-                                {selectedUris.size > 0
-                                    ? `${selectedUris.size} selected`
+                                {selectedItems.length > 0
+                                    ? `${selectedItems.length} selected`
                                     : 'Select products to stage for cart'}
                             </span>
                             <Button
@@ -1398,7 +1411,7 @@ const ProductGroup = ({ recordData }) => {
                             >
                                 Select visible ({visibleDisplayedItems.length})
                             </Button>
-                            {selectedUris.size > 0 && (
+                            {selectedItems.length > 0 && (
                                 <Button
                                     size="small"
                                     className={c.footerAction}
