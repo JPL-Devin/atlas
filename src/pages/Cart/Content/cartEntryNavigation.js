@@ -1,4 +1,7 @@
-import { ES_PATHS } from '../../../core/constants'
+import { ES_PATHS, HASH_PATHS } from '../../../core/constants'
+import { getPublicUrl } from '../../../core/runtimeConfig'
+import { removeComments } from '../../../core/utils'
+import { getSearchURL } from '../../Search/Panels/FiltersPanel/subcomponents/FilterList/FilterList'
 
 const legacyFacets = ['mission', 'instrument', 'spacecraft', 'target', 'product_type']
 
@@ -53,4 +56,23 @@ export function savedCartRegex(query) {
         caseSensitive: !regexp.case_insensitive,
         includeDirectories: !must.some((clause) => clause?.match?.['archive.fs_type'] === 'file'),
     }
+}
+
+export function savedCartSearchUrl(search) {
+    if (!search) {return null}
+    const base = getPublicUrl()
+    if (typeof search.advanced === 'string') {
+        const cleaned = removeComments(search.advanced)
+        return `${base}${HASH_PATHS.search}${cleaned ? `?_adv=${encodeURIComponent(cleaned)}` : ''}`
+    }
+    if (search.filters) {
+        return `${base}${getSearchURL(search.filters)}`
+    }
+    if (search.query) {
+        const qs = Object.entries(search.query)
+            .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+            .join('&')
+        return `${base}${HASH_PATHS.search}${qs ? `?${qs}` : ''}`
+    }
+    return `${base}${HASH_PATHS.search}`
 }

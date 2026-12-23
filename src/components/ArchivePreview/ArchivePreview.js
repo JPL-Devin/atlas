@@ -18,9 +18,12 @@ import {
     VIDEO_PREVIEW_EXTENSIONS,
     AUDIO_PREVIEW_EXTENSIONS,
 } from '../../core/constants'
+import { getSharedMissionKey } from '../../config/recordDetail'
+import { getAppInstanceKey } from '../../core/appConfig'
 import { setInitialVolume } from '../../core/media'
-import ContextMenu, { useContextMenu } from '../ContextMenu/ContextMenu'
+import ContextMenu, { isNewTabClick, useContextMenu } from '../ContextMenu/ContextMenu'
 
+import { InstrumentCard } from '../InstrumentBlurb/InstrumentBlurb'
 import ProductIcons from '../ProductIcons/ProductIcons'
 import SisResources from '../SisResources/SisResources'
 
@@ -510,13 +513,9 @@ const ButtonBar = ({ preview, viewProps, onDownload, onAdd, showUnavailableActio
                         aria-label="open"
                         startIcon={<LaunchIcon fontSize="small" />}
                         disabled={!canOpen}
-                        onClick={() => {
-                            if (preview.uri)
-                                window.open(
-                                    getPDSUrl(preview.uri, getIn(preview, ES_PATHS.release_id)),
-                                    '_blank'
-                                )
-                        }}
+                        href={canOpen ? getPDSUrl(preview.uri, getIn(preview, ES_PATHS.release_id)) : undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
                     >
                         Open
                     </Button>
@@ -565,6 +564,7 @@ const ArchivePreview = ({
     versions = [],
     activeVersion = null,
     onVersionChange,
+    onOpenVersionInNewTab,
     isMobile,
     onClose,
     closeLabel = 'back',
@@ -620,8 +620,20 @@ const ArchivePreview = ({
         )
     }
 
-    const openPDS = (uri, size) => {
-        if (uri) window.open(getPDSUrl(uri, release_id, size), '_blank')
+    const openVersionInNewTab = (event, uri) => {
+        if (!onOpenVersionInNewTab || !isNewTabClick(event)) {return false}
+        event.preventDefault()
+        event.stopPropagation()
+        onOpenVersionInNewTab(uri)
+        return true
+    }
+    const latestVersionHandlers = {
+        onClick: (event) => {
+            if (!openVersionInNewTab(event, versions[0].uri)) {onVersionChange(versions[0].uri)}
+        },
+        onAuxClick: (event) => {
+            if (event.button === 1) {openVersionInNewTab(event, versions[0].uri)}
+        },
     }
 
     // Matches the record Overview's Files card: badge, name + extension, path, actions.
@@ -656,7 +668,9 @@ const ArchivePreview = ({
                     className={c.fileOpen}
                     aria-label={`open ${filename}`}
                     size="small"
-                    onClick={() => openPDS(uri, size)}
+                    href={getPDSUrl(uri, release_id, size)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                 >
                     <OpenInNewIcon />
                 </IconButton>
@@ -695,7 +709,7 @@ const ArchivePreview = ({
                         <div
                             className={c.headerBanner}
                             aria-label="go to latest version"
-                            onClick={() => onVersionChange(versions[0].uri)}
+                            {...latestVersionHandlers}
                         >
                             <div>
                                 <WarningIcon fontSize="small" />
@@ -727,7 +741,7 @@ const ArchivePreview = ({
                         <div
                             className={c.headerBanner}
                             aria-label="go to latest version"
-                            onClick={() => onVersionChange(versions[0].uri)}
+                            {...latestVersionHandlers}
                         >
                             <div>
                                 <WarningIcon fontSize="small" />
@@ -850,7 +864,9 @@ const ArchivePreview = ({
                                                 size="small"
                                                 variant="outlined"
                                                 endIcon={<LaunchIcon className={c.buttonIcon} />}
-                                                onClick={() => openPDS(browseUri, size)}
+                                                href={getPDSUrl(browseUri, release_id, size)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                             >
                                                 {label}
                                             </Button>
@@ -908,6 +924,10 @@ const ArchivePreview = ({
                                                                         }
                                                                         key={idx}
                                                                         value={idx}
+                                                                        onClickCapture={(event) => openVersionInNewTab(event, v.uri)}
+                                                                        onAuxClick={(event) => {
+                                                                            if (event.button === 1) {openVersionInNewTab(event, v.uri)}
+                                                                        }}
                                                                     >
                                                                         <div>{v.version}</div>
                                                                     </MenuItem>
@@ -939,6 +959,11 @@ const ArchivePreview = ({
                         </div>
                     </div>
 
+                    <InstrumentCard
+                        mission={getSharedMissionKey(mission, getAppInstanceKey())}
+                        instruments={getIn(related, 'gather.common.instrument') || preview.instrument}
+                        headingClassName={c.heading}
+                    />
                     <SisResources
                         mission={mission}
                         instruments={preview.instrument}

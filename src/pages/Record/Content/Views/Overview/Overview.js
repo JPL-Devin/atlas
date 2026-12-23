@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 
@@ -31,6 +31,11 @@ import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined'
 import GridOnOutlinedIcon from '@mui/icons-material/GridOnOutlined'
 
 import {
+    isNewTabClick,
+    openRecordInNewTab,
+} from '../../../../../components/ContextMenu/ContextMenu'
+
+import {
     copyToClipboard,
     getIn,
     getPDSUrl,
@@ -44,6 +49,18 @@ import {
 import { streamDownloadFile } from '../../../../../core/downloaders/ZipStream.js'
 import { HASH_PATHS, ES_PATHS } from '../../../../../core/constants.js'
 import { getAppConfig, getAppInstanceKey } from '../../../../../core/appConfig.js'
+import { getSharedMissionKey } from '../../../../../config/recordDetail'
+import {
+    getInstrumentInfo,
+    getInstrumentsForRecord,
+    getMissionBlurb,
+    getSpacecraftBlurb,
+    getProductTypeBlurbs,
+    getKindBlurb,
+    getObjectTypeBlurb,
+    getTargetBlurbs,
+} from '../../../../../core/blurbs.js'
+import { InstrumentTooltip } from '../../../../../components/InstrumentBlurb/InstrumentBlurb.js'
 import {
     parseRecordFilename,
     readProductType,
@@ -726,7 +743,9 @@ const matches = (row, filter) =>
 const Overview = (props) => {
     const { recordData, versions, activeVersion, loading } = props
     const c = useStyles()
+    const location = useLocation()
     const navigate = useNavigate()
+    const skipVersionChangeRef = useRef(false)
     const dispatch = useDispatch()
     const theme = useTheme()
     const isNarrow = useMediaQuery(theme.breakpoints.down('md'))
@@ -767,6 +786,99 @@ const Overview = (props) => {
     const productTypeColor = productType == null ? null : LIGHT_COLORS[productType.color]
     const isProductType = (value) => productType != null && value === productType.code
 
+    const firstValue = (value) => (Array.isArray(value) ? value[0] : value)
+    const recordMission = getSharedMissionKey(
+        firstValue(getIn(recordData, ES_PATHS.mission)),
+        getAppInstanceKey()
+    )
+    const rawSpacecraft = firstValue(getIn(recordData, 'gather.common.spacecraft'))
+    const rawTarget = getIn(recordData, ES_PATHS.target)
+    const rawProductType = firstValue(getIn(recordData, 'gather.common.product_type'))
+    const rawKind = firstValue(getIn(recordData, 'gather.common.kind'))
+    const rawObjectType = firstValue(getIn(recordData, 'gather.common.object_type'))
+    const rawInstrument = getIn(recordData, ES_PATHS.instrument)
+    const rawInstrumentName = getIn(recordData, 'gather.common.instrument_name')
+    const recordInstruments = getInstrumentsForRecord(recordMission, rawInstrument)
+    const primaryInstrumentInfo = recordInstruments[0] || null
+    const getInstrumentTooltipInfo = (value, isInstrumentField = false) => {
+        if (value == null) {
+            return null
+        }
+        const direct = getInstrumentInfo(recordMission, value)
+        if (direct) {
+            return direct
+        }
+        if (
+            primaryInstrumentInfo &&
+            (isInstrumentField ||
+                (rawInstrumentName != null && String(value) === String(rawInstrumentName)))
+        ) {
+            return primaryInstrumentInfo
+        }
+        return null
+    }
+
+    const missionFilter = recordMission ? [recordMission] : null
+    const getFieldTooltipInfo = (label, value) => {
+        if (value == null) {
+            return null
+        }
+        switch (label) {
+            case 'Instrument':
+                return getInstrumentTooltipInfo(value, true)
+            case 'Mission':
+                return getMissionBlurb(recordMission) || getMissionBlurb(value)
+            case 'Spacecraft':
+                return getSpacecraftBlurb(value) || getSpacecraftBlurb(rawSpacecraft)
+            case 'Product type': {
+                const matches = getProductTypeBlurbs(value, missionFilter)
+                if (matches.length > 0) {
+                    return matches[0]
+                }
+                const rawMatches = getProductTypeBlurbs(rawProductType, missionFilter)
+                return rawMatches[0] || null
+            }
+            case 'Target': {
+                const directTargets = getTargetBlurbs(value)
+                if (directTargets.length > 0) {
+                    return directTargets
+                }
+                const rawTargets = getTargetBlurbs(rawTarget)
+                return rawTargets.length > 0 ? rawTargets : null
+            }
+            case 'Kind':
+                return getKindBlurb(value) || getKindBlurb(rawKind)
+            case 'Object type':
+                return getObjectTypeBlurb(value) || getObjectTypeBlurb(rawObjectType)
+            default:
+                return null
+        }
+    }
+
+    const getChipTooltipInfo = (chip) => {
+        const inst = getInstrumentTooltipInfo(chip)
+        if (inst) {
+            return inst
+        }
+        const targets = getTargetBlurbs(chip)
+        if (targets.length > 0) {
+            return targets
+        }
+        const spacecraft = getSpacecraftBlurb(chip)
+        if (spacecraft) {
+            return spacecraft
+        }
+        const mission = getMissionBlurb(chip)
+        if (mission) {
+            return mission
+        }
+        const productTypeMatches = getProductTypeBlurbs(chip, missionFilter)
+        if (productTypeMatches.length > 0) {
+            return productTypeMatches[0]
+        }
+        return null
+    }
+
     // Only confident classifications are worth a chip, best confidence first.
     const mlChips = []
     const classifications = getIn(recordData, ES_PATHS.ml_classifications, [])
@@ -788,6 +900,7 @@ const Overview = (props) => {
     const renderTileHalf = (part, paired = false) => {
         const Icon = tileIcons[part.icon]
         const explained = isProductType(part.value)
+        const blurbInfo = !explained ? getFieldTooltipInfo(part.label, part.value) : null
         return (
             <div className={`${c.tileHalf} ${paired ? c.tileHalfPaired : ''}`}>
                 <div className={c.tileLabel}>
@@ -805,6 +918,10 @@ const Overview = (props) => {
                             {part.value}
                         </div>
                     </Tooltip>
+                ) : blurbInfo ? (
+                    <InstrumentTooltip infos={blurbInfo} placement="top">
+                        <div className={`${c.tileValue} ${c.explained}`}>{part.value}</div>
+                    </InstrumentTooltip>
                 ) : (
                     <div className={c.tileValue} title={part.value}>
                         {part.value}
@@ -838,22 +955,60 @@ const Overview = (props) => {
                                   }
                                   displayEmpty
                                   onChange={(e) => {
-                                      // Replace, so File Explorer's `back=page` still points at File Explorer.
-                                      const backToPage =
-                                          new URLSearchParams(window.location.search).get(
-                                              'back'
-                                          ) === 'page'
+                                      if (skipVersionChangeRef.current) {
+                                          skipVersionChangeRef.current = false
+                                          return
+                                      }
+                                      // Replace so Back still points to the originating page.
+                                      const params = new URLSearchParams(window.location.search)
+                                      const backToPage = params.get('back') === 'page'
+                                      const currentUri = params.get('uri')
+                                      const nextState = location.state
+                                          ? {
+                                                ...location.state,
+                                                ...(location.state.recordSource === 'search'
+                                                    ? {
+                                                          searchHitUri:
+                                                              location.state.searchHitUri ||
+                                                              currentUri,
+                                                      }
+                                                    : {}),
+                                            }
+                                          : location.state
                                       navigate(
                                           `${HASH_PATHS.record}?uri=${versions[e.target.value].uri}${
                                               backToPage ? '&back=page' : ''
                                           }`,
-                                          { replace: backToPage }
+                                          {
+                                              replace:
+                                                  backToPage ||
+                                                  Boolean(location.state?.recordSource),
+                                              state: nextState,
+                                          }
                                       )
                                   }}
                                   value={activeVersion == null ? '' : activeVersion}
                               >
                                   {versions.map((v, idx) => (
-                                      <MenuItem key={idx} value={idx}>
+                                      <MenuItem
+                                          key={idx}
+                                          value={idx}
+                                          onClick={(e) => {
+                                              if (isNewTabClick(e)) {
+                                                  skipVersionChangeRef.current = true
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                          onAuxClick={(e) => {
+                                              if (e.button === 1) {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  openRecordInNewTab(v.uri)
+                                              }
+                                          }}
+                                      >
                                           {v.versionRaw}
                                       </MenuItem>
                                   ))}
@@ -889,25 +1044,41 @@ const Overview = (props) => {
         dispatch(setSnackBarText(message, 'success'))
     }
 
-    const renderRow = (row, idx) => (
-        <div className={c.row} key={idx}>
-            <div className={c.rowLabel}>{row.label}</div>
-            <div className={c.rowValue}>
-                {row.value}
-                {row.node}
-                <Tooltip title="Copy value" arrow>
-                    <IconButton
-                        className={c.rowCopy}
-                        aria-label={`copy ${row.label}`}
-                        size="small"
-                        onClick={() => copy(row.value, 'Copied value to clipboard!')}
-                    >
-                        <ContentCopyIcon />
-                    </IconButton>
-                </Tooltip>
+    const renderRow = (row, idx) => {
+        const explainedProductType = row.label === 'Product type' && isProductType(row.value)
+        const rowBlurb = !explainedProductType ? getFieldTooltipInfo(row.label, row.value) : null
+        return (
+            <div className={c.row} key={idx}>
+                <div className={c.rowLabel}>{row.label}</div>
+                <div className={c.rowValue}>
+                    {explainedProductType ? (
+                        <Tooltip title={productTypeTitle} arrow>
+                            <span className={c.explained} style={{ color: productTypeColor }}>
+                                {row.value}
+                            </span>
+                        </Tooltip>
+                    ) : rowBlurb ? (
+                        <InstrumentTooltip infos={rowBlurb} placement="top">
+                            <span className={c.explained}>{row.value}</span>
+                        </InstrumentTooltip>
+                    ) : (
+                        row.value
+                    )}
+                    {row.node}
+                    <Tooltip title="Copy value" arrow>
+                        <IconButton
+                            className={c.rowCopy}
+                            aria-label={`copy ${row.label}`}
+                            size="small"
+                            onClick={() => copy(row.value, 'Copied value to clipboard!')}
+                        >
+                            <ContentCopyIcon />
+                        </IconButton>
+                    </Tooltip>
+                </div>
             </div>
-        </div>
-    )
+        )
+    }
 
     // One card per downloadable product: source plus its related assets.
     const renderFiles = () => {
@@ -1036,22 +1207,39 @@ const Overview = (props) => {
                     {caption != null && <div className={c.captionText}>{caption}</div>}
                     {(presentation.captionChips.length > 0 || mlChips.length > 0) && (
                         <div className={c.captionChips}>
-                            {presentation.captionChips.map((chip, idx) =>
-                                isProductType(chip) ? (
-                                    <Tooltip title={productTypeTitle} arrow key={idx}>
-                                        <span
-                                            className={`${c.chip} ${c.chipExplained}`}
-                                            style={{ color: productTypeColor }}
+                            {presentation.captionChips.map((chip, idx) => {
+                                if (isProductType(chip)) {
+                                    return (
+                                        <Tooltip title={productTypeTitle} arrow key={idx}>
+                                            <span
+                                                className={`${c.chip} ${c.chipExplained}`}
+                                                style={{ color: productTypeColor }}
+                                            >
+                                                {chip}
+                                            </span>
+                                        </Tooltip>
+                                    )
+                                }
+                                const chipBlurb = getChipTooltipInfo(chip)
+                                if (chipBlurb) {
+                                    return (
+                                        <InstrumentTooltip
+                                            infos={chipBlurb}
+                                            placement="top"
+                                            key={idx}
                                         >
-                                            {chip}
-                                        </span>
-                                    </Tooltip>
-                                ) : (
+                                            <span className={`${c.chip} ${c.chipExplained}`}>
+                                                {chip}
+                                            </span>
+                                        </InstrumentTooltip>
+                                    )
+                                }
+                                return (
                                     <span className={c.chip} key={idx}>
                                         {chip}
                                     </span>
                                 )
-                            )}
+                            })}
                             {mlChips.length > 0 && (
                                 <div className={c.mlChips}>
                                     {mlChips.map((chip) => (
@@ -1146,8 +1334,8 @@ const Overview = (props) => {
                 extraActions={!isNarrow ? <LabelActions recordData={recordData} /> : null}
             />
             {isLoading ? (
-                renderSkeleton()
-            ) : (
+                    renderSkeleton()
+                ) : (
                 <>
                     <div className={c.metadataScroll}>
                         {renderCaptionCard()}

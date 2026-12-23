@@ -1,12 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useLocation } from 'react-router-dom'
-import PropTypes from 'prop-types'
 import axios from 'axios'
 
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 
 import { searchRecordByURI, setRecordData } from '../../core/redux/actions/actions'
@@ -14,9 +10,11 @@ import { ES_PATHS, domain, endpoints } from '../../core/constants'
 import { getIn, getHeader } from '../../core/utils'
 import { getAppConfig } from '../../core/appConfig'
 import { getVersionQuery, getVersionOptions } from '../../core/recordVersions'
+import { getResultHitUri } from '../../core/recordResultNav'
 
 import Content from './Content/Content'
-import Footer from './Footer/Footer'
+import { RecordResultNavProvider } from './Content/ResultNav/ResultNavContext'
+import { RecordGroupProvider } from './Content/Group/RecordGroupContext'
 
 const useStyles = makeStyles((theme) => ({
     Record: {
@@ -26,9 +24,7 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
-const Record = (props) => {
-    const { width } = props
-
+const Record = () => {
     useEffect(() => {
         document.title = `${getAppConfig().appTitle} - Record | PDS-IMG`
     }, [])
@@ -45,9 +41,26 @@ const Record = (props) => {
     const recordData = useSelector((state) => {
         return state.get('recordData')
     }).toJS()
+    const results = useSelector((state) => state.get('results'))
+
+    const uri = useMemo(() => new URLSearchParams(location.search).get('uri'), [location.search])
+
+    const previewRecord = useMemo(() => {
+        if (!uri || !Array.isArray(results)) {
+            return null
+        }
+        const hit = results.find((h) => getResultHitUri(h) === uri)
+        return hit?._source || null
+    }, [uri, results])
+
+    const recordMatchesUri =
+        !uri ||
+        getIn(recordData, ES_PATHS.source) === uri ||
+        getIn(recordData, ES_PATHS.uri) === uri
+    const transitioning = loading && !recordMatchesUri
+    const effectiveRecordData = transitioning ? previewRecord || {} : recordData
 
     useEffect(() => {
-        if (Object.keys(recordData).length === 0) dispatch(searchRecordByURI())
         // On unmount
         return () => {
             dispatch(setRecordData({}))
@@ -56,13 +69,21 @@ const Record = (props) => {
 
     // `uri` lives in the query string, so the record refetches when it changes.
     useEffect(() => {
+        let cancelled = false
         setLoading(true)
-        Promise.resolve(dispatch(searchRecordByURI())).then(() => setLoading(false))
-    }, [location.search])
+        Promise.resolve(dispatch(searchRecordByURI(uri))).then(() => {
+            if (!cancelled) {
+                setLoading(false)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [uri])
 
     // Query for different product versions
     useEffect(() => {
-        let cancelled = false
+        const controller = new AbortController()
         setVersions([])
         setActiveVersion(null)
         const pds_standard = getIn(recordData, ES_PATHS.pds_standard)
@@ -73,9 +94,12 @@ const Record = (props) => {
             const dsl = getVersionQuery(lidvid, recordData.uri)
             if (dsl) {
                 axios
-                    .post(`${domain}${endpoints.search}`, dsl, getHeader())
+                    .post(`${domain}${endpoints.search}`, dsl, {
+                        ...getHeader(),
+                        signal: controller.signal,
+                    })
                     .then((response) => {
-                        if (cancelled) {
+                        if (controller.signal.aborted) {
                             return
                         }
                         const nextVersions = getVersionOptions(
@@ -89,28 +113,37 @@ const Record = (props) => {
                         )
                         setVersions(nextVersions)
                     })
-                    .catch(() => {
-                        if (!cancelled) {
-                            setVersions([])
-                            setActiveVersion(null)
+                    .catch((err) => {
+                        if (
+                            controller.signal.aborted ||
+                            axios.isCancel?.(err) ||
+                            err?.name === 'CanceledError'
+                        ) {
+                            return
                         }
+                        setVersions([])
+                        setActiveVersion(null)
                     })
             }
         }
         return () => {
-            cancelled = true
+            controller.abort()
         }
     }, [JSON.stringify(recordData)])
 
     return (
         <div className={c.Record}>
-            <Content
-                recordData={recordData}
-                versions={versions}
-                activeVersion={activeVersion}
-                loading={loading}
-            />
-            {/*<Footer />*/}
+            <RecordResultNavProvider>
+                <RecordGroupProvider recordData={effectiveRecordData}>
+                    <Content
+                        recordData={effectiveRecordData}
+                        versions={versions}
+                        activeVersion={activeVersion}
+                        loading={loading}
+                        transitioning={transitioning}
+                    />
+                </RecordGroupProvider>
+            </RecordResultNavProvider>
         </div>
     )
 }

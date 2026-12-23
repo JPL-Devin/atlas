@@ -13,6 +13,7 @@ import {
     URL_SORT_PARAMS,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
+import { getCachedRecord, setCachedRecord } from '../../recordCache'
 import { folderDownloadQuery } from '../../downloaders/archiveLayout'
 import {
     buildGeoBoundsQuery,
@@ -49,6 +50,7 @@ let pendingCachedReplay = null
 // Everything but `from`, so in-flight page loads of the current search still apply
 let currentSearchSignature = null
 let resultsAbortController = null
+let recordAbortController = null
 const getSearchSignature = (dsl) => JSON.stringify({ ...dsl, from: undefined })
 
 const getCachedSearch = (key) => {
@@ -131,6 +133,7 @@ let flatActions = [
     'SET_LABEL_DATA',
     'SET_RECORD_VIEW_TAB',
     'SET_RECORD_FILENAME_PART',
+    'SET_LAST_VIEWED_RECORD_URI',
 
     // ================= FILE-EXPLORER RELATED =================
     'ADD_FILEX_COLUMN',
@@ -1369,6 +1372,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
             ES_PATHS.target.join('.'),
             ES_PATHS.instrument.join('.'),
             ES_PATHS.product_type.join('.'),
+            ES_PATHS.group_id.join('.'),
             ES_PATHS.start_time.join('.'),
             ES_PATHS.ml_classifications.join('.'),
             ES_PATHS.ml_novelty_score.join('.'),
@@ -1496,6 +1500,15 @@ export const searchRecordByURI = (uri) => {
             const urlParams = new URLSearchParams(window.location.search)
             uri = urlParams.get('uri')
         }
+
+        const cached = getCachedRecord(uri)
+        if (cached) {
+            recordAbortController?.abort()
+            recordAbortController = null
+            dispatch(setRecordData(cached))
+            return Promise.resolve(cached)
+        }
+
         // Make query
         const query = {
             bool: {
@@ -1517,15 +1530,28 @@ export const searchRecordByURI = (uri) => {
             size: 1,
         }
 
+        recordAbortController?.abort()
+        recordAbortController = new AbortController()
+        const { signal } = recordAbortController
+
         // Returned so callers can tell a pending record from an unresolvable one.
         return axios
-            .post(`${domain}${endpoints.search}`, dsl, getHeader())
+            .post(`${domain}${endpoints.search}`, dsl, { ...getHeader(), signal })
             .then((response) => {
+                if (signal.aborted) {
+                    return
+                }
                 const newRecordData = getIn(response, ['data', 'hits', 'hits', 0, '_source'], {})
 
+                if (Object.keys(newRecordData).length > 0) {
+                    setCachedRecord(uri, newRecordData)
+                }
                 dispatch(setRecordData(newRecordData))
             })
             .catch((err) => {
+                if (signal.aborted || axios.isCancel?.(err) || err?.name === 'CanceledError') {
+                    return
+                }
                 console.error('searchRecordByURI - DSL Error')
                 console.dir(err)
             })
@@ -1833,6 +1859,15 @@ export const setRecordData = (recordData) => {
     }
 }
 
+export const setLastViewedRecordUri = (uri) => {
+    return {
+        type: ACTIONS.SET_LAST_VIEWED_RECORD_URI,
+        payload: {
+            uri: uri || null,
+        },
+    }
+}
+
 /**
  * sets the label for the record page
  *
@@ -2092,6 +2127,7 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                             function add(pathId) {
                                 const key = splitPath[pathId]
                                 const isFinalFile = key.includes('.') && key[key.length - 1] === '-'
+                                const isFinalItem = pathId + 1 === splitPath.length
                                 let lastMatch = rawPath.lastIndexOf(
                                     `/${key}${isFinalFile ? '' : '/'}`
                                 )
@@ -2107,8 +2143,8 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                                             active: {
                                                 key: isFinalFile ? key.slice(0, -1) : key,
                                                 uri: isFinalFile ? uri.slice(0, -1) : uri,
-                                                fs_type: isFinalFile ? 'file' : null,
-                                                _needsData: isFinalFile,
+                                                fs_type: isFinalFile ? 'file' : 'directory',
+                                                _needsData: isFinalItem,
                                             },
                                         },
                                         isFinalFile
@@ -2541,6 +2577,7 @@ export const goToFilexURI = (uri) => {
             const key = splitPath[pathId]
             const uri = uriPrefix + rawPath.substring(0, rawPath.lastIndexOf(key) + key.length)
             const isFinalFile = key.includes('.') && key[key.length - 1] === '-'
+            const isFinalItem = pathId + 1 === splitPath.length
             // || rawPathFinal === key
 
             dispatch(
@@ -2550,8 +2587,8 @@ export const goToFilexURI = (uri) => {
                         active: {
                             key: isFinalFile ? key.slice(0, -1) : key,
                             uri: isFinalFile ? uri.slice(0, -1) : uri,
-                            fs_type: isFinalFile ? 'file' : null,
-                            _needsData: isFinalFile,
+                            fs_type: isFinalFile ? 'file' : 'directory',
+                            _needsData: isFinalItem,
                         },
                     },
                     isFinalFile

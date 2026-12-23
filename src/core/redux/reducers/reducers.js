@@ -48,6 +48,7 @@ const reducerFuncs = {
     SET_LABEL_DATA: setLabelData,
     SET_RECORD_VIEW_TAB: setRecordViewTab,
     SET_RECORD_FILENAME_PART: setRecordFilenamePart,
+    SET_LAST_VIEWED_RECORD_URI: setLastViewedRecordUri,
 
     // ================= FILE-EXPLORER RELATED =================
     ADD_FILEX_COLUMN: addFilexColumn,
@@ -417,15 +418,18 @@ function addResults(state, payload) {
  * @return {Object} new state
  */
 function clearResults(state, payload) {
-    return state.setIn(['results'], []).setIn(
-        ['resultsPaging'],
-        fromJS({
-            page: 0,
-            activePages: [],
-            resultsPerPage: 100,
-            total: null,
-        })
-    )
+    return state
+        .setIn(['results'], [])
+        .setIn(['lastViewedRecordUri'], null)
+        .setIn(
+            ['resultsPaging'],
+            fromJS({
+                page: 0,
+                activePages: [],
+                resultsPerPage: 100,
+                total: null,
+            })
+        )
 }
 
 /**
@@ -548,6 +552,10 @@ function setGridSize(state, payload) {
  */
 function setRecordData(state, payload) {
     return state.setIn(['recordData'], fromJS(payload.recordData))
+}
+
+function setLastViewedRecordUri(state, payload) {
+    return state.setIn(['lastViewedRecordUri'], payload.uri)
 }
 
 /**

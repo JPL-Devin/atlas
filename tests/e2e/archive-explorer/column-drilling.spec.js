@@ -101,6 +101,14 @@ test.describe('Archive Explorer - Regex Search handoff', () => {
 
         const link = page.getByRole('link', { name: 'URI Regex Search Here' }).first()
         await expect(link).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
+        const [popup] = await Promise.all([
+            page.context().waitForEvent('page'),
+            link.click({ button: 'middle' }),
+        ])
+        await expect(popup).toHaveURL((url) => url.pathname === '/regex-search' &&
+            url.searchParams.get('scope') === scope && url.searchParams.get('pattern') === scopedPattern)
+        await expect(page).toHaveURL(/\/archive-explorer(?:\?|$)/)
+        await popup.close()
         const request = page.waitForRequest((req) => req.url().includes('_search') &&
             req.postDataJSON()?.query?.bool?.must?.[0]?.regexp?.uri?.value === scopedPattern)
         await link.click()

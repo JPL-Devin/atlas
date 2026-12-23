@@ -24,7 +24,7 @@ export default function useArchiveRelated(uri, release, indexedRelated) {
                 },
             },
             size: 1,
-            _source: ['uri', relatedField, releaseField],
+            _source: ['uri', 'gather.common.instrument', relatedField, releaseField],
             sort: [{ [releaseField]: 'desc' }],
             collapse: { field: 'uri' },
         }

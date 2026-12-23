@@ -93,8 +93,12 @@ const useStyles = makeStyles((theme) => ({
  * The current SIS defining a mission or instrument's data as a linked card, or
  * the recorded reason none exists. Renders nothing when neither is known.
  */
-export const SisResources = (props) => {
-    const { mission, instruments, headingClassName, heading } = props
+export const SisResources = ({
+    mission,
+    instruments,
+    headingClassName,
+    heading = 'Related Resources',
+}) => {
 
     const c = useStyles()
 
@@ -145,10 +149,6 @@ SisResources.propTypes = {
     instruments: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
     headingClassName: PropTypes.string,
     heading: PropTypes.string,
-}
-
-SisResources.defaultProps = {
-    heading: 'Related Resources',
 }
 
 export default SisResources

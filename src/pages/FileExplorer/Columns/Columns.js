@@ -16,8 +16,9 @@ import {
     abbreviateNumber,
     copyToClipboard,
 } from '../../../core/utils'
-import { ES_PATHS, getDisplayName, getShortDisplayName } from '../../../core/constants'
+import { ES_PATHS, HASH_PATHS, getDisplayName, getShortDisplayName } from '../../../core/constants'
 import { scopedRegexSearchPath } from '../../../core/regexSearch'
+import { getPublicUrl } from '../../../core/runtimeConfig'
 import { streamDownloadFile } from '../../../core/downloaders/ZipStream.js'
 
 import {
@@ -29,6 +30,7 @@ import {
     addToCart,
     setSnackBarText,
     setShowDeprecated,
+    getArchiveExplorerPath,
 } from '../../../core/redux/actions/actions'
 
 import { makeStyles } from '@mui/styles'
@@ -40,6 +42,8 @@ import ContextMenu, {
     buildRecordMenuItems,
     cartIndexOf,
     cartMenuItem,
+    isNewTabClick,
+    openUrlInNewTab,
 } from '../../../components/ContextMenu/ContextMenu'
 import { getAppConfig } from '../../../core/appConfig'
 import IconButton from '@mui/material/IconButton'
@@ -524,6 +528,28 @@ const useStyles = makeStyles((theme) => ({
         opacity: 0.8,
     },
 }))
+
+const buildColumnItemUrl = (columns, columnId, params, item) => {
+    const base = getPublicUrl()
+    if (params.type === 'directory') {
+        const path = getArchiveExplorerPath(item.uri)
+        return path ? `${base}${path}` : null
+    }
+    const urlParams = []
+    ;(columns || []).slice(0, columnId).forEach((col) => {
+        if (col.active != null && col.type === 'filter' && col.value) {
+            urlParams.push({ key: col.value.split('.').pop(), value: col.active.key })
+        }
+    })
+    if (params.type === 'filter' && params.value) {
+        urlParams.push({ key: params.value.split('.').pop(), value: item.key })
+    } else if (params.type === 'volume') {
+        urlParams.push({ key: 'bundle', value: item.key })
+        urlParams.push({ key: 'pds', value: item.type === 'volume' ? '3' : '4' })
+    }
+    const qs = urlParams.map((p) => `${p.key}=${encodeURI(p.value)}`).join('&')
+    return `${base}${HASH_PATHS.fileExplorer}${qs ? `?${qs}` : ''}`
+}
 
 const Column = (props) => {
     const {
@@ -1128,12 +1154,37 @@ const Column = (props) => {
                                                       params.active.key === result.key,
                                                   [c.listItemMobile]: isMobile,
                                               })}
-                                              onClick={() => {
+                                              onClick={(e) => {
+                                                  if (isNewTabClick(e)) {
+                                                      e.preventDefault()
+                                                      openUrlInNewTab(
+                                                          buildColumnItemUrl(
+                                                              columns,
+                                                              columnId,
+                                                              params,
+                                                              result
+                                                          )
+                                                      )
+                                                      return
+                                                  }
                                                   dispatch(
                                                       updateFilexColumn(columnId, {
                                                           active: { ...result, fs_type: 'filter' },
                                                       })
                                                   )
+                                              }}
+                                              onAuxClick={(e) => {
+                                                  if (e.button === 1) {
+                                                      e.preventDefault()
+                                                      openUrlInNewTab(
+                                                          buildColumnItemUrl(
+                                                              columns,
+                                                              columnId,
+                                                              params,
+                                                              result
+                                                          )
+                                                      )
+                                                  }
                                               }}
                                               onContextMenu={(e) =>
                                                   openContextMenu(e, {
@@ -1263,7 +1314,19 @@ const Column = (props) => {
                                                           [c.listItemMobile]: isMobile,
                                                       }
                                                   )}
-                                                  onClick={() => {
+                                                  onClick={(e) => {
+                                                      if (isNewTabClick(e)) {
+                                                          e.preventDefault()
+                                                          openUrlInNewTab(
+                                                              buildColumnItemUrl(
+                                                                  columns,
+                                                                  columnId,
+                                                                  params,
+                                                                  result
+                                                              )
+                                                          )
+                                                          return
+                                                      }
                                                       if (!isMobile) setShowFilterColumns(false)
                                                       dispatch(
                                                           updateFilexColumn(columnId, {
@@ -1275,6 +1338,19 @@ const Column = (props) => {
                                                               },
                                                           })
                                                       )
+                                                  }}
+                                                  onAuxClick={(e) => {
+                                                      if (e.button === 1) {
+                                                          e.preventDefault()
+                                                          openUrlInNewTab(
+                                                              buildColumnItemUrl(
+                                                                  columns,
+                                                                  columnId,
+                                                                  params,
+                                                                  result
+                                                              )
+                                                          )
+                                                      }
                                                   }}
                                                   onContextMenu={(e) =>
                                                       openContextMenu(e, {
@@ -1334,6 +1410,7 @@ const Column = (props) => {
                                                                           uniqueKey,
                                                               }
                                                           )}
+                                                          onAuxClick={(e) => e.stopPropagation()}
                                                       >
                                                           <Tooltip title="Add to Cart" arrow>
                                                               <IconButton
@@ -1426,7 +1503,19 @@ const Column = (props) => {
                                                   [c.listItemActive]: isActive,
                                                   [c.listItemMobile]: isMobile,
                                               })}
-                                              onClick={() => {
+                                              onClick={(e) => {
+                                                  if (isNewTabClick(e)) {
+                                                      e.preventDefault()
+                                                      openUrlInNewTab(
+                                                          buildColumnItemUrl(
+                                                              columns,
+                                                              columnId,
+                                                              params,
+                                                              result
+                                                          )
+                                                      )
+                                                      return
+                                                  }
                                                   dispatch(
                                                       updateFilexColumn(columnId, {
                                                           active: {
@@ -1436,6 +1525,19 @@ const Column = (props) => {
                                                           },
                                                       })
                                                   )
+                                              }}
+                                              onAuxClick={(e) => {
+                                                  if (e.button === 1) {
+                                                      e.preventDefault()
+                                                      openUrlInNewTab(
+                                                          buildColumnItemUrl(
+                                                              columns,
+                                                              columnId,
+                                                              params,
+                                                              result
+                                                          )
+                                                      )
+                                                  }
                                               }}
                                               onContextMenu={(e) =>
                                                   openContextMenu(e, {
@@ -1503,6 +1605,7 @@ const Column = (props) => {
                                                                   params.active.key === result.name,
                                                           }
                                                       )}
+                                                      onAuxClick={(e) => e.stopPropagation()}
                                                   >
                                                       {getIn(s, ES_PATHS.archive.fs_type) ===
                                                       'file' ? (

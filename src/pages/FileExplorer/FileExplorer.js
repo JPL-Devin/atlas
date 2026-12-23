@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { useState, useRef } from 'react'
 import { useDispatch } from 'react-redux'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
@@ -19,6 +19,7 @@ import clsx from 'clsx'
 import Draggable from 'react-draggable'
 
 import { getAppConfig } from '../../core/appConfig'
+import { regexSearchPath } from '../../core/regexSearch'
 import { resetArchiveExplorer } from '../../core/redux/actions/actions'
 
 const initialPreviewWidth = 512
@@ -98,6 +99,7 @@ const FileExplorer = (props) => {
 
     const dispatch = useDispatch()
     const location = useLocation()
+    const navigate = useNavigate()
     const [ready, setReady] = useState(() => location.state?.fromHome !== true)
 
     useEffect(() => {
@@ -107,6 +109,18 @@ const FileExplorer = (props) => {
             setReady(true)
         }
     }, [dispatch, ready])
+
+    useEffect(() => {
+        if (!ready) {return}
+        const params = new URLSearchParams(location.search)
+        const pattern = params.get('_regex')
+        if (!pattern) {return}
+        navigate(regexSearchPath({
+            pattern,
+            caseSensitive: params.get('_regexCase') === '1',
+            includeDirectories: params.get('_regexDirs') !== '0',
+        }), { replace: true })
+    }, [location.search, navigate, ready])
 
     const slideRef = useRef(null)
     const rightRef = useRef(null)

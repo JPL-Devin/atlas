@@ -17,7 +17,7 @@ test.describe('Click-driven route navigation', () => {
     test('Topbar "go to cart" navigates to /cart', async ({ page }) => {
         await navigateToSearch(page)
 
-        await page.getByRole('button', { name: /go to cart/i }).click()
+        await page.getByRole('link', { name: /go to cart/i }).click()
         await page.waitForURL((u) => u.pathname.includes('/cart'), { timeout: 30000 })
 
         expect(page.url()).toContain('/cart')
@@ -26,7 +26,7 @@ test.describe('Click-driven route navigation', () => {
     test('Topbar "go to archive explorer" navigates to /archive-explorer', async ({ page }) => {
         await navigateToSearch(page)
 
-        await page.getByRole('button', { name: /go to archive explorer/i }).click()
+        await page.getByRole('link', { name: /go to archive explorer/i }).click()
         await page.waitForURL((u) => u.pathname.includes('/archive-explorer'), {
             timeout: 30000,
         })
@@ -38,7 +38,7 @@ test.describe('Click-driven route navigation', () => {
         await page.goto('/cart', { waitUntil: 'domcontentloaded' })
         await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {})
 
-        await page.getByRole('button', { name: /go to image search/i }).click()
+        await page.getByRole('link', { name: /go to image search/i }).click()
         await page.waitForURL((u) => u.pathname.includes('/search'), { timeout: 30000 })
 
         expect(page.url()).toContain('/search')
@@ -46,7 +46,7 @@ test.describe('Click-driven route navigation', () => {
 
     test('Browser back restores the previous route', async ({ page }) => {
         await navigateToSearch(page)
-        await page.getByRole('button', { name: /go to cart/i }).click()
+        await page.getByRole('link', { name: /go to cart/i }).click()
         await page.waitForURL((u) => u.pathname.includes('/cart'), { timeout: 30000 })
 
         await page.goBack()

@@ -23,6 +23,7 @@ import { getArchiveExplorerPath, openInArchiveExplorer } from '../../core/redux/
 import { ES_PATHS, HASH_PATHS } from '../../core/constants'
 import { getPublicUrl } from '../../core/runtimeConfig'
 import { getAppInstanceKey, getAllInstances } from '../../core/appConfig'
+import { isModifiedClick } from '../ContextMenu/ContextMenu'
 
 const drawerWidth = 230
 
@@ -248,6 +249,11 @@ const NavigationDrawer = ({ open, onClose }) => {
     const recordUri = useSelector((state) => state.getIn(['recordData', ...ES_PATHS.uri]))
 
     const pathRoot = location.pathname.split('?')[0]
+    const recordArchivePath =
+        pathRoot === HASH_PATHS.record &&
+        new URLSearchParams(location.search).get('uri') === recordUri
+            ? getArchiveExplorerPath(recordUri)
+            : null
 
     return (
         <Drawer
@@ -285,30 +291,35 @@ const NavigationDrawer = ({ open, onClose }) => {
                             })}
                             onClick={(e) => {
                                 if (item.isAtlas && !item.openInNewTab) {
+                                    if (isModifiedClick(e)) {
+                                        onClose()
+                                        return
+                                    }
                                     e.preventDefault()
                                     onClose()
                                     if (
                                         item.path === HASH_PATHS.fileExplorer &&
-                                        pathRoot === HASH_PATHS.record &&
-                                        new URLSearchParams(location.search).get('uri') ===
-                                            recordUri &&
-                                        getArchiveExplorerPath(recordUri)
+                                        recordArchivePath
                                     ) {
                                         dispatch(openInArchiveExplorer(recordUri, navigate))
                                     } else {
                                         navigate(`${item.path}`)
                                     }
-                                } else if (item.openInNewTab) 
+                                } else if (item.openInNewTab)
                                     onClose()
-                                
+
                             }}
-                            target={item.openInNewTab ? '_blank' : '__blank'}
+                            target={item.openInNewTab || !item.isAtlas ? '_blank' : undefined}
                             href={
                                 item.isAtlas && !item.isCrossInstance
-                                    ? `${publicUrl}${item.path}`
+                                    ? `${publicUrl}${
+                                          item.path === HASH_PATHS.fileExplorer && recordArchivePath
+                                              ? recordArchivePath
+                                              : item.path
+                                      }`
                                     : item.path
                             }
-                            rel="noopener noreferrer"
+                            rel={item.openInNewTab || !item.isAtlas ? 'noopener noreferrer' : undefined}
                         >
                             {item.name === 'Search Images' && (
                                 <div className={c.navIcon}>

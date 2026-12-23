@@ -452,8 +452,8 @@ const ProductLabel = (props) => {
                                 </InputAdornment>
                             }
                             endAdornment={
-                              <InputAdornment>
-                                <IconButton
+                                <InputAdornment position="end">
+                                    <IconButton
                                     className={c.searchCancelButton}
                                     aria-label={`clear search`}
                                     size="small"

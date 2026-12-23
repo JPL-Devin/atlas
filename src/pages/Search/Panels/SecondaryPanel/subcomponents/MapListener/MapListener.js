@@ -264,7 +264,9 @@ const MapListener = (props) => {
             return
         }
         setTimeout(() => {
-            navigate(`${HASH_PATHS.record}?uri=${uri}`)
+            navigate(`${HASH_PATHS.record}?uri=${uri}`, {
+                state: { recordSource: 'search' },
+            })
         }, 200)
     }
     const handleHover = (e) => {

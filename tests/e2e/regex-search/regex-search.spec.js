@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test('the Atlas Topbar shortcut navigates to Regex Search and marks it current', async ({ page }) => {
     await page.route(/_search/, (route) => route.fulfill({ json: results() }))
     await page.goto('/')
-    const shortcut = page.getByRole('button', { name: 'go to regex search' })
+    const shortcut = page.getByRole('link', { name: 'go to regex search' })
     await expect(shortcut).toBeVisible()
     await expect(shortcut).not.toHaveAttribute('aria-current', 'page')
     await shortcut.click()
@@ -30,7 +30,7 @@ test('Planetary Raws hides the Regex Search shortcut, drawer entry and client ro
     })
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Planetary Raws', exact: true }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'go to regex search' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'go to regex search' })).toHaveCount(0)
     await page.getByRole('button', { name: 'navigation' }).click()
     await expect(page.getByRole('button', { name: 'close navigation' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Regex Search', exact: true })).toHaveCount(0)
@@ -335,7 +335,7 @@ test('previews full archive metadata and drops stale related files when selectio
     const labelUri = uri.replace('collection.xml', 'old-label.xml')
     const directoryUri = uri.slice(0, uri.lastIndexOf('/'))
     const directory = { _source: { uri: directoryUri, archive: { name: 'browse', fs_type: 'directory' } } }
-    const file = { _source: { ...fileHit._source, archive: { ...fileHit._source.archive, instrument: 'cachecam' },
+    const file = { _source: { ...fileHit._source, archive: { ...fileHit._source.archive, mission: 'mars_2020', instrument: 'cachecam' },
         gather: { pds_archive: { related: { label: { uri: labelUri } } } },
     } }
     let releaseLookup
@@ -343,18 +343,23 @@ test('previews full archive metadata and drops stale related files when selectio
     await page.route(/_search/, async (route) => {
         if (!route.request().postDataJSON().query?.bool?.must?.[0]?.regexp) {
             await holdLookup
-            return route.fulfill({ json: results([file]) })
+            return route.fulfill({ json: results([{ _source: { uri, gather: {
+                common: { instrument: 'NAVCAM' },
+                pds_archive: { related: { label: { uri: labelUri } } },
+            } } }]) })
         }
         return route.fulfill({ json: results([file, directory]) })
     })
     const lookup = page.waitForRequest((request) => request.url().includes('_search') &&
+        request.postDataJSON()?._source?.includes('gather.common.instrument') &&
         request.postDataJSON()?.query?.bool?.must?.some((clause) => clause.exists?.field === 'gather.common'))
     await page.goto('/regex-search?pattern=collection.*&dirs=1')
     const details = page.getByRole('complementary', { name: 'URI details' })
     try {
         await expect(details.getByRole('heading', { name: 'collection.xml' })).toBeVisible()
         await expect(details.getByText('cachecam', { exact: true })).toBeVisible()
-        await expect(details.getByRole('button', { name: 'open old-label.xml' })).toBeVisible()
+        await expect(details.getByText(/CacheCam is used inside the sample caching system/)).toBeVisible()
+        await expect(details.getByRole('link', { name: 'open old-label.xml' })).toBeVisible()
         await expect(details.getByRole('button', { name: 'quick download' })).toBeEnabled()
         await expect(details.getByRole('combobox')).toHaveCount(0)
         await lookup
@@ -363,8 +368,10 @@ test('previews full archive metadata and drops stale related files when selectio
         releaseLookup()
     }
     await expect(details.getByRole('heading', { name: 'browse' })).toBeVisible()
-    await expect(details.getByRole('button', { name: 'open old-label.xml' })).toHaveCount(0)
-    await expect(details.getByRole('button', { name: /^(view|open|quick download)$/ })).toHaveCount(0)
+    await expect(details.getByRole('link', { name: 'open old-label.xml' })).toHaveCount(0)
+    await expect(details.getByText(/aid the rover in navigating Martian terrain/)).toHaveCount(0)
+    await expect(details.getByRole('link', { name: /^(view|open)$/ })).toHaveCount(0)
+    await expect(details.getByRole('button', { name: 'quick download' })).toHaveCount(0)
     await expect(details.getByRole('button', { name: 'add to cart' })).toBeEnabled()
 
     await page.setViewportSize({ width: 390, height: 844 })

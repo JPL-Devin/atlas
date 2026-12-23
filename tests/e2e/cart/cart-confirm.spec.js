@@ -39,7 +39,7 @@ async function addOneItemToCart(page) {
 
     // Wait until the Topbar cart badge actually shows a count, so the
     // subsequent /cart visit is deterministic.
-    const cartBtn = page.getByRole('button', { name: /go to cart/i })
+    const cartBtn = page.getByRole('link', { name: /go to cart/i })
     await expect(cartBtn).toContainText(/\d/, { timeout: SHORT_RESULT_WAIT_MS })
 }
 

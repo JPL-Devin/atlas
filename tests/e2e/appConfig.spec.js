@@ -25,7 +25,7 @@ test.describe('App Configuration', () => {
         test('has correct atlas feature toggles', async ({ page }) => {
             await page.goto('/search')
             // Cart button should be visible for atlas
-            const cartButton = page.getByRole('button', { name: /go to cart/i })
+            const cartButton = page.getByRole('link', { name: /go to cart/i })
             await expect(cartButton).toBeVisible()
         })
 
@@ -63,7 +63,7 @@ test.describe('App Configuration', () => {
             await page.goto('/search')
             // Verify the app loaded with correct config by checking visible UI elements
             // Atlas should show Archive Explorer button
-            const archiveButton = page.getByRole('button', { name: /go to archive explorer/i })
+            const archiveButton = page.getByRole('link', { name: /go to archive explorer/i })
             await expect(archiveButton).toBeVisible()
         })
     })

@@ -81,6 +81,10 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.swatches.blue.blue100,
         },
     },
+    lastViewedRow: {
+        background: theme.palette.swatches.blue.blue100,
+        boxShadow: `inset 4px 0 0 0 ${theme.palette.accent.main}`,
+    },
     cell: {
         'borderRight': `1px solid ${theme.palette.swatches.grey.grey150}`,
         'padding': '0px 6px',
@@ -293,6 +297,8 @@ const TableView = (props) => {
 
     const headerRef = React.useRef(null)
     const tableContainerRef = React.useRef(null)
+    const listRef = React.useRef(null)
+    const didRestoreScrollRef = React.useRef(false)
 
     const setSort = (field, direction) => {
         dispatch(setResultSorting(field, direction))
@@ -311,18 +317,24 @@ const TableView = (props) => {
         const navigate = useNavigate()
         const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
         const s = data != null ? data._source : null
-        const cartIndex = useCartIndex(getIn(s, ES_PATHS.source))
+        const recordUri = getIn(s, ES_PATHS.source)
+        const cartIndex = useCartIndex(recordUri)
+        const lastViewedRecordUri = useSelector((state) => state.get('lastViewedRecordUri'))
+        const isLastViewed = lastViewedRecordUri != null && recordUri === lastViewedRecordUri
 
         if (data == null) return null
 
-        const toRecord = recordClickHandlers(getIn(s, ES_PATHS.source), navigate)
+        const toRecord = recordClickHandlers(recordUri, navigate, null, {
+            state: { recordSource: 'search' },
+        })
 
         return (
             <div
                 key={index}
                 result-id={index}
                 result-key={data.result_key}
-                className={`${c.rowItem} TableViewRowItem`}
+                data-last-viewed={isLastViewed ? 'true' : undefined}
+                className={`${c.rowItem} ${isLastViewed ? c.lastViewedRow : ''} TableViewRowItem`}
                 onContextMenu={openContextMenu}
                 onMouseEnter={() => {
                     sASet(sAKeys.HOVERED_RESULT, data)
@@ -371,10 +383,26 @@ const TableView = (props) => {
                     rowCount={10000}
                 >
                     {({ onRowsRendered, registerChild }) => (
-                        <AutoSizer>
+                        <AutoSizer
+                            onResize={({ height }) => {
+                                if (didRestoreScrollRef.current || height <= 0) {
+                                    return
+                                }
+                                didRestoreScrollRef.current = true
+                                const resultViewIndex = getResultViewIndex()
+                                if (resultViewIndex > 0 && results[resultViewIndex]) {
+                                    requestAnimationFrame(() => {
+                                        listRef.current?.scrollToRow(resultViewIndex)
+                                    })
+                                }
+                            }}
+                        >
                             {({ width, height }) => (
                                 <List
-                                    ref={registerChild}
+                                    ref={(el) => {
+                                        listRef.current = el
+                                        registerChild(el)
+                                    }}
                                     onRowsRendered={onRowsRendered}
                                     width={Math.max(
                                         width,

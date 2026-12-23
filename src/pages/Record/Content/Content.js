@@ -11,13 +11,18 @@ import { VIEW_TABS, getVisibleViewTabs } from '../viewTabs'
 
 // View components
 import Overview from './Views/Overview/Overview'
+import ProductGroup from './Views/ProductGroup/ProductGroup'
 import ProductLabel from './Views/ProductLabel/ProductLabel'
+import AtlasMetadata from './Views/AtlasMetadata/AtlasMetadata'
 import MLClassification from './Views/MLClassification/MLClassification'
 import RecordViewer, { RecordViewerOverlayProvider } from './Viewer/RecordViewer'
+import { useRecordGroup } from './Group/RecordGroupContext'
 
 const VIEW_COMPONENTS = {
     'overview': Overview,
+    'product group': ProductGroup,
     'product label': ProductLabel,
+    'atlas metadata': AtlasMetadata,
     'ml classification': MLClassification,
 }
 
@@ -25,7 +30,9 @@ const VIEW_COMPONENTS = {
 // snapping to its new size.
 const PANEL_WIDTHS = {
     'overview': { md: 770, lg: 770 },
+    'product group': { md: 770, lg: 770 },
     'product label': { md: 770, lg: 770 },
+    'atlas metadata': { md: 770, lg: 770 },
     'ml classification': { md: 600, lg: 600 },
 }
 
@@ -57,7 +64,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading } = props
+    const { recordData, versions, activeVersion, loading, transitioning } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -75,12 +82,16 @@ const Content = (props) => {
         }
     }, [])
 
+    const recordGroup = useRecordGroup()
+    const hasGroup = Boolean(recordGroup?.hasGroup)
+    const groupLoading = Boolean(recordGroup?.loading)
+
     // A record may not carry every tab's data, so fall back to the overview.
-    const visibleTabs = getVisibleViewTabs(recordData)
+    const visibleTabs = getVisibleViewTabs(recordData, { hasGroup })
     useEffect(() => {
-        if (!loading && !visibleTabs.includes(recordViewTab))
+        if (!loading && !groupLoading && !visibleTabs.includes(recordViewTab))
             dispatch(setRecordViewTab(VIEW_TABS[0].id))
-    }, [loading, recordViewTab, visibleTabs.join('|')])
+    }, [loading, groupLoading, recordViewTab, visibleTabs.join('|')])
 
     const ViewComponent = VIEW_COMPONENTS[recordViewTab] || null
 
@@ -94,8 +105,10 @@ const Content = (props) => {
     const [overlay, setOverlay] = useState({})
     const registerOverlay = useCallback((next) => setOverlay(next || {}), [])
 
-    // The label tree takes the whole width on a phone.
-    const showViewer = !(isNarrow && recordViewTab === 'product label')
+    // The label and metadata trees take the whole width on a phone.
+    const showViewer = !(
+        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata')
+    )
 
     return (
         <div
@@ -118,7 +131,12 @@ const Content = (props) => {
                         />
                     </RecordViewerOverlayProvider>
                     {showViewer && (
-                        <RecordViewer recordData={recordData} loading={loading} overlay={overlay} />
+                        <RecordViewer
+                            recordData={recordData}
+                            loading={loading}
+                            transitioning={transitioning}
+                            overlay={overlay}
+                        />
                     )}
                 </div>
             </div>
@@ -129,6 +147,7 @@ const Content = (props) => {
 Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
+    transitioning: PropTypes.bool,
 }
 
 export default Content

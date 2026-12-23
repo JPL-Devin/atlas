@@ -6,7 +6,9 @@ import axios from 'axios'
 import ArchivePreview from '../../../components/ArchivePreview/ArchivePreview'
 import useArchiveRelated from '../../../components/ArchivePreview/useArchiveRelated'
 import {
+    archiveExplorerUrl,
     buildRecordMenuItems,
+    openUrlInNewTab,
     recordClickHandlers,
     useCartIndex,
 } from '../../../components/ContextMenu/ContextMenu'
@@ -91,9 +93,12 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
             versions={versions}
             activeVersion={activeVersion}
             onVersionChange={(nextUri) => dispatch(goToFilexURI(nextUri))}
+            onOpenVersionInNewTab={(nextUri) => openUrlInNewTab(archiveExplorerUrl(nextUri))}
             isMobile={isMobile}
             onClose={isMobile ? back : undefined}
-            viewProps={isFile && related?.uri ? recordClickHandlers(related.uri, navigate, 'back=page') : undefined}
+            viewProps={isFile && related?.uri ? recordClickHandlers(related.uri, navigate, 'back=page', {
+                state: { recordSource: 'archive-explorer' },
+            }) : undefined}
             onDownload={uri ? () => streamDownloadFile(getPDSUrl(uri, release), getFilename(uri)) : undefined}
             onAdd={bundleVolumeUri != null || isFile || preview.fs_type === 'directory' ? add : undefined}
             showUnavailableActions
