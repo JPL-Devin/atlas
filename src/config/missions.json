@@ -2,38 +2,38 @@
   "artemis2": {
     "name": "Artemis II",
     "type": "Crewed lunar flyby",
-    "blurb": "NASA's first crewed Artemis mission around the Moon aboard the Orion spacecraft, capturing Earth, Moon, and spacecraft imagery with optical navigation and external engineering cameras."
+    "blurb": "The Artemis II mission was the first crewed test mission under NASA's Artemis program. Four astronauts launched aboard the Orion spacecraft on the Space Launch System (SLS) rocket for a nearly 10-day voyage around the Moon, including opportunistic imaging around Earth, during lunar transit, and at Lunar Flyby."
   },
   "cas": {
     "name": "Cassini-Huygens",
     "type": "Saturn orbiter",
-    "blurb": "NASA/ESA/ASI mission that orbited Saturn from 2004 to 2017, imaging Saturn, its rings, Titan, Enceladus, and icy satellites with ISS, VIMS, and RADAR."
+    "blurb": "A joint endeavor of NASA, ESA, and the Italian Space Agency, Cassini launched in 1997 with ESA's Huygens probe and arrived at Saturn in 2004. Orbiting Saturn and its moons, Cassini released Huygens on Titan and observed a complete seasonal period before descending into Saturn's atmosphere."
   },
   "ch1": {
     "name": "Chandrayaan-1",
     "type": "Lunar orbiter",
-    "blurb": "ISRO's first lunar orbiter (2008–2009), carrying NASA's Moon Mineralogy Mapper (M3) imaging spectrometer to map lunar surface composition and water-bearing minerals."
+    "blurb": "ISRO's first planetary exploration mission, launched October 22, 2008 into lunar polar orbit and operating until August 2009. It carried five Indian payloads, two Indo-Foreign collaborative payloads, and four foreign payloads including NASA's Moon Mineralogy Mapper (M3)."
   },
   "clem": {
     "name": "Clementine",
     "type": "Lunar orbiter",
-    "blurb": "1994 BMDO/NASA lunar mapping mission that produced the first global multispectral digital map of the Moon across ultraviolet, visible, near-infrared, and long-wave infrared bands."
+    "blurb": "The Deep Space Program Science Experiment (DSPSE), the first in a series of technology demonstrations by the Ballistic Missile Defense Organization (BMDO) and NASA, was launched in 1994. The spacecraft, called Clementine, was expected to be 'lost and gone forever' after its brief mission, similar to the song it was named after."
   },
   "go": {
     "name": "Galileo",
     "type": "Jupiter orbiter",
-    "blurb": "NASA mission that orbited Jupiter from 1995 to 2003, studying the Jovian atmosphere, rings, and Galilean moons (Io, Europa, Ganymede, and Callisto) with SSI and NIMS."
+    "blurb": "The Galileo was sent to Jupiter to study the planet and its moons. It was delivered to space on Space Shuttle Atlantis on October 18, 1989. It sent an atmospheric probe into Jupiter's atmosphere to study the composition."
   },
   "juno": {
     "name": "Juno",
     "type": "Jupiter orbiter",
-    "blurb": "NASA New Frontiers polar orbiter studying Jupiter's interior, magnetosphere, polar cyclones, and Galilean moons, carrying the JunoCam visible-light imager."
+    "blurb": "Launched August 5, 2011 and arriving at Jupiter in July 2016, Juno orbits Jupiter on high-inclination, high-eccentricity orbits to study the planet's origin, composition, core, and atmosphere, with extended-mission close flybys of Ganymede, Europa, Io, and Jupiter's ring system."
   },
   "lcro": {
     "name": "LCROSS",
     "fullName": "Lunar Crater Observation and Sensing Satellite",
     "type": "Lunar impactor",
-    "blurb": "2009 NASA mission that impacted the permanently shadowed Cabeus crater near the lunar south pole and observed the ejecta plume in visible, infrared, and ultraviolet wavelengths to confirm water ice."
+    "blurb": "Launched as a secondary payload with LRO on June 18, 2009, the LCROSS Shepherding Spacecraft guided its spent Centaur upper stage into Cabeus Crater near the lunar south pole on October 9, 2009, then flew through the impact plume with cameras and spectrometers before impacting."
   },
   "lo": {
     "name": "Lunar Orbiter",
@@ -43,69 +43,69 @@
   "lro": {
     "name": "Lunar Reconnaissance Orbiter",
     "type": "Lunar orbiter",
-    "blurb": "NASA orbiter operating at the Moon since 2009, mapping lunar topography, lighting, volatiles, and permanently shadowed regions; Atlas archives LAMP far-UV data."
+    "blurb": "The Lunar Reconnaissance Orbiter (LRO), launched on June 18, 2009, continues to orbit and investigate the Moon. The mission objectives include producing a high-resolution global topographic model, mapping the distribution of hydrogen, and identifying lunar landing sites and associated hazards."
   },
   "mars_2020": {
     "name": "Mars 2020",
     "type": "Mars rover",
-    "blurb": "NASA mission exploring Jezero Crater with the Perseverance rover and Ingenuity helicopter to seek signs of ancient microbial life and cache rock and regolith samples."
+    "blurb": "The Mars 2020 Perseverance Rover searches for signs of ancient microbial life, to advance NASA's quest to explore the past habitability of Mars. The rover is collecting core samples of Martian rock and soil (broken rock and soil), for potential pickup by a future mission that would bring them to Earth for detailed study."
   },
   "mer": {
     "name": "Mars Exploration Rovers",
     "type": "Twin Mars rovers",
-    "blurb": "NASA's twin rovers Spirit (Gusev Crater) and Opportunity (Meridiani Planum), which operated from 2004 to 2018 investigating the history of water on Mars."
+    "blurb": "NASA's twin rovers, Spirit and Opportunity, landed on Mars in January 2004 on planned 90-day missions to search for geological clues regarding early Martian environmental conditions. Spirit operated until March 2010 and Opportunity worked for nearly 15 years until February 2019."
   },
   "mess": {
     "name": "MESSENGER",
     "fullName": "Mercury Surface, Space Environment, Geochemistry, and Ranging",
     "type": "Mercury orbiter",
-    "blurb": "NASA Discovery mission that orbited Mercury from 2011 to 2015, completing the first global multispectral and topographic mapping of the innermost planet."
+    "blurb": "Mercury Surface, Space Environment, Geochemistry, and Ranging (MESSENGER) launched in August 2004. It entered into orbit around Mercury on March 18, 2011. It was to study the chemical composition, geology, and magnetic field of Mercury. It impacted the planet on April 30, 2015."
   },
   "mgn": {
     "name": "Magellan",
     "type": "Venus radar orbiter",
-    "blurb": "NASA orbiter (1990–1994) that penetrated Venus's thick cloud deck with synthetic aperture radar to map 98% of the planet's surface at high resolution."
+    "blurb": "Magellan is a spacecraft that was sent to Venus to study the surface of the planet. It was launched on May 4, 1989 by the Space Shuttle Atlantis. It mapped the surface by radar."
   },
   "mgs": {
     "name": "Mars Global Surveyor",
     "type": "Mars orbiter",
-    "blurb": "NASA orbiter (1997–2006) that mapped Mars globally for nearly a decade, capturing high-resolution Mars Orbiter Camera (MOC) imagery of gullies, layered terrain, and weather."
+    "blurb": "Mars Global Surveyor orbited Mars for a decade until November 2006, studying the entire Martian surface, atmosphere, and interior. Major findings included evidence of hillside gullies and water-related mineral deposits that aided rover landing site selection."
   },
   "mpf": {
     "name": "Mars Pathfinder",
     "type": "Mars lander & rover",
-    "blurb": "1997 NASA Discovery mission that landed the Carl Sagan Memorial Station and the Sojourner rover in Ares Vallis, demonstrating airbag landing and mobile surface exploration."
+    "blurb": "Designed to demonstrate a low-cost method for delivering science instruments to Mars, Mars Pathfinder landed the Sojourner rover using an airbag landing system and petal design. Sojourner spent 83 days exploring the Martian terrain, taking photographs and chemical and atmospheric measurements."
   },
   "mro": {
     "name": "Mars Reconnaissance Orbiter",
     "type": "Mars orbiter",
-    "blurb": "NASA orbiter studying Mars since 2006 with ultra-high-resolution HiRISE imaging, wide-area CTX context mapping, and daily global MARCI weather monitoring."
+    "blurb": "The Mars Reconnaissance Orbiter (MRO) has studied Mars's atmosphere and terrain from orbit since 2006 and serves as a key data relay station for Mars surface missions. Equipped with HiRISE and companion imagers, MRO investigates the planet's surface geology and history of water."
   },
   "msl": {
     "name": "Mars Science Laboratory",
     "type": "Mars rover",
-    "blurb": "NASA mission operating the Curiosity rover in Gale Crater since 2012, investigating Mount Sharp's sedimentary strata to assess Mars's past habitability."
+    "blurb": "Launched November 26, 2011 and landing in Gale Crater on August 6, 2012, the Mars Science Laboratory Curiosity rover assesses past habitability, characterizes local geology around Mt. Sharp, studies planetary processes, and quantifies surface radiation through imaging and spectroscopy."
   },
   "nsyt": {
     "name": "InSight",
     "fullName": "Interior Exploration using Seismic Investigations, Geodesy and Heat Transport",
     "type": "Mars lander",
-    "blurb": "NASA Discovery lander (2018–2022) in Elysium Planitia that studied Mars's deep interior using seismology and heat-flow measurements, supported by IDC and ICC cameras."
+    "blurb": "NASA's InSight Lander mission placed a lander on Mars that deployed a seismometer and a heat-flow probe, along with cameras, a magnetometer, a meteorology experiment, and a radio science experiment."
   },
   "ody": {
     "name": "2001 Mars Odyssey",
     "type": "Mars orbiter",
-    "blurb": "Longest-operating spacecraft at Mars (since 2001), carrying the THEMIS thermal infrared and visible imager to map surface mineralogy, thermal inertia, and water ice."
+    "blurb": "The 2001 Mars Odyssey mission consists of an orbiter that investigates the climate and geology of Mars."
   },
   "phx": {
     "name": "Phoenix",
     "type": "Mars polar lander",
-    "blurb": "2008 NASA Scout lander in Mars's north polar plains (Vastitas Borealis) that excavated shallow subsurface water ice and studied polar soil chemistry and meteorology."
+    "blurb": "The first Scout-class mission, Phoenix launched August 4, 2007 and landed on Mars's northern plains on May 25, 2008. Operating for 152 sols until November 2008, it investigated subsurface water ice, habitability zones, soil chemistry, and northern summer weather."
   },
   "psyche": {
     "name": "Psyche",
     "type": "Asteroid orbiter",
-    "blurb": "NASA Discovery mission en route to the metal-rich main-belt asteroid 16 Psyche, carrying a twin-camera Multispectral Imager to map surface composition and topography."
+    "blurb": "The primary objective of the Psyche mission is to map and study the properties of asteroid (16) Psyche. Psyche is the first mission to a metal asteroid which offers a new opportunity for discovery on the building blocks of planet formation. The spacecraft launched successfully on 13 October 2023."
   },
   "scalpss": {
     "name": "SCALPSS",
@@ -116,11 +116,11 @@
   "vgr": {
     "name": "Voyager",
     "type": "Outer planets flyby",
-    "blurb": "Twin NASA spacecraft launched in 1977 that performed the Grand Tour flybys of Jupiter, Saturn, Uranus, and Neptune before entering interstellar space."
+    "blurb": "Launched in 1977, Voyager 1 and 2 studied Jupiter and Saturn—with Voyager 2 also visiting Uranus and Neptune—before entering interstellar space in 2012 and 2018. Both spacecraft continue transmitting scientific data back to Earth via the Deep Space Network."
   },
   "vik": {
     "name": "Viking",
     "type": "Mars orbiters & landers",
-    "blurb": "Twin NASA orbiter-lander missions (1976–1982) that produced the first global orbital image mosaics of Mars and the first sustained surface imagery from Chryse and Utopia Planitiae."
+    "blurb": "The Viking mission to Mars (launched 1975, arriving 1976) consisted of four spacecraft: orbiters VO1 and VO2 and landers VL1 and VL2. The orbiters certified landing sites, relayed lander data, and mapped Mars globally while the landers conducted surface imaging and science."
   }
 }

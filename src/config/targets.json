@@ -2,17 +2,17 @@
   "MERCURY": {
     "name": "Mercury",
     "type": "Planet",
-    "blurb": "Innermost rocky planet of the Solar System, mapped globally by MESSENGER."
+    "blurb": "The innermost planet in the Solar System. One of the terrestrial (rocky) planets."
   },
   "VENUS": {
     "name": "Venus",
     "type": "Planet",
-    "blurb": "Second planet from the Sun, mapped through its cloud deck by Magellan synthetic aperture radar."
+    "blurb": "The second planet from the Sun in the Solar System. One of the terrestrial (rocky) planets."
   },
   "EARTH": {
     "name": "Earth",
     "type": "Planet",
-    "blurb": "Home planet, imaged during spacecraft flybys, lunar missions, and camera calibration."
+    "blurb": "The third planet from the Sun in the Solar System. One of the terrestrial (rocky) planets."
   },
   "MARS": {
     "name": "Mars",
@@ -27,7 +27,7 @@
   "SATURN": {
     "name": "Saturn",
     "type": "Planet",
-    "blurb": "Ringed gas giant explored in detail by Voyager and the Cassini orbiter."
+    "blurb": "The sixth planet from the Sun in the Solar System. The second largest of the gas giant planets."
   },
   "URANUS": {
     "name": "Uranus",
@@ -232,12 +232,12 @@
   "U RINGS": {
     "name": "Uranus Rings",
     "type": "Planetary rings",
-    "blurb": "Narrow, dark ring system of Uranus observed by Voyager 2."
+    "blurb": "Any or all of the rings of Uranus (zeta, 6, 5, 4, alpha, beta, eta, gamma, delta, lambda, epsilon, nu, mu)."
   },
   "U_RINGS": {
     "name": "Uranus Rings",
     "type": "Planetary rings",
-    "blurb": "Narrow, dark ring system of Uranus observed by Voyager 2."
+    "blurb": "Any or all of the rings of Uranus (zeta, 6, 5, 4, alpha, beta, eta, gamma, delta, lambda, epsilon, nu, mu)."
   },
   "N RINGS": {
     "name": "Neptune Rings",
@@ -267,7 +267,7 @@
   "SPACE": {
     "name": "Space",
     "type": "Calibration / sky",
-    "blurb": "Deep-space pointing used for calibration, star-field, or cruise checkout imaging."
+    "blurb": "An arbitrary area of the sky imaged during a flight calibration sequence."
   },
   "STAR": {
     "name": "Star",
@@ -287,7 +287,7 @@
   "CALIBRATION": {
     "name": "Calibration",
     "type": "Calibration",
-    "blurb": "Instrument calibration observation used to characterize radiometric or geometric response."
+    "blurb": "A ground-, laboratory-, or space-based target or illumination source used to calibrate an instrument."
   },
   "CALIMG": {
     "name": "Calibration Image",
@@ -327,12 +327,12 @@
   "TEST_IMAGE": {
     "name": "Test Image",
     "type": "Engineering",
-    "blurb": "Engineering or diagnostic test image frame."
+    "blurb": "The TEST_IMAGE target is used for housekeeping and calibration observations."
   },
   "ROVER": {
     "name": "Rover",
     "type": "Spacecraft hardware",
-    "blurb": "Engineering or self-inspection image of rover deck, wheels, arm, or hardware."
+    "blurb": "A robotic rover when used as the target of an image."
   },
   "SPACECRAFT_DECK": {
     "name": "Spacecraft Deck",

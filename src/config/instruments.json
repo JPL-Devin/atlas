@@ -14,7 +14,7 @@
           "NAVCAM_RIGHT"
         ],
         "type": "Stereo navigation camera",
-        "blurb": "Redundant mast-mounted monochrome stereo engineering cameras (String A and String B) on Curiosity used for drive planning, terrain modeling, and 360-degree site panoramas.",
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover Navigation Cameras (Navcams) are mast-mounted stereo cameras that provide 3D terrain images to identify hazards, plan safe routes, assist in rover positioning, and capture views of the Martian landscape.",
         "variantNotes": {
           "NAV_LEFT_A": "Left eye, String A",
           "NAV_RIGHT_A": "Right eye, String A",
@@ -33,7 +33,7 @@
           "MAST_RIGHT"
         ],
         "type": "Multispectral color imager",
-        "blurb": "Two mast-mounted, focusable Bayer-filter color CCD cameras (1608×1200) with selectable science filter wheels: a 34 mm medium-angle left camera (M-34) and a 100 mm telephoto right camera (M-100).",
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover Mast-mounted Cameras (Mastcams), located on the Remote Sensing Mast (RSM), capture high-resolution color images across multiple filters to study Martian geology, climate, and atmosphere and provide context for other instruments.",
         "variantNotes": {
           "MAST_LEFT": "Left camera (M-34, 34 mm)",
           "MAST_RIGHT": "Right camera (M-100, 100 mm)"
@@ -50,7 +50,7 @@
           "FHAZ_RIGHT_B"
         ],
         "type": "Stereo hazard camera",
-        "blurb": "Redundant wide-angle monochrome stereo cameras mounted on the front of Curiosity's chassis to detect near-field driving hazards and support robotic arm placement.",
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover carries two front Hazard Avoidance Camera (Hazcam) stereo pairs (one redundant backup) mounted on the front panel of the rover body, pointed 45 degrees off nadir to detect near-field obstacles.",
         "variantNotes": {
           "FHAZ_LEFT_A": "Left eye, String A",
           "FHAZ_RIGHT_A": "Right eye, String A",
@@ -69,7 +69,7 @@
           "RHAZ_RIGHT_B"
         ],
         "type": "Stereo hazard camera",
-        "blurb": "Redundant wide-angle monochrome stereo cameras mounted on the rear of Curiosity's chassis to check for hazards behind the rover during backing and turns.",
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover rear Hazard Avoidance Cameras (Hazcams) are mounted on the rover's rear to monitor terrain, detect obstacles behind the rover, and support rover drivers in planning movement.",
         "variantNotes": {
           "RHAZ_LEFT_A": "Left eye, String A",
           "RHAZ_RIGHT_A": "Right eye, String A",
@@ -85,7 +85,7 @@
           "MAHLI"
         ],
         "type": "Close-up color camera",
-        "blurb": "Focusable Bayer-filter color CCD camera (1608×1200) mounted on the turret at the end of Curiosity's robotic arm for macro imaging of rock grains, soil textures, and rover hardware."
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover Mars Hand Lens Imager (MAHLI) is a 2-megapixel color camera with a focusable macro lens mounted on the robotic arm turret to investigate stratigraphy, grain-scale texture, mineralogy, and morphology in Gale Crater."
       },
       {
         "id": "mardi",
@@ -95,7 +95,7 @@
           "MARDI"
         ],
         "type": "Descent color imager",
-        "blurb": "Fixed downward-looking color CCD camera (70°×55° FOV, 9.6 mm lens) mounted on Curiosity's forward port chassis; imaged descent at ~4 fps from heatshield separation to touchdown and monitors terrain beneath the rover."
+        "blurb": "The Mars Science Laboratory (MSL) Curiosity Rover Mars Descent Imager (MARDI) is a fixed-focus color camera mounted on the forward port side of the rover that documented the landing site during descent and provides geologic context beneath the rover."
       },
       {
         "id": "chemcam_rmi",
@@ -105,7 +105,7 @@
           "CHEMCAM_RMI"
         ],
         "type": "Telescopic context imager",
-        "blurb": "Mast-mounted monochrome telescopic camera providing high-resolution context images of ChemCam laser-induced breakdown spectroscopy (LIBS) targets and distant outcrops."
+        "blurb": "Part of the Mars Science Laboratory (MSL) Curiosity Rover ChemCam suite alongside the LIBS spectrometer, the mast-mounted Remote Micro-Imager (RMI) provides telescopic context imaging with sub-millimeter resolution at metric distances."
       }
     ],
     "mars_2020": [
@@ -119,7 +119,7 @@
           "MCZ_RIGHT"
         ],
         "type": "Stereo zoom imager",
-        "blurb": "Pair of mast-mounted, focusable, zoomable (26–110 mm) multispectral color cameras on Perseverance providing stereoscopic panoramic, geologic, and atmospheric imaging.",
+        "blurb": "The Mars 2020 Perseverance Rover Mastcam-Zoom Camera Instrument Suite (Mastcam-Z) is a mast-mounted camera system that is equipped with a zoom function. Mastcam-Z has cameras that can zoom in, focus, and take 3D pictures and video at high speed to allow detailed examination of distant objects.",
         "variantNotes": {
           "MCZ_LEFT": "Left eye",
           "MCZ_RIGHT": "Right eye",
@@ -135,7 +135,7 @@
           "NAVCAM_RIGHT"
         ],
         "type": "Stereo navigation camera",
-        "blurb": "Mast-mounted color stereo engineering camera pair (42.4 cm baseline) co-boresighted with Mastcam-Z for rover navigation, 360-degree panoramas, and science target selection.",
+        "blurb": "Part of the Mars 2020 Perseverance Rover Engineering Camera Suite (ECAM), the Navigation Cameras (NavCam) are a mast-mounted stereo camera pair that aid the rover in navigating Martian terrain, avoiding obstacles, and capturing panoramas.",
         "variantNotes": {
           "NAVCAM_LEFT": "Left eye",
           "NAVCAM_RIGHT": "Right eye"
@@ -152,7 +152,7 @@
           "FRONT_HAZCAM_RIGHT_B"
         ],
         "type": "Stereo hazard camera",
-        "blurb": "Fish-eye color stereo engineering cameras (24.8 cm baseline) on the front of Perseverance's chassis imaging the near field (<5 m) for hazard detection and robotic arm operations.",
+        "blurb": "Part of the Mars 2020 Perseverance Rover Engineering Camera Suite (ECAM), the front Hazard Avoidance Cameras (HazCam) comprise two front-facing stereo pairs that aid the rover in detecting near-field obstacles and navigating Martian terrain.",
         "variantNotes": {
           "FRONT_HAZCAM_LEFT_A": "Left eye, RCE-A",
           "FRONT_HAZCAM_RIGHT_A": "Right eye, RCE-A",
@@ -169,7 +169,7 @@
           "REAR_HAZCAM_RIGHT"
         ],
         "type": "Stereo hazard camera",
-        "blurb": "Fish-eye color stereo engineering cameras (93.4 cm baseline) mounted on the rear of Perseverance's chassis to detect hazards behind the rover during driving.",
+        "blurb": "Part of the Mars 2020 Perseverance Rover Engineering Camera Suite (ECAM), the rear Hazard Avoidance Cameras (HazCam) are a rear-facing stereo pair that aid the rover in detecting obstacles behind Perseverance while navigating Martian terrain.",
         "variantNotes": {
           "REAR_HAZCAM_LEFT": "Left eye",
           "REAR_HAZCAM_RIGHT": "Right eye"
@@ -183,7 +183,7 @@
           "SHERLOC_WATSON"
         ],
         "type": "Close-up color camera",
-        "blurb": "Focusable color camera on Perseverance's robotic arm turret (build-to-print copy of MSL MAHLI) acquiring close-up context images of rock targets, abraded patches, and rover hardware."
+        "blurb": "The Wide Angle Topographic Sensor for Operations and eNgineering (WATSON) camera is part of the Mars 2020 Perseverance Rover SHERLOC suite on the robotic arm, capturing close-up color context images of Martian rock targets, organics, and minerals."
       },
       {
         "id": "sherloc_aci",
@@ -193,7 +193,7 @@
           "SHERLOC_ACI"
         ],
         "type": "Microscopic context imager",
-        "blurb": "Monochrome autofocus context camera co-boresighted with SHERLOC's deep-UV laser and spectrometer to capture fine-scale grayscale images of the exact scanned target area."
+        "blurb": "The Autofocus Context Imager (ACI) is part of the Mars 2020 Perseverance Rover SHERLOC deep-UV Raman and fluorescence spectrometer on the robotic arm, capturing fine-scale grayscale context images of scanned rock and mineral targets."
       },
       {
         "id": "supercam_rmi",
@@ -203,7 +203,7 @@
           "SUPERCAM_RMI"
         ],
         "type": "Telescopic color imager",
-        "blurb": "Mast-mounted adjustable-focus 2048×2048 color CMOS telescopic camera providing high-resolution context images of SuperCam laser/spectroscopy targets and distant outcrops."
+        "blurb": "Part of the Mars 2020 Perseverance Rover SuperCam multi-sensor remote-sensing suite (LIBS, Raman, fluorescence, VISIR), the Remote Micro-Imager (RMI) is a telescopic color context camera used to document remote spectroscopy targets."
       },
       {
         "id": "pixl_mcc",
@@ -213,7 +213,7 @@
           "PIXL_MCC"
         ],
         "type": "Microscopic context imager",
-        "blurb": "Monochrome context camera on the Planetary Instrument for X-ray Lithochemistry (PIXL) sensor head, with multi-wavelength LED illumination to co-register X-ray elemental maps with surface texture."
+        "blurb": "The Mars 2020 Perseverance Rover Planetary Instrument for X-ray Lithochemistry (PIXL) uses microfocus X-ray fluorescence (XRF) spectroscopy to measure sub-millimeter elemental distributions; its Micro-Context Camera (MCC) registers those element maps to visual surface features."
       },
       {
         "id": "cachecam",
@@ -223,7 +223,7 @@
           "CACHECAM"
         ],
         "type": "Internal inspection camera",
-        "blurb": "Color engineering camera inside Perseverance's Adaptive Caching Assembly that inspects sample tubes and documents collected Martian rock and regolith cores before sealing."
+        "blurb": "Part of the Mars 2020 Perseverance Rover Engineering Camera Suite (ECAM), CacheCam is used inside the sample caching system to inspect sample tubes and verify the collection of Martian surface samples."
       },
       {
         "id": "edl_rdcam",
@@ -233,7 +233,7 @@
           "EDL_RDCAM"
         ],
         "type": "EDL descent camera",
-        "blurb": "Side-mounted downward-looking color camera on Perseverance that recorded the Martian surface at 30 fps from heatshield separation through touchdown."
+        "blurb": "Part of the Mars 2020 Perseverance Rover Entry, Descent, and Landing (EDL) Camera Suite, the Rover Downlook Camera (RDC) was mounted on the rover looking downward to record the Martian surface during descent and touchdown."
       },
       {
         "id": "edl_rucam",
@@ -243,7 +243,7 @@
           "EDL_RUCAM"
         ],
         "type": "EDL uplook camera",
-        "blurb": "Upward-looking color camera on Perseverance's top deck that filmed the sky crane descent stage during landing and remains operable for occasional surface observations."
+        "blurb": "Part of the Mars 2020 Perseverance Rover Entry, Descent, and Landing (EDL) Camera Suite, the Rover Uplook Camera (RUC) was mounted on the rover deck looking upward at the sky crane descent stage during landing."
       },
       {
         "id": "edl_ddcam",
@@ -253,7 +253,7 @@
           "EDL_DDCAM"
         ],
         "type": "EDL descent camera",
-        "blurb": "Downward-looking color camera mounted on the Mars 2020 sky crane descent stage that captured Perseverance descending on its bridle toward Jezero Crater."
+        "blurb": "Part of the Mars 2020 Perseverance Rover Entry, Descent, and Landing (EDL) Camera Suite, the Descent Stage Downlook Camera (DDC) was mounted on the descent stage looking downward as Perseverance was lowered during the skycrane maneuver."
       },
       {
         "id": "edl_pucam",
@@ -265,7 +265,7 @@
           "EDL_PUCAM3"
         ],
         "type": "EDL parachute camera",
-        "blurb": "Three backshell-mounted FLIR Chameleon 3 color cameras (1280×1024) that recorded supersonic parachute deployment and inflation at 30–75 fps until backshell separation.",
+        "blurb": "Part of the Mars 2020 Perseverance Rover Entry, Descent, and Landing (EDL) Camera Suite, the Parachute Uplook Cameras (PUC) were three cameras mounted on the backshell looking upward at parachute deployment and inflation.",
         "variantNotes": {
           "EDL_PUCAM1": "Camera 1",
           "EDL_PUCAM2": "Camera 2",
@@ -280,7 +280,7 @@
           "HELI_NAV"
         ],
         "type": "Aerial navigation camera",
-        "blurb": "Downward-looking 640×480 monochrome wide-FOV (133°×100°) camera on the Ingenuity Mars Helicopter used for optical-flow velocity tracking during flight."
+        "blurb": "Part of the Mars 2020 Ingenuity Helicopter Imaging Suite (Helicam), the downward-looking Navigation Camera captured monochrome terrain imagery during Ingenuity's autonomous flights on Mars to assess flight performance."
       },
       {
         "id": "heli_rte",
@@ -290,7 +290,7 @@
           "HELI_RTE"
         ],
         "type": "Aerial color camera",
-        "blurb": "Oblique (45° below horizon) 4224×3120 color camera (101°×82° FOV) on the Ingenuity Mars Helicopter capturing high-resolution aerial views of Jezero Crater terrain."
+        "blurb": "Part of the Mars 2020 Ingenuity Helicopter Imaging Suite (Helicam), the Return-to-Earth (RTE) color camera captured high-resolution aerial views of Jezero Crater during Ingenuity's powered flights on Mars."
       },
       {
         "id": "lcam",
@@ -300,7 +300,7 @@
           "LCAM"
         ],
         "type": "Descent navigation camera",
-        "blurb": "Downward-looking monochrome camera of the Lander Vision System that acquired terrain imagery during descent for real-time Terrain Relative Navigation."
+        "blurb": "The Mars 2020 Perseverance Rover Lander Vision System (LVS) is a camera-based navigation system that imaged terrain beneath the descending spacecraft during EDL, comparing imagery with onboard maps to compute landing position and avoid hazards."
       }
     ],
     "mer": [
@@ -312,7 +312,7 @@
           "PANCAM"
         ],
         "type": "Stereo multispectral imager",
-        "blurb": "High-resolution mast-mounted stereo CCD camera pair on Spirit and Opportunity with dual 8-position filter wheels for multispectral geologic and atmospheric panoramas."
+        "blurb": "Part of the Athena science payload on Mars Exploration Rovers Spirit and Opportunity, the Panoramic Camera (Pancam) assessed high-resolution morphology, topography, and geologic context, acquired color images of surface materials, and measured atmospheric dust opacity."
       },
       {
         "id": "navcam",
@@ -322,7 +322,7 @@
           "NAVCAM"
         ],
         "type": "Stereo navigation camera",
-        "blurb": "Mast-mounted monochrome stereo engineering cameras (45° FOV) on Spirit and Opportunity providing wide-angle terrain views for rover drive planning and target selection."
+        "blurb": "The Mars Exploration Rover Navigation Cameras (Navcams) acquire terrain and landscape images to aid rover navigation. Located on the Pancam Mast Assembly (PMA), the two Navcams on each rover share the same optical design as the EDLcam and Hazcams."
       },
       {
         "id": "hazcam",
@@ -332,7 +332,7 @@
           "HAZCAM"
         ],
         "type": "Stereo hazard camera",
-        "blurb": "Wide-angle (~120° FOV) monochrome stereo camera pairs on the front and rear of Spirit and Opportunity for near-field obstacle detection and robotic arm positioning."
+        "blurb": "Each Mars Exploration Rover (MER) carries four Hazard Avoidance Cameras (Hazcams)—two in front and two in the rear—sharing the optical design of Navcam and EDLcam. They acquire CCD images of the landscape to help the rover avoid obstacles along its traverse."
       },
       {
         "id": "mi",
@@ -342,7 +342,7 @@
           "MI"
         ],
         "type": "Microscopic camera",
-        "blurb": "Fixed-focus monochrome macro camera (~31 µm/pixel) mounted on the robotic arm of Spirit and Opportunity for close-up imaging of fine-scale rock and soil textures."
+        "blurb": "The Mars Exploration Rover Microscopic Imager (MI) was a fixed-focus camera mounted on the end of the Instrument Deployment Device (IDD) robotic arm, acquiring 30 µm/pixel images (400–700 nm) to provide petrologic and geologic context for rocks and soils."
       }
     ],
     "ody": [
@@ -354,7 +354,7 @@
           "THEMIS-IR"
         ],
         "type": "Thermal infrared imager",
-        "blurb": "10-band thermal infrared subsystem (6.8–14.9 µm, ~100 m/pixel) on 2001 Mars Odyssey used to map surface mineralogy, thermal inertia, and day/night temperature."
+        "blurb": "The infrared subsystem of the 2001 Mars Odyssey Thermal Emission Imaging System (THEMIS), which captures high-resolution thermal infrared images of Mars to study temperature variations, surface mineralogy, thermal properties, and landing sites."
       },
       {
         "id": "themis_vis",
@@ -364,7 +364,7 @@
           "THEMIS-VIS"
         ],
         "type": "Multispectral visible imager",
-        "blurb": "5-band visible/near-infrared framelet camera (0.42–0.86 µm, ~18 m/pixel) on 2001 Mars Odyssey providing higher-resolution morphologic and color context alongside THEMIS-IR."
+        "blurb": "The visible subsystem of the 2001 Mars Odyssey Thermal Emission Imaging System (THEMIS), which captures high-resolution visible-light images of the Martian surface alongside THEMIS-IR to study geology, surface features, and candidate landing sites."
       }
     ],
     "mro": [
@@ -376,7 +376,7 @@
           "HIRISE"
         ],
         "type": "Telescopic pushbroom camera",
-        "blurb": "0.5 m f/24 reflecting telescope on MRO using time-delay-integration CCDs to image Mars at ~30 cm/pixel across red (550–850 nm), blue-green (400–600 nm), and near-IR (800–1000 nm) bands."
+        "blurb": "The Mars Reconnaissance Orbiter (MRO) High Resolution Imaging Science Experiment (HiRISE) is a pushbroom camera with a 0.5 m aperture, 12 m effective focal length telescope and 14 CCD detectors acquiring ultra-high-resolution orbital images of the Martian surface."
       },
       {
         "id": "ctx",
@@ -386,7 +386,7 @@
           "CTX"
         ],
         "type": "Panchromatic pushbroom camera",
-        "blurb": "Monochrome pushbroom camera on MRO imaging 30 km wide swaths at ~6 m/pixel to provide regional geologic context for HiRISE and CRISM observations."
+        "blurb": "The Context Camera (CTX) on the Mars Reconnaissance Orbiter (MRO) is a facility instrument designed and operated by Malin Space Science Systems and the MARCI team to provide regional context images for other MRO instruments and study Martian geology and meteorology."
       },
       {
         "id": "marci",
@@ -396,7 +396,7 @@
           "MARCI"
         ],
         "type": "Wide-angle push-frame imager",
-        "blurb": "Wide-angle push-frame camera on MRO acquiring daily global maps of Mars in five visible and two ultraviolet bands to monitor clouds, dust storms, and ozone."
+        "blurb": "The Mars Reconnaissance Orbiter (MRO) Mars Color Imager (MARCI) monitors the Martian atmosphere to characterize daily, seasonal, and long-term weather and climate, detecting ozone, dust, dust storms, and polar cap changes in five visible and two ultraviolet bands."
       }
     ],
     "mess": [
@@ -410,7 +410,7 @@
           "MDIS-NAC"
         ],
         "type": "Dual framing camera",
-        "blurb": "Co-aligned Wide Angle Camera (WAC, a 12-position filter wheel (11 narrowband multispectral filters across 395–1040 nm plus 1 broadband filter)) and monochromatic Narrow Angle Camera (NAC, high-resolution topography and morphology) on MESSENGER.",
+        "blurb": "The Mercury Dual Imaging System (MDIS) on MESSENGER consists of a wide-angle refractive imager (10.5° FOV) and a narrow-angle reflective imager (1.5° FOV) designed for global color coverage, high-resolution targeted imaging, and global stereo topography of Mercury.",
         "variantNotes": {
           "MDIS-WAC": "Wide Angle Camera (12-filter multispectral)",
           "MDIS-NAC": "Narrow Angle Camera (monochrome high-res)"
@@ -426,7 +426,7 @@
           "UVVIS"
         ],
         "type": "Multispectral CCD camera",
-        "blurb": "Filter-wheel CCD framing camera on Clementine imaging the Moon in five narrowband UV/visible filters (415–1000 nm) for global lunar color and mineralogy mapping."
+        "blurb": "The Clementine Ultraviolet/Visible Camera (UVVIS) is a catadioptric CCD imager with a six-position filter wheel designed for lunar mineral mapping, achieving resolutions of 100 m/pixel at periselene to 400 m/pixel at the poles."
       },
       {
         "id": "hires",
@@ -436,7 +436,7 @@
           "HIRES"
         ],
         "type": "High-resolution CCD camera",
-        "blurb": "Image-intensified CCD framing camera with a 6-position filter wheel sharing the LIDAR telescope on Clementine for high-resolution lunar surface imaging."
+        "blurb": "The Clementine High Resolution Imaging (HIRES) camera pairs a lightweight beryllium telescope with an image intensifier and CCD imager across five selectable spectral bands (0.4–0.8 µm), achieving 10–15 m/pixel resolution for imaging the lunar poles."
       },
       {
         "id": "nir",
@@ -446,7 +446,7 @@
           "NIR"
         ],
         "type": "Near-infrared framing camera",
-        "blurb": "Six-filter near-infrared framing camera (1100–2780 nm) on Clementine designed to measure mafic mineral absorption bands across the lunar surface."
+        "blurb": "The Clementine Near Infrared Camera (NIR) uses a cryogenically cooled (~70 K) 256×256 indium antimonide focal plane array across 1.0–5.5 µm for lunar mineral mapping at 100–400 m/pixel resolution."
       },
       {
         "id": "lwir",
@@ -456,7 +456,7 @@
           "LWIR"
         ],
         "type": "Thermal infrared camera",
-        "blurb": "Thermal infrared framing camera (8.0–9.5 µm) on Clementine measuring lunar surface thermal emission and night-side cooling."
+        "blurb": "The Clementine Longwave Infrared Camera (LWIR) uses a catadioptric lens and cryogenically cooled (~65 K) 128×128 mercury cadmium telluride focal plane array to measure lunar thermal emission in the 8.0–9.5 µm spectral range."
       },
       {
         "id": "star_tracker",
@@ -467,7 +467,7 @@
           "B-STAR"
         ],
         "type": "Wide-field star tracker",
-        "blurb": "Wide-field CCD star-tracker cameras on Clementine used for spacecraft attitude determination and also acquiring wide-field lunar horizon and Earth-glow images.",
+        "blurb": "Clementine's dual wide-field star tracker cameras (A and B) used a Thomson focal plane array primarily for spacecraft attitude determination against an onboard star catalog, with secondary observations of dim lunar surfaces and the solar corona.",
         "variantNotes": {
           "A-STAR": "Star Tracker A",
           "B-STAR": "Star Tracker B"
@@ -483,7 +483,7 @@
           "ISS"
         ],
         "type": "Dual framing CCD camera",
-        "blurb": "Cassini's primary optical camera pair consisting of a Narrow-Angle Camera (NAC) and Wide-Angle Camera (WAC) with selectable spectral filters for imaging Saturn, its rings, and icy moons."
+        "blurb": "The Cassini Imaging Science Subsystem (ISS) comprises a Narrow Angle Camera (NAC, ~2000 mm reflecting telescope, 200–1100 nm with 24 filters) and a Wide Angle Camera (WAC) designed to capture high-resolution images of Saturn, its rings, and its moons."
       },
       {
         "id": "vims",
@@ -493,7 +493,7 @@
           "VIMS"
         ],
         "type": "Imaging spectrometer",
-        "blurb": "Two-channel imaging spectrometer (0.35–5.1 µm, 352 spectral bands) on Cassini producing spectral image cubes to determine composition of Saturn's atmosphere, rings, and moons."
+        "blurb": "The Visual and Infrared Mapping Spectrometer for Cassini Orbiter (CO) captures spectral data in visible and infrared wavelengths to analyze the composition, temperature, and structure of planetary atmospheres, surfaces, and rings."
       },
       {
         "id": "radar",
@@ -503,7 +503,7 @@
           "RADAR"
         ],
         "type": "Synthetic aperture radar",
-        "blurb": "Facility Ku-band radar on Cassini supporting active synthetic aperture radar (SAR) imaging, altimetry, scatterometry, and passive radiometry — primarily penetrating Titan's haze to map its surface."
+        "blurb": "The Cassini Radar (RADAR) uses the five-beam Ku-band feed assembly on the spacecraft high-gain antenna to capture reflected radar and blackbody emissions—operating as a synthetic aperture radar imager, altimeter, scatterometer, and radiometer to study Titan, rings, and icy satellites."
       }
     ],
     "vgr": [
@@ -516,7 +516,7 @@
           "ISSNA"
         ],
         "type": "Framing vidicon camera",
-        "blurb": "1500 mm slow-scan vidicon framing camera (0.4° FOV) with an 8-position filter wheel on Voyager 1 and 2 for high-resolution outer-planet and satellite imaging."
+        "blurb": "The Imaging Science Subsystem - Narrow Angle for Voyager 1 and 2 captures high-resolution images of planetary bodies and other celestial targets using a long-focal-length camera."
       },
       {
         "id": "issw",
@@ -527,7 +527,7 @@
           "ISSWA"
         ],
         "type": "Framing vidicon camera",
-        "blurb": "200 mm slow-scan vidicon framing camera (3.2° FOV) with an 8-position filter wheel on Voyager 1 and 2 for broad atmospheric context and color mosaics."
+        "blurb": "The Imaging Science Subsystem - Wide Angle for Voyager 1 and 2 provides broader field-of-view images to study planetary atmospheres, rings, and large-scale structures in space."
       },
       {
         "id": "vg_iss",
@@ -537,7 +537,7 @@
           "VG-ISS"
         ],
         "type": "Framing vidicon camera",
-        "blurb": "Combined Narrow-Angle and Wide-Angle slow-scan vidicon camera archive from Voyager 1 and 2 flybys of Jupiter, Saturn, Uranus, and Neptune."
+        "blurb": "The Voyager 1 and 2 Imaging Science Subsystem (ISS) combined a Narrow Angle camera for high-resolution planetary and satellite imaging with a Wide Angle camera for broader views of atmospheres, rings, and large-scale structures."
       }
     ],
     "nsyt": [
@@ -549,7 +549,7 @@
           "IDC"
         ],
         "type": "Arm-mounted color camera",
-        "blurb": "Color CCD camera (45°×45° FOV) mounted on the elbow of InSight's robotic arm to image the workspace, guide seismometer/heat-probe deployment, and capture site panoramas."
+        "blurb": "The InSight Mars Lander Deployment Camera (IDC) had a narrow-angle lens based on MSL Navcam optics and was mounted near the elbow of the robotic arm. Articulating the arm enabled stereo imagery and workspace views for instrument deployment."
       },
       {
         "id": "icc",
@@ -559,7 +559,7 @@
           "ICC"
         ],
         "type": "Body-mounted wide-angle camera",
-        "blurb": "Fixed wide-angle color camera (124°×124° FOV) mounted beneath InSight's deck providing continuous context views of the lander's deployment workspace."
+        "blurb": "The InSight Mars Lander Context Camera (ICC) was fix-mounted on the lander body with a wide-angle lens based on MSL Hazcam optics, providing continuous context views of the robotic arm workspace and sky."
       }
     ],
     "phx": [
@@ -571,7 +571,7 @@
           "SSI"
         ],
         "type": "Stereo multispectral imager",
-        "blurb": "Mast-mounted stereo CCD camera pair on the Phoenix lander with multispectral filter wheels for panoramic, geologic, and atmospheric imaging of the Martian north polar plains."
+        "blurb": "The Phoenix Lander Surface Stereo Imager (SSI) captured high-resolution color images of the lander's surroundings, including Martian north polar ice and soil, providing data to analyze local terrain, geology, and weather patterns."
       },
       {
         "id": "rac",
@@ -581,7 +581,7 @@
           "RAC"
         ],
         "type": "Arm-mounted close-up camera",
-        "blurb": "Focusable camera with red, green, and blue LED lamps mounted on Phoenix's robotic arm to inspect excavated trenches, ice-bearing soil samples, and the scoop interior."
+        "blurb": "The Phoenix Lander Robotic Arm Camera (RAC) was a variable-focus color camera mounted on the robotic arm to acquire close-up surface images and microscopic views (down to 23 µm/pixel) of excavated trenches and scoop samples using RGB LED illumination."
       },
       {
         "id": "om",
@@ -591,7 +591,7 @@
           "OM"
         ],
         "type": "Optical microscope",
-        "blurb": "Fixed-focus optical microscope inside Phoenix's MECA laboratory imaging Martian soil grains delivered to a rotating sample wheel at ~4 µm/pixel under RGB and UV LEDs."
+        "blurb": "The Phoenix Lander MECA Optical Microscope (OM) was a fixed-focus imaging system utilizing a 512 × 256 pixel frame-transfer CCD detector designed to acquire images of Martian soil and dust particles at 4 µm/pixel."
       }
     ],
     "mgs": [
@@ -603,7 +603,7 @@
           "MOC"
         ],
         "type": "Narrow & wide-angle pushbroom camera",
-        "blurb": "Three-camera pushbroom system on Mars Global Surveyor combining a high-resolution monochrome Narrow-Angle camera (~1.5–12 m/pixel) with Red and Blue Wide-Angle cameras for daily global monitoring."
+        "blurb": "The Mars Global Surveyor (MGS) Mars Orbiter Camera (MOC) captured high-resolution images of Mars's surface, geology, valleys, craters, and seasonal weather patterns including dust storms, aiding landing site selection for future missions."
       }
     ],
     "lcro": [
@@ -615,7 +615,7 @@
           "MIR"
         ],
         "type": "Mid-infrared camera",
-        "blurb": "Two 164×128 thermal/mid-infrared cameras (5–9.4 µm and 7.5–13.5 µm, 15°×11° FOV) on LCROSS measuring thermal emission from the Cabeus crater impact flash and ejecta plume."
+        "blurb": "The LCROSS Mid-Infrared Cameras (MIR1 and MIR2) were ruggedized uncooled vanadium oxide (VOx) microbolometers (164 × 128 pixels, 6.0–13.5 µm) designed to capture thermal images of the Centaur impact, ejecta cloud morphology, and remnant crater."
       },
       {
         "id": "nir",
@@ -625,7 +625,7 @@
           "NIR"
         ],
         "type": "Near-infrared camera",
-        "blurb": "Two 320×240 near-infrared cameras (1.4–1.7 µm and 1.0–1.7 µm, 28.7°×21.7° FOV) on LCROSS monitoring the impact flash, ejecta cloud, and water-ice signatures."
+        "blurb": "The LCROSS Near Infrared Cameras (NIR1 and NIR2) were 0.9–1.7 µm imagers designed to provide NIR context imagery of the Centaur impact and plume, monitor ejecta cloud morphology, determine grain properties, and produce water concentration maps."
       },
       {
         "id": "vis",
@@ -635,7 +635,7 @@
           "VIS"
         ],
         "type": "Visible context camera",
-        "blurb": "720×486 visible-light camera (30.1°×22.8° FOV) on LCROSS providing context imagery of the lunar surface and Centaur impact plume."
+        "blurb": "The LCROSS Visible Camera (VIS) was a ruggedized analog CCD video camera (752 × 582 pixels, 30.1° × 22.8° FOV, 30 Hz) providing visible context imagery of the Centaur impact, ejecta cloud morphology, and grain categories."
       },
       {
         "id": "nsp",
@@ -645,7 +645,7 @@
           "NSP"
         ],
         "type": "Near-infrared spectrometer",
-        "blurb": "Two near-infrared spectrometers (1.14–2.45 µm, 1.7 Hz) on LCROSS measuring water vapor and volatile absorption features in the lunar impact ejecta plume."
+        "blurb": "The LCROSS Near Infrared Spectrometers (NSP1 and NSP2) shared identical electronics with different fore-optics and view directions to measure NIR emission and reflectance spectra, grain properties, and broad water features in the impact plume."
       },
       {
         "id": "vsp",
@@ -655,7 +655,7 @@
           "VSP"
         ],
         "type": "Visible spectrometer",
-        "blurb": "UV/visible spectrometer on LCROSS recording emission and reflectance spectra of the impact flash and sunlit ejecta plume."
+        "blurb": "The LCROSS Visible Spectrometer (VSP) measured visible (263–650 nm) emission and reflectance spectrometry of the Centaur impact vapor plume and ejecta cloud, including grain properties and OH⁻ (308 nm) and H₂O⁺ (619 nm) fluorescence."
       },
       {
         "id": "tlp",
@@ -665,7 +665,7 @@
           "TLP"
         ],
         "type": "High-speed photometer",
-        "blurb": "High-speed visible photometer on LCROSS measuring the rapid light-curve brightness evolution of the Centaur impact flash."
+        "blurb": "The LCROSS Total Luminance Photometer (TLP) used an uncooled avalanche photodiode (~10° FOV) sampling visible light (0.4–1.0 µm) at 1000 Hz to measure the total impact flash luminance, magnitude, and decay curve."
       }
     ],
     "lro": [
@@ -677,7 +677,7 @@
           "LAMP"
         ],
         "type": "Far-UV spectrograph",
-        "blurb": "Rowland-circle far-ultraviolet imaging spectrograph on LRO (derived from New Horizons Alice) using starlight and interplanetary Lyman-alpha glow to map permanently shadowed lunar craters for surface frost."
+        "blurb": "The Lunar Reconnaissance Orbiter (LRO) Lyman Alpha Mapping Project (LAMP) is a far-ultraviolet spectrograph built by Southwest Research Institute (SwRI) with a 0.3° × 6° nadir FOV mapping the lunar surface and permanently shadowed craters."
       }
     ],
     "mgn": [
@@ -689,7 +689,7 @@
           "MGN-RADAR"
         ],
         "type": "Synthetic aperture radar",
-        "blurb": "S-band (12.6 cm) synthetic aperture radar and radiometer on Magellan that penetrated Venus's thick cloud deck to produce near-global radar backscatter maps."
+        "blurb": "The Magellan Spacecraft radar system used synthetic aperture radar (SAR) to penetrate Venus's thick cloud cover and map the planet's surface in high resolution, revealing volcanoes, mountains, impact craters, and tectonic features."
       },
       {
         "id": "mgn_radar_alt",
@@ -699,7 +699,7 @@
           "MGN-RADAR-ALT"
         ],
         "type": "Radar altimeter",
-        "blurb": "Dedicated nadir-pointing S-band radar altimeter on Magellan measuring Venusian surface elevation, roughness, and dielectric properties."
+        "blurb": "The altimetry mode of the Magellan Spacecraft radar system gathered data on Venus's surface topography and elevation variations to help scientists study the planet's geology and internal structure."
       }
     ],
     "vik": [
@@ -711,7 +711,7 @@
           "VISUAL IMAGING SUBSYSTEM - CAMERA A"
         ],
         "type": "Framing vidicon camera",
-        "blurb": "One of two co-aligned 475 mm slow-scan vidicon framing cameras with 6-position filter wheels on Viking Orbiters 1 and 2 used to map Mars globally and select landing sites."
+        "blurb": "Part of the Viking Orbiter Visual Imaging Subsystem (VIS)—twin high-resolution, slow-scan television framing cameras mounted on the scan platform with optical axes offset by 1.38°—used to select landing sites and map Mars globally."
       },
       {
         "id": "vis_b",
@@ -721,7 +721,7 @@
           "VISUAL IMAGING SUBSYSTEM - CAMERA B"
         ],
         "type": "Framing vidicon camera",
-        "blurb": "Second co-aligned 475 mm slow-scan vidicon framing camera with a 6-position filter wheel on Viking Orbiters 1 and 2 paired with Camera A for contiguous orbital swaths."
+        "blurb": "Second of the twin high-resolution, slow-scan television framing cameras in the Viking Orbiter Visual Imaging Subsystem (VIS), offset by 1.38° from Camera A on the scan platform to select landing sites and map Mars globally."
       },
       {
         "id": "lander_camera",
@@ -731,7 +731,7 @@
           "CAMERA"
         ],
         "type": "Scanning facsimile camera",
-        "blurb": "Dual mechanically scanned photodiode facsimile cameras on Viking Landers 1 and 2 capturing stereoscopic, color, and near-infrared panoramas from the Martian surface."
+        "blurb": "The Viking Lander facsimile cameras differed from vidicon or CCD framing cameras, using a stationary photosensor array (PSA) with azimuth and elevation scanning mechanisms to scan the Martian surface scene in two directions."
       }
     ],
     "juno": [
@@ -743,7 +743,7 @@
           "JNC"
         ],
         "type": "Push-frame color imager",
-        "blurb": "Wide-angle (58° FOV) push-frame CCD camera on Juno using the spacecraft's spin to acquire red, green, blue, and 889 nm methane-band views of Jupiter's polar clouds and Galilean moons."
+        "blurb": "JunoCam is a wide-angle visible-light camera with a field of view of 58 degrees and four different color filters. It is not one of the core scientific instruments on Juno; it is on the spacecraft explicitly to capture images to reach out to the public."
       }
     ],
     "artemis2": [
@@ -755,7 +755,7 @@
           "nikon_d5"
         ],
         "type": "Crew handheld DSLR",
-        "blurb": "Crew-operated full-frame Nikon D5 DSLR cameras aboard Orion paired with 80–400 mm telephoto and 12–24 mm wide-angle lenses for lunar flyby science and Earth/Moon photography."
+        "blurb": "The Nikon D5 is a 20.8-megapixel FX-format CMOS DSLR camera paired with an EXPEED 5 image processor, optimized for extreme low-light sensitivity (native ISO 100–102,400, expandable to Hi-5) for multi-mission crew photography."
       },
       {
         "id": "nikon_z9",
@@ -765,7 +765,7 @@
           "nikon_z9"
         ],
         "type": "Crew handheld mirrorless camera",
-        "blurb": "Crew-operated Nikon Z9 mirrorless camera aboard Orion providing a complementary dataset to the Nikon D5 cameras (including lunar eclipse observations) and baselining procedures for future Artemis missions."
+        "blurb": "The Nikon Z9 is a flagship 45.7-megapixel FX-format stacked BSI CMOS mirrorless camera with an EXPEED 7 processor and fully electronic shutter up to 1/32,000 s (native ISO 64–25,600) for high-dynamic-range multi-mission crew imaging."
       },
       {
         "id": "opnav",
@@ -775,7 +775,7 @@
           "opnav"
         ],
         "type": "Optical navigation camera",
-        "blurb": "Pixelink Prometheus PL-D725MU monochrome camera on Orion imaging the Earth and Moon to support Guidance, Navigation & Control (GNC) optical navigation."
+        "blurb": "The Optical Navigation (OpNav) camera is a Pixelink Prometheus PL-D725 camera hard-mounted on the starboard lower side of the Artemis II Orion Crew Module Adapter (CMA) for spacecraft navigation and Earth/Moon imaging."
       },
       {
         "id": "docking_camera",
@@ -785,7 +785,7 @@
           "docking_camera"
         ],
         "type": "GNC monochrome camera",
-        "blurb": "Custom Malin Space Science Systems monochrome CMOS camera mounted on Orion's forward bulkhead supporting Guidance, Navigation & Control (GNC) and proximity observations."
+        "blurb": "The Docking Camera (DCAM) is a custom Malin Space Science Systems monochrome CMOS camera mounted inside the Artemis II Orion cabin looking out the docking window to support the Proximity Operations demonstration and image the Earth and Moon."
       },
       {
         "id": "saw",
@@ -795,7 +795,7 @@
           "saw"
         ],
         "type": "External vehicle camera",
-        "blurb": "Modified GoPro Hero 4 Black cameras mounted at the tips of Orion's solar array wings capturing external spacecraft views, Earth/Moon stills, and lunar flyby video."
+        "blurb": "The four Solar Array Wing (SAW) cameras are modified GoPro Hero 4 Black cameras hard-mounted on the tips of Artemis II Orion's solar array wings, providing engineering and science stills and video (with SAW3 capturing primary lunar flyby imagery)."
       },
       {
         "id": "cab",
@@ -805,7 +805,7 @@
           "cab"
         ],
         "type": "Cabin window camera",
-        "blurb": "GoPro Hero 4 Black mounted inside Orion's forward Window 3 capturing wide-angle views from the crew cabin perspective."
+        "blurb": "The Cabin (CAB) cameras are modified GoPro Hero 4 Black cameras hard-mounted inside the Artemis II Orion cabin; CAB2 captured still and motion imagery of the Earth and Moon through the forward starboard window."
       }
     ],
     "go": [
@@ -817,7 +817,7 @@
           "SSI"
         ],
         "type": "Framing CCD camera",
-        "blurb": "1500 mm 800×800 CCD framing camera with an 8-position filter wheel on the Galileo orbiter that imaged Jupiter, the Galilean satellites, and flyby asteroids."
+        "blurb": "The Galileo Solid-State Imaging (SSI) system is a single-camera 800 × 800 CCD sensor paired with a 1500 mm f/8.5 Cassegrain telescope and cooling system, designed for scientific imaging of Jupiter's atmosphere and satellites."
       },
       {
         "id": "nims",
@@ -827,7 +827,7 @@
           "NIMS"
         ],
         "type": "Near-infrared imaging spectrometer",
-        "blurb": "0.7–5.2 µm imaging spectrometer on Galileo measuring thermal emission and surface/atmospheric composition of Jupiter and the Galilean moons."
+        "blurb": "The Galileo Near Infrared Mapping Spectrometer (NIMS) is an imaging spectrometer (0.7–5.2 µm) using a dual-blaze grating and 17 detectors to measure the composition of Jupiter's atmosphere and the surfaces of the Galilean satellites."
       }
     ],
     "mpf": [
@@ -839,7 +839,7 @@
           "IMP"
         ],
         "type": "Stereo multispectral imager",
-        "blurb": "Mast-mounted stereo CCD camera on the Mars Pathfinder lander with 24 spectral filters for stereoscopic terrain panoramas, rock mineralogy, and atmospheric dust studies."
+        "blurb": "The Imager for Mars Pathfinder or IMP is a stereo imaging system with color capability provided by twenty-four selectable filters for the two camera channels. It is derived from the descent imager/spectral radiometer (DISR) instrument aboard the Cassini Huygens probe."
       },
       {
         "id": "rvr",
@@ -849,7 +849,7 @@
           "RVR"
         ],
         "type": "Rover navigation & close-up camera",
-        "blurb": "Pair of forward monochrome stereo cameras for hazard avoidance and a rear color camera on the Sojourner rover for close-up imaging of rocks and wheel tracks."
+        "blurb": "The Mars Pathfinder Sojourner rover cameras (front left/right and rear) captured terrain and surroundings imagery essential for rover navigation, hazard avoidance, and scientific analysis of Martian rocks and surface features."
       },
       {
         "id": "apxs",
@@ -859,7 +859,7 @@
           "APXS"
         ],
         "type": "Elemental spectrometer",
-        "blurb": "Elemental composition spectrometer deployed on the rear of the Sojourner rover to measure major and minor elements in Martian rocks and soils."
+        "blurb": "The Alpha Proton X-Ray Spectrometer (APXS) on the Mars Pathfinder Sojourner rover detects interactions of alpha particles, protons, and X-rays with surface materials to determine the elemental composition of Martian rocks and soils."
       }
     ],
     "ch1": [
@@ -871,7 +871,7 @@
           "M3"
         ],
         "type": "Imaging spectrometer",
-        "blurb": "Pushbroom Offner imaging spectrometer (430–3000 nm) on Chandrayaan-1 mapping lunar surface mineralogy and hydroxyl/water absorption features."
+        "blurb": "The Moon Mineralogy Mapper (M3 or 'M-cubed') is an imaging spectrometer designed to characterize and map lunar surface mineral composition at high resolution, studying lunar crust and mantle evolution and volatile-bearing deposits."
       }
     ],
     "scalpss": [
@@ -886,7 +886,7 @@
           "SFL3"
         ],
         "type": "Plume-surface stereo camera",
-        "blurb": "Four Chameleon 3 short-focal-length cameras (2048×1536) mounted around the Blue Ghost lander base imaging lunar regolith plume-surface interactions from 30 m AGL through touchdown at 8 fps and surface HDR captures.",
+        "blurb": "Part of Stereo Cameras for Lunar Plume-Surface Studies (SCALPSS), the four wide-FOV Short Focal Length (3.37 mm) cameras capture descent and landing video on the Moon to reconstruct 3D plume-surface interaction (PSI) cratering via stereo photogrammetry.",
         "variantNotes": {
           "SFL0": "Camera 0 (3.37 mm, +110°; stereo partner of SFL1)",
           "SFL1": "Camera 1 (3.37 mm, −110°; stereo partner of SFL0)",
@@ -903,7 +903,7 @@
           "LFL1"
         ],
         "type": "Descent stereo camera",
-        "blurb": "Two descent-only 50 mm Chameleon 3 cameras (2048×1536) imaging the lunar surface at 10 fps from 50 m to 5.5 m AGL with optimal stereo overlap near 8 m altitude.",
+        "blurb": "Part of Stereo Cameras for Lunar Plume-Surface Studies (SCALPSS), the two Long Focal Length (50 mm) cameras capture descent and landing video on the Moon to reconstruct 3D plume-surface interaction (PSI) erosion via stereo photogrammetry.",
         "variantNotes": {
           "LFL0": "Camera 0 (50 mm; stereo partner of LFL1)",
           "LFL1": "Camera 1 (50 mm; stereo partner of LFL0)"
@@ -944,7 +944,7 @@
           "IMAGER_B"
         ],
         "type": "Multispectral framing camera",
-        "blurb": "Pair of redundant framing CCD cameras with broadband and narrowband filters on the Psyche spacecraft for optical navigation and geologic/compositional mapping of asteroid (16) Psyche."
+        "blurb": "The Psyche Multispectral Imager provides high-resolution images using filters to discriminate between the asteroid (16) Psyche's metallic and silicate constituents. The instrument consists of a pair of identical cameras designed to acquire geologic, compositional, and topographic data and provide redundancy for optical navigation."
       }
     ]
   }
