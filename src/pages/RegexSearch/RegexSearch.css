@@ -51,9 +51,47 @@
     gap: 10px;
 }
 .regex-composer-head { margin-bottom: 8px; }
-.regex-composer-head label { font-size: 14px; font-weight: 750; }
-.regex-composer-head label span { margin-left: 8px; font-size: 12px; color: var(--regex-muted); font-weight: 500; }
+.regex-composer-title { font-size: 14px; font-weight: 750; }
+.regex-composer-title span { margin-left: 8px; font-size: 12px; color: var(--regex-muted); font-weight: 500; }
 .regex-header-actions, .regex-toggles { display: flex; gap: 8px; }
+.regex-segment-fields {
+    display: grid;
+    grid-template-columns: auto minmax(0, .85fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr);
+    gap: 12px;
+    align-items: start;
+    margin-block: 14px 4px;
+}
+.regex-segment-fields .regex-prefix { color: var(--regex-deep); }
+.regex-segment-fields input, .regex-segment-custom input { font-family: var(--regex-mono); }
+.regex-segment-custom {
+    display: flex;
+    align-items: center;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    background: var(--regex-pale);
+    padding: 10px;
+    margin-top: 8px;
+    border-radius: 5px;
+    font-size: 12px;
+}
+.regex-segment-custom-invalid { background: var(--regex-amber); color: #503100; }
+.regex-segment-custom .MuiTextField-root { width: min(300px, 100%); }
+.regex-segment-custom .MuiInputBase-root { background: white; }
+.regex-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.regex-editor-head label { font-size: 13px; font-weight: 650; }
+.regex-composed {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 8px;
+    padding: 6px 9px;
+    background: var(--regex-pale);
+    border-radius: 5px;
+    color: var(--regex-deep);
+    font-size: 12px;
+}
+.regex-composed code { font: 600 13px var(--regex-mono); overflow-wrap: anywhere; }
 .regex-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .regex-editor {
     display: flex;
@@ -269,7 +307,9 @@
 @media (max-width: 680px) {
     .regex-composer { padding: 10px 10px 2px; }
     .regex-composer-head { align-items: start; flex-wrap: wrap; gap: 7px; }
-    .regex-composer-head label { flex-basis: 100%; }
+    .regex-composer-title { flex-basis: 100%; }
+    .regex-segment-fields { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-top: 8px; }
+    .regex-segment-fields .regex-prefix { line-height: 24px; }
     .regex-editor-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
     .regex-editor { min-height: 43px; }
     .regex-options { flex-wrap: wrap; }

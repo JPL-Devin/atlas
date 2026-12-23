@@ -504,7 +504,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         if (regex && getAppConfig().enableArchiveExplorer) {
             open = {
                 label: 'Open regex',
-                onClick: () => navigate(regexSearchPath({ ...regex, scope: item.scope, fromCart: true })),
+                onClick: () => navigate(regexSearchPath({ ...regex, ...item.regexDraft, scope: item.scope, fromCart: true })),
             }
         } else if (search) {
             open = { label: 'Open query in Search', onClick: () => navigate(HASH_PATHS.search, { state: { cartSearch: search } }) }

@@ -16,7 +16,7 @@ test('the Atlas Topbar shortcut navigates to Regex Search and marks it current',
     await expect(shortcut).not.toHaveAttribute('aria-current', 'page')
     await shortcut.click()
     await expect(page).toHaveURL(/\/regex-search$/)
-    await expect(page.getByLabel(/URI pattern/)).toBeVisible()
+    await expect(page.getByLabel('Remaining path regex')).toBeVisible()
     await expect(shortcut).toHaveAttribute('aria-current', 'page')
 })
 
@@ -41,6 +41,7 @@ test('Planetary Raws hides the Regex Search shortcut, drawer entry and client ro
     })
     await expect(page).toHaveURL(/\/regex-search$/)
     await expect(page.getByLabel(/URI pattern/)).toHaveCount(0)
+    await expect(page.getByLabel('Remaining path regex')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Regex Search', exact: true })).toHaveCount(0)
 })
 
@@ -57,15 +58,14 @@ test('opens from Atlas navigation with composer first and examples; validates be
     await expect(page.getByRole('heading', { name: 'URI Regex Search', exact: true })).toHaveCount(0)
     await expect(page.getByText('Find files and directories by matching their Atlas archive URI.')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toBeVisible()
-    const patternInput = page.getByLabel(/URI pattern/)
-    await patternInput.fill('atlas:.*[a')
+    await page.getByLabel('Remaining path regex').fill('atlas:.*[a')
     await expect(page.getByText('Invalid pattern.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
     expect(requests).toHaveLength(0)
     await page.getByRole('button', { name: 'Regex help' }).click()
     await expect(page.getByRole('dialog', { name: 'Regex help' })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: /Document directories/ }).click()
-    await expect(patternInput).toHaveValue('.*/document')
+    await expect(page.getByLabel(/URI pattern/)).toHaveValue('.*/document')
     await expect(page.getByLabel('Include directories')).toBeChecked()
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
     expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: 'atlas:.*/document', case_insensitive: true } } }])
@@ -138,6 +138,73 @@ test('restores deep-linked options and requests no more than the first 10,000 hi
     expect(requests.at(-1).from).toBe(9800)
 })
 
+test('loads and filters URI suggestions on demand and round-trips Any and custom fields', async ({ page }) => {
+    const facets = []
+    const searches = []
+    await page.route(/_search/, route => {
+        const body = route.request().postDataJSON()
+        const field = body?.aggs?.values_0?.terms?.field
+        if (field) {
+            facets.push(body)
+            if (field === 'archive.bundle_id') {return route.fulfill({ status: 503, json: {} })}
+            const values = {
+                'archive.pds_standard': ['pds3', 'pds4'],
+                'archive.mission': body.aggs.values_0.terms.include ? ['mars.2020'] : ['mars.2020', 'msl'],
+                'archive.spacecraft': ['perseverance'],
+            }[field]
+            return route.fulfill({ json: { aggregations: { values_0: { buckets: values.map(key => ({ key })) } } } })
+        }
+        if (body?.query?.bool?.must?.[0]?.regexp) {searches.push(body)}
+        return route.fulfill({ json: results() })
+    })
+    await page.goto('/regex-search')
+    const standard = page.getByRole('combobox', { name: 'Standard' })
+    const mission = page.getByRole('combobox', { name: 'Mission' })
+    const spacecraft = page.getByRole('combobox', { name: 'Spacecraft' })
+    const container = page.getByRole('combobox', { name: 'Bundle / volume' })
+    const combo = name => page.getByRole('option', { name, exact: true })
+    await expect(standard).toHaveValue('Any (.*)')
+    expect(facets).toHaveLength(0)
+    await standard.press('ArrowDown')
+    await expect.poll(() => facets[0]?.aggs.values_0.terms.field).toBe('archive.pds_standard')
+    await combo('pds4').click()
+    await mission.press('ArrowDown')
+    await expect(combo('msl')).toBeVisible()
+    await mission.press('Escape')
+    await mission.press('ArrowDown')
+    await expect(combo('msl')).toBeVisible()
+    expect(facets.filter(body => body.aggs.values_0.terms.field === 'archive.mission')).toHaveLength(1)
+    await mission.fill('mar')
+    await expect.poll(() => facets.find(body => body.aggs.values_0.terms.include)?.aggs.values_0.terms.include).toBe('.*[mM][aA][rR].*')
+    expect(facets[1]).toMatchObject({
+        size: 0, track_total_hits: false,
+        query: { bool: { filter: [{ term: { 'archive.pds_standard': 'pds4' } }] } },
+    })
+    await combo('mars.2020').click()
+    await spacecraft.press('ArrowDown')
+    await expect(combo('perseverance')).toBeVisible()
+    await combo('Custom regex…').click()
+    const segmentRegex = page.getByLabel('Spacecraft regex')
+    await segmentRegex.fill('(perseverance')
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
+    await expect(segmentRegex).toHaveAttribute('aria-invalid', 'true')
+    await segmentRegex.fill('perseverance|curiosity')
+    await container.press('ArrowDown')
+    await expect(page.getByText(/Suggestions unavailable/)).toBeVisible()
+    await expect(combo('Custom regex…')).toBeVisible()
+    await combo('Any (.*)').click()
+    await page.getByLabel('Remaining path regex').fill('/browse/.*[.]xml')
+    const pattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`
+    await expect(page.locator('.regex-composed code')).toHaveText(pattern)
+    await page.getByRole('button', { name: 'Run search' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.has('segments') && url.searchParams.get('pattern') === pattern)
+    await expect.poll(() => searches[0]?.query.bool.must[0].regexp.uri.value).toBe(pattern)
+    await page.reload()
+    await expect(segmentRegex).toHaveValue('perseverance|curiosity')
+    await expect(container).toHaveValue('Any (.*)')
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('/browse/.*[.]xml')
+})
+
 test('keeps the results card the same height while loading a filtered zero-hit search', async ({ page }) => {
     let release
     const slow = new Promise((resolve) => { release = resolve })
@@ -152,7 +219,7 @@ test('keeps the results card the same height while loading a filtered zero-hit s
     await page.evaluate(() => document.fonts.ready)
     const card = page.getByRole('region', { name: 'Results' })
     const { height } = await card.boundingBox()
-    await page.getByLabel(/URI pattern/).fill(String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`)
+    await page.getByLabel('Remaining path regex').fill(String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`)
     await page.getByRole('button', { name: 'Run search' }).click()
     try {
         await expect(page.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeVisible()

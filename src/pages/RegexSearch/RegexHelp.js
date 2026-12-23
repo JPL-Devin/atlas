@@ -83,7 +83,8 @@ export default function RegexHelp({ open, onClose, onLoadExample, children }) {
                 Atlas uses Elasticsearch’s Lucene regular expression engine to match the entire <code>uri</code> field.
                 See the <a href={DOCS} target="_blank" rel="noreferrer">Lucene regular expression syntax</a> reference.</p>
             <h3>Quick and common examples</h3>
-            <p>The editor supplies the <code>atlas:</code> prefix. Load one of these patterns, then select <strong>Run search</strong>.</p>
+            <p>The editor supplies the <code>atlas:</code> prefix. These examples use the full regex editor because they
+                match across URI fields. Load a pattern, then select <strong>Run search</strong>.</p>
             <ul className="regex-help-examples">{COMMON_EXAMPLES.map(([title, pattern, description]) => (
                 <li key={pattern}>
                     <Button variant="outlined" onClick={() => onLoadExample(pattern)}>{title}<code>{pattern}</code></Button>
@@ -95,6 +96,11 @@ export default function RegexHelp({ open, onClose, onLoadExample, children }) {
             <h3>Atlas URI structure</h3>
             <p>Each file and directory has a unique Atlas URI across PDS standards:</p>
             <p><code>atlas:{'{standard}:{mission}:{spacecraft}:/{bundleName?}{restOfPath?}'}</code></p>
+            <p>Use the Standard, Mission, Spacecraft, and Bundle / volume fields to pick exact values, select
+                <strong> Any</strong> (<code>.*</code>), or enter <strong>Custom regex…</strong> for that field.
+                Any can match across URI separators. To omit the bundle or volume, choose <strong>Skip bundle / volume</strong>.
+                For a path inside a selected bundle, start the remaining path with <code>/</code>.
+                The composed regex shows the exact pattern sent to Atlas.</p>
             <ul>
                 <li><strong>standard:</strong> <code>pds3</code> or <code>pds4</code>.</li>
                 <li><strong>mission:</strong> the standardized mission name.</li>
@@ -105,7 +111,8 @@ export default function RegexHelp({ open, onClose, onLoadExample, children }) {
                     Directory URIs do not end with <code>/</code>, except for the mission-spacecraft root above.</li>
             </ul>
             <p>For example: <code>atlas:pds4:mars_2020:perseverance:/bundle/path</code>.
-                To match either PDS standard with one pattern, group the alternatives after the fixed prefix:
+                Choose <code>pds4</code>, <code>mars_2020</code>, <code>perseverance</code> and <code>bundle</code>,
+                then enter <code>/path</code>. In the full regex editor, you can match either PDS standard by grouping the alternatives:
                 {' '}<code>(pds3:.*|pds4:.*)</code>.</p>
 
             <h3>Reserved characters</h3>

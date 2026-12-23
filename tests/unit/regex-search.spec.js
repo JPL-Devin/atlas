@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import axios from 'axios'
-import { atlasRegexPattern, readRegexSearch, regexSearchPath, scopedRegexSearchPath } from '../../src/core/regexSearch'
+import {
+    atlasRegexPattern, composeRegexSuffix, parseRegexDraft, readRegexSearch, regexSearchPath,
+    scopedRegexSearchPath, validateRegexDraft,
+} from '../../src/core/regexSearch'
 import { queryFilexRegex } from '../../src/core/redux/actions/actions'
 
 const pattern = String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`
@@ -34,8 +37,49 @@ test('Regex links round-trip editable suffixes and normalize legacy Atlas prefix
     expect(readRegexSearch(legacyUrl.toString()).pattern).toBe(suffix)
     expect(atlasRegexPattern('ATLAS:')).toBe('')
     const scope = 'atlas:pds4:mission:spacecraft:/bundle'
-    expect(new URL(scopedRegexSearchPath(scope), 'https://example.com').searchParams.get('pattern'))
-        .toBe(String.raw`atlas:pds4\:mission\:spacecraft\:\/bundle.*`)
+    const scoped = new URL(scopedRegexSearchPath(scope), 'https://example.com')
+    expect(scoped.searchParams.get('pattern')).toBe(scope + '.*')
+    expect(readRegexSearch(scoped.search)).toMatchObject({
+        segments: [
+            { mode: 'exact', value: 'pds4' }, { mode: 'exact', value: 'mission' },
+            { mode: 'exact', value: 'spacecraft' }, { mode: 'exact', value: 'bundle' },
+        ],
+        remainder: '.*',
+    })
+})
+
+test('Atlas URI fields escape literals, group custom segments and round-trip through URL state', () => {
+    const segments = [
+        { mode: 'exact', value: 'pds4' }, { mode: 'exact', value: 'mars.2020' },
+        { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'any' },
+    ]
+    const remainder = '/browse/.*[.]xml'
+    const pattern = composeRegexSuffix(segments, remainder)
+    expect(pattern).toBe(String.raw`pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`)
+    expect(validateRegexDraft(segments, remainder)).toBe('')
+    const url = new URL(regexSearchPath({ pattern, segments, remainder }), 'https://example.com')
+    expect(readRegexSearch(url.search)).toMatchObject({ pattern, segments, remainder })
+    expect(validateRegexDraft(segments, '/first|/second')).toMatch(/Group path alternatives/)
+    expect(validateRegexDraft(segments, '*')).toMatch(/before repeating/)
+    expect(validateRegexDraft(segments.with(2, { mode: 'custom', value: '(curiosity' }), remainder)).toMatch(/Close the group/)
+    expect(validateRegexDraft(segments.with(2, { mode: 'custom', value: 'foo/bar' }), remainder)).toMatch(/URI separators/)
+})
+
+test('legacy URI patterns are parsed only where safe; full expressions are preserved', () => {
+    expect(parseRegexDraft(String.raw`ATLAS\:pds4\:mars\.2020\:perseverance\:\/bundle\[test\]\/browse.*`)).toEqual({
+        segments: [
+            { mode: 'exact', value: 'pds4' }, { mode: 'exact', value: 'mars.2020' },
+            { mode: 'exact', value: 'perseverance' }, { mode: 'exact', value: 'bundle[test]' },
+        ],
+        remainder: '/browse.*',
+    })
+    expect(parseRegexDraft('atlas:pds4:msl:curiosity:/')).toMatchObject({ segments: [
+        { mode: 'exact', value: 'pds4' }, { mode: 'exact', value: 'msl' },
+        { mode: 'exact', value: 'curiosity' }, { mode: 'omit' },
+    ], remainder: '' })
+    for (const pattern of ['.*example.*', '(pds3:.*|pds4:.*)', 'pds4:msl:curiosity:/bundle/a|other', 'pds4:msl:curiosity:/bundle.*']) {
+        expect(parseRegexDraft('atlas:' + pattern)).toEqual({ segments: null, remainder: pattern })
+    }
 })
 
 test('Regex search accepts a filtered page with no rows even with indexed matches', async () => {

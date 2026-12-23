@@ -36,14 +36,18 @@ import {
     REGEX_HIT_LIMIT,
     REGEX_PAGE_SIZE,
     atlasRegexPattern,
+    composeRegexSuffix,
+    newRegexSegments,
+    parseRegexDraft,
     readRegexSearch,
     regexPatternSuffix,
     regexSearchPath,
-    validateRegexPattern,
+    validateRegexDraft,
 } from '../../core/regexSearch'
 import { addToCart, queryFilexRegex } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
 import RegexHelp from './RegexHelp'
+import RegexSegmentFields from './RegexSegmentFields'
 import './RegexSearch.css'
 
 const EXAMPLES = [
@@ -65,38 +69,58 @@ function PatternExamples({ onExample }) {
     </div>
 }
 
-function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback }) {
-    const [pattern, setPattern] = useState(search.pattern)
+function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, facetCache }) {
+    const [draft, setDraft] = useState({ segments: search.segments, remainder: search.remainder })
+    const { segments, remainder } = draft
     const [help, setHelp] = useState(false)
     const [caseSensitive, setCaseSensitive] = useState(search.caseSensitive)
     const [includeDirectories, setIncludeDirectories] = useState(search.includeDirectories)
     const highlights = useRef(null)
-    const warning = validateRegexPattern(pattern)
+    const pattern = composeRegexSuffix(segments, remainder)
+    const warning = validateRegexDraft(segments, remainder)
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
 
     return <form className="regex-panel regex-composer" onSubmit={(event) => {
         event.preventDefault()
-        if (!warning) {onRun({ pattern, caseSensitive, includeDirectories })}
+        if (!warning) {onRun({ ...draft, pattern, caseSensitive, includeDirectories })}
     }}>
         <div className="regex-composer-head">
-            <label htmlFor="regex-pattern">URI pattern <span>Lucene regex</span></label>
+            <div className="regex-composer-title">URI pattern <span>Lucene regex</span></div>
             <div className="regex-header-actions">
                 <Button variant="outlined" startIcon={<Link />} onClick={onCopy}>Copy search link</Button>
                 <Button variant="outlined" startIcon={<HelpOutline />} onClick={() => setHelp(true)}>Regex help</Button>
             </div>
         </div>
+        {segments && <RegexSegmentFields segments={segments} cache={facetCache}
+            onChange={(next) => setDraft(current => ({ ...current, segments: next }))} />}
+        <div className="regex-editor-head">
+            <label htmlFor="regex-pattern">{segments ? 'Remaining path regex' : 'URI pattern (custom)'}</label>
+            <Button size="small" onClick={() => {
+                if (segments) {setDraft({ segments: null, remainder: pattern })}
+                else {
+                    const parsed = parseRegexDraft(remainder)
+                    setDraft(parsed.segments ? parsed : { segments: newRegexSegments(), remainder })
+                }
+            }}>{segments ? 'Edit full regex' : 'Use URI fields'}</Button>
+        </div>
         <div className="regex-editor-row">
             <div className={`regex-editor${warning ? ' regex-editor-invalid' : ''}`}>
                 <Code fontSize="small" />
-                <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>
+                {!segments && <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
                 <div className="regex-editor-input">
                     <div ref={highlights} className="regex-highlight" aria-hidden="true">
-                        {pattern.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
+                        {remainder.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
                             index % 2 ? <mark key={index}>{token}</mark> : token)}
                     </div>
-                    <input ref={inputRef} id="regex-pattern" value={pattern} autoComplete="off" spellCheck={false}
-                        placeholder="e.g. .*[.]IMG" aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
-                        onChange={(event) => setPattern(regexPatternSuffix(event.target.value))}
+                    <input ref={inputRef} id="regex-pattern" value={remainder} autoComplete="off" spellCheck={false}
+                        placeholder={segments ? 'e.g. /browse/.*[.]xml' : 'e.g. .*[.]IMG'}
+                        aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
+                        onChange={(event) => {
+                            const value = event.target.value
+                            const suffix = regexPatternSuffix(value)
+                            if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
+                            else {setDraft(current => ({ ...current, remainder: suffix }))}
+                        }}
                         onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
                     />
                 </div>
@@ -104,9 +128,11 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback })
             <Button className="regex-run" type="submit" variant="contained" disableElevation
                 startIcon={<Search />} disabled={Boolean(warning) || !pattern.trim()}>Run search</Button>
         </div>
+        <div className="regex-composed"><strong>Composed regex</strong> <code>{ATLAS_URI_PREFIX}{pattern}</code></div>
         <div id="regex-validation" className={warning ? 'regex-warning' : 'regex-validation'} aria-live="polite">
             {warning ? <><WarningAmber fontSize="small" /> <strong>Invalid pattern.</strong> {warning}</>
-                : pattern.trim() ? <><Check fontSize="small" /> Basic syntax check passed · Atlas validates on search</>
+                : segments ? 'Exact values are escaped. Any uses .* and can match across separators.'
+                    : pattern.trim() ? <><Check fontSize="small" /> Basic syntax check passed · Atlas validates on search</>
                     : 'Enter a pattern to match the entire Atlas URI.'}
         </div>
         <div className="regex-options">
@@ -121,7 +147,7 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback })
         </div>
         <div className="regex-header-status" role="status">{feedback}</div>
         <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix) => {
-            setPattern(suffix)
+            setDraft(parseRegexDraft(suffix))
             setHelp(false)
         }}>
             <PatternExamples onExample={(example) => {
@@ -185,6 +211,7 @@ export default function RegexSearch() {
     const inputRef = useRef(null)
     const resultsRef = useRef(null)
     const resizeRef = useRef(null)
+    const facetCache = useRef(new Map())
     const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
     const [attempt, setAttempt] = useState(0)
     const [response, setResponse] = useState(null)
@@ -197,9 +224,9 @@ export default function RegexSearch() {
     const href = useHref(regexSearchPath(search))
 
     const { pattern, caseSensitive, includeDirectories, page, scope } = search
-    const composerKey = JSON.stringify([pattern, caseSensitive, includeDirectories, scope, search.fromCart])
+    const composerKey = JSON.stringify([pattern, search.segments, search.remainder, caseSensitive, includeDirectories, scope, search.fromCart])
     const requestKey = JSON.stringify([pattern, caseSensitive, includeDirectories, page, attempt])
-    const invalid = Boolean(validateRegexPattern(pattern))
+    const invalid = Boolean(validateRegexDraft(search.segments, search.remainder))
     const hasQuery = Boolean(pattern.trim()) && !invalid
     const loading = hasQuery && response?.key !== requestKey
     const active = hasQuery && !loading ? response : null
@@ -240,7 +267,7 @@ export default function RegexSearch() {
         if (path !== location.pathname + location.search) {navigate(path)}
     }
     const useExample = (example) => {
-        run({ pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
+        run({ ...parseRegexDraft(example.pattern), pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
     }
     const changePage = (_, next) => {
         resultsRef.current.scrollIntoView({ block: 'start' })
@@ -265,7 +292,10 @@ export default function RegexSearch() {
         setAddingAll(true)
         setFeedback('Adding search to Cart…')
         try {
-            await dispatch(addToCart('regex', { total: active.data.total, query: active.data.query, scope }))
+            await dispatch(addToCart('regex', {
+                total: active.data.total, query: active.data.query, scope,
+                ...(search.segments && { regexDraft: { segments: search.segments, remainder: search.remainder } }),
+            }))
             setFeedback('Search added to Cart.')
         } catch {
             setFeedback('Could not add search to Cart. Try again.')
@@ -301,7 +331,7 @@ export default function RegexSearch() {
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
     return <div className="regex-page">
-        <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback}
+        <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback} facetCache={facetCache.current}
             onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
@@ -378,6 +408,7 @@ PatternExamples.propTypes = { onExample: PropTypes.func.isRequired }
 RegexComposer.propTypes = {
     search: PropTypes.object.isRequired, onRun: PropTypes.func.isRequired, onExample: PropTypes.func.isRequired,
     onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
+    facetCache: PropTypes.instanceOf(Map).isRequired,
 }
 TypeIcon.propTypes = { item: PropTypes.object.isRequired }
 RegexPreview.propTypes = {

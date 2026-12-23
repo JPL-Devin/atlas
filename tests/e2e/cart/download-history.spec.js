@@ -981,7 +981,7 @@ test('cart type filters scope selection without excluding hidden items from the 
 
 test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {
     const uri = 'atlas:pds4:mars_2020:perseverance:/bundle/data/example.img'
-    const suffix = '.*example.*'
+    const suffix = 'pds4:mars_2020:perseverance:/bundle/data/.*'
     const pattern = 'atlas:' + suffix
     const requests = []
     await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: {
@@ -1036,7 +1036,9 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         url.searchParams.get('pattern') === pattern && url.searchParams.get('case') === '1' &&
         url.searchParams.get('dirs') === '0' && url.searchParams.get('from') === 'cart' &&
         url.searchParams.get('scope') === uri.slice(0, uri.lastIndexOf('/')))
-    await expect(page.getByLabel(/URI pattern/)).toHaveValue(suffix)
+    await expect(page.getByRole('combobox', { name: 'Mission' })).toHaveValue('mars_2020')
+    await expect(page.getByRole('combobox', { name: 'Bundle / volume' })).toHaveValue('bundle')
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('/data/.*')
     await expect(page.getByText('Reopened from Cart')).toBeVisible()
     await expect.poll(() => requests.some((body) =>
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)

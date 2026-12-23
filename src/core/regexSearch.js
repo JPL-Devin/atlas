@@ -3,6 +3,96 @@ import { HASH_PATHS } from './constants'
 export const REGEX_PAGE_SIZE = 200
 export const REGEX_HIT_LIMIT = 10000
 export const ATLAS_URI_PREFIX = 'atlas:'
+export const REGEX_SEGMENTS = ['standard', 'mission', 'spacecraft', 'container']
+
+const reserved = /[\\.?+*|{}[\]()"#@&<>~]/g
+const exactSegment = String.raw`(?:\\[\\.?+*|{}\[\]()"#@&<>~]|[^\\/:.?+*|{}\[\]()"#@&<>~])+`
+const colon = String.raw`\\?:`
+const slash = String.raw`\\?/`
+const uriHead = new RegExp('^(pds[34])' + colon + '(' + exactSegment + ')' + colon +
+    '(' + exactSegment + ')' + colon + slash)
+const bundleHead = new RegExp('^(' + exactSegment + ')(?=' + slash + '|$)')
+
+export function newRegexSegments() {
+    return REGEX_SEGMENTS.map(() => ({ mode: 'any' }))
+}
+
+function readSegments(params) {
+    try {
+        const segments = JSON.parse(params.get('segments'))
+        return Array.isArray(segments) && segments.length === REGEX_SEGMENTS.length &&
+            segments.every((segment, i) => segment && (
+                segment.mode === 'any' || (segment.mode === 'omit' && i === 3) ||
+                (['exact', 'custom'].includes(segment.mode) && typeof segment.value === 'string')
+            )) ? segments : null
+    } catch {
+        return null
+    }
+}
+
+export function validateRegexSegment({ mode, value }) {
+    if (mode !== 'custom' && mode !== 'exact') {return ''}
+    if (!value.trim()) {return 'Enter a value or select Any.'}
+    if (/[:/]/.test(value)) {return 'Do not include the URI separators : or / in this field.'}
+    return mode === 'custom' ? validateRegexPattern(value) : ''
+}
+
+export function composeRegexSuffix(segments, remainder) {
+    if (!segments) {return regexPatternSuffix(remainder)}
+    const values = segments.map(({ mode, value }) => {
+        if (mode === 'any') {return '.*'}
+        if (mode === 'omit') {return ''}
+        if (mode === 'custom') {return '(' + value + ')'}
+        return value.replace(reserved, '\\$&')
+    })
+    return values.slice(0, 3).join(':') + ':/' + values[3] + remainder
+}
+
+function hasTopLevelOperator(value) {
+    let depth = 0
+    let brackets = false
+    let quoted = false
+    for (let i = 0; i < value.length; i++) {
+        const char = value[i]
+        if (char === '\\') {i++}
+        else if (brackets) {if (char === ']') {brackets = false}}
+        else if (char === '"') {quoted = !quoted}
+        else if (!quoted) {
+            if (char === '[') {brackets = true}
+            else if (char === '(') {depth++}
+            else if (char === ')') {depth--}
+            else if (!depth && (char === '|' || char === '&')) {return true}
+        }
+    }
+    return false
+}
+
+export function validateRegexDraft(segments, remainder) {
+    if (segments) {
+        const segmentWarning = segments.map(validateRegexSegment).find(Boolean)
+        if (segmentWarning) {return segmentWarning}
+        if (hasTopLevelOperator(remainder)) {return 'Group path alternatives and intersections in parentheses.'}
+        if (/^[?+*{]/.test(remainder)) {return 'Start the path with a character, slash, or group before repeating it.'}
+    }
+    return validateRegexPattern(remainder)
+}
+
+export function parseRegexDraft(pattern) {
+    const suffix = regexPatternSuffix(pattern)
+    if (!suffix) {return { segments: newRegexSegments(), remainder: '' }}
+    const head = uriHead.exec(suffix)
+    if (head) {
+        const path = suffix.slice(head[0].length)
+        const container = bundleHead.exec(path)?.[1]
+        if (!path || container || new RegExp('^' + slash + '|^\\.\\*').test(path)) {
+            const segments = head.slice(1).map(value => ({ mode: 'exact', value: value.replace(/\\(.)/g, '$1') }))
+            segments.push(container ? { mode: 'exact', value: container.replace(/\\(.)/g, '$1') } : { mode: 'omit' })
+            const remainder = path.slice(container?.length ?? 0).replace(/^\\\//, '/')
+            if (!validateRegexDraft(segments, remainder)) {return { segments, remainder }}
+        }
+    }
+    return { segments: null, remainder: suffix }
+}
 
 export function regexPatternSuffix(pattern) {
     return pattern.replace(/^(?:atlas\\?:)+/i, '')
@@ -16,8 +106,12 @@ export function atlasRegexPattern(pattern) {
 export function readRegexSearch(search) {
     const params = new URLSearchParams(search)
     const page = Number(params.get('page'))
+    const legacy = regexPatternSuffix(params.get('pattern') ?? '')
+    const stored = readSegments(params)
+    const draft = stored ? { segments: stored, remainder: params.get('remainder') ?? '' } : parseRegexDraft(legacy)
     return {
-        pattern: regexPatternSuffix(params.get('pattern') ?? ''),
+        ...draft,
+        pattern: stored ? composeRegexSuffix(draft.segments, draft.remainder) : legacy,
         caseSensitive: params.get('case') === '1',
         includeDirectories: params.get('dirs') === '1',
         scope: params.get('scope') ?? '',
@@ -26,13 +120,17 @@ export function readRegexSearch(search) {
     }
 }
 
-export function regexSearchPath({ pattern = '', caseSensitive, includeDirectories, scope, fromCart, page = 1 } = {}) {
+export function regexSearchPath({ pattern = '', segments, remainder = '', caseSensitive, includeDirectories, scope, fromCart, page = 1 } = {}) {
     const params = new URLSearchParams({
-        pattern: atlasRegexPattern(pattern),
+        pattern: atlasRegexPattern(segments && pattern ? composeRegexSuffix(segments, remainder) : pattern),
         case: caseSensitive ? '1' : '0',
         dirs: includeDirectories ? '1' : '0',
         page: String(page),
     })
+    if (segments && pattern) {
+        params.set('segments', JSON.stringify(segments))
+        params.set('remainder', remainder)
+    }
     if (scope) {params.set('scope', scope)}
     if (fromCart) {params.set('from', 'cart')}
     return `${HASH_PATHS.regex}?${params}`
@@ -41,7 +139,10 @@ export function regexSearchPath({ pattern = '', caseSensitive, includeDirectorie
 export function scopedRegexSearchPath(scope) {
     if (!scope) {return HASH_PATHS.regex}
     const pattern = scope.replace(/[\\/:.?+*|{}[\]()"#@&<>~]/g, '\\$&') + '.*'
-    return regexSearchPath({ scope, pattern })
+    const draft = parseRegexDraft(pattern.slice(0, -2))
+    return draft.segments
+        ? regexSearchPath({ scope, pattern, ...draft, remainder: draft.remainder + '.*' })
+        : regexSearchPath({ scope, pattern })
 }
 
 export function validateRegexPattern(pattern) {

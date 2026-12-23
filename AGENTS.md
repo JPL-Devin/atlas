@@ -53,7 +53,7 @@ crossing that line.
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
 | `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
-| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from` |
+| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from`; URI fields also use `segments` and `remainder` |
 
 Root `/` serves the SPA homepage.
 
@@ -161,6 +161,7 @@ but not a hard rule.
 | NavigationDrawer close | `button` | `"close navigation"` — the drawer's full-width top row, with its icon where the Topbar `"navigation"` trigger is. |
 | FiltersPanel heading actions | `button` | `"reset filters"` — icon-only, tooltip `Reset Filters`, sits right of the panel title and dispatches `resetFilters()`; `"close filters"` (mobile sheet only). There is no Filters toggle in the results heading: the sidebar is always shown on desktop, and phones reach it via `"filters view"` in the bottom bar. |
 | FileX (`/archive-explorer`) heading | `button` | `"Reset path"` (clears the column path and URL) |
+| Regex Search URI fields | `combobox` | `"Standard"`, `"Mission"`, `"Spacecraft"`, `"Bundle / volume"`; suggestions are lazy `size: 0` terms requests. The editor is `"Remaining path regex"` with fields or `"URI pattern (custom)"` in full regex mode. |
 | Results heading add-to-cart | `button` | `"add all query results to cart"` / `"add selected results to cart"` — desktop only; below `md` these live in the heading's `"menu"` overflow. Never click either. |
 
 The old left icon rail (`src/components/Toolbar/*`) was deleted along with
