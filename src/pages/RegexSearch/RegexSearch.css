@@ -179,6 +179,7 @@
     flex: 1;
     min-height: 220px;
 }
+.regex-page-mobile .regex-workspace { min-height: max(220px, 70dvh); }
 .regex-with-details { grid-template-columns: minmax(0, 1fr) min(var(--regex-preview-width), max(var(--regex-preview-default), 50%)); }
 .regex-results { display: flex; flex-direction: column; }
 .regex-results > :not(.regex-result-body) { flex-shrink: 0; }
@@ -197,6 +198,7 @@
     min-height: 0;
 }
 .regex-result-scroll { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.regex-page-mobile .regex-result-scroll { overscroll-behavior-y: auto; }
 .regex-count-note {
     display: flex;
     align-items: center;

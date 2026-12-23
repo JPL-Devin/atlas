@@ -373,11 +373,20 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const first = list.getByRole('button', { name: /^collection-0\.xml/ })
         const last = list.getByRole('button', { name: /^collection-199\.xml/ })
         const next = page.getByRole('button', { name: 'Go to page 2' })
-        await expect(first).toBeInViewport()
+        const footer = region.locator('.regex-pagination')
+        await expect(first).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const outerOverflow = await page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight)
+        if (viewport.width === 390) {
+            expect(outerOverflow).toBeGreaterThan(0)
+            await footer.scrollIntoViewIfNeeded()
+            await expect(list.getByRole('button', { name: /^collection-5\.xml/ })).toBeInViewport({ ratio: 1 })
+        } else {
+            expect(outerOverflow).toBe(0)
+        }
+        await expect(first).toBeInViewport({ ratio: 1 })
         await expect(next).toBeInViewport({ ratio: 1 })
         expect((await region.boundingBox()).y + (await region.boundingBox()).height).toBeCloseTo(viewport.height, 0)
-        expect(await page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight)).toBe(0)
-        const footer = region.locator('.regex-pagination')
         const footerBox = await footer.boundingBox()
         await list.evaluate((element) => { element.scrollTop = element.scrollHeight })
         await expect(last).toBeInViewport()

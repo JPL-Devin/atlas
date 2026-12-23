@@ -346,7 +346,7 @@ export default function RegexSearch() {
     const details = selected && <RegexPreview key={JSON.stringify([selected.uri, selected.release])}
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
-    return <div className="regex-page">
+    return <div className={mobile ? 'regex-page regex-page-mobile' : 'regex-page'}>
         <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback} facetCache={facetCache.current}
             onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
