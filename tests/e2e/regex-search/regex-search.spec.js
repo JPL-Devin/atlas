@@ -66,7 +66,7 @@ test('opens from Atlas navigation with composer first and examples; validates be
     await expect(page.getByRole('dialog', { name: 'Regex help' })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: /Document directories/ }).click()
     await expect(page.getByLabel(/URI pattern/)).toHaveValue('.*/document')
-    await expect(page.getByLabel('Include directories')).toBeChecked()
+    await expect(page.getByRole('button', { name: 'Include directories', pressed: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
     expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: 'atlas:.*/document', case_insensitive: true } } }])
 })
@@ -102,6 +102,43 @@ test('restores the detailed help and loads a legacy example without running it',
     await expect(page).toHaveURL((url) => url.searchParams.get('pattern') === String.raw`atlas:.*\.IMG`)
 })
 
+test('toggles case and directory matching inside both editors on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const requests = []
+    await page.route(/_search/, route => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: results() })
+    })
+    await page.goto('/regex-search')
+    const editor = page.locator('.regex-editor')
+    const caseSensitive = editor.getByRole('button', { name: 'Case sensitive' })
+    const dirs = editor.getByRole('button', { name: 'Include directories' })
+    await page.getByLabel('Remaining path regex').fill('/browse/.*')
+    await expect(caseSensitive).toHaveAttribute('aria-pressed', 'false')
+    await expect(dirs).toHaveAttribute('aria-pressed', 'false')
+    const editorBox = await editor.boundingBox()
+    const dirsBox = await dirs.boundingBox()
+    expect(dirsBox.x + dirsBox.width).toBeLessThan(editorBox.x + editorBox.width)
+    expect(dirsBox.y + dirsBox.height).toBeLessThan(editorBox.y + editorBox.height)
+    await caseSensitive.press('Space')
+    await dirs.click()
+    await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
+    await expect(dirs).toHaveAttribute('aria-pressed', 'true')
+    expect(requests).toHaveLength(0)
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await expect(editor.getByLabel('URI pattern (custom)')).toBeVisible()
+    await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
+    await expect(dirs).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Run search' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('case') === '1' && url.searchParams.get('dirs') === '1')
+    await expect.poll(() => requests[0]?.query?.bool?.must).toEqual([
+        { regexp: { uri: { value: 'atlas:.*:.*:.*:/.*' + '/browse/.*', case_insensitive: false } } },
+    ])
+    await page.reload()
+    await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
+    await expect(dirs).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {
@@ -113,8 +150,8 @@ test('restores deep-linked options and requests no more than the first 10,000 hi
     await page.goto('/regex-search?pattern=ATLAS%5C%3A.*&case=1&dirs=0&page=2')
     await expect(page.getByLabel(/URI pattern/)).toHaveValue('.*')
     await expect(page.getByText('17,302,897 indexed matches')).toBeVisible()
-    await expect(page.getByLabel('Case sensitive')).toBeChecked()
-    await expect(page.getByLabel('Include directories')).not.toBeChecked()
+    await expect(page.getByRole('button', { name: 'Case sensitive', pressed: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Include directories', pressed: false })).toBeVisible()
     await expect(page.getByText(/Count is before duplicate URIs are collapsed/)).toBeVisible()
     await expect(page.getByText(/Browse up to 10,000 hits/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add all results to Cart' })).toBeEnabled()
@@ -334,6 +371,7 @@ test('scrolls the delayed spinner into view when paging from the bottom of a lon
         release()
     }
     await expect(page.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'true')
+    await expect(page.getByRole('region', { name: 'Results' })).toHaveAttribute('aria-busy', 'false')
     await expect(page.getByRole('button', { name: /^collection.xml/ })).toBeInViewport()
 })
 

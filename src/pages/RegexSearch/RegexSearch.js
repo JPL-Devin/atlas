@@ -5,10 +5,8 @@ import { useHref, useLocation, useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Drawer from '@mui/material/Drawer'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import Pagination from '@mui/material/Pagination'
-import Switch from '@mui/material/Switch'
 import Tooltip from '@mui/material/Tooltip'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
@@ -17,11 +15,13 @@ import Check from '@mui/icons-material/Check'
 import Close from '@mui/icons-material/Close'
 import Code from '@mui/icons-material/Code'
 import Download from '@mui/icons-material/Download'
+import Folder from '@mui/icons-material/Folder'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
 import HelpOutline from '@mui/icons-material/HelpOutline'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import Link from '@mui/icons-material/Link'
 import Search from '@mui/icons-material/Search'
+import Spellcheck from '@mui/icons-material/Spellcheck'
 import WarningAmber from '@mui/icons-material/WarningAmber'
 
 import ArchivePreview from '../../components/ArchivePreview/ArchivePreview'
@@ -123,6 +123,20 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
                         onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
                     />
                 </div>
+                <div className="regex-toggles">
+                    <Tooltip title={`Case sensitive (${caseSensitive ? 'on' : 'off'})`} arrow>
+                        <IconButton type="button" size="small" aria-label="Case sensitive" aria-pressed={caseSensitive}
+                            onClick={() => setCaseSensitive(current => !current)}>
+                            <Spellcheck fontSize="inherit" />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title={`Include directories (${includeDirectories ? 'on' : 'off'})`} arrow>
+                        <IconButton type="button" size="small" aria-label="Include directories" aria-pressed={includeDirectories}
+                            onClick={() => setIncludeDirectories(current => !current)}>
+                            <Folder fontSize="inherit" />
+                        </IconButton>
+                    </Tooltip>
+                </div>
             </div>
             <Button className="regex-run" type="submit" variant="contained" disableElevation
                 startIcon={<Search />} disabled={Boolean(warning) || !pattern.trim()}>Run search</Button>
@@ -134,16 +148,10 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
                     : pattern.trim() ? <><Check fontSize="small" /> Basic syntax check passed · Atlas validates on search</>
                     : 'Enter a pattern to match the entire Atlas URI.'}
         </div>
-        <div className="regex-options">
-            {(search.scope || search.fromCart) && <div className="regex-scope">
-                <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>
-                {search.scope && <code title="Starting location. The pattern determines what matches.">{search.scope}</code>}
-            </div>}
-            <div className="regex-toggles">
-                <FormControlLabel control={<Switch size="small" checked={caseSensitive} onChange={(e) => setCaseSensitive(e.target.checked)} />} label="Case sensitive" />
-                <FormControlLabel control={<Switch size="small" checked={includeDirectories} onChange={(e) => setIncludeDirectories(e.target.checked)} />} label="Include directories" />
-            </div>
-        </div>
+        {(search.scope || search.fromCart) && <div className="regex-scope">
+            <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>
+            {search.scope && <code title="Starting location. The pattern determines what matches.">{search.scope}</code>}
+        </div>}
         <div className="regex-header-status" role="status">{feedback}</div>
         <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix) => {
             setDraft(parseRegexDraft(suffix))
