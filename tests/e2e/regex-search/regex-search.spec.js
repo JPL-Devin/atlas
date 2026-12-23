@@ -466,6 +466,7 @@ test('previews full archive metadata and drops stale related files when selectio
         await expect(details.getByRole('heading', { name: 'collection.xml' })).toBeVisible()
         await expect(details.getByText('cachecam', { exact: true })).toBeVisible()
         await expect(details.getByText(/CacheCam is used inside the sample caching system/)).toBeVisible()
+        await expect(details.locator('.InstrumentBlurbCard')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
         await expect(details.getByRole('link', { name: 'open old-label.xml' })).toBeVisible()
         await expect(details.getByRole('button', { name: 'quick download' })).toBeEnabled()
         await expect(details.getByRole('combobox')).toHaveCount(0)

@@ -48,6 +48,7 @@ test('selected file retains the Archive Explorer properties and product actions'
     await expect(page.getByText('Properties', { exact: true })).toBeVisible()
     await expect(page.getByText('cachecam', { exact: true })).toBeVisible()
     await expect(page.getByText(/CacheCam is used inside the sample caching system/)).toBeVisible()
+    await expect(page.locator('.InstrumentBlurbCard')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     const actions = page.getByLabel('product actions', { exact: true })
     await expect(actions.getByRole('button', { name: 'view', exact: true })).toBeDisabled()
     await expect(actions.getByRole('link', { name: 'open', exact: true })).toHaveAttribute('target', '_blank')
