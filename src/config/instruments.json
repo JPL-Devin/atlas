@@ -39,7 +39,11 @@
                     "MAST_LEFT": "Left camera (M-34, 34 mm)",
                     "MAST_RIGHT": "Right camera (M-100, 100 mm)"
                 },
-                "pdsLid": "urn:nasa:pds:context:instrument:mast_left.msl"
+                "pdsLid": "urn:nasa:pds:context:instrument:mast_left.msl",
+                "variantPdsLids": {
+                    "MAST_LEFT": "urn:nasa:pds:context:instrument:mast_left.msl",
+                    "MAST_RIGHT": "urn:nasa:pds:context:instrument:mast_right.msl"
+                }
             },
             {
                 "id": "fhaz",
@@ -464,7 +468,11 @@
                     "MDIS-WAC": "Wide Angle Camera (12-filter multispectral)",
                     "MDIS-NAC": "Narrow Angle Camera (monochrome high-res)"
                 },
-                "pdsLid": "urn:nasa:pds:context:instrument:mdis-nac.mess"
+                "pdsLid": "urn:nasa:pds:context:instrument:mdis-nac.mess",
+                "variantPdsLids": {
+                    "MDIS-NAC": "urn:nasa:pds:context:instrument:mdis-nac.mess",
+                    "MDIS-WAC": "urn:nasa:pds:context:instrument:mdis-wac.mess"
+                }
             }
         ],
         "clem": [
@@ -526,7 +534,11 @@
                     "A-STAR": "Star Tracker A",
                     "B-STAR": "Star Tracker B"
                 },
-                "pdsLid": "urn:nasa:pds:context:instrument:clem1.a-star"
+                "pdsLid": "urn:nasa:pds:context:instrument:clem1.a-star",
+                "variantPdsLids": {
+                    "A-STAR": "urn:nasa:pds:context:instrument:clem1.a-star",
+                    "B-STAR": "urn:nasa:pds:context:instrument:clem1.b-star"
+                }
             }
         ],
         "cas": [
@@ -1037,7 +1049,13 @@
                     "SFL3": "Camera 3 (5.4 mm, \u221260\u00b0; stereo partner of SFL2)"
                 },
                 "pdsLid": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl0",
-                "preferCuratedBlurb": true
+                "preferCuratedBlurb": true,
+                "variantPdsLids": {
+                    "SFL0": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl0",
+                    "SFL1": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl1",
+                    "SFL2": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl2",
+                    "SFL3": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.sfl3"
+                }
             },
             {
                 "id": "lfl",
@@ -1054,7 +1072,11 @@
                     "LFL1": "Camera 1 (50 mm; stereo partner of LFL0)"
                 },
                 "pdsLid": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.lfl0",
-                "preferCuratedBlurb": true
+                "preferCuratedBlurb": true,
+                "variantPdsLids": {
+                    "LFL0": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.lfl0",
+                    "LFL1": "urn:nasa:pds:context:instrument:clps_to_19d_bgl.scalpss.lfl1"
+                }
             }
         ],
         "lo": [

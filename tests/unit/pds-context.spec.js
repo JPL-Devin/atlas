@@ -139,6 +139,11 @@ test.describe('config pdsLid metadata', () => {
         if (entry.pdsLid) {
             expect(entry.pdsLid, label).toMatch(/^urn:[a-z0-9_-]+:[a-z0-9_-]+:context:/)
         }
+        if (entry.variantPdsLids) {
+            Object.entries(entry.variantPdsLids).forEach(([k, lid]) => {
+                expect(lid, `${label}:${k}`).toMatch(/^urn:[a-z0-9_-]+:[a-z0-9_-]+:context:/)
+            })
+        }
         expect(entry.sourceUrl, `${label} must not store deprecated context-pds4 sourceUrl`).toBeUndefined()
     }
 
