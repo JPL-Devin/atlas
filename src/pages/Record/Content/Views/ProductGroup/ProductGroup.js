@@ -539,6 +539,27 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
+const getDisplayedItemsForRows = (rows, expandedBuckets) => {
+    const out = []
+    const seen = new Set()
+    for (const item of rows) {
+        const bucketKey = item.bucketKey || item.uri
+        const isExpanded =
+            item.instanceCount > 1 &&
+            Array.isArray(item.instances) &&
+            item.instances.length > 1 &&
+            expandedBuckets.has(bucketKey)
+        const targets = isExpanded ? item.instances : [item]
+        for (const target of targets) {
+            if (!seen.has(target.uri)) {
+                seen.add(target.uri)
+                out.push(target)
+            }
+        }
+    }
+    return out
+}
+
 const ProductGroup = ({ recordData }) => {
     const c = useStyles()
     const theme = useTheme()
@@ -628,6 +649,11 @@ const ProductGroup = ({ recordData }) => {
         }
         return filteredWithoutCategory.filter((item) => item.category === categoryFilter)
     }, [filteredWithoutCategory, categoryFilter])
+
+    const visibleDisplayedItems = useMemo(
+        () => getDisplayedItemsForRows(visibleItems, expandedBuckets),
+        [visibleItems, expandedBuckets]
+    )
 
     const groupedVisible = useMemo(() => {
         const byCat = new Map()
@@ -928,7 +954,13 @@ const ProductGroup = ({ recordData }) => {
                         </div>
                     ) : (
                         groupedVisible.map(({ category, items: catItems }) => {
-                            const allCatSelected = catItems.every((i) => selectedUris.has(i.uri))
+                            const catDisplayedItems = getDisplayedItemsForRows(
+                                catItems,
+                                expandedBuckets
+                            )
+                            const allCatSelected =
+                                catDisplayedItems.length > 0 &&
+                                catDisplayedItems.every((i) => selectedUris.has(i.uri))
                             return (
                                 <div key={category}>
                                     <div className={c.sectionHeader}>
@@ -940,7 +972,7 @@ const ProductGroup = ({ recordData }) => {
                                                 size="small"
                                                 className={c.sectionAction}
                                                 onClick={() =>
-                                                    selectItems(catItems, !allCatSelected)
+                                                    selectItems(catDisplayedItems, !allCatSelected)
                                                 }
                                             >
                                                 {allCatSelected ? 'Clear' : 'Select category'}
@@ -1361,10 +1393,10 @@ const ProductGroup = ({ recordData }) => {
                             <Button
                                 size="small"
                                 className={c.footerAction}
-                                onClick={() => selectItems(visibleItems, true)}
-                                disabled={visibleItems.length === 0}
+                                onClick={() => selectItems(visibleDisplayedItems, true)}
+                                disabled={visibleDisplayedItems.length === 0}
                             >
-                                Select visible ({visibleItems.length})
+                                Select visible ({visibleDisplayedItems.length})
                             </Button>
                             {selectedUris.size > 0 && (
                                 <Button
