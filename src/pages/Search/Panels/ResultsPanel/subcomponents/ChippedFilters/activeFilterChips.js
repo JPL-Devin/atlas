@@ -30,9 +30,13 @@ export const getActiveFilterChips = (activeFilters) => {
             }
 
             Object.keys(facet.state).forEach((stateKey) => {
-                if (stateKey === 'exclude') return
+                if (stateKey === 'exclude' || stateKey === 'regex') {
+                    return
+                }
                 let value = facet.state[stateKey]
-                if (stateKey === '__filter' && (value == '' || value == null)) return
+                if ((stateKey === '__filter' || stateKey === 'input') && (value == '' || value == null)) {
+                    return
+                }
                 if (value === false) return
                 if (value === true) value = stateKey
 
@@ -46,6 +50,9 @@ export const getActiveFilterChips = (activeFilters) => {
                 let subName = ''
                 if (filter.facets.length > 1)
                     subName = ` (${facet.display_name || prettify(facet.field_name)})`
+                if (stateKey === 'input' && facet.state.regex) {
+                    subName += ' (regex)'
+                }
 
                 chips.push({
                     id: `${filterKey}-${facetId}-${stateKey}`,

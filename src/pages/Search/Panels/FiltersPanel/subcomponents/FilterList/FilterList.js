@@ -5,6 +5,7 @@ import Filter from '../../../../../../components/Filter/Filter'
 import { HASH_PATHS } from '../../../../../../core/constants'
 import { getSortURLParams } from '../../../../../../core/utils'
 import { encodeGeoState } from '../../../../../../core/geoFilters'
+import { FILENAME_REGEX_PARAM_SUFFIX } from '../../../../../../core/filenameSearch'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
 import { getFilterPreset, PRESET_PARAM } from '../../../../../../config/filterPresets'
 import { getFilterDisplayGroups } from '../../../../../../facets/filterDisplayOrder'
@@ -45,6 +46,7 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
     const params = presetId ? [`${PRESET_PARAM}=${encodeURIComponent(presetId)}`] : []
     Object.keys(activeFilters).forEach((filter) => {
         let values = []
+        let extraParams = []
         if (activeFilters[filter].facets) {
             activeFilters[filter].facets.forEach((f, idx) => {
                 switch (f.type) {
@@ -56,7 +58,12 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                         break
                     }
                     case 'query_string':
-                        if (f.state && f.state.input) values.push(encodeURIComponent(f.state.input))
+                        if (f.state && f.state.input) {
+                            values.push(encodeURIComponent(f.state.input))
+                            if (f.state.regex) {
+                                extraParams.push(`${filter}${FILENAME_REGEX_PARAM_SUFFIX}=true`)
+                            }
+                        }
                         break
                     case 'text':
                         if (f.state && (f.state.input || f.state.text))
@@ -103,7 +110,12 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                 }
             })
         }
-        if (values.length > 0) params.push(`${filter}=${values.join(',')}`)
+        if (values.length > 0) {
+            params.push(`${filter}=${values.join(',')}`)
+        }
+        if (extraParams.length > 0) {
+            params.push(...extraParams)
+        }
     })
     params.push(...getSortURLParams(resultSorting))
     let paramString = ''

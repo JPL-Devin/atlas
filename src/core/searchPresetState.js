@@ -2,6 +2,7 @@ import { Map as ImmutableMap } from 'immutable'
 
 import { getAppConfig } from './appConfig'
 import { decodeGeoState, hasGeoBounds } from './geoFilters'
+import { FILENAME_REGEX_PARAM_SUFFIX } from './filenameSearch'
 import { SPACECRAFT } from '../config/filterPresets'
 import { getInitialActiveFilters, getMappedFilter } from '../facets/FacetBuilder'
 import { getFilterDisplayGroups } from '../facets/filterDisplayOrder'
@@ -32,7 +33,12 @@ export const makePresetFilters = (mapping, preset, defaultValues = getAppConfig(
 
 export const hasFilterValue = (filter) =>
     filter?.facets.some(({ type, state = {} }) => {
-        if (type === 'geo_bounds') return hasGeoBounds(state?.bounds)
+        if (type === 'geo_bounds') {
+            return hasGeoBounds(state?.bounds)
+        }
+        if (type === 'query_string') {
+            return typeof state?.input === 'string' && state.input !== ''
+        }
         return Object.values(state || {}).some((value) => {
             if (Array.isArray(value)) {
                 return value.some((item) => item != null && item !== '')
@@ -102,11 +108,16 @@ export const getPresetPreview = (current, defaults, isActive) => {
 export const applyBasicSearchParams = (query, current, mapping) => {
     const filters = { ...current }
     Object.entries(query).forEach(([key, value]) => {
-        if (key[0] === '_' && key !== '_text') {
+        if (key[0] === '_' && key !== '_text' && key !== `_text${FILENAME_REGEX_PARAM_SUFFIX}`) {
             return
         }
         const isKeywordFilter = key.endsWith('__filter')
-        const rawKey = isKeywordFilter ? key.slice(0, -'__filter'.length) : key
+        const isRegexFlag = !isKeywordFilter && key.endsWith(FILENAME_REGEX_PARAM_SUFFIX)
+        const rawKey = isKeywordFilter
+            ? key.slice(0, -'__filter'.length)
+            : isRegexFlag
+                ? key.slice(0, -FILENAME_REGEX_PARAM_SUFFIX.length)
+                : key
         const [, mainKey, facetIndex] = /^(.*?)(?:-(\d+))?$/.exec(rawKey)
         const index = Number(facetIndex || 0)
         const filter = Object.hasOwn(filters, mainKey) ? filters[mainKey] : getMappedFilter(mapping, mainKey)
@@ -120,6 +131,18 @@ export const applyBasicSearchParams = (query, current, mapping) => {
             }
             const next = structuredClone(filter)
             next.facets[index].state = { ...(facet.state || {}), __filter: value }
+            filters[mainKey] = next
+            return
+        }
+        if (isRegexFlag) {
+            if (facet.type !== 'query_string') {
+                return
+            }
+            const next = structuredClone(filter)
+            next.facets[index].state = {
+                ...(facet.state || {}),
+                regex: value === true || value === 'true',
+            }
             filters[mainKey] = next
             return
         }
@@ -150,6 +173,7 @@ export const applyBasicSearchParams = (query, current, mapping) => {
         next.facets[index].state = {
             ...(facet.state?.exclude ? { exclude: facet.state.exclude } : {}),
             ...(facet.state?.__filter ? { __filter: facet.state.__filter } : {}),
+            ...(facet.state?.regex ? { regex: facet.state.regex } : {}),
             ...state,
         }
         filters[mainKey] = next
