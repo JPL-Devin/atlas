@@ -336,6 +336,41 @@ test('caps the URI fields while the regex editor and Search row fill the compose
     expect((await editor.boundingBox()).x).toBe(16)
 })
 
+test('tints URI inputs by mode and fits empty custom guidance on one desktop line', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
+    const path = segments => '/regex-search?' + new URLSearchParams({ segments: JSON.stringify(segments) })
+    const blankCustom = { mode: 'custom', value: '' }
+    await page.goto(path([{ mode: 'exact', value: 'pds4' }, { mode: 'any' }, blankCustom, { mode: 'omit' }]))
+    const outlineInput = name => page.getByRole('combobox', { name, exact: true }).locator('..')
+    const guide = page.getByText('Custom regex: Enter a value or select Any.', { exact: true })
+    const lineCount = locator => locator.evaluate(node => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getClientRects().length
+    })
+    for (const [width, height] of [[1440, 900], [3840, 2160], [390, 844]]) {
+        await page.setViewportSize({ width, height })
+        await expect(outlineInput('Standard')).toHaveCSS('background-color', 'rgb(249, 251, 255)')
+        await expect(page.locator('.regex-editor')).toHaveCSS('background-color', 'rgb(249, 251, 255)')
+        await expect(outlineInput('Mission')).toHaveCSS('background-color', 'rgb(233, 241, 255)')
+        await expect(outlineInput('Spacecraft')).toHaveCSS('background-color', 'rgb(244, 237, 255)')
+        await expect(outlineInput('Bundle / volume')).toHaveCSS('background-color', 'rgb(255, 243, 217)')
+        await expect(guide).toBeVisible()
+        if (width >= 1440) {await expect.poll(() => lineCount(guide)).toBe(1)}
+    }
+    await page.goto(path(Array(4).fill(blankCustom)))
+    for (const [width, height] of [[1440, 900], [3840, 2160]]) {
+        await page.setViewportSize({ width, height })
+        await expect(guide).toHaveCount(4)
+        for (const item of await guide.all()) {await expect.poll(() => lineCount(item)).toBe(1)}
+        const row = await page.locator('.regex-segment-fields').boundingBox()
+        const last = await outlineInput('Bundle / volume').boundingBox()
+        expect(last.x + last.width).toBeLessThanOrEqual(row.x + row.width + 0.5)
+    }
+    await page.goto(path([{ mode: 'exact', value: '' }, { mode: 'any' }, blankCustom, { mode: 'omit' }]))
+    await expect(outlineInput('Standard')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+})
+
 test('explains URI fields and regex tokens on hover and keyboard focus', async ({ page }) => {
     await page.route(/_search/, route => route.fulfill({ json: results() }))
     await page.setViewportSize({ width: 1440, height: 900 })

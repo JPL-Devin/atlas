@@ -5,6 +5,7 @@
     --regex-muted: #546378;
     --regex-line: #dfe5ed;
     --regex-pale: #eff5ff;
+    --regex-editor-background: #f9fbff;
     --regex-amber: #ffe1a3;
     --regex-mono: ui-monospace, Consolas, monospace;
 }
@@ -69,11 +70,28 @@
 }
 .regex-segment-fields .regex-prefix { color: var(--regex-deep); }
 .regex-segment-fields input { font-family: var(--regex-mono); }
+.regex-segment-fields .MuiOutlinedInput-input::placeholder { color: var(--regex-muted); opacity: 1; }
+.regex-segment-mode-exact { --regex-segment-background: var(--regex-editor-background); }
+.regex-segment-mode-any { --regex-segment-background: #e9f1ff; }
+.regex-segment-mode-custom { --regex-segment-background: #f4edff; }
+.regex-segment-mode-omit { --regex-segment-background: #fff3d9; }
+.regex-segment-fields .MuiOutlinedInput-root { background: var(--regex-segment-background, #fff); }
 .regex-segment-fields .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
     border: 2px solid var(--regex-blue);
 }
 .regex-segment-fields .MuiFormHelperText-root { color: var(--regex-muted); }
 .regex-segment-fields .MuiFormHelperText-root.Mui-error { color: #805000; }
+@media (min-width: 1072px) {
+    .regex-segment-fields {
+        grid-template-columns: auto minmax(min-content, .85fr) repeat(2, minmax(min-content, 1fr)) minmax(min-content, 1.5fr);
+    }
+    .regex-segment-fields .MuiAutocomplete-root { min-width: 0; }
+    .regex-segment-fields .regex-segment-custom-empty { min-width: 228px; }
+    .regex-segment-custom-empty .MuiFormHelperText-root {
+        font-size: 11px;
+        margin-inline: 0;
+    }
+}
 .MuiAutocomplete-listbox .regex-segment-option { font-weight: 650; }
 .MuiAutocomplete-listbox .regex-segment-option-any { color: #174c9c; }
 .MuiAutocomplete-listbox .regex-segment-option-custom { color: #694496; font-style: italic; }
@@ -166,7 +184,7 @@
     display: flex;
     align-items: center;
     color: var(--regex-deep);
-    background: #f9fbff;
+    background: var(--regex-editor-background);
     border: 1px solid #b6c8e1;
     border-radius: 6px;
     min-height: 54px;

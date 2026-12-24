@@ -113,6 +113,8 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
         {segments.map((segment, i) => {
             const open = index === i
             const editingRegex = segment.mode === 'custom'
+            const emptyCustom = editingRegex && !segment.value.trim()
+            const mode = segment.mode === 'exact' && !segment.value.trim() ? 'empty' : segment.mode
             const warning = editingRegex && validateRegexSegment(segment)
             const values = i === 0 ? ['pds3', 'pds4', ...(open ? result?.values ?? [] : [])]
                 : open ? result?.values ?? [] : []
@@ -123,6 +125,7 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
                 options.push(segment)
             }
             return <Autocomplete key={labels[i]} size="small" disableClearable selectOnFocus={!editingRegex}
+                className={`regex-segment-mode-${mode}${emptyCustom ? ' regex-segment-custom-empty' : ''}`}
                 handleHomeEndKeys={!editingRegex}
                 value={segment} options={options} open={open} filterOptions={items => items}
                 inputValue={editingRegex ? segment.value : (open && menu.filter != null ? menu.filter : labelFor(segment))}
