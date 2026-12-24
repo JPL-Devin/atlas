@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo, useCallback } from 'react'
 import { useState, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -6,16 +6,23 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
 import Preview from './Preview/Preview'
+import {
+    EMPTY_SELECTION,
+    pruneSelectionForColumns,
+    addSelectedItemsToCart,
+} from './selection'
 
 import RegexModal from './Modals/RegexModal/RegexModal'
 
 import MenuButton from '../../components/MenuButton/MenuButton'
 
+import Button from '@mui/material/Button'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
 import SortIcon from '@mui/icons-material/Sort'
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 
 import clsx from 'clsx'
 import Draggable from 'react-draggable'
@@ -58,6 +65,43 @@ const useStyles = makeStyles((theme) => ({
         position: 'absolute',
         top: '41px',
         left: 0,
+        flexDirection: 'column',
+    },
+    mobileSelectionBar: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        padding: '6px 10px',
+        background: theme.palette.swatches.blue.blue50,
+        borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        flexShrink: 0,
+    },
+    mobileSelectionCount: {
+        fontSize: '13px',
+        fontWeight: 600,
+        color: theme.palette.accent.main,
+    },
+    mobileSelectionActions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+    },
+    mobileAddSelectedButton: {
+        'background': theme.palette.accent.main,
+        'color': theme.palette.text.secondary,
+        'fontSize': '11px',
+        'lineHeight': '14px',
+        'padding': '4px 8px',
+        '&:hover': {
+            background: theme.palette.accent.secondary,
+        },
+    },
+    mobileColumnsWrap: {
+        position: 'relative',
+        flex: 1,
+        width: '100%',
+        minHeight: 0,
     },
     left: {
         'overflowX': 'auto',
@@ -142,6 +186,77 @@ const FileExplorer = (props) => {
     let [showMobilePreview, setShowMobilePreview] = useState(false)
     let [forcedPreview, setForcedPreview] = useState(null)
 
+    const [selection, setSelection] = useState(EMPTY_SELECTION)
+    const [isAddingSelected, setIsAddingSelected] = useState(false)
+
+    const columns = useSelector((state) => {
+        const cols = state.get('columns')
+        return Array.isArray(cols) ? cols : []
+    })
+    const columnsLength = columns.length
+    const selectedColumnParentKey =
+        selection.columnId != null && selection.columnId > 0
+            ? columns
+                  .slice(0, selection.columnId)
+                  .map(
+                      (col) =>
+                          col?.active?.uri || col?.active?.uniqueKey || col?.active?.key || ''
+                  )
+                  .join('|')
+            : ''
+    const prevParentKeyRef = useRef({ columnId: null, parentKey: '' })
+
+    useEffect(() => {
+        setSelection((prev) => pruneSelectionForColumns(prev, columnsLength))
+    }, [columnsLength])
+
+    useEffect(() => {
+        const prevRef = prevParentKeyRef.current
+        if (
+            selection.columnId != null &&
+            prevRef.columnId === selection.columnId &&
+            prevRef.parentKey !== selectedColumnParentKey
+        ) {
+            setSelection(EMPTY_SELECTION)
+        }
+        prevParentKeyRef.current = {
+            columnId: selection.columnId,
+            parentKey: selectedColumnParentKey,
+        }
+    }, [selection.columnId, selectedColumnParentKey])
+
+    const selectedItems = useMemo(() => Object.values(selection.items || {}), [selection.items])
+    const selectedCount = selectedItems.length
+
+    const handleClearSelection = useCallback(() => {
+        setSelection(EMPTY_SELECTION)
+    }, [])
+
+    useEffect(() => {
+        if (selectedCount === 0) {
+            return
+        }
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setSelection(EMPTY_SELECTION)
+            }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+    }, [selectedCount])
+
+    const handleAddSelectedToCart = useCallback(async () => {
+        if (selectedItems.length === 0 || isAddingSelected) {
+            return
+        }
+        setIsAddingSelected(true)
+        try {
+            await addSelectedItemsToCart(dispatch, selectedItems)
+        } finally {
+            setIsAddingSelected(false)
+        }
+    }, [dispatch, isAddingSelected, selectedItems])
+
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('md'))
     const isLarge = useMediaQuery(theme.breakpoints.down('lg'))
@@ -209,19 +324,52 @@ const FileExplorer = (props) => {
         return (
             <div className={c.FileExplorer}>
                 <div className={clsx(c.content, c.contentMobile)}>
-                    <Columns
-                        isMobile={true}
-                        sort={sort}
-                        setSort={setSort}
-                        setShowMobilePreview={setShowMobilePreviewWrapper}
-                    />
-                    {modal && <RegexModal modal={modal} />}
-                    <Preview
-                        isMobile={true}
-                        showMobilePreview={showMobilePreview}
-                        setShowMobilePreview={setShowMobilePreviewWrapper}
-                        forcedPreview={forcedPreview}
-                    />
+                    {selectedCount > 0 && (
+                        <div className={c.mobileSelectionBar}>
+                            <span className={c.mobileSelectionCount}>
+                                {selectedCount} selected
+                            </span>
+                            <div className={c.mobileSelectionActions}>
+                                <Button
+                                    size="small"
+                                    aria-label="clear selection"
+                                    onClick={handleClearSelection}
+                                >
+                                    Clear
+                                </Button>
+                                {getAppConfig().enableCart && (
+                                    <Button
+                                        className={c.mobileAddSelectedButton}
+                                        variant="contained"
+                                        size="small"
+                                        aria-label="add selected items to cart"
+                                        disabled={isAddingSelected}
+                                        onClick={handleAddSelectedToCart}
+                                        endIcon={<AddShoppingCartIcon fontSize="small" />}
+                                    >
+                                        Add Selected
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    <div className={c.mobileColumnsWrap}>
+                        <Columns
+                            isMobile={true}
+                            sort={sort}
+                            setSort={setSort}
+                            setShowMobilePreview={setShowMobilePreviewWrapper}
+                            selection={selection}
+                            setSelection={setSelection}
+                        />
+                        {modal && <RegexModal modal={modal} />}
+                        <Preview
+                            isMobile={true}
+                            showMobilePreview={showMobilePreview}
+                            setShowMobilePreview={setShowMobilePreviewWrapper}
+                            forcedPreview={forcedPreview}
+                        />
+                    </div>
                 </div>
             </div>
         )
@@ -230,6 +378,10 @@ const FileExplorer = (props) => {
         <div className={c.FileExplorer}>
             <Heading
                 hide={modal !== false}
+                selectedCount={selectedCount}
+                isAddingSelected={isAddingSelected}
+                onAddSelectedToCart={handleAddSelectedToCart}
+                onClearSelection={handleClearSelection}
                 menuItems={[
                     <MenuButton
                         key={'mI2'}
@@ -253,6 +405,8 @@ const FileExplorer = (props) => {
                         slideToRight={slideToRight}
                         forceNColumns={isLarge ? 2 : false}
                         hasModalOver={modal != false}
+                        selection={selection}
+                        setSelection={setSelection}
                     />
                     {modal && <RegexModal modal={modal} />}
                 </div>

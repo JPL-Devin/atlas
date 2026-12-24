@@ -6,6 +6,7 @@ import Url from 'url-parse'
 import clsx from 'clsx'
 
 import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Snackbar from '@mui/material/Snackbar'
@@ -13,26 +14,31 @@ import MuiAlert from '@mui/material/Alert'
 
 import LinkIcon from '@mui/icons-material/Link'
 import RefreshIcon from '@mui/icons-material/Refresh'
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 
 import { makeStyles } from '@mui/styles'
 
 import { setFilexPreview, removeFilexColumn } from '../../../core/redux/actions/actions.js'
 import { copyToClipboard, splitUri } from '../../../core/utils'
 import { HASH_PATHS, ES_PATHS } from '../../../core/constants'
+import { getAppConfig } from '../../../core/appConfig'
 
 const useStyles = makeStyles((theme) => ({
     Heading: {
         'display': 'flex',
         'justifyContent': 'space-between',
+        'alignItems': 'center',
         'width': '100%',
         'background': theme.palette.swatches.grey.grey100,
         'height': theme.headHeights[2],
         'borderBottom': `1px solid ${theme.palette.swatches.grey.grey200}`,
         '& > div': {
             display: 'flex',
+            alignItems: 'center',
         },
         '& > div:first-child': {
-            width: '100%',
+            flex: 1,
+            minWidth: 0,
         },
     },
     hide: {
@@ -62,6 +68,48 @@ const useStyles = makeStyles((theme) => ({
     },
     copyLink: {
         display: 'flex',
+        alignItems: 'center',
+        flexShrink: 0,
+    },
+    selectionGroup: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        paddingRight: '8px',
+        marginRight: '4px',
+        borderRight: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        flexShrink: 0,
+    },
+    clearSelectionButton: {
+        'fontSize': '11px',
+        'lineHeight': '16px',
+        'minWidth': 0,
+        'padding': '4px 8px',
+        'textTransform': 'none',
+        'color': theme.palette.swatches.grey.grey700,
+        '&:hover': {
+            background: theme.palette.swatches.grey.grey150,
+        },
+    },
+    addSelectedButton: {
+        'color': theme.palette.text.secondary,
+        'fontSize': '11px',
+        'lineHeight': '11px',
+        'margin': '5px 2px',
+        'padding': '6px 10px',
+        'whiteSpace': 'nowrap',
+        'background': theme.palette.accent.main,
+        '&:hover': {
+            background: theme.palette.accent.secondary,
+        },
+        '&.Mui-disabled': {
+            background: theme.palette.swatches.grey.grey150,
+            color: theme.palette.swatches.grey.grey500,
+        },
+    },
+    menuItems: {
+        display: 'flex',
+        alignItems: 'center',
         flexShrink: 0,
     },
     copyButton: {
@@ -83,7 +131,14 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Heading = (props) => {
-    const { menuItems, hide } = props
+    const {
+        menuItems,
+        hide,
+        selectedCount = 0,
+        isAddingSelected = false,
+        onAddSelectedToCart,
+        onClearSelection,
+    } = props
 
     const c = useStyles()
 
@@ -161,19 +216,59 @@ const Heading = (props) => {
         setOpenSnackbar(false)
     }
 
+    const cartEnabled = getAppConfig().enableCart
+
     return (
         <div className={clsx(c.Heading, { [c.hide]: hide })}>
-            <div
-                style={{
-                    width: `calc(100% - ${menuItems ? menuItems.length * 40 : 0}px)`,
-                }}
-            >
+            <div>
                 <div className={c.path}>
                     <Typography className={c.pathTitle} variant="h4">
                         <span>{fullPath.split('/').splice(0, 3).join('/')}</span>
                         <span>/{fullPath.split('/').splice(3).join('/')}</span>
                     </Typography>
                 </div>
+                {(cartEnabled || selectedCount > 0) && (
+                    <div className={c.selectionGroup}>
+                        {selectedCount > 0 && (
+                            <Button
+                                className={c.clearSelectionButton}
+                                size="small"
+                                aria-label="clear selection"
+                                onClick={() => onClearSelection && onClearSelection()}
+                            >
+                                Clear ({selectedCount})
+                            </Button>
+                        )}
+                        {cartEnabled && (
+                            <Tooltip
+                                title={
+                                    selectedCount > 0
+                                        ? 'Add Selected Items to Cart'
+                                        : 'Select items with checkboxes or Shift+click to add to cart'
+                                }
+                                arrow
+                            >
+                                <span>
+                                    <Button
+                                        className={c.addSelectedButton}
+                                        variant="contained"
+                                        size="small"
+                                        aria-label="add selected items to cart"
+                                        disabled={selectedCount === 0 || isAddingSelected}
+                                        onClick={() =>
+                                            onAddSelectedToCart && onAddSelectedToCart()
+                                        }
+                                        endIcon={<AddShoppingCartIcon fontSize="small" />}
+                                    >
+                                        {selectedCount > 0
+                                            ? `Add Selected (${selectedCount})`
+                                            : 'Add Selected to Cart'}
+                                    </Button>
+                                </span>
+                            </Tooltip>
+                        )}
+                    </div>
+                )}
                 <div className={c.copyLink}>
                     <Tooltip title="Reset Path" arrow>
                         <IconButton
@@ -183,6 +278,9 @@ const Heading = (props) => {
                                 const newPath = HASH_PATHS.fileExplorer
                                 const currentURL = new Url(window.location, true)
 
+                                if (onClearSelection) {
+                                    onClearSelection()
+                                }
                                 dispatch(setFilexPreview({}))
                                 if (Object.keys(currentURL.query).length > 0)
                                     navigate(newPath, { replace: true, state: location.state })
@@ -210,7 +308,7 @@ const Heading = (props) => {
                     </Tooltip>
                 </div>
             </div>
-            <div>{menuItems && menuItems.map((m) => m)}</div>
+            <div className={c.menuItems}>{menuItems && menuItems.map((m) => m)}</div>
             <Snackbar
                 anchorOrigin={{
                     vertical: 'top',
