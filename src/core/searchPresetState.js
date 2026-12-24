@@ -173,7 +173,11 @@ export const applyPresetQuery = (preset, filters, mapping) => {
         const spacecraft = structuredClone(next[SPACECRAFT])
         const facet = spacecraft.facets[0]
         if (facet?.state) {
-            facet.state = Object.fromEntries(Object.entries(facet.state).filter(([key]) => preset.spacecraft.includes(key)))
+            facet.state = Object.fromEntries(
+                Object.entries(facet.state).filter(
+                    ([key]) => key === MISSING_FILTER_KEY || preset.spacecraft.includes(key)
+                )
+            )
         }
         next[SPACECRAFT] = spacecraft
     }

@@ -7,7 +7,11 @@ import {
 } from '../../src/core/redux/actions/actions'
 import { MISSING_FILTER_KEY, MISSING_AGG_SUFFIX } from '../../src/core/constants'
 import { mergeKeywordValues } from '../../src/core/utils'
-import { applyBasicSearchParams, hasFilterValue } from '../../src/core/searchPresetState'
+import {
+    applyBasicSearchParams,
+    applyPresetQuery,
+    hasFilterValue,
+} from '../../src/core/searchPresetState'
 import { getActiveFilterChips } from '../../src/pages/Search/Panels/ResultsPanel/subcomponents/ChippedFilters/activeFilterChips'
 import { formatMappings } from '../../src/facets/FacetBuilder'
 
@@ -17,7 +21,13 @@ const mapping = formatMappings({
         properties: {
             gather: {
                 properties: {
-                    common: { properties: { target: { type: 'keyword' } } },
+                    common: {
+                        properties: {
+                            mission: { type: 'keyword' },
+                            spacecraft: { type: 'keyword' },
+                            target: { type: 'keyword' },
+                        },
+                    },
                     time: { properties: { start_time: { type: 'date' } } },
                     archive: { properties: { size: { type: 'long' } } },
                 },
@@ -201,4 +211,23 @@ test('getActiveFilterChips displays Missing / null label for __missing state', (
         'Target: Missing / null',
         'Start time: Missing / null',
     ])
+})
+
+test('applyPresetQuery preserves spacecraft __missing selection alongside preset spacecraft allowlist', () => {
+    const parsed = applyBasicSearchParams(
+        {
+            'gather.common.spacecraft': `perseverance,other_craft,${MISSING_FILTER_KEY}`,
+        },
+        {},
+        mapping
+    )
+    const preset = {
+        query: { 'gather.common.mission': 'mars_2020' },
+        spacecraft: ['perseverance', 'ingenuity'],
+    }
+    const result = applyPresetQuery(preset, parsed, mapping)
+    expect(result['gather.common.spacecraft'].facets[0].state).toEqual({
+        perseverance: true,
+        [MISSING_FILTER_KEY]: true,
+    })
 })
