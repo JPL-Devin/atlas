@@ -36,9 +36,15 @@ function getMeasureContext() {
 export function createTextMeasurer(defaultFont = BODY_FONT) {
     const ctx = getMeasureContext()
     if (ctx) {
+        let lastFont = null
         return (text, font = defaultFont) => {
-            if (!text) {return 0}
-            ctx.font = font
+            if (!text) {
+                return 0
+            }
+            if (font !== lastFont) {
+                ctx.font = font
+                lastFont = font
+            }
             return Math.ceil(ctx.measureText(String(text)).width)
         }
     }
@@ -59,20 +65,9 @@ function getVolumeHeaderText(content, pdsStandard) {
 function measureWidestCandidate(candidates, measureText, font) {
     if (candidates.length === 0) {return 0}
 
-    let itemsToMeasure = candidates
-    if (candidates.length > 500) {
-        let maxLen = 0
-        for (let i = 0; i < candidates.length; i++) {
-            const len = candidates[i].text.length
-            if (len > maxLen) {maxLen = len}
-        }
-        const threshold = Math.floor(maxLen * 0.6)
-        itemsToMeasure = candidates.filter((item) => item.text.length >= threshold)
-    }
-
     let widest = 0
-    for (let i = 0; i < itemsToMeasure.length; i++) {
-        const item = itemsToMeasure[i]
+    for (let i = 0; i < candidates.length; i++) {
+        const item = candidates[i]
         const textWidth = measureText(item.text, font)
         const extraWidth = item.extraText ? measureText(item.extraText, font) : 0
         const totalWidth = textWidth + extraWidth + item.chrome

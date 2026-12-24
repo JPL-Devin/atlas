@@ -136,19 +136,27 @@ test.describe('Archive Explorer column width calculation', () => {
         expect(width2).toBeGreaterThan(width1)
     })
 
-    test('handles large lists (>500 items) and still finds the widest item', () => {
+    test('handles large lists (>500 items) including shorter wide-letter files vs long narrow folders', () => {
         const items = Array.from({ length: 600 }, (_, i) => ({
             _source: { archive: { name: `file_${i}.img`, fs_type: 'file' } },
         }))
-        const widestName = 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.IMG'
-        items.push({ _source: { archive: { name: widestName, fs_type: 'file' } } })
+        // 60 narrow characters (folder: 1 action button = 126px chrome)
+        const longNarrowFolder = 'i'.repeat(60)
+        // 25 wide uppercase characters (file: 2 action buttons = 174px chrome)
+        const shorterWideFile = 'W'.repeat(25)
+        items.push({ _source: { archive: { name: longNarrowFolder, fs_type: 'directory' } } })
+        items.push({ _source: { archive: { name: shorterWideFile, fs_type: 'file' } } })
+
+        const proportionalMeasurer = (text) =>
+            Array.from(String(text || '')).reduce((sum, ch) => sum + (ch === 'W' ? 14 : 4), 0)
 
         const width = computeColumnWidth({
             type: 'directory',
             content: items,
-            measureText: fixedMeasurer,
+            measureText: proportionalMeasurer,
         })
 
-        expect(width).toBe(widestName.length * 10 + 174)
+        // shorterWideFile: 25 * 14 + 174 = 524px > longNarrowFolder: 60 * 4 + 126 = 366px
+        expect(width).toBe(25 * 14 + 174)
     })
 })
