@@ -37,14 +37,16 @@ export function validateRegexSegment({ mode, value }) {
     return mode === 'custom' ? validateRegexPattern(value) : ''
 }
 
+export function composeRegexSegment({ mode, value }) {
+    if (mode === 'any') {return '.*'}
+    if (mode === 'omit') {return ''}
+    if (mode === 'custom') {return '(' + value + ')'}
+    return value.replace(reserved, '\\$&')
+}
+
 export function composeRegexSuffix(segments, remainder) {
     if (!segments) {return regexPatternSuffix(remainder)}
-    const values = segments.map(({ mode, value }) => {
-        if (mode === 'any') {return '.*'}
-        if (mode === 'omit') {return ''}
-        if (mode === 'custom') {return '(' + value + ')'}
-        return value.replace(reserved, '\\$&')
-    })
+    const values = segments.map(composeRegexSegment)
     return values.slice(0, 3).join(':') + ':/' + values[3] + remainder
 }
 

@@ -45,6 +45,7 @@ import {
 } from '../../core/regexSearch'
 import { addToCart, queryFilexRegex } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
+import RegexComposed from './RegexComposed'
 import RegexHelp from './RegexHelp'
 import RegexSegmentFields from './RegexSegmentFields'
 import './RegexSearch.css'
@@ -139,7 +140,7 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
             </div>
         </div>
         <div className="regex-submit-row">
-            <div className="regex-composed"><strong>Composed regex</strong> <code>{ATLAS_URI_PREFIX}{pattern}</code></div>
+            <RegexComposed segments={segments} remainder={remainder} onHelp={() => setHelp(true)} />
             <Button className="regex-run" type="submit" variant="contained" disableElevation aria-label="Run search"
                 startIcon={<Search />} disabled={!canRun}>Search</Button>
         </div>
