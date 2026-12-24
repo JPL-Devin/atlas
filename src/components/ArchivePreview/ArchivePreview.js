@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PropTypes from 'prop-types'
 
 import clsx from 'clsx'
 
@@ -365,6 +366,11 @@ const useStyles = makeStyles((theme) => ({
     },
     value: {
         minWidth: 0,
+        padding: 0,
+        border: 0,
+        background: 'none',
+        color: 'inherit',
+        font: 'inherit',
         textAlign: 'right',
         overflowWrap: 'anywhere',
         cursor: 'pointer',
@@ -481,6 +487,30 @@ const useStyles = makeStyles((theme) => ({
     },
     versionSelectItem: {},
 }))
+
+const archiveItemType = PropTypes.shape({
+    fs_type: PropTypes.string,
+    uri: PropTypes.string,
+    key: PropTypes.string,
+    instrument: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+})
+
+const actionTypes = {
+    preview: archiveItemType.isRequired,
+    viewProps: PropTypes.object,
+    onDownload: PropTypes.func,
+    onAdd: PropTypes.func,
+    showUnavailableActions: PropTypes.bool,
+}
+
+function formatProperty(key, value) {
+    if (key === 'size') {return humanFileSize(value, true)}
+    if (value != null && typeof value === 'object' &&
+        (!Array.isArray(value) || value.some((entry) => entry != null && typeof entry === 'object'))) {
+        return JSON.stringify(value)
+    }
+    return value
+}
 
 const ButtonBar = ({ preview, viewProps, onDownload, onAdd, showUnavailableActions }) => {
     const c = useStyles()
@@ -884,18 +914,7 @@ const ArchivePreview = ({
                                 {Object.keys(preview)
                                     .sort((a, b) => a.localeCompare(b))
                                     .map((key, idx) => {
-                                        let value = preview[key]
-                                        switch (key) {
-                                            case 'size':
-                                                value = humanFileSize(value, true)
-                                                break
-                                            default:
-                                                break
-                                        }
-                                        if (value != null && typeof value === 'object' &&
-                                            (!Array.isArray(value) || value.some((entry) => entry != null && typeof entry === 'object'))) {
-                                            value = JSON.stringify(value)
-                                        }
+                                        const value = formatProperty(key, preview[key])
                                         let versionSelector = null
                                         if (
                                             key.toLowerCase().endsWith('version_id') &&
@@ -942,7 +961,8 @@ const ArchivePreview = ({
                                             <li key={idx}>
                                                 <div className={c.key}>{prettify(key)}</div>
                                                 {versionSelector || (
-                                                    <div
+                                                    <button
+                                                        type="button"
                                                         className={c.value}
                                                         title={`Click to copy: ${value}`}
                                                         onClick={() => {
@@ -950,7 +970,7 @@ const ArchivePreview = ({
                                                         }}
                                                     >
                                                         {value}
-                                                    </div>
+                                                    </button>
                                                 )}
                                             </li>
                                         )
@@ -973,6 +993,22 @@ const ArchivePreview = ({
             </div>
         </div>
     )
+}
+
+ButtonBar.propTypes = actionTypes
+
+ArchivePreview.propTypes = {
+    ...actionTypes,
+    related: PropTypes.shape({ uri: PropTypes.string }),
+    mission: PropTypes.string,
+    versions: PropTypes.arrayOf(PropTypes.shape({ uri: PropTypes.string, version: PropTypes.string })),
+    activeVersion: PropTypes.number,
+    onVersionChange: PropTypes.func,
+    onOpenVersionInNewTab: PropTypes.func,
+    isMobile: PropTypes.bool,
+    onClose: PropTypes.func,
+    closeLabel: PropTypes.string,
+    menuItems: PropTypes.arrayOf(PropTypes.object),
 }
 
 export default ArchivePreview

@@ -12,7 +12,6 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import AddShoppingCartOutlined from '@mui/icons-material/AddShoppingCartOutlined'
 import Check from '@mui/icons-material/Check'
-import Close from '@mui/icons-material/Close'
 import Code from '@mui/icons-material/Code'
 import Download from '@mui/icons-material/Download'
 import Folder from '@mui/icons-material/Folder'
@@ -220,7 +219,7 @@ export default function RegexSearch() {
     const inputRef = useRef(null)
     const listRef = useRef(null)
     const resizeOffset = useRef(0)
-    const facetCache = useRef(new Map())
+    const [facetCache] = useState(() => new Map())
     const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
     const [attempt, setAttempt] = useState(0)
     const [response, setResponse] = useState(null)
@@ -325,6 +324,8 @@ export default function RegexSearch() {
         const workspace = divider.parentElement.parentElement
         resizePreview(workspace, workspace.getBoundingClientRect().right - event.clientX + resizeOffset.current)
     }
+    // A window splitter is a focusable separator with keyboard controls.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex
     const resizeHandle = !mobile && <div className="regex-preview-divider" role="separator" tabIndex={0}
         aria-label="Resize preview" aria-orientation="vertical" aria-controls="regex-uri-preview"
         aria-valuemin={MIN_PREVIEW_WIDTH} aria-valuemax={Math.round(maxPreviewWidth)}
@@ -349,7 +350,7 @@ export default function RegexSearch() {
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
     return <div className={mobile ? 'regex-page regex-page-mobile' : 'regex-page'}>
-        <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback} facetCache={facetCache.current}
+        <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback} facetCache={facetCache}
             onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>

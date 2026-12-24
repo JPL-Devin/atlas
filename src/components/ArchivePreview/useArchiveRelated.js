@@ -11,7 +11,7 @@ export default function useArchiveRelated(uri, release, indexedRelated) {
     const [result, setResult] = useState(null)
 
     useEffect(() => {
-        if (!uri) return undefined
+        if (!uri) {return undefined}
         const controller = new AbortController()
         const stem = uri.replaceAll('/', '\\/').replaceAll(':', '\\:').replace(/\.[^/.]+$/, '')
         const dsl = {
@@ -39,7 +39,7 @@ export default function useArchiveRelated(uri, release, indexedRelated) {
         return () => controller.abort()
     }, [uri, release])
 
-    if (!uri) return null
+    if (!uri) {return null}
     const source = result?.uri === uri && result.release === release ? result.source : null
     return source || (indexedRelated ? {
         release_id_num: release,

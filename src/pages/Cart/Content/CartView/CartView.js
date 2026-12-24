@@ -687,6 +687,10 @@ CartRow.propTypes = {
             images: PropTypes.arrayOf(PropTypes.string),
             related: PropTypes.object,
             query: PropTypes.object,
+            regexDraft: PropTypes.shape({
+                segments: PropTypes.arrayOf(PropTypes.object),
+                remainder: PropTypes.string,
+            }),
             scope: PropTypes.string,
             total: PropTypes.number,
             size: PropTypes.number,

@@ -26,6 +26,13 @@ function labelFor({ mode, value }) {
     return value
 }
 
+function renderSegmentOption({ key, className, ...props }, option) {
+    return <li key={key} {...props} className={className +
+        (option.mode === 'exact' ? '' : ' regex-segment-option regex-segment-option-' + option.mode)}>
+        {option.mode === 'any' ? <>Any <code>(.*)</code></> : labelFor(option)}
+    </li>
+}
+
 function facetQuery(segments, index, filter) {
     const parents = segments.slice(0, index).flatMap((segment, i) => {
         if (segment.mode === 'exact') {return [{ term: { [fields[i]]: segment.value } }]}
@@ -145,13 +152,7 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
                         update(i, next, true)
                     }
                 }}
-                renderOption={(props, option) => {
-                    const { key, ...itemProps } = props
-                    return <li key={key} {...itemProps} className={props.className +
-                        (option.mode === 'exact' ? '' : ' regex-segment-option regex-segment-option-' + option.mode)}>
-                        {option.mode === 'any' ? <>Any <code>(.*)</code></> : labelFor(option)}
-                    </li>
-                }}
+                renderOption={renderSegmentOption}
                 renderInput={params => <TextField {...params} label={labels[i]}
                     error={Boolean(warning)}
                     placeholder={editingRegex ? 'Enter a regex' : undefined}

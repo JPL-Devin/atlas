@@ -535,7 +535,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         }
         await expect(page.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'true')
         await expect(region).toHaveAttribute('aria-busy', 'false')
-        await expect(page.getByRole('button', { name: /^collection.xml/ })).toBeInViewport()
+        await expect(list.getByRole('button', { name: /^collection\.xml/ })).toBeInViewport()
         expect(await footer.boundingBox()).toEqual(footerBox)
     })
 }
@@ -570,7 +570,8 @@ test('delays a circular loader, shows timeout and request errors, and retries th
     expect(requests).toEqual([requests[0], requests[0], requests[0]])
 })
 
-test('previews full archive metadata and drops stale related files when selection changes', async ({ page }) => {
+test('previews full archive metadata and drops stale related files when selection changes', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const labelUri = uri.replace('collection.xml', 'old-label.xml')
     const directoryUri = uri.slice(0, uri.lastIndexOf('/'))
     const directory = { _source: { uri: directoryUri, archive: { name: 'browse', fs_type: 'directory' } } }
@@ -602,6 +603,8 @@ test('previews full archive metadata and drops stale related files when selectio
         await expect(details.getByRole('link', { name: 'open old-label.xml' })).toBeVisible()
         await expect(details.getByRole('button', { name: 'quick download' })).toBeEnabled()
         await expect(details.getByRole('combobox')).toHaveCount(0)
+        await details.getByRole('button', { name: uri, exact: true }).press('Enter')
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(uri)
         await lookup
         await page.getByRole('button', { name: /^browse/ }).click()
     } finally {
