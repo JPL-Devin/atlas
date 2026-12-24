@@ -336,8 +336,10 @@ test('caps the URI fields while the regex editor and Search row fill the compose
     expect((await editor.boundingBox()).x).toBe(16)
 })
 
-test('tints URI inputs by mode and fits empty custom guidance on one desktop line', async ({ page }) => {
-    await page.route(/_search/, route => route.fulfill({ json: results() }))
+test('tints URI inputs by mode and fits segment guidance on one desktop line', async ({ page }) => {
+    await page.route(/_search/, route => route.request().postDataJSON()?.aggs
+        ? route.fulfill({ status: 503, json: {} })
+        : route.fulfill({ json: results() }))
     const path = segments => '/regex-search?' + new URLSearchParams({
         segments: JSON.stringify(segments),
         remainder: '/browse/.*[.]xml',
@@ -352,6 +354,7 @@ test('tints URI inputs by mode and fits empty custom guidance on one desktop lin
     await expect(page.getByRole('button', { name: 'Run search' })).toBeEnabled()
     await expect(editor).not.toHaveClass(/regex-editor-invalid/)
     const guide = page.getByText('Custom regex: Enter a value or select Any.', { exact: true })
+    const validGuide = page.getByText('Custom regex · Alternatives are grouped.', { exact: true })
     const lineCount = locator => locator.evaluate(node => {
         const range = document.createRange()
         range.selectNodeContents(node)
@@ -364,11 +367,27 @@ test('tints URI inputs by mode and fits empty custom guidance on one desktop lin
         expect(await background(outlineInput('Mission'))).toBe('rgb(212, 226, 255)')
         expect(await background(outlineInput('Spacecraft'))).toBe('rgb(244, 237, 255)')
         expect(await background(outlineInput('Bundle / volume'))).toBe('rgb(255, 243, 217)')
+        if (width >= 1440) {await expect.poll(() => lineCount(validGuide)).toBe(1)}
     }
     await field('Mission').press('ArrowDown')
     const anyChip = page.getByRole('option', { name: 'Any (.*)', exact: true }).locator('code')
     expect(await background(anyChip)).toBe(await background(outlineInput('Mission')))
+    const suggestionsText = 'Mission — Suggestions unavailable. Use Custom regex… to type a value.'
+    const suggestions = page.getByText(suggestionsText, { exact: true })
+    await expect(field('Mission')).toHaveAccessibleDescription(suggestionsText)
+    for (const [width, height] of [[1440, 900], [3840, 2160]]) {
+        await page.setViewportSize({ width, height })
+        await expect.poll(() => lineCount(suggestions)).toBe(1)
+    }
     await field('Mission').press('Escape')
+    await field('Spacecraft').fill('pds4:perseverance')
+    const invalidText = 'Spacecraft — Custom regex: Do not include the URI separators : or / in this field.'
+    const invalidGuide = page.getByText(invalidText, { exact: true })
+    await expect(field('Spacecraft')).toHaveAccessibleDescription(invalidText)
+    for (const [width, height] of [[1440, 900], [3840, 2160]]) {
+        await page.setViewportSize({ width, height })
+        await expect.poll(() => lineCount(invalidGuide)).toBe(1)
+    }
     await field('Spacecraft').fill('')
     await expect(guide).toBeVisible()
     await page.goto(path(Array(4).fill(blankCustom)))

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { Fragment, useEffect, useId, useState } from 'react'
 import PropTypes from 'prop-types'
 import axios from 'axios'
 import Autocomplete from '@mui/material/Autocomplete'
 import CircularProgress from '@mui/material/CircularProgress'
+import FormHelperText from '@mui/material/FormHelperText'
 import TextField from '@mui/material/TextField'
 
 import { domain, endpoints, ES_PATHS } from '../../core/constants'
@@ -58,6 +59,7 @@ function facetQuery(segments, index, filter) {
 }
 
 export default function RegexSegmentFields({ segments, onChange, cache }) {
+    const id = useId()
     const [menu, setMenu] = useState(null)
     const [response, setResponse] = useState(null)
     const index = menu?.index
@@ -113,9 +115,13 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
         {segments.map((segment, i) => {
             const open = index === i
             const editingRegex = segment.mode === 'custom'
-            const emptyCustom = editingRegex && !segment.value.trim()
             const mode = segment.mode === 'exact' && !segment.value.trim() ? 'empty' : segment.mode
             const warning = editingRegex && validateRegexSegment(segment)
+            const customHelp = editingRegex ? warning ? 'Custom regex: ' + warning : 'Custom regex · Alternatives are grouped.' : null
+            const inlineHelp = editingRegex && (!warning || !segment.value.trim())
+            const extraHelp = inlineHelp ? null : customHelp ||
+                (open && result?.error ? 'Suggestions unavailable. Use Custom regex… to type a value.' : null)
+            const helpId = extraHelp ? `${id}-${i}-help` : undefined
             const values = i === 0 ? ['pds3', 'pds4', ...(open ? result?.values ?? [] : [])]
                 : open ? result?.values ?? [] : []
             const matches = open ? values.filter(value => value.toLowerCase().includes((menu.filter ?? '').trim().toLowerCase())) : values
@@ -124,8 +130,8 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
             if (segment.mode === 'exact' && !options.some(option => option.value === segment.value)) {
                 options.push(segment)
             }
-            return <Autocomplete key={labels[i]} size="small" disableClearable selectOnFocus={!editingRegex}
-                className={`regex-segment-mode-${mode}${emptyCustom ? ' regex-segment-custom-empty' : ''}`}
+            const dropdown = <Autocomplete size="small" disableClearable selectOnFocus={!editingRegex}
+                className={`regex-segment-mode-${mode}`}
                 handleHomeEndKeys={!editingRegex}
                 value={segment} options={options} open={open} filterOptions={items => items}
                 inputValue={editingRegex ? segment.value : (open && menu.filter != null ? menu.filter : labelFor(segment))}
@@ -159,15 +165,18 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
                 renderInput={params => <TextField {...params} label={labels[i]}
                     error={Boolean(warning)}
                     placeholder={editingRegex ? 'Enter a regex' : undefined}
-                    helperText={editingRegex ? <span aria-live="polite">{warning ? 'Custom regex: ' + warning :
-                        'Custom regex · Alternatives are grouped.'}</span>
-                        : open && result?.error ? 'Suggestions unavailable. Use Custom regex… to type a value.' : null}
-                    inputProps={{ ...params.inputProps, spellCheck: false }}
+                    helperText={inlineHelp ? <span aria-live="polite">{customHelp}</span> : null}
+                    inputProps={{ ...params.inputProps, spellCheck: false, ...(helpId && { 'aria-describedby': helpId }) }}
                     InputProps={{ ...params.InputProps, endAdornment: <>
                         {open && loading && <CircularProgress size={16} aria-label={'Loading ' + labels[i] + ' suggestions'} />}
                         {params.InputProps.endAdornment}
                     </> }} />}
             />
+            return <Fragment key={labels[i]}>
+                {dropdown}
+                {extraHelp && <FormHelperText id={helpId} className="regex-segment-extra-helper" error={Boolean(warning)}
+                    aria-live="polite">{`${labels[i]} — ${extraHelp}`}</FormHelperText>}
+            </Fragment>
         })}
     </div>
 }

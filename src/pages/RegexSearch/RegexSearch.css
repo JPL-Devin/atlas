@@ -84,15 +84,22 @@
 }
 .regex-segment-fields .MuiFormHelperText-root { color: var(--regex-muted); }
 .regex-segment-fields .MuiFormHelperText-root.Mui-error { color: #805000; }
+.regex-segment-fields .regex-segment-extra-helper {
+    grid-column: 2 / -1;
+    order: 1;
+    margin: 0;
+}
 @media (min-width: 1072px) {
     .regex-segment-fields {
         grid-template-columns: auto minmax(min-content, .85fr) repeat(2, minmax(min-content, 1fr)) minmax(min-content, 1.5fr);
+        row-gap: 4px;
     }
     .regex-segment-fields .MuiAutocomplete-root { min-width: 0; }
-    .regex-segment-fields .regex-segment-custom-empty { min-width: 228px; }
-    .regex-segment-custom-empty .MuiFormHelperText-root {
+    .regex-segment-fields .regex-segment-mode-custom { min-width: 228px; }
+    .regex-segment-fields .MuiFormHelperText-root {
         font-size: 11px;
         margin-inline: 0;
+        white-space: nowrap;
     }
 }
 .MuiAutocomplete-listbox .regex-segment-option { font-weight: 650; }
@@ -415,6 +422,7 @@
     .regex-composer-title { flex-basis: 100%; }
     .regex-segment-fields { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-top: 8px; }
     .regex-segment-fields .regex-prefix { line-height: 24px; }
+    .regex-segment-fields .regex-segment-extra-helper { grid-column: auto; order: 0; margin: -10px 14px 0; }
     .regex-submit-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
     .regex-submit-row .regex-run { justify-self: end; }
     .regex-editor { min-height: 43px; }
