@@ -117,7 +117,7 @@ test.describe('Search - API error handling', () => {
         expect(bodyHasContent).toBeTruthy()
     })
 
-    test('HTTP 200 OpenSearch regex error renders friendly message and collapsible technical details', async ({
+    test('HTTP 200 OpenSearch regex error shows actionable pattern guidance in Search Error box', async ({
         page,
     }) => {
         await page.route(/_search/, async (route) => {
@@ -144,26 +144,16 @@ test.describe('Search - API error handling', () => {
         await waitForAppReady(page)
 
         await expect(
-            page.getByText('Invalid search pattern — check brackets or switch off Regex mode.')
+            page.getByText(
+                "Your search text isn't a valid pattern. Check for unclosed brackets or parentheses, or escape special characters like [ ] ( ) with a backslash (\\)."
+            )
         ).toBeVisible({ timeout: 30_000 })
-
-        // Technical details are collapsed by default
-        await expect(page.getByText("expected ']' at position 9")).toHaveCount(0)
-
-        const toggle = page.getByRole('button', { name: 'Technical details' })
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-        await toggle.click()
-
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.getByText(/Status: 400/)).toBeVisible()
-        await expect(page.getByText(/expected '\]' at position 9/)).toBeVisible()
-
-        await toggle.click()
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-        await expect(page.getByText("expected ']' at position 9")).toHaveCount(0)
+        await expect(page.getByRole('button', { name: /technical details/i })).toHaveCount(0)
     })
 
-    test('HTTP 504 timeout shows actionable timeout message in ResultsStatus', async ({ page }) => {
+    test('HTTP 504 timeout shows actionable timeout guidance in Search Error box', async ({
+        page,
+    }) => {
         await page.route(/_search/, async (route) => {
             await route.fulfill({
                 status: 504,
@@ -177,128 +167,28 @@ test.describe('Search - API error handling', () => {
 
         await expect(
             page.getByText(
-                'Search timed out — try narrowing your filters (e.g. Mission, Instrument, or Start Time) and retry.'
+                'The search timed out. Try narrowing your query with filters such as Mission, Instrument, or Start Time, then try again.'
             )
         ).toBeVisible({ timeout: 30_000 })
     })
 
-    test('filter agg OpenSearch error shows friendly message and collapsible details in FacetsStatus', async ({
-        page,
-    }) => {
-        await page.route(/_mapping/, async (route) => {
-            const response = await route.fetch({
-                url: 'https://pds-imaging.jpl.nasa.gov/api/search/atlas/_mapping',
-            })
-            await route.fulfill({
-                response,
-                headers: { ...response.headers(), 'access-control-allow-origin': '*' },
-            })
-        })
+    test('generic HTTP 500 keeps the default Search Error message', async ({ page }) => {
         await page.route(/_search/, async (route) => {
-            const body = JSON.parse(route.request().postData() || '{}')
-            const aggKeys = Object.keys(body.aggs || {})
-            if (aggKeys.includes('gather.common.mission')) {
-                await route.fulfill({
-                    status: 200,
-                    contentType: 'application/json',
-                    body: JSON.stringify({
-                        error: {
-                            root_cause: [
-                                {
-                                    type: 'too_many_clauses',
-                                    reason: 'maxClauseCount is set to 1024',
-                                },
-                            ],
-                            type: 'search_phase_execution_exception',
-                            reason: 'all shards failed',
-                        },
-                        status: 400,
-                    }),
-                })
-                return
-            }
             await route.fulfill({
-                status: 200,
+                status: 500,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    timed_out: false,
-                    _shards: { total: 1, successful: 1, skipped: 0, failed: 0 },
-                    hits: { total: { value: 0 }, hits: [] },
-                    aggregations: {},
-                }),
+                body: JSON.stringify({ error: 'forced 500 for test', status: 500 }),
             })
         })
 
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
-        await expect(page.getByText('No Records Found')).toBeVisible({ timeout: 30_000 })
-
-        await page.getByText('mission', { exact: true }).first().click()
 
         await expect(
             page.getByText(
-                'Search pattern is too broad or complex — try a more specific pattern or narrow your filters.'
+                'We encountered an error while trying to search our imaging archive, please try again. If the issue persists, please contact a site administrator.'
             )
-        ).toBeVisible({ timeout: 15_000 })
-        await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
-        await expect(page.getByText(/maxClauseCount/)).toHaveCount(0)
-
-        const toggle = page.getByRole('button', { name: 'Technical details' })
-        await toggle.click()
-        await expect(page.getByText(/too_many_clauses/)).toBeVisible()
-    })
-
-    test('new search returning identical error diagnostics resets Technical details to collapsed', async ({
-        page,
-    }) => {
-        await page.route(/_mapping/, async (route) => {
-            const response = await route.fetch({
-                url: 'https://pds-imaging.jpl.nasa.gov/api/search/atlas/_mapping',
-            })
-            await route.fulfill({
-                response,
-                headers: { ...response.headers(), 'access-control-allow-origin': '*' },
-            })
-        })
-        let searchCount = 0
-        await page.route(/_search/, async (route) => {
-            searchCount += 1
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                    error: {
-                        root_cause: [
-                            {
-                                type: 'too_many_clauses',
-                                reason: 'maxClauseCount is set to 1024',
-                            },
-                        ],
-                        type: 'search_phase_execution_exception',
-                        reason: 'all shards failed',
-                    },
-                    status: 400,
-                }),
-            })
-        })
-
-        await page.goto('/search', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
-
-        const toggle = page.getByRole('button', { name: 'Technical details' })
-        await expect(toggle).toBeVisible({ timeout: 30_000 })
-        await toggle.click()
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.getByText(/maxClauseCount is set to 1024/)).toBeVisible()
-
-        const prevCount = searchCount
-        const textInput = page.getByPlaceholder(/search/i).first()
-        await textInput.fill('atlas-qa-repeat')
-        await textInput.press('Enter')
-
-        await expect.poll(() => searchCount).toBeGreaterThan(prevCount)
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-        await expect(page.getByText(/maxClauseCount is set to 1024/)).toHaveCount(0)
+        ).toBeVisible({ timeout: 30_000 })
     })
 
 })

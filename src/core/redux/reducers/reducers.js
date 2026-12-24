@@ -1,7 +1,7 @@
 import { INITIAL } from '../store/initial'
 import { fromJS } from 'immutable'
 import { getIn } from '../../utils'
-import { localStorageCart, ES_PATHS, facetsStatuses } from '../../constants'
+import { localStorageCart, ES_PATHS } from '../../constants'
 import { getFilterOrderValue } from '../../../facets/FacetBuilder'
 import { cartEntryIdentity } from '../../downloaders/downloadHistory'
 
@@ -212,7 +212,6 @@ function removeActiveFilters(state, payload) {
     return state
         .setIn(['activeFilters'], fromJS(nextActiveFilters))
         .updateIn(['facetsStatus'], (facetsStatus) => facetsStatus.deleteAll(ids))
-        .updateIn(['facetsErrors'], (facetsErrors) => facetsErrors.deleteAll(ids))
         .update('searchPresetRetainedKeys', [], (keys) => keys.filter((key) => !ids.includes(key)))
 }
 
@@ -236,7 +235,6 @@ function setSearchPresetState(state, { filters, presetId, entry, retainedKeys = 
         activeFilters: fromJS(ordered),
         expandedFilter: ordered[state.get('expandedFilter')] ? state.get('expandedFilter') : null,
         facetsStatus: fromJS({}),
-        facetsErrors: fromJS({}),
         searchPresetId: presetId,
         searchPresetRetainedKeys: retainedKeys,
         searchPresetEntry: entry,
@@ -276,33 +274,15 @@ function setMapVisible(state, payload) {
 }
 
 function resetFacetsStatus(state) {
-    return state
-        .setIn(['facetsStatus'], fromJS({}))
-        .setIn(['facetsErrors'], fromJS({}))
+    return state.setIn(['facetsStatus'], fromJS({}))
 }
 
 function setFacetsStatus(state, payload) {
-    const nextState = state.updateIn(['facetsStatus'], (facetsStatus) =>
+    return state.updateIn(['facetsStatus'], (facetsStatus) =>
         payload.filterKeys.reduce(
             (acc, key) => (payload.status == null ? acc.delete(key) : acc.set(key, payload.status)),
             facetsStatus
         )
-    )
-    return nextState.updateIn(['facetsErrors'], (facetsErrors) =>
-        payload.filterKeys.reduce((acc, key) => {
-            if (payload.status === facetsStatuses.ERROR && payload.error != null) {
-                return acc.set(
-                    key,
-                    fromJS({
-                        id: payload.error.id,
-                        message: payload.error.message,
-                        details: payload.error.details,
-                        code: payload.error.code,
-                    })
-                )
-            }
-            return acc.delete(key)
-        }, facetsErrors)
     )
 }
 

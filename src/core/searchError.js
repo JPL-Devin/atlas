@@ -1,19 +1,24 @@
 /**
- * Search error detection and user-friendly classification for OpenSearch,
- * HTTP gateway, and network failures.
+ * Detects OpenSearch / gateway / network search failures and maps
+ * user-recoverable errors to plain-English guidance for the Search Error box.
  */
 
+export const DEFAULT_SEARCH_ERROR_MESSAGE =
+    'We encountered an error while trying to search our imaging archive, please try again. If the issue persists, please contact a site administrator.'
+
 export const SEARCH_ERROR_MESSAGES = {
-    INVALID_PATTERN: 'Invalid search pattern — check brackets or switch off Regex mode.',
-    QUERY_SYNTAX: 'Invalid query syntax or value format — check field types, quotes, and operators.',
+    INVALID_PATTERN:
+        "Your search text isn't a valid pattern. Check for unclosed brackets or parentheses, or escape special characters like [ ] ( ) with a backslash (\\).",
+    QUERY_SYNTAX:
+        'Your query has a syntax or value format error. Check your Advanced Filter expression, quotes, operators, or date and number values, then try again.',
     TOO_COMPLEX:
-        'Search pattern is too broad or complex — try a more specific pattern or narrow your filters.',
-    RESULT_WINDOW: 'Reached the 10,000-result display limit — add filters to narrow your search.',
+        'Your search pattern is too broad or complex. Try a more specific search term or add filters to narrow your search.',
+    RESULT_WINDOW:
+        'Results are limited to the first 10,000 records. Add filters or change the sort order to narrow your search.',
     TIMEOUT:
-        'Search timed out — try narrowing your filters (e.g. Mission, Instrument, or Start Time) and retry.',
-    NETWORK: 'Could not reach the search service — check your connection and try again.',
-    FALLBACK: 'Something went wrong while searching — please try again.',
-    FACETS_FALLBACK: "Couldn't load values for this filter — please try again.",
+        'The search timed out. Try narrowing your query with filters such as Mission, Instrument, or Start Time, then try again.',
+    NETWORK:
+        "We couldn't reach the search service. Check your internet connection or try again in a moment.",
 }
 
 const REGEX_ERROR_PATTERNS = [
@@ -73,13 +78,8 @@ const NETWORK_PATTERNS = [
 
 const matchesAny = (text, patterns) => patterns.some((pattern) => pattern.test(text))
 
-/**
- * Collects all `type` and `reason` strings from an OpenSearch error object
- * (including `root_cause`, `failed_shards`, and nested `caused_by` chains).
- */
-const collectOpenSearchErrorInfo = (esError) => {
-    const types = []
-    const reasons = []
+const collectOpenSearchErrorText = (esError) => {
+    const parts = []
     const visited = new Set()
 
     const visit = (node) => {
@@ -89,10 +89,10 @@ const collectOpenSearchErrorInfo = (esError) => {
         visited.add(node)
 
         if (typeof node.type === 'string' && node.type.trim()) {
-            types.push(node.type.trim())
+            parts.push(node.type.trim())
         }
         if (typeof node.reason === 'string' && node.reason.trim()) {
-            reasons.push(node.reason.trim())
+            parts.push(node.reason.trim())
         }
         if (Array.isArray(node.root_cause)) {
             node.root_cause.forEach(visit)
@@ -102,7 +102,7 @@ const collectOpenSearchErrorInfo = (esError) => {
                 if (shard && typeof shard.reason === 'object') {
                     visit(shard.reason)
                 } else if (typeof shard?.reason === 'string') {
-                    reasons.push(shard.reason.trim())
+                    parts.push(shard.reason.trim())
                 }
             })
         }
@@ -113,32 +113,13 @@ const collectOpenSearchErrorInfo = (esError) => {
 
     if (typeof esError === 'string') {
         if (esError.trim()) {
-            reasons.push(esError.trim())
+            parts.push(esError.trim())
         }
     } else {
         visit(esError)
     }
 
-    // Prefer the first root_cause entry over the generic search_phase_execution_exception wrapper
-    const rootCause = Array.isArray(esError?.root_cause) ? esError.root_cause[0] : null
-    const primaryType =
-        (typeof rootCause?.type === 'string' && rootCause.type.trim()) ||
-        (typeof esError?.type === 'string' && esError.type.trim()) ||
-        types[0] ||
-        null
-    const primaryReason =
-        (typeof rootCause?.reason === 'string' && rootCause.reason.trim()) ||
-        (typeof esError?.reason === 'string' && esError.reason.trim()) ||
-        (typeof esError === 'string' && esError.trim()) ||
-        reasons[0] ||
-        null
-
-    return {
-        types,
-        reasons,
-        primaryType,
-        primaryReason,
-    }
+    return parts
 }
 
 /**
@@ -148,7 +129,7 @@ const collectOpenSearchErrorInfo = (esError) => {
  *
  * @param {Object} response - axios response object
  * @param {Object} [options]
- * @param {boolean} [options.expectHits=false] - require `data.hits.hits` array (true for results searches)
+ * @param {boolean} [options.expectHits=false] - require `data.hits.hits` array
  * @returns {Object|null}
  */
 export const getSearchResponseError = (response, { expectHits = false } = {}) => {
@@ -163,7 +144,6 @@ export const getSearchResponseError = (response, { expectHits = false } = {}) =>
         const esStatus = typeof data.status === 'number' ? data.status : null
         return {
             status: esStatus || httpStatus,
-            httpStatus,
             esError: data.error,
             data,
         }
@@ -172,7 +152,6 @@ export const getSearchResponseError = (response, { expectHits = false } = {}) =>
     if (httpStatus != null && (httpStatus < 200 || httpStatus >= 300)) {
         return {
             status: httpStatus,
-            httpStatus,
             data,
             message:
                 (typeof data?.message === 'string' && data.message) ||
@@ -182,10 +161,12 @@ export const getSearchResponseError = (response, { expectHits = false } = {}) =>
     }
 
     if (expectHits) {
-        if (data?.timed_out === true && (!Array.isArray(data?.hits?.hits) || data.hits.hits.length === 0)) {
+        if (
+            data?.timed_out === true &&
+            (!Array.isArray(data?.hits?.hits) || data.hits.hits.length === 0)
+        ) {
             return {
                 status: httpStatus,
-                httpStatus,
                 timedOut: true,
                 data,
                 message: 'Search timed out',
@@ -194,7 +175,6 @@ export const getSearchResponseError = (response, { expectHits = false } = {}) =>
         if (!Array.isArray(data?.hits?.hits)) {
             return {
                 status: httpStatus,
-                httpStatus,
                 data,
                 message: 'Unexpected response format from search service',
             }
@@ -205,34 +185,19 @@ export const getSearchResponseError = (response, { expectHits = false } = {}) =>
 }
 
 /**
- * Formats an OpenSearch error response, HTTP error, or network/axios error into
- * a user-friendly message and optional technical details string.
+ * Returns a plain-English, user-recoverable message for known search errors,
+ * or the default Search Error message for everything else.
  *
  * @param {*} error - axios error, Error, response error descriptor, or raw response/data
- * @param {Object} [options]
- * @param {'search'|'facets'} [options.context='search']
- * @returns {{ code: string, message: string, details: string|null, status: number|null, type: string|null, reason: string|null }}
+ * @returns {string}
  */
-export const formatSearchError = (error, { context = 'search' } = {}) => {
-    const fallbackMessage =
-        context === 'facets'
-            ? SEARCH_ERROR_MESSAGES.FACETS_FALLBACK
-            : SEARCH_ERROR_MESSAGES.FALLBACK
-
+export const getSearchErrorMessage = (error) => {
     if (error == null) {
-        return {
-            code: 'unknown',
-            message: fallbackMessage,
-            details: null,
-            status: null,
-            type: null,
-            reason: null,
-        }
+        return DEFAULT_SEARCH_ERROR_MESSAGE
     }
 
-    // Normalize input: could be an axios error (with .response), a getSearchResponseError descriptor,
-    // a raw axios response, an OpenSearch response body, an Error, or a string.
-    const response = error.response || (error.data !== undefined && error.status !== undefined ? error : null)
+    const response =
+        error.response || (error.data !== undefined && error.status !== undefined ? error : null)
     const data = error.data ?? response?.data
     const esError = error.esError ?? (data && typeof data === 'object' ? data.error : null)
     const status =
@@ -242,7 +207,6 @@ export const formatSearchError = (error, { context = 'search' } = {}) => {
     const axiosCode = typeof error.code === 'string' ? error.code : null
     const timedOut = Boolean(error.timedOut || data?.timed_out === true)
 
-    const esInfo = esError != null ? collectOpenSearchErrorInfo(esError) : null
     const rawMessage =
         (typeof error === 'string' ? error : null) ||
         (typeof data?.message === 'string' ? data.message : null) ||
@@ -250,8 +214,7 @@ export const formatSearchError = (error, { context = 'search' } = {}) => {
         null
 
     const combinedText = [
-        ...(esInfo ? esInfo.types : []),
-        ...(esInfo ? esInfo.reasons : []),
+        ...(esError != null ? collectOpenSearchErrorText(esError) : []),
         axiosCode || '',
         rawMessage || '',
     ]
@@ -260,21 +223,21 @@ export const formatSearchError = (error, { context = 'search' } = {}) => {
 
     const isNetworkAxiosError =
         axiosCode === 'ERR_NETWORK' ||
-        (Boolean(error.isAxiosError) && !response && Boolean(error.request) && axiosCode !== 'ECONNABORTED')
-
-    let code = 'unknown'
-    let message = fallbackMessage
+        (Boolean(error.isAxiosError) &&
+            !response &&
+            Boolean(error.request) &&
+            axiosCode !== 'ECONNABORTED')
 
     if (matchesAny(combinedText, RESULT_WINDOW_PATTERNS)) {
-        code = 'result_window'
-        message = SEARCH_ERROR_MESSAGES.RESULT_WINDOW
-    } else if (matchesAny(combinedText, TOO_COMPLEX_PATTERNS)) {
-        code = 'too_complex'
-        message = SEARCH_ERROR_MESSAGES.TOO_COMPLEX
-    } else if (matchesAny(combinedText, REGEX_ERROR_PATTERNS)) {
-        code = 'invalid_pattern'
-        message = SEARCH_ERROR_MESSAGES.INVALID_PATTERN
-    } else if (
+        return SEARCH_ERROR_MESSAGES.RESULT_WINDOW
+    }
+    if (matchesAny(combinedText, TOO_COMPLEX_PATTERNS)) {
+        return SEARCH_ERROR_MESSAGES.TOO_COMPLEX
+    }
+    if (matchesAny(combinedText, REGEX_ERROR_PATTERNS)) {
+        return SEARCH_ERROR_MESSAGES.INVALID_PATTERN
+    }
+    if (
         timedOut ||
         status === 504 ||
         status === 408 ||
@@ -282,42 +245,20 @@ export const formatSearchError = (error, { context = 'search' } = {}) => {
         axiosCode === 'ETIMEDOUT' ||
         matchesAny(combinedText, TIMEOUT_PATTERNS)
     ) {
-        code = 'timeout'
-        message = SEARCH_ERROR_MESSAGES.TIMEOUT
-    } else if (
+        return SEARCH_ERROR_MESSAGES.TIMEOUT
+    }
+    if (
         isNetworkAxiosError ||
         status === 502 ||
         status === 503 ||
         status === 0 ||
         matchesAny(combinedText, NETWORK_PATTERNS)
     ) {
-        code = 'network'
-        message = SEARCH_ERROR_MESSAGES.NETWORK
-    } else if (matchesAny(combinedText, QUERY_SYNTAX_PATTERNS) || status === 400) {
-        code = 'query_syntax'
-        message = SEARCH_ERROR_MESSAGES.QUERY_SYNTAX
+        return SEARCH_ERROR_MESSAGES.NETWORK
+    }
+    if (matchesAny(combinedText, QUERY_SYNTAX_PATTERNS) || status === 400) {
+        return SEARCH_ERROR_MESSAGES.QUERY_SYNTAX
     }
 
-    const type = esInfo?.primaryType || axiosCode || null
-    const reason = esInfo?.primaryReason || rawMessage || null
-
-    const detailLines = []
-    if (status != null) {
-        detailLines.push(`Status: ${status}`)
-    }
-    if (type) {
-        detailLines.push(`Type: ${type}`)
-    }
-    if (reason) {
-        detailLines.push(`Reason: ${reason}`)
-    }
-
-    return {
-        code,
-        message,
-        details: detailLines.length > 0 ? detailLines.join('\n') : null,
-        status,
-        type,
-        reason,
-    }
+    return DEFAULT_SEARCH_ERROR_MESSAGE
 }

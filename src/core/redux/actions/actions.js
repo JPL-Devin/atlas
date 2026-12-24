@@ -33,7 +33,7 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
-import { formatSearchError, getSearchResponseError } from '../../searchError'
+import { getSearchErrorMessage, getSearchResponseError } from '../../searchError'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -51,7 +51,6 @@ let pendingCachedReplay = null
 let currentSearchSignature = null
 let resultsAbortController = null
 let recordAbortController = null
-let nextErrorId = 1
 const getSearchSignature = (dsl) => JSON.stringify({ ...dsl, from: undefined })
 
 const getCachedSearch = (key) => {
@@ -773,9 +772,6 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
         filterKeys.filter((key) => getState().getIn(['activeFilters', key]) != null)
 
     const applyData = (data) => {
-        if (data?.error != null) {
-            throw getSearchResponseError({ data, status: data.status })
-        }
         applyFacetsResponse(dispatch, getState, data.aggregations || {}, filterKeys)
         const activeFilterKeys = getActiveFilterKeys()
         if (activeFilterKeys.length > 0) {
@@ -792,13 +788,7 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
     const dispatchFacetsError = (err) => {
         console.error('Failed to load filter aggregations', err)
         if (filterKeys.length > 0) {
-            const formatted = formatSearchError(err, { context: 'facets' })
-            dispatch(
-                setFacetsStatus(getActiveFilterKeys(), facetsStatuses.ERROR, {
-                    ...formatted,
-                    id: nextErrorId++,
-                })
-            )
+            dispatch(setFacetsStatus(getActiveFilterKeys(), facetsStatuses.ERROR))
         } else {
             secondaryQueryKey = null
             if (getAppConfig().enableMap) {
@@ -975,9 +965,9 @@ export const setMapVisible = (visible) => {
  * @param {string[]} filterKeys
  * @param {string|null} status - one of facetsStatuses, or null to mark as not loaded
  */
-export const setFacetsStatus = (filterKeys, status, error = null) => ({
+export const setFacetsStatus = (filterKeys, status) => ({
     type: ACTIONS.SET_FACETS_STATUS,
-    payload: { filterKeys, status, error },
+    payload: { filterKeys, status },
 })
 
 /**
@@ -1447,14 +1437,8 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
             ])) }
         const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
-            const formatted = formatSearchError(err, { context: 'search' })
             dispatch(
-                setResultsStatus(resultsStatuses.ERROR, {
-                    id: nextErrorId++,
-                    error: formatted.message,
-                    details: formatted.details,
-                    code: formatted.code,
-                })
+                setResultsStatus(resultsStatuses.ERROR, { error: getSearchErrorMessage(err) })
             )
         }
 

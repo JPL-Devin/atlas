@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 import {
-    formatSearchError,
+    DEFAULT_SEARCH_ERROR_MESSAGE,
+    getSearchErrorMessage,
     getSearchResponseError,
     SEARCH_ERROR_MESSAGES,
 } from '../../src/core/searchError'
@@ -16,7 +17,10 @@ test.describe('getSearchResponseError', () => {
         ).toBeNull()
 
         expect(
-            getSearchResponseError({ status: 200, data: { aggregations: { mission: { buckets: [] } } } })
+            getSearchResponseError({
+                status: 200,
+                data: { aggregations: { mission: { buckets: [] } } },
+            })
         ).toBeNull()
     })
 
@@ -65,13 +69,12 @@ test.describe('getSearchResponseError', () => {
     })
 
     test('detects malformed search payloads missing hits.hits', () => {
-        const malformed = getSearchResponseError({ status: 200, data: {} }, { expectHits: true })
-        expect(malformed).not.toBeNull()
+        expect(getSearchResponseError({ status: 200, data: {} }, { expectHits: true })).not.toBeNull()
     })
 })
 
-test.describe('formatSearchError', () => {
-    test('classifies invalid regex pattern from HTTP 200 OpenSearch error', () => {
+test.describe('getSearchErrorMessage', () => {
+    test('returns invalid-pattern guidance for HTTP 200 OpenSearch regex errors', () => {
         const responseErr = getSearchResponseError(
             {
                 status: 200,
@@ -85,167 +88,114 @@ test.describe('formatSearchError', () => {
                         ],
                         type: 'search_phase_execution_exception',
                         reason: 'all shards failed',
-                        failed_shards: [
-                            {
-                                reason: {
-                                    type: 'query_shard_exception',
-                                    reason: "failed to create query: expected ']' at position 9",
-                                    caused_by: {
-                                        type: 'illegal_argument_exception',
-                                        reason: "expected ']' at position 9",
-                                    },
-                                },
-                            },
-                        ],
                     },
                     status: 400,
                 },
             },
             { expectHits: true }
         )
-
-        const formatted = formatSearchError(responseErr)
-        expect(formatted.code).toBe('invalid_pattern')
-        expect(formatted.message).toBe(SEARCH_ERROR_MESSAGES.INVALID_PATTERN)
-        expect(formatted.details).toContain('Status: 400')
-        expect(formatted.details).toContain('Type: query_shard_exception')
-        expect(formatted.details).toContain("expected ']' at position 9")
+        expect(getSearchErrorMessage(responseErr)).toBe(SEARCH_ERROR_MESSAGES.INVALID_PATTERN)
     })
 
-    test('classifies query syntax and value type errors', () => {
-        const parseErr = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [
-                    {
-                        type: 'parse_exception',
-                        reason: 'Failed to parse query [gather.time.start_time:[1 TO]',
-                    },
-                ],
-            },
-        })
-        expect(parseErr.code).toBe('query_syntax')
-        expect(parseErr.message).toBe(SEARCH_ERROR_MESSAGES.QUERY_SYNTAX)
-
-        const dateErr = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [
-                    {
-                        type: 'parse_exception',
-                        reason: 'failed to parse date field [not-a-date] with format [date_optional_time]',
-                    },
-                ],
-                failed_shards: [
-                    {
-                        reason: {
-                            caused_by: {
-                                type: 'date_time_parse_exception',
-                                reason: "Text 'not-a-date' could not be parsed at index 0",
-                            },
-                        },
-                    },
-                ],
-            },
-        })
-        expect(dateErr.code).toBe('query_syntax')
-        expect(dateErr.message).toBe(SEARCH_ERROR_MESSAGES.QUERY_SYNTAX)
-
-        const numErr = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [
-                    {
-                        type: 'number_format_exception',
-                        reason: 'For input string: "abc"',
-                    },
-                ],
-            },
-        })
-        expect(numErr.code).toBe('query_syntax')
-        expect(numErr.message).toBe(SEARCH_ERROR_MESSAGES.QUERY_SYNTAX)
-    })
-
-    test('classifies overly broad or complex patterns', () => {
-        const tooMany = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [{ type: 'too_many_clauses', reason: 'maxClauseCount is set to 1024' }],
-            },
-        })
-        expect(tooMany.code).toBe('too_complex')
-        expect(tooMany.message).toBe(SEARCH_ERROR_MESSAGES.TOO_COMPLEX)
-
-        const tooComplex = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [
-                    {
-                        type: 'query_shard_exception',
-                        reason: 'TooComplexToDeterminizeException: Determinizing automaton would result in more than 10000 states',
-                    },
-                ],
-            },
-        })
-        expect(tooComplex.code).toBe('too_complex')
-        expect(tooComplex.message).toBe(SEARCH_ERROR_MESSAGES.TOO_COMPLEX)
-    })
-
-    test('classifies result window limit errors', () => {
-        const windowErr = formatSearchError({
-            status: 400,
-            esError: {
-                root_cause: [
-                    {
-                        type: 'illegal_argument_exception',
-                        reason: 'Result window is too large, from + size must be less than or equal to: [10000] but was [10100].',
-                    },
-                ],
-            },
-        })
-        expect(windowErr.code).toBe('result_window')
-        expect(windowErr.message).toBe(SEARCH_ERROR_MESSAGES.RESULT_WINDOW)
-        expect(windowErr.details).toContain('Result window is too large')
-    })
-
-    test('classifies timeouts from HTTP 504, ECONNABORTED, and timed_out', () => {
+    test('returns query-syntax guidance for Advanced Filter and value format errors', () => {
         expect(
-            formatSearchError({ status: 504, message: 'Endpoint request timed out' }).message
-        ).toBe(SEARCH_ERROR_MESSAGES.TIMEOUT)
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [
+                        {
+                            type: 'parse_exception',
+                            reason: 'Failed to parse query [gather.time.start_time:[1 TO]',
+                        },
+                    ],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.QUERY_SYNTAX)
 
-        expect(formatSearchError({ code: 'ECONNABORTED', message: 'timeout of 30000ms exceeded' }).message).toBe(
+        expect(
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [
+                        {
+                            type: 'number_format_exception',
+                            reason: 'For input string: "abc"',
+                        },
+                    ],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.QUERY_SYNTAX)
+    })
+
+    test('returns too-complex guidance for overly broad patterns', () => {
+        expect(
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [{ type: 'too_many_clauses', reason: 'maxClauseCount is set to 1024' }],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.TOO_COMPLEX)
+
+        expect(
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [
+                        {
+                            type: 'query_shard_exception',
+                            reason: 'TooComplexToDeterminizeException: automaton too complex',
+                        },
+                    ],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.TOO_COMPLEX)
+    })
+
+    test('returns result-window guidance when paginating past 10,000 records', () => {
+        expect(
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [
+                        {
+                            type: 'illegal_argument_exception',
+                            reason: 'Result window is too large, from + size must be less than or equal to: [10000]',
+                        },
+                    ],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.RESULT_WINDOW)
+    })
+
+    test('returns timeout guidance for HTTP 504, ECONNABORTED, and timed_out', () => {
+        expect(getSearchErrorMessage({ status: 504, message: 'Endpoint request timed out' })).toBe(
             SEARCH_ERROR_MESSAGES.TIMEOUT
         )
-
-        expect(formatSearchError({ timedOut: true, message: 'Search timed out' }).message).toBe(
+        expect(getSearchErrorMessage({ code: 'ECONNABORTED', message: 'timeout exceeded' })).toBe(
+            SEARCH_ERROR_MESSAGES.TIMEOUT
+        )
+        expect(getSearchErrorMessage({ timedOut: true, message: 'Search timed out' })).toBe(
             SEARCH_ERROR_MESSAGES.TIMEOUT
         )
     })
 
-    test('classifies network and service unavailable errors', () => {
-        expect(formatSearchError({ code: 'ERR_NETWORK', message: 'Network Error' }).message).toBe(
+    test('returns network guidance for ERR_NETWORK and 502/503', () => {
+        expect(getSearchErrorMessage({ code: 'ERR_NETWORK', message: 'Network Error' })).toBe(
             SEARCH_ERROR_MESSAGES.NETWORK
         )
-        expect(formatSearchError({ status: 502, message: 'Bad Gateway' }).message).toBe(
+        expect(getSearchErrorMessage({ status: 502, message: 'Bad Gateway' })).toBe(
             SEARCH_ERROR_MESSAGES.NETWORK
         )
-        expect(formatSearchError({ status: 503, message: 'Service Unavailable' }).message).toBe(
+        expect(getSearchErrorMessage({ status: 503, message: 'Service Unavailable' })).toBe(
             SEARCH_ERROR_MESSAGES.NETWORK
         )
     })
 
-    test('falls back cleanly for unexpected errors in search and facets contexts', () => {
-        const searchFallback = formatSearchError({ status: 500, message: 'Internal Server Error' })
-        expect(searchFallback.code).toBe('unknown')
-        expect(searchFallback.message).toBe(SEARCH_ERROR_MESSAGES.FALLBACK)
-        expect(searchFallback.details).toContain('Status: 500')
-
-        const facetsFallback = formatSearchError(
-            { status: 500, message: 'Internal Server Error' },
-            { context: 'facets' }
+    test('keeps the default Search Error message for non-recoverable errors', () => {
+        expect(getSearchErrorMessage({ status: 500, message: 'Internal Server Error' })).toBe(
+            DEFAULT_SEARCH_ERROR_MESSAGE
         )
-        expect(facetsFallback.message).toBe(SEARCH_ERROR_MESSAGES.FACETS_FALLBACK)
-
-        expect(formatSearchError(null).details).toBeNull()
+        expect(getSearchErrorMessage(null)).toBe(DEFAULT_SEARCH_ERROR_MESSAGE)
     })
 })
