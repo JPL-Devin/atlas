@@ -117,4 +117,78 @@ test.describe('Search - API error handling', () => {
         expect(bodyHasContent).toBeTruthy()
     })
 
+    test('HTTP 200 OpenSearch regex error shows actionable pattern guidance in Search Error box', async ({
+        page,
+    }) => {
+        await page.route(/_search/, async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: {
+                        root_cause: [
+                            {
+                                type: 'query_shard_exception',
+                                reason: "failed to create query: expected ']' at position 9",
+                            },
+                        ],
+                        type: 'search_phase_execution_exception',
+                        reason: 'all shards failed',
+                    },
+                    status: 400,
+                }),
+            })
+        })
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        await expect(
+            page.getByText(
+                "Your search text isn't a valid pattern. Check for unclosed brackets or parentheses, or escape special characters like [ ] ( ) with a backslash (\\)."
+            )
+        ).toBeVisible({ timeout: 30_000 })
+        await expect(page.getByRole('button', { name: /technical details/i })).toHaveCount(0)
+    })
+
+    test('HTTP 504 timeout shows actionable timeout guidance in Search Error box', async ({
+        page,
+    }) => {
+        await page.route(/_search/, async (route) => {
+            await route.fulfill({
+                status: 504,
+                contentType: 'application/json',
+                body: JSON.stringify({ message: 'Endpoint request timed out' }),
+            })
+        })
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        await expect(
+            page.getByText(
+                'The search timed out. Try narrowing your query with filters such as Mission, Instrument, or Start Time, then try again.'
+            )
+        ).toBeVisible({ timeout: 30_000 })
+    })
+
+    test('generic HTTP 500 keeps the default Search Error message', async ({ page }) => {
+        await page.route(/_search/, async (route) => {
+            await route.fulfill({
+                status: 500,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'forced 500 for test', status: 500 }),
+            })
+        })
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        await expect(
+            page.getByText(
+                'We encountered an error while trying to search our imaging archive, please try again. If the issue persists, please contact a site administrator.'
+            )
+        ).toBeVisible({ timeout: 30_000 })
+    })
+
 })

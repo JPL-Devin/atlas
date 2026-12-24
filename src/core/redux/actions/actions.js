@@ -33,6 +33,7 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
+import { getSearchErrorMessage, getSearchResponseError } from '../../searchError'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -74,6 +75,7 @@ const setCachedSearch = (key, data) => {
 const isCacheableSearchResponse = (response) =>
     response?.status >= 200 &&
     response.status < 300 &&
+    response.data?.error == null &&
     Array.isArray(response.data?.hits?.hits) &&
     response.data.timed_out !== true &&
     !(response.data._shards?.failed > 0)
@@ -530,6 +532,11 @@ const handleSearchResponse = (
     response,
     { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
+    const responseError = getSearchResponseError(response, { expectHits: true })
+    if (responseError != null) {
+        throw responseError
+    }
+
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
         const release_id = getIn(response.data.hits.hits[i]._source, ES_PATHS.release_id)
@@ -821,8 +828,9 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
                 return
             }
             facetsRequests[slot] = null
-            if (response.status < 200 || response.status >= 300) {
-                throw new Error(response.data?.message || `Request failed (${response.status})`)
+            const responseError = getSearchResponseError(response)
+            if (responseError != null) {
+                throw responseError
             }
             if (isCacheableSearchResponse(response)) {
                 setCachedSearch(cacheKey, structuredClone(response.data))
@@ -1430,7 +1438,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
-                setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })
+                setResultsStatus(resultsStatuses.ERROR, { error: getSearchErrorMessage(err) })
             )
         }
 

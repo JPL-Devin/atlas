@@ -8,13 +8,13 @@ import { setFieldState } from '../../../../../../core/redux/actions/actions'
 
 import { getIn, capitalize, prettify, isObject, objectToString } from '../../../../../../core/utils'
 import { resultsStatuses } from '../../../../../../core/constants'
+import { DEFAULT_SEARCH_ERROR_MESSAGE } from '../../../../../../core/searchError'
 
 import { makeStyles } from '@mui/styles'
 
 import Paper from '@mui/material/Paper'
 import CircularProgress from '@mui/material/CircularProgress'
 import Fade from '@mui/material/Fade'
-import Tooltip from '@mui/material/Tooltip'
 
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
@@ -217,14 +217,11 @@ const ResultsStatus = (props) => {
             inner = (
                 <div className={c.error}>
                     <div className={c.errorTitle}>
-                        <Tooltip title={resultsStatus.message?.error} arrow placement="left-end">
-                            <ErrorOutlineOutlinedIcon fontSize="large" />
-                        </Tooltip>
+                        <ErrorOutlineOutlinedIcon fontSize="large" />
                         <div>Search Error</div>
                     </div>
                     <div className={c.errorMessage}>
-                        We encountered an error while trying to search our imaging archive, please
-                        try again. If the issue persists, please contact a site administrator.
+                        {resultsStatus.message?.error || DEFAULT_SEARCH_ERROR_MESSAGE}
                     </div>
                 </div>
             )
