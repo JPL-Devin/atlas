@@ -5,9 +5,12 @@
     --regex-muted: #546378;
     --regex-line: #dfe5ed;
     --regex-pale: #eff5ff;
-    --regex-editor-background: #f9fbff;
+    --regex-editor-background: #eaf4ff;
     --regex-amber: #ffe1a3;
     --regex-mono: ui-monospace, Consolas, monospace;
+}
+.regex-page, .regex-segment-option-any {
+    --regex-any-background: #d4e2ff;
 }
 .regex-page {
     display: flex;
@@ -72,7 +75,7 @@
 .regex-segment-fields input { font-family: var(--regex-mono); }
 .regex-segment-fields .MuiOutlinedInput-input::placeholder { color: var(--regex-muted); opacity: 1; }
 .regex-segment-mode-exact { --regex-segment-background: var(--regex-editor-background); }
-.regex-segment-mode-any { --regex-segment-background: #e9f1ff; }
+.regex-segment-mode-any { --regex-segment-background: var(--regex-any-background); }
 .regex-segment-mode-custom { --regex-segment-background: #f4edff; }
 .regex-segment-mode-omit { --regex-segment-background: #fff3d9; }
 .regex-segment-fields .MuiOutlinedInput-root { background: var(--regex-segment-background, #fff); }
@@ -96,11 +99,11 @@
 .MuiAutocomplete-listbox .regex-segment-option-any { color: #174c9c; }
 .MuiAutocomplete-listbox .regex-segment-option-custom { color: #694496; font-style: italic; }
 .MuiAutocomplete-listbox .regex-segment-option-omit { color: #805000; }
-.regex-segment-option code {
+.regex-segment-option-any code {
     margin-inline-start: 5px;
     padding: 0 5px;
     border-radius: 4px;
-    background: #e9f1ff;
+    background: var(--regex-any-background);
 }
 .MuiAutocomplete-listbox .regex-segment-option + :not(.regex-segment-option) { border-top: 1px solid #dfe5ed; }
 .regex-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

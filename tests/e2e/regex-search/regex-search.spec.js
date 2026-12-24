@@ -338,10 +338,19 @@ test('caps the URI fields while the regex editor and Search row fill the compose
 
 test('tints URI inputs by mode and fits empty custom guidance on one desktop line', async ({ page }) => {
     await page.route(/_search/, route => route.fulfill({ json: results() }))
-    const path = segments => '/regex-search?' + new URLSearchParams({ segments: JSON.stringify(segments) })
+    const path = segments => '/regex-search?' + new URLSearchParams({
+        segments: JSON.stringify(segments),
+        remainder: '/browse/.*[.]xml',
+    })
     const blankCustom = { mode: 'custom', value: '' }
-    await page.goto(path([{ mode: 'exact', value: 'pds4' }, { mode: 'any' }, blankCustom, { mode: 'omit' }]))
-    const outlineInput = name => page.getByRole('combobox', { name, exact: true }).locator('..')
+    await page.goto(path([{ mode: 'exact', value: 'pds4' }, { mode: 'any' },
+        { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'omit' }]))
+    const field = name => page.getByRole('combobox', { name, exact: true })
+    const outlineInput = name => field(name).locator('..')
+    const background = locator => locator.evaluate(node => getComputedStyle(node).backgroundColor)
+    const editor = page.locator('.regex-editor')
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeEnabled()
+    await expect(editor).not.toHaveClass(/regex-editor-invalid/)
     const guide = page.getByText('Custom regex: Enter a value or select Any.', { exact: true })
     const lineCount = locator => locator.evaluate(node => {
         const range = document.createRange()
@@ -350,14 +359,18 @@ test('tints URI inputs by mode and fits empty custom guidance on one desktop lin
     })
     for (const [width, height] of [[1440, 900], [3840, 2160], [390, 844]]) {
         await page.setViewportSize({ width, height })
-        await expect(outlineInput('Standard')).toHaveCSS('background-color', 'rgb(249, 251, 255)')
-        await expect(page.locator('.regex-editor')).toHaveCSS('background-color', 'rgb(249, 251, 255)')
-        await expect(outlineInput('Mission')).toHaveCSS('background-color', 'rgb(233, 241, 255)')
-        await expect(outlineInput('Spacecraft')).toHaveCSS('background-color', 'rgb(244, 237, 255)')
-        await expect(outlineInput('Bundle / volume')).toHaveCSS('background-color', 'rgb(255, 243, 217)')
-        await expect(guide).toBeVisible()
-        if (width >= 1440) {await expect.poll(() => lineCount(guide)).toBe(1)}
+        expect(await background(outlineInput('Standard'))).toBe('rgb(234, 244, 255)')
+        expect(await background(outlineInput('Standard'))).toBe(await background(editor))
+        expect(await background(outlineInput('Mission'))).toBe('rgb(212, 226, 255)')
+        expect(await background(outlineInput('Spacecraft'))).toBe('rgb(244, 237, 255)')
+        expect(await background(outlineInput('Bundle / volume'))).toBe('rgb(255, 243, 217)')
     }
+    await field('Mission').press('ArrowDown')
+    const anyChip = page.getByRole('option', { name: 'Any (.*)', exact: true }).locator('code')
+    expect(await background(anyChip)).toBe(await background(outlineInput('Mission')))
+    await field('Mission').press('Escape')
+    await field('Spacecraft').fill('')
+    await expect(guide).toBeVisible()
     await page.goto(path(Array(4).fill(blankCustom)))
     for (const [width, height] of [[1440, 900], [3840, 2160]]) {
         await page.setViewportSize({ width, height })
