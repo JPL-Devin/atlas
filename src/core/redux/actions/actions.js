@@ -11,6 +11,8 @@ import {
     ES_PATHS,
     HASH_PATHS,
     URL_SORT_PARAMS,
+    MISSING_FILTER_KEY,
+    MISSING_AGG_SUFFIX,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
 import { getCachedRecord, setCachedRecord } from '../../recordCache'
@@ -616,7 +618,12 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
         if (filter[0] === '_' || !aggs[filter] || activeFilters[filter] == null) {
             return
         }
+        const missingAgg = aggs[`${filter}${MISSING_AGG_SUFFIX}`]
+        const missingCount = typeof missingAgg?.doc_count === 'number' ? missingAgg.doc_count : null
         activeFilters[filter].facets.forEach((facet, i) => {
+            if (missingCount != null) {
+                activeFilters[filter].facets[i].missingCount = missingCount
+            }
             if (facet.type == 'keyword') {
                 let buckets = aggs[filter].buckets
 
@@ -853,10 +860,18 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     }
     const filter = state.getIn(['activeFilters', filterKey]).toJS()
     const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
-    const query = isKeywordList && state.get('filterType') !== 'advanced'
+    const isSelfSkippingFilter =
+        isKeywordList ||
+        filter.facets.some((facet) => ['input_range', 'slider_range', 'date_range'].includes(facet.type))
+    const query = isSelfSkippingFilter && state.get('filterType') !== 'advanced'
         ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
         : currentFacetsQuery
-    requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey], query)
+    const requestAggs = { [filterKey]: filterAggs[filterKey] }
+    const missingAggKey = `${filterKey}${MISSING_AGG_SUFFIX}`
+    if (filterAggs[missingAggKey] != null) {
+        requestAggs[missingAggKey] = filterAggs[missingAggKey]
+    }
+    requestFacets(dispatch, getState, 'filter', requestAggs, [filterKey], query)
     if (isKeywordList && state.get('filterType') !== 'advanced') {
         loadKeywordBaseline(dispatch, getState, filterKey, filterAggs[filterKey])
     }
@@ -991,6 +1006,43 @@ export const loadFilterFacets = (force) => {
     }
 }
 
+export const buildMissingAgg = (field, nestedPath) =>
+    nestedPath
+        ? {
+              filter: {
+                  bool: {
+                      must_not: [
+                          {
+                              nested: {
+                                  path: nestedPath,
+                                  query: { exists: { field } },
+                              },
+                          },
+                      ],
+                  },
+              },
+          }
+        : {
+              missing: {
+                  field,
+              },
+          }
+
+export const buildMissingQuery = (field, nestedPath) => ({
+    bool: {
+        must_not: [
+            nestedPath
+                ? {
+                      nested: {
+                          path: nestedPath,
+                          query: { exists: { field } },
+                      },
+                  }
+                : { exists: { field } },
+        ],
+    },
+})
+
 /**
  * Builds the search query and the per filter aggs for the active filters
  *
@@ -1112,6 +1164,9 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                     }
+                    if (['keyword', 'input_range', 'slider_range', 'date_range'].includes(facet.type)) {
+                        aggs[`${filter}${MISSING_AGG_SUFFIX}`] = buildMissingAgg(field, facet.nestedPath)
+                    }
                 }
 
                 if (facet.state) {
@@ -1147,7 +1202,15 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                         case 'input_range':
                         case 'slider_range':
-                            if (
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
+                            if (facet.state[MISSING_FILTER_KEY] === true) {
+                                query.bool = query.bool || {
+                                    must: [],
+                                }
+                                toAddToMust.push(buildMissingQuery(field, facet.nestedPath))
+                            } else if (
                                 facet.state.range != null &&
                                 facet.state.range.length == 2 &&
                                 facet.state.range[0] != null &&
@@ -1190,7 +1253,15 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            if (
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
+                            if (facet.state[MISSING_FILTER_KEY] === true) {
+                                query.bool = query.bool || {
+                                    must: [],
+                                }
+                                toAddToMust.push(buildMissingQuery(field, facet.nestedPath))
+                            } else if (
                                 facet.state.daterange != null &&
                                 (facet.state.daterange.start != null ||
                                     facet.state.daterange.end != null)
@@ -1239,9 +1310,28 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                                             },
                                         },
                                     })
-                                } else if (facet.state[value] && !(
-                                    filter === skipCheckedFilter && facet.type === 'keyword' && facet.component === 'list'
-                                )) {
+                                } else if (
+                                    value === MISSING_FILTER_KEY &&
+                                    facet.state[value] === true &&
+                                    !(
+                                        filter === skipCheckedFilter &&
+                                        facet.type === 'keyword' &&
+                                        facet.component === 'list'
+                                    )
+                                ) {
+                                    query.bool = query.bool || {
+                                        must: [],
+                                    }
+                                    checkedItems.push(buildMissingQuery(field, facet.nestedPath))
+                                } else if (
+                                    value !== MISSING_FILTER_KEY &&
+                                    facet.state[value] &&
+                                    !(
+                                        filter === skipCheckedFilter &&
+                                        facet.type === 'keyword' &&
+                                        facet.component === 'list'
+                                    )
+                                ) {
                                     query.bool = query.bool || {
                                         must: [],
                                     }
@@ -1424,6 +1514,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
                 { ...filter, facets: filter.facets.map((facet) => {
                     const snapshot = { ...facet }
                     delete snapshot.fields
+                    delete snapshot.missingCount
                     return snapshot
                 }) },
             ])) }

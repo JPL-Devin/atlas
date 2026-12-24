@@ -9,8 +9,10 @@ import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
 
 import MiniHistogram from '../../../MiniHistogram/MiniHistogram'
+import MissingToggle from '../MissingToggle/MissingToggle'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
+import { MISSING_FILTER_KEY } from '../../../../core/constants.js'
 import { getIn, prettify, abbreviateNumber } from '../../../../core/utils.js'
 
 import Slider from '@mui/material/Slider'
@@ -113,14 +115,20 @@ const SliderRangeFilter = (props) => {
     if (units == 'degrees') units = '°'
 
     const [value, setValue] = useState([null, null])
+    const isMissing = Boolean(facet.state?.[MISSING_FILTER_KEY])
+    const hasSavedRange =
+        Array.isArray(facet.state?.range) &&
+        (facet.state.range[0] != null || facet.state.range[1] != null)
 
     // Initialize local state from facet state (for deeplinks)
     useEffect(() => {
         if (facet.state?.range && Array.isArray(facet.state.range)) {
             setValue([
                 facet.state.range[0] != null ? facet.state.range[0] : null,
-                facet.state.range[1] != null ? facet.state.range[1] : null
+                facet.state.range[1] != null ? facet.state.range[1] : null,
             ])
+        } else {
+            setValue([null, null])
         }
     }, [JSON.stringify(facet.state)])
 
@@ -146,13 +154,39 @@ const SliderRangeFilter = (props) => {
     }
     const handleClear = () => {
         setValue([null, null])
+        if (isMissing || (facet.state?.range != null && facet.state?.range !== false)) {
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    range: false,
+                    [MISSING_FILTER_KEY]: false,
+                })
+            )
+        }
     }
     const handleSubmit = () => {
         dispatch(
             setFieldState(filterKey, facetId, {
                 range: value,
+                [MISSING_FILTER_KEY]: false,
             })
         )
+    }
+    const handleToggleMissing = (nextMissing) => {
+        if (nextMissing) {
+            setValue([null, null])
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: true,
+                    range: false,
+                })
+            )
+        } else {
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: false,
+                })
+            )
+        }
     }
 
     return (
@@ -221,7 +255,7 @@ const SliderRangeFilter = (props) => {
                     size="small"
                     variant="contained"
                     onClick={handleClear}
-                    disabled={value[0] == null && value[1] == null}
+                    disabled={value[0] == null && value[1] == null && !hasSavedRange && !isMissing}
                 >
                     Clear
                 </Button>
@@ -231,12 +265,21 @@ const SliderRangeFilter = (props) => {
                     variant="contained"
                     onClick={handleSubmit}
                     disabled={
-                        value[0] === facet.state?.range?.[0] && value[1] === facet.state?.range?.[1]
+                        (value[0] == null && value[1] == null) ||
+                        (!isMissing &&
+                            value[0] === facet.state?.range?.[0] &&
+                            value[1] === facet.state?.range?.[1])
                     }
                 >
                     Search
                 </Button>
             </div>
+            <MissingToggle
+                label="Only null"
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
         </div>
     )
 }

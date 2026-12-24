@@ -245,7 +245,7 @@ export const mergeKeywordValues = (baseline, counts, state = {}) => {
     })
     counts.forEach((value) => values.set(value.key, value))
     Object.keys(state).forEach((key) => {
-        if (key !== '__filter' && key !== 'exclude' && state[key] === true && !values.has(key)) {
+        if (key !== '__filter' && key !== 'exclude' && key !== '__missing' && state[key] === true && !values.has(key)) {
             values.set(key, { key, doc_count: 0 })
         }
     })

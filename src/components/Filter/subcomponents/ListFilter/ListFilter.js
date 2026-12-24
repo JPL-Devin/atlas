@@ -9,7 +9,12 @@ import Checkbox from '@mui/material/Checkbox'
 import Skeleton from '@mui/material/Skeleton'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
-import { getDisplayName, getShortDisplayName, facetsStatuses } from '../../../../core/constants.js'
+import {
+    getDisplayName,
+    getShortDisplayName,
+    facetsStatuses,
+    MISSING_FILTER_KEY,
+} from '../../../../core/constants.js'
 import { getIn } from '../../../../core/utils.js'
 import { getAppInstanceKey } from '../../../../core/appConfig.js'
 import { getSharedMissionKey } from '../../../../config/recordDetail'
@@ -18,6 +23,7 @@ import {
     getFilterBlurbInfos,
 } from '../../../../core/blurbs.js'
 import { InstrumentTooltip } from '../../../InstrumentBlurb/InstrumentBlurb.js'
+import MissingToggle from '../MissingToggle/MissingToggle'
 
 const useStyles = makeStyles((theme) => ({
     ListFilter: {
@@ -136,6 +142,10 @@ const ListFilter = (props) => {
     }, [needsMissionScope, missionFacets])
 
     const visibleFields = facet.fields || []
+    const isMissingChecked = Boolean(getIn(facet, ['state', MISSING_FILTER_KEY], false))
+    const hasMissingCount = typeof facet.missingCount === 'number'
+    const showMissingRow = hasMissingCount || isMissingChecked
+    const hasRows = visibleFields.length > 0 || showMissingRow
     // Values from a previous search are shown dimmed until this search's counts arrive
     const isStale = facetsStatus == null || facetsStatus === facetsStatuses.LOADING
 
@@ -148,7 +158,7 @@ const ListFilter = (props) => {
 
     return (
         <div className={c.ListFilter}>
-            <ul className={clsx(c.list, { [c.listStale]: isStale && visibleFields.length > 0 })}>
+            <ul className={clsx(c.list, { [c.listStale]: isStale && hasRows })}>
                 {visibleFields.length > 0
                     ? visibleFields.map((field, idx) => {
                           const long = getDisplayName(field.key)
@@ -231,19 +241,34 @@ const ListFilter = (props) => {
                               row
                           )
                       })
-                    : facetsStatus === facetsStatuses.LOADING
-                      ? PLACEHOLDER_WIDTHS.map((width, idx) => (
-                            <li className={c.placeholderItem} key={idx} aria-hidden="true">
-                                <Skeleton variant="rectangular" width={18} height={18} />
-                                <Skeleton className={c.placeholderText} sx={{ maxWidth: width }} />
-                                <Skeleton width={24} />
-                            </li>
-                        ))
-                      : emptyMessage && <li className={c.noData}>{emptyMessage}</li>}
+                    : !showMissingRow &&
+                      (facetsStatus === facetsStatuses.LOADING
+                          ? PLACEHOLDER_WIDTHS.map((width, idx) => (
+                                <li className={c.placeholderItem} key={idx} aria-hidden="true">
+                                    <Skeleton variant="rectangular" width={18} height={18} />
+                                    <Skeleton className={c.placeholderText} sx={{ maxWidth: width }} />
+                                    <Skeleton width={24} />
+                                </li>
+                            ))
+                          : emptyMessage && <li className={c.noData}>{emptyMessage}</li>)}
                 {facet?.fields?.length >= 500 && (
                     <li className={c.moreResults}>Only showing the first 500 results.</li>
                 )}
             </ul>
+            {showMissingRow && (
+                <MissingToggle
+                    label="Match null"
+                    checked={isMissingChecked}
+                    count={hasMissingCount ? facet.missingCount : undefined}
+                    onToggle={(checked) => {
+                        dispatch(
+                            setFieldState(filterKey, facetId, {
+                                [MISSING_FILTER_KEY]: checked,
+                            })
+                        )
+                    }}
+                />
+            )}
         </div>
     )
 }
