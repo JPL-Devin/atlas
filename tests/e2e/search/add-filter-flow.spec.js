@@ -56,4 +56,113 @@ test.describe('Search - AddFilter modal interactive path', () => {
 
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
+
+    test('searching auto-expands matching ancestor groups and clearing restores manual expansion', async ({
+        page,
+    }) => {
+        const errors = []
+        page.on('pageerror', (e) => errors.push(e.message))
+
+        await page.addInitScript(() => {
+            let config = {}
+            Object.defineProperty(window, 'APP_CONFIG', {
+                get: () => ({ ...config, APP_INSTANCE: 'atlas', DOMAIN: location.origin + '/mock' }),
+                set: (value) => {
+                    config = value
+                },
+            })
+        })
+        await page.route('**/search/atlas/_mapping', (route) =>
+            route.fulfill({
+                json: {
+                    atlas: {
+                        mappings: {
+                            properties: {
+                                gather: {
+                                    properties: {
+                                        uri: { type: 'keyword' },
+                                        common: {
+                                            properties: {
+                                                mission: { type: 'keyword' },
+                                                target: { type: 'keyword' },
+                                            },
+                                        },
+                                    },
+                                },
+                                archive: {
+                                    properties: {
+                                        file_name: { type: 'keyword' },
+                                    },
+                                },
+                                pds4_label: {
+                                    properties: {
+                                        mars2020_science: {
+                                            properties: {
+                                                observation_information: {
+                                                    properties: {
+                                                        activity_id: { type: 'keyword' },
+                                                        sequence_id: { type: 'keyword' },
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            }),
+        )
+        await page.route('**/search/atlas/_search', (route) =>
+            route.fulfill({
+                json: { hits: { total: { value: 0 }, hits: [] }, aggregations: {} },
+            }),
+        )
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        await page.getByRole('button', { name: 'add filter' }).click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog).toBeVisible({ timeout: 10_000 })
+
+        const archiveGroup = dialog.getByRole('treeitem', { name: /^archive$/i })
+        const pds4Group = dialog.getByRole('treeitem', { name: /^pds4 label$/i })
+        await expect(archiveGroup).toBeVisible()
+        await expect(pds4Group).toHaveAttribute('aria-expanded', 'false')
+
+        // Manually expand one group before searching.
+        await archiveGroup.click()
+        await expect(archiveGroup).toHaveAttribute('aria-expanded', 'true')
+
+        // Search for a deeply nested filter; all matching ancestor groups should auto-expand.
+        const findInput = dialog.getByPlaceholder('Find Filter')
+        await findInput.fill('activity_id')
+
+        await expect(pds4Group).toHaveAttribute('aria-expanded', 'true')
+        await expect(
+            dialog.getByRole('treeitem', { name: /mars2020 science/i }),
+        ).toHaveAttribute('aria-expanded', 'true')
+        await expect(
+            dialog.getByRole('treeitem', { name: /observation information/i }),
+        ).toHaveAttribute('aria-expanded', 'true')
+        await expect(dialog.getByText('activity_id')).toBeVisible()
+
+        // Users can still collapse and re-expand a group while searching.
+        const obsGroup = dialog.getByRole('treeitem', { name: /observation information/i })
+        const obsGroupLabel = dialog.getByText('Observation Information')
+        await obsGroupLabel.click()
+        await expect(obsGroup).toHaveAttribute('aria-expanded', 'false')
+        await obsGroupLabel.click()
+        await expect(obsGroup).toHaveAttribute('aria-expanded', 'true')
+
+        // Clearing the search should restore the pre-search manual expansion state.
+        await dialog.getByRole('button', { name: /clear filter/i }).click()
+        await expect(findInput).toHaveValue('')
+        await expect(archiveGroup).toHaveAttribute('aria-expanded', 'true')
+        await expect(pds4Group).toHaveAttribute('aria-expanded', 'false')
+
+        expect(filterCriticalJsErrors(errors)).toEqual([])
+    })
 })
