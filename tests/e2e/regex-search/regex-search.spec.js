@@ -288,7 +288,7 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     await expect(page.locator('.regex-composed code')).toContainText(':perseverance:/')
 })
 
-test('caps the left-aligned composer on wide screens and keeps URI fields stacked on mobile', async ({ page }) => {
+test('caps the URI fields while the regex editor and Search row fill the composer', async ({ page }) => {
     await page.goto('/regex-search')
     const fields = page.locator('.regex-segment-fields')
     const standard = page.getByRole('combobox', { name: 'Standard' })
@@ -302,10 +302,12 @@ test('caps the left-aligned composer on wide screens and keeps URI fields stacke
     const hint = page.locator('#regex-validation')
     for (const [width, height] of [[3840, 2160], [2560, 1440], [1440, 900], [1000, 900]]) {
         await page.setViewportSize({ width, height })
-        const columnWidth = Math.min(width - 32, 1040)
-        for (const row of [fields, editor, submitRow, hint]) {
+        const fieldsBox = await fields.boundingBox()
+        expect(fieldsBox.width).toBe(Math.min(width - 32, 1040))
+        expect(fieldsBox.x).toBe(16)
+        for (const row of [editor, submitRow, hint]) {
             const box = await row.boundingBox()
-            expect(box.width).toBe(columnWidth)
+            expect(box.width).toBe(width - 32)
             expect(box.x).toBe(16)
         }
         const headerBox = await composerRow.boundingBox()
@@ -330,7 +332,7 @@ test('caps the left-aligned composer on wide screens and keeps URI fields stacke
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.getByRole('button', { name: 'Edit full regex' }).click()
     await expect(editor.getByLabel('URI pattern (custom)')).toBeVisible()
-    expect((await editor.boundingBox()).width).toBe(1040)
+    expect((await editor.boundingBox()).width).toBe(1440 - 32)
     expect((await editor.boundingBox()).x).toBe(16)
 })
 
@@ -374,7 +376,10 @@ test('keeps the composer and results flush with the viewport on desktop and mobi
         const resultsBox = await resultsPanel.boundingBox()
         expect(composerBox.x).toBe(0)
         expect(resultsBox.x).toBe(0)
-        expect(resultsBox.y).toBe(composerBox.y + composerBox.height)
+        await expect.poll(async () => {
+            const [form, panel] = await Promise.all([composer.boundingBox(), resultsPanel.boundingBox()])
+            return panel.y - (form.y + form.height)
+        }).toBe(0)
         if (width === 1440) {
             const detailsBox = await details.boundingBox()
             expect(detailsBox.width).toBe(512)
