@@ -2820,7 +2820,7 @@ export const addToCart = (type, item) => {
             item.query = dsl.query
             item.related = { src: { uri: item.uri } }
 
-            axios
+            return axios
                 .post(`${domain}${endpoints.search}`, dsl, getHeader())
                 .then((response) => {
                     item.total = response.data.hits.total.value
