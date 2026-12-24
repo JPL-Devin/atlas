@@ -78,6 +78,11 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
     const pattern = composeRegexSuffix(segments, remainder)
     const warning = validateRegexDraft(segments, remainder)
     const canRun = !warning && Boolean(pattern.trim())
+    const passedSyntaxCheck = !segments && Boolean(pattern.trim())
+    const validationText = warning ? 'Invalid pattern. ' + warning
+        : segments ? 'Exact values are escaped. Any uses .* and can match across separators.'
+            : passedSyntaxCheck ? 'Basic syntax check passed · Atlas validates on search'
+                : 'Enter a pattern to match the entire Atlas URI.'
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
 
     return <form className="regex-panel regex-composer" onSubmit={(event) => {
@@ -140,14 +145,14 @@ function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, f
         </div>
         <div className="regex-submit-row">
             <RegexComposed segments={segments} remainder={remainder} onHelp={() => setHelp(true)} />
+            <div id="regex-validation" className={`regex-submit-message ${warning ? 'regex-warning' : 'regex-validation'}`} aria-live="polite">
+                {warning ? <WarningAmber fontSize="small" /> : passedSyntaxCheck && <Check fontSize="small" />}
+                <span className="regex-submit-message-text" title={validationText}>
+                    {warning ? <><strong>Invalid pattern.</strong> {warning}</> : validationText}
+                </span>
+            </div>
             <Button className="regex-run" type="submit" variant="contained" disableElevation aria-label="Run search"
                 startIcon={<Search />} disabled={!canRun}>Search</Button>
-        </div>
-        <div id="regex-validation" className={warning ? 'regex-warning' : 'regex-validation'} aria-live="polite">
-            {warning ? <><WarningAmber fontSize="small" /> <strong>Invalid pattern.</strong> {warning}</>
-                : segments ? 'Exact values are escaped. Any uses .* and can match across separators.'
-                    : pattern.trim() ? <><Check fontSize="small" /> Basic syntax check passed · Atlas validates on search</>
-                    : 'Enter a pattern to match the entire Atlas URI.'}
         </div>
         {(search.scope || search.fromCart) && <div className="regex-scope">
             <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>

@@ -82,24 +82,19 @@
 .regex-segment-fields .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
     border: 2px solid var(--regex-blue);
 }
-.regex-segment-fields .MuiFormHelperText-root { color: var(--regex-muted); }
-.regex-segment-fields .MuiFormHelperText-root.Mui-error { color: #805000; }
-.regex-segment-fields .regex-segment-extra-helper {
-    grid-column: 2 / -1;
-    order: 1;
-    margin: 0;
+.regex-segment-fields .MuiAutocomplete-root { min-width: 0; }
+.regex-segment-fields .MuiFormHelperText-root {
+    color: var(--regex-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
+.regex-segment-fields .MuiFormHelperText-root.Mui-error { color: #805000; }
 @media (min-width: 1072px) {
-    .regex-segment-fields {
-        grid-template-columns: auto minmax(min-content, .85fr) repeat(2, minmax(min-content, 1fr)) minmax(min-content, 1.5fr);
-        row-gap: 4px;
-    }
-    .regex-segment-fields .MuiAutocomplete-root { min-width: 0; }
-    .regex-segment-fields .regex-segment-mode-custom { min-width: 228px; }
+    .regex-segment-fields { grid-template-columns: auto repeat(4, minmax(0, 1fr)); }
     .regex-segment-fields .MuiFormHelperText-root {
         font-size: 11px;
         margin-inline: 0;
-        white-space: nowrap;
     }
 }
 .MuiAutocomplete-listbox .regex-segment-option { font-weight: 650; }
@@ -115,11 +110,16 @@
 .MuiAutocomplete-listbox .regex-segment-option + :not(.regex-segment-option) { border-top: 1px solid #dfe5ed; }
 .regex-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .regex-editor-head label { font-size: 13px; font-weight: 650; }
-.regex-submit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 8px; }
+.regex-submit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(35%, 440px)) auto;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
 .regex-composed {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
     gap: 4px 10px;
     padding: 6px 9px;
     background: var(--regex-pale);
@@ -127,10 +127,18 @@
     color: var(--regex-deep);
     font-size: 12px;
 }
-.regex-composed code { font: 600 13px var(--regex-mono); overflow-wrap: anywhere; }
+.regex-composed > strong { flex: none; }
+.regex-composed code {
+    min-width: 0;
+    padding: 2px;
+    margin: -2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    font: 600 13px var(--regex-mono);
+}
 .regex-explain-token {
     display: inline;
-    max-width: 100%;
     margin: 0;
     padding: 1px 0;
     border: 0;
@@ -142,7 +150,7 @@
     cursor: help;
     text-decoration: underline 2px var(--regex-explain-underline);
     text-underline-offset: 3px;
-    overflow-wrap: anywhere;
+    white-space: inherit;
 }
 .regex-explain-prefix { --regex-explain-underline: #477ab8; }
 .regex-explain-uri { --regex-explain-underline: #28836e; }
@@ -237,6 +245,9 @@
 .regex-validation .MuiSvgIcon-root { color: #166351; }
 .regex-warning { background: var(--regex-amber); color: #503100; border-radius: 5px; margin-block: 4px; flex-wrap: wrap; }
 .regex-warning .MuiSvgIcon-root { flex: none; }
+.regex-submit-row .regex-submit-message { min-width: 0; margin: 0; flex-wrap: nowrap; }
+.regex-submit-message .MuiSvgIcon-root { flex: none; }
+.regex-submit-message-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regex-scope {
     display: flex;
     width: fit-content;
@@ -422,8 +433,20 @@
     .regex-composer-title { flex-basis: 100%; }
     .regex-segment-fields { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-top: 8px; }
     .regex-segment-fields .regex-prefix { line-height: 24px; }
-    .regex-segment-fields .regex-segment-extra-helper { grid-column: auto; order: 0; margin: -10px 14px 0; }
-    .regex-submit-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .regex-segment-fields .regex-segment-helper-placeholder { display: none; }
+    .regex-submit-row { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+    .regex-submit-row .regex-composed {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-column: 1 / -1;
+    }
+    .regex-submit-message-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 16px;
+        white-space: normal;
+    }
     .regex-submit-row .regex-run { justify-self: end; }
     .regex-editor { min-height: 43px; }
     .regex-results-head { padding: 8px; }

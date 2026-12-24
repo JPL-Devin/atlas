@@ -236,11 +236,15 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     const container = page.getByRole('combobox', { name: 'Bundle / volume' })
     const combo = name => page.getByRole('option', { name, exact: true })
     const outline = field => field.locator('..').locator('fieldset')
+    const fields = [standard, mission, spacecraft, container]
+    const widths = () => Promise.all(fields.map(async field => (await field.locator('..').boundingBox()).width))
     await expect(standard).toHaveValue('Any (.*)')
+    const initialWidths = await widths()
     expect(facets).toHaveLength(0)
     await standard.press('ArrowDown')
     await expect.poll(() => facets[0]?.aggs.values_0.terms.field).toBe('archive.pds_standard')
     await combo('pds4').click()
+    expect(await widths()).toEqual(initialWidths)
     await mission.press('ArrowDown')
     await expect(combo('msl')).toBeVisible()
     await mission.press('Escape')
@@ -259,17 +263,23 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     await combo('Custom regex…').click()
     const segmentRegex = spacecraft
     await expect(segmentRegex).toBeFocused()
+    expect(await widths()).toEqual(initialWidths)
     await expect(outline(segmentRegex)).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
     await expect(outline(segmentRegex)).toHaveCSS('border-top-width', '2px')
     await segmentRegex.fill('(perseverance')
     await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
     await expect(segmentRegex).toHaveAttribute('aria-invalid', 'true')
     await segmentRegex.fill('perseverance|curiosity')
+    expect(await widths()).toEqual(initialWidths)
     await container.press('ArrowDown')
     await expect(page.getByText(/Suggestions unavailable/)).toBeVisible()
     await expect(combo('Custom regex…')).toBeVisible()
     await expect(combo('Skip bundle / volume')).toBeVisible()
+    await combo('Skip bundle / volume').click()
+    expect(await widths()).toEqual(initialWidths)
+    await container.press('ArrowDown')
     await combo('Any (.*)').click()
+    expect(await widths()).toEqual(initialWidths)
     await page.getByLabel('Remaining path regex').fill('/browse/.*[.]xml')
     const pattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`
     await expect(page.locator('.regex-composed code')).toHaveText(pattern)
@@ -299,17 +309,18 @@ test('caps the URI fields while the regex editor and Search row fill the compose
     const composerRow = page.locator('.regex-composer-head')
     const headerActions = composerRow.locator('.regex-header-actions')
     const submitRow = page.locator('.regex-submit-row')
-    const hint = page.locator('#regex-validation')
+    const hint = submitRow.locator('#regex-validation')
     for (const [width, height] of [[3840, 2160], [2560, 1440], [1440, 900], [1000, 900]]) {
         await page.setViewportSize({ width, height })
         const fieldsBox = await fields.boundingBox()
         expect(fieldsBox.width).toBe(Math.min(width - 32, 1040))
         expect(fieldsBox.x).toBe(16)
-        for (const row of [editor, submitRow, hint]) {
+        for (const row of [editor, submitRow]) {
             const box = await row.boundingBox()
             expect(box.width).toBe(width - 32)
             expect(box.x).toBe(16)
         }
+        await expect(hint).toBeVisible()
         const headerBox = await composerRow.boundingBox()
         expect(headerBox.x).toBe(16)
         expect(headerBox.width).toBe(width - 32)
@@ -355,11 +366,8 @@ test('tints URI inputs by mode and fits segment guidance on one desktop line', a
     await expect(editor).not.toHaveClass(/regex-editor-invalid/)
     const guide = page.getByText('Custom regex: Enter a value or select Any.', { exact: true })
     const validGuide = page.getByText('Custom regex · Alternatives are grouped.', { exact: true })
-    const lineCount = locator => locator.evaluate(node => {
-        const range = document.createRange()
-        range.selectNodeContents(node)
-        return range.getClientRects().length
-    })
+    const lineCount = locator => locator.evaluate(node =>
+        Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)))
     for (const [width, height] of [[1440, 900], [3840, 2160], [390, 844]]) {
         await page.setViewportSize({ width, height })
         expect(await background(outlineInput('Standard'))).toBe('rgb(234, 244, 255)')
@@ -372,7 +380,7 @@ test('tints URI inputs by mode and fits segment guidance on one desktop line', a
     await field('Mission').press('ArrowDown')
     const anyChip = page.getByRole('option', { name: 'Any (.*)', exact: true }).locator('code')
     expect(await background(anyChip)).toBe(await background(outlineInput('Mission')))
-    const suggestionsText = 'Mission — Suggestions unavailable. Use Custom regex… to type a value.'
+    const suggestionsText = 'Suggestions unavailable. Use Custom regex… to type a value.'
     const suggestions = page.getByText(suggestionsText, { exact: true })
     await expect(field('Mission')).toHaveAccessibleDescription(suggestionsText)
     for (const [width, height] of [[1440, 900], [3840, 2160]]) {
@@ -381,7 +389,7 @@ test('tints URI inputs by mode and fits segment guidance on one desktop line', a
     }
     await field('Mission').press('Escape')
     await field('Spacecraft').fill('pds4:perseverance')
-    const invalidText = 'Spacecraft — Custom regex: Do not include the URI separators : or / in this field.'
+    const invalidText = 'Custom regex: Do not include the URI separators : or / in this field.'
     const invalidGuide = page.getByText(invalidText, { exact: true })
     await expect(field('Spacecraft')).toHaveAccessibleDescription(invalidText)
     for (const [width, height] of [[1440, 900], [3840, 2160]]) {
@@ -401,6 +409,54 @@ test('tints URI inputs by mode and fits segment guidance on one desktop line', a
     }
     await page.goto(path([{ mode: 'exact', value: '' }, { mode: 'any' }, blankCustom, { mode: 'omit' }]))
     await expect(outlineInput('Standard')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+})
+
+test('shows validation beside Search without shifting the results', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
+    const segments = [{ mode: 'exact', value: 'pds4' }, { mode: 'any' },
+        { mode: 'custom', value: 'persev.*' }, { mode: 'omit' }]
+    const params = new URLSearchParams({ segments: JSON.stringify(segments), remainder: '/a' })
+    await page.goto('/regex-search?' + params)
+    await page.evaluate(() => document.fonts.ready)
+    const custom = page.getByRole('combobox', { name: 'Spacecraft' })
+    const composer = page.locator('.regex-composer')
+    const warning = composer.locator('#regex-validation')
+    const search = page.getByRole('button', { name: 'Run search' })
+    const resultsPanel = page.getByRole('region', { name: 'Results' })
+    for (const [width, height] of [[1440, 900], [3840, 2160], [390, 844]]) {
+        await page.setViewportSize({ width, height })
+        await custom.fill('persev.*')
+        await expect(search).toBeEnabled()
+        const layout = () => resultsPanel.evaluate(node => {
+            const bounds = selector => node.ownerDocument.querySelector(selector).getBoundingClientRect().toJSON()
+            const composerBox = bounds('.regex-composer')
+            return {
+                composerHeight: composerBox.height,
+                resultsTop: node.getBoundingClientRect().top - composerBox.top,
+                warningBox: bounds('#regex-validation'),
+                composedBox: bounds('.regex-composed'),
+                searchBox: bounds('.regex-run'),
+            }
+        })
+        const { composerHeight, resultsTop } = await layout()
+        for (const [value, message] of [
+            ['', 'Enter a value or select Any.'],
+            ['pds4:perseverance', 'Do not include the URI separators : or / in this field.'],
+        ]) {
+            await custom.fill(value)
+            await expect(warning).toHaveText('Invalid pattern. ' + message)
+            await expect(warning.locator('[title]')).toHaveAttribute('title', 'Invalid pattern. ' + message)
+            await expect(search).toBeDisabled()
+            const { warningBox, composedBox, searchBox, ...positions } = await layout()
+            expect(warningBox.x + warningBox.width).toBeLessThan(searchBox.x)
+            expect(warningBox.y + warningBox.height / 2).toBeCloseTo(searchBox.y + searchBox.height / 2, 0)
+            if (width > 390) {
+                expect(warningBox.x).toBeGreaterThan(composedBox.x + composedBox.width)
+                expect(warningBox.y + warningBox.height / 2).toBeCloseTo(composedBox.y + composedBox.height / 2, 0)
+            }
+            expect(positions).toEqual({ composerHeight, resultsTop })
+        }
+    }
 })
 
 test('explains URI fields and regex tokens on hover and keyboard focus', async ({ page }) => {
