@@ -6,7 +6,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
-import clsx from 'clsx'
+import { clsx } from 'clsx'
 
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -55,6 +55,11 @@ const useStyles = makeStyles((theme) => ({
         background: theme.palette.swatches.grey.grey100,
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
+    atlasMobileTopbar: {
+        height: 'auto',
+        flexShrink: 0,
+        flexDirection: 'column',
+    },
     left: {
         display: 'flex',
         alignItems: 'center',
@@ -79,15 +84,14 @@ const useStyles = makeStyles((theme) => ({
         flexShrink: 0,
     },
     atlasMobileRight: {
-        '& > .MuiIconButton-root': { width: 40 },
-    },
-    regexMobileRight: {
-        '& > .MuiIconButton-root:not([aria-label="go to regex search"]):not([aria-label="go to cart"]):not([aria-label="info button"])': {
-            display: 'none',
+        justifyContent: 'flex-end',
+        borderTop: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        '& > .MuiIconButton-root': {
+            width: 44,
+            height: 44,
+            padding: 0,
         },
-        '@media (max-width: 359px)': {
-            '& > button[aria-label="info button"]': { display: 'none' },
-        },
+        '& > .MuiIconButton-root > svg:not(.MuiSvgIcon-root)': { width: 20 },
     },
     logoDiv: {
         flexShrink: 0,
@@ -233,6 +237,7 @@ const Topbar = () => {
     const theme = useTheme()
     const isMobileXs = useMediaQuery(theme.breakpoints.down('sm'))
     const archiveEnabled = getAppConfig().enableArchiveExplorer
+    const isAtlasMobile = archiveEnabled && isMobileXs
     const onRegexSearch = archiveEnabled && location.pathname === HASH_PATHS.regex
 
     const cart = useSelector((state) => {
@@ -263,7 +268,6 @@ const Topbar = () => {
             pageName = onRegexSearch ? 'Regex Search' : null
             break
         case HASH_PATHS.record:
-            pageName = 'Record'
         case HASH_PATHS.search:
             pageName = 'Image Search'
             break
@@ -271,7 +275,7 @@ const Topbar = () => {
     }
 
     return (
-        <div className={c.Topbar}>
+        <div className={clsx(c.Topbar, { [c.atlasMobileTopbar]: isAtlasMobile })} data-testid="topbar">
             <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
             <div className={c.left}>
                 <Tooltip title="Navigation" arrow placement="bottom">
@@ -320,10 +324,7 @@ const Topbar = () => {
                     </div>
                 </div>
             </div>
-            <div className={clsx(c.right, {
-                [c.atlasMobileRight]: isMobileXs && archiveEnabled,
-                [c.regexMobileRight]: isMobileXs && onRegexSearch,
-            })}>
+            <div className={clsx(c.right, { [c.atlasMobileRight]: isAtlasMobile })}>
                 {!isMobileXs && location.pathname !== HASH_PATHS.root && <TopbarCopyLinks />}
                 <Tooltip title="API Documentation" arrow placement="bottom">
                     <IconButton
