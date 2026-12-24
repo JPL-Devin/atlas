@@ -13,6 +13,7 @@ import {
     hasFilterValue,
 } from '../../src/core/searchPresetState'
 import { getActiveFilterChips } from '../../src/pages/Search/Panels/ResultsPanel/subcomponents/ChippedFilters/activeFilterChips'
+import { basicToAdvancedFilters } from '../../src/pages/Search/Panels/FiltersPanel/subcomponents/AdvancedFilter/AutocompleteMapping'
 import { formatMappings } from '../../src/facets/FacetBuilder'
 
 const state = fromJS({ filterType: 'basic' })
@@ -230,4 +231,21 @@ test('applyPresetQuery preserves spacecraft __missing selection alongside preset
         perseverance: true,
         [MISSING_FILTER_KEY]: true,
     })
+})
+
+test('basicToAdvancedFilters translates __missing to Lucene NOT _exists_ syntax', () => {
+    expect(
+        basicToAdvancedFilters({
+            target: keyword('gather.common.target', {
+                '1985U1': true,
+                [MISSING_FILTER_KEY]: true,
+            }),
+            size: rangeFilter('archive.size', 'slider_range', {
+                [MISSING_FILTER_KEY]: true,
+                range: false,
+            }),
+        })
+    ).toBe(
+        '(gather.common.target:1985U1 OR (NOT _exists_:gather.common.target)) AND (NOT _exists_:archive.size)'
+    )
 })
