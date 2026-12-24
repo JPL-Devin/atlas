@@ -204,6 +204,28 @@ const useStyles = makeStyles((theme) => ({
     },
 }))
 
+const defaultMinDate = '1965-01-01'
+const getDefaultMinDate = () => moment.utc(defaultMinDate)
+const getDefaultMaxDate = () => moment.utc(`${moment.utc().year()}-12-31`)
+
+export const resolveDateBounds = (bounds) => {
+    if (
+        bounds == null ||
+        typeof bounds.min !== 'number' ||
+        !Number.isFinite(bounds.min) ||
+        typeof bounds.max !== 'number' ||
+        !Number.isFinite(bounds.max)
+    ) {
+        return null
+    }
+    const minTimestamp = Math.max(bounds.min, moment.utc(defaultMinDate).valueOf())
+    const maxTimestamp = Math.max(bounds.max, minTimestamp)
+    return {
+        min: moment.utc(minTimestamp),
+        max: moment.utc(maxTimestamp),
+    }
+}
+
 // Saved values are UTC ISO 8601 date-times ("2022-02-10T19:59:00.000Z") or dates ("2022-02-10").
 // A date-only end value covers the whole day, matching how OpenSearch treats a date-only `lte`.
 const parseSavedDate = (value, isEnd) => {
@@ -257,51 +279,81 @@ const DateRangeFilter = (props) => {
         // { format: 'YYYY-DDDD', example: '2022-078', useTime: false, views: ['year', 'day'] },
     ]
 
-    const defaultMinDate = '1965-01-01'
-    const [minDate, setMinDate] = useState(moment.utc(defaultMinDate))
-    const [maxDate, setMaxDate] = useState(moment.utc(`${moment.utc().year()}-12-31`))
+    const resolvedBounds = resolveDateBounds(facet.bounds)
+    const boundsMin = resolvedBounds ? resolvedBounds.min.valueOf() : null
+    const boundsMax = resolvedBounds ? resolvedBounds.max.valueOf() : null
+    const hasBounds = boundsMin != null && boundsMax != null
+
+    const [minDate, setMinDate] = useState(() =>
+        resolvedBounds ? resolvedBounds.min.clone() : getDefaultMinDate()
+    )
+    const [maxDate, setMaxDate] = useState(() =>
+        resolvedBounds ? resolvedBounds.max.clone() : getDefaultMaxDate()
+    )
     const [dateFormatIdx, setDateFormatIdx] = useState(0)
     const dateFormat = formats[dateFormatIdx].format
     const dateUnit = formats[dateFormatIdx].unit
-    const [selectedStartDate, handleStartDateChange] = useState(
-        parseSavedDate(facet.state?.daterange?.start)
+    const savedStart = facet.state?.daterange?.start ?? null
+    const savedEnd = facet.state?.daterange?.end ?? null
+    const hasSavedRange = Boolean(savedStart || savedEnd)
+    const [selectedStartDate, handleStartDateChange] = useState(() =>
+        hasSavedRange
+            ? parseSavedDate(savedStart)
+            : resolvedBounds
+              ? resolvedBounds.min.clone()
+              : null
     )
-    const [selectedEndDate, handleEndDateChange] = useState(
-        parseSavedDate(facet.state?.daterange?.end, true)
+    const [selectedEndDate, handleEndDateChange] = useState(() =>
+        hasSavedRange
+            ? parseSavedDate(savedEnd, true)
+            : resolvedBounds
+              ? resolvedBounds.max.clone()
+              : null
     )
     const noDates = selectedStartDate === null && selectedEndDate === null
     const bothDates = selectedStartDate && selectedEndDate ? true : false
-    const hasSavedRange =
-        facet.state?.daterange?.start || facet.state?.daterange?.end ? true : false
+    const datesOutOfOrder =
+        bothDates && moment.utc(selectedStartDate).isAfter(moment.utc(selectedEndDate), dateUnit)
 
     useEffect(() => {
-        if (facet.state?.daterange === false) {
-            handleStartDateChange(null)
-            handleEndDateChange(null)
-        } else if (facet.state?.daterange?.start || facet.state?.daterange?.end) {
+        if (savedStart || savedEnd) {
             // Update local state when daterange is set (e.g., from deeplink)
-            handleStartDateChange(parseSavedDate(facet.state.daterange.start))
-            handleEndDateChange(parseSavedDate(facet.state.daterange.end, true))
+            handleStartDateChange(parseSavedDate(savedStart))
+            handleEndDateChange(parseSavedDate(savedEnd, true))
         }
-    }, [JSON.stringify(facet.state)])
+    }, [savedStart, savedEnd])
 
     useEffect(() => {
-        if (facet.fields && facet.fields.length > 0) {
-            setMinDate(moment.utc(Math.max(facet.fields[0].key, moment.utc(defaultMinDate))))
-            setMaxDate(moment.utc(facet.fields[facet.fields.length - 1].key + 2592000000)) //+ 30day to fill out bucket
+        if (boundsMin != null && boundsMax != null) {
+            const nextMin = moment.utc(boundsMin)
+            const nextMax = moment.utc(boundsMax)
+            setMinDate(nextMin)
+            setMaxDate(nextMax)
+            if (!hasSavedRange) {
+                handleStartDateChange(nextMin.clone())
+                handleEndDateChange(nextMax.clone())
+            }
+        } else {
+            setMinDate(getDefaultMinDate())
+            setMaxDate(getDefaultMaxDate())
+            if (!hasSavedRange) {
+                handleStartDateChange(null)
+                handleEndDateChange(null)
+            }
         }
-    }, [JSON.stringify(facet.fields)])
+    }, [boundsMin, boundsMax, hasSavedRange])
 
     const handleDateFormatChange = (nextIdx) => {
         setDateFormatIdx(nextIdx)
     }
     const handleClear = () => {
-        if (!noDates || hasSavedRange)
+        if (hasSavedRange) {
             dispatch(
                 setFieldState(filterKey, facetId, {
                     daterange: false,
                 })
             )
+        }
         handleStartDateChange(null)
         handleEndDateChange(null)
     }
@@ -386,7 +438,9 @@ const DateRangeFilter = (props) => {
                                 InputLabelProps: {
                                     shrink: false,
                                 },
-                                helperText: `Min: ~${moment.utc(minDate).format(dateFormat)} UTC`,
+                                helperText: hasBounds
+                                    ? `Min: ${moment.utc(minDate).format(dateFormat)} UTC`
+                                    : '',
                             },
                         }}
                         views={formats[dateFormatIdx].views}
@@ -425,7 +479,9 @@ const DateRangeFilter = (props) => {
                                 InputLabelProps: {
                                     shrink: false,
                                 },
-                                helperText: `Max: ~${moment.utc(maxDate).format(dateFormat)} UTC`,
+                                helperText: hasBounds
+                                    ? `Max: ${moment.utc(maxDate).format(dateFormat)} UTC`
+                                    : '',
                             },
                         }}
                         views={formats[dateFormatIdx].views}
@@ -436,7 +492,7 @@ const DateRangeFilter = (props) => {
                         }}
                     />
                 </div>
-                {bothDates && selectedStartDate.utc() > selectedEndDate.utc() && (
+                {datesOutOfOrder && (
                     <div className={c.datesOutOfOrder}>Start Date occurs after End Date!</div>
                 )}
             </div>
@@ -455,7 +511,7 @@ const DateRangeFilter = (props) => {
                     size="small"
                     variant="contained"
                     onClick={handleSubmit}
-                    disabled={selectedStartDate?.utc() > selectedEndDate?.utc() || noDates}
+                    disabled={datesOutOfOrder || noDates}
                 >
                     Search
                 </Button>

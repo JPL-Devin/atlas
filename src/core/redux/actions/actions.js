@@ -576,6 +576,20 @@ const handleSearchResponse = (
     }
 }
 
+export const extractDateRangeBounds = (agg) => {
+    const min = agg?.min?.value
+    const max = agg?.max?.value
+    if (
+        typeof min !== 'number' ||
+        !Number.isFinite(min) ||
+        typeof max !== 'number' ||
+        !Number.isFinite(max)
+    ) {
+        return null
+    }
+    return { min, max }
+}
+
 /**
  * Applies an aggs-only response to the active missions, geo grid and filter fields
  *
@@ -645,6 +659,8 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                         activeFilters[filter].facets[i].fields, buckets
                     )
                 }
+            } else if (facet.type === 'date_range') {
+                activeFilters[filter].facets[i].bounds = extractDateRangeBounds(aggs[filter])
             } else {
                 let buckets = aggs[filter].buckets
 
@@ -853,7 +869,8 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     }
     const filter = state.getIn(['activeFilters', filterKey]).toJS()
     const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
-    const query = isKeywordList && state.get('filterType') !== 'advanced'
+    const isDateRange = filter.facets.some((facet) => facet.type === 'date_range')
+    const query = (isKeywordList || isDateRange) && state.get('filterType') !== 'advanced'
         ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
         : currentFacetsQuery
     requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey], query)
@@ -1072,13 +1089,23 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            aggs[filter] = {
-                                date_histogram: {
-                                    field: field,
-                                    fixed_interval: '30d',
-                                    order: { _key: 'asc' },
-                                },
-                            }
+                            aggs[filter] = facet.nestedPath
+                                ? {
+                                      nested: {
+                                          path: facet.nestedPath,
+                                      },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
+                                : {
+                                      filter: { match_all: {} },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
                             break
                         default:
                             if (facet.nestedPath) {
@@ -1191,6 +1218,7 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             break
                         case 'date_range':
                             if (
+                                filter !== skipCheckedFilter &&
                                 facet.state.daterange != null &&
                                 (facet.state.daterange.start != null ||
                                     facet.state.daterange.end != null)
