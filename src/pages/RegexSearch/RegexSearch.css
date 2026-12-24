@@ -44,10 +44,11 @@
 }
 
 .regex-composer {
-    padding: 14px max(16px, calc((100% - 1040px) / 2)) 3px;
+    padding: 14px 16px 3px;
     border-bottom: 1px solid var(--regex-line);
     flex-shrink: 0;
 }
+.regex-composer > :not(.regex-composer-head) { box-sizing: border-box; max-width: 1040px; }
 .regex-composer-head,
 .regex-results-head {
     display: flex;
