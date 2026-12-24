@@ -312,6 +312,8 @@ const DateRangeFilter = (props) => {
     )
     const noDates = selectedStartDate === null && selectedEndDate === null
     const bothDates = selectedStartDate && selectedEndDate ? true : false
+    const datesOutOfOrder =
+        bothDates && moment.utc(selectedStartDate).isAfter(moment.utc(selectedEndDate), dateUnit)
 
     useEffect(() => {
         if (savedStart || savedEnd) {
@@ -490,7 +492,7 @@ const DateRangeFilter = (props) => {
                         }}
                     />
                 </div>
-                {bothDates && selectedStartDate.utc() > selectedEndDate.utc() && (
+                {datesOutOfOrder && (
                     <div className={c.datesOutOfOrder}>Start Date occurs after End Date!</div>
                 )}
             </div>
@@ -509,7 +511,7 @@ const DateRangeFilter = (props) => {
                     size="small"
                     variant="contained"
                     onClick={handleSubmit}
-                    disabled={selectedStartDate?.utc() > selectedEndDate?.utc() || noDates}
+                    disabled={datesOutOfOrder || noDates}
                 >
                     Search
                 </Button>
