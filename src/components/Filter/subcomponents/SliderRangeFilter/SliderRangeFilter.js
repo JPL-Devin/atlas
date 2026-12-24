@@ -116,6 +116,9 @@ const SliderRangeFilter = (props) => {
 
     const [value, setValue] = useState([null, null])
     const isMissing = Boolean(facet.state?.[MISSING_FILTER_KEY])
+    const hasSavedRange =
+        Array.isArray(facet.state?.range) &&
+        (facet.state.range[0] != null || facet.state.range[1] != null)
 
     // Initialize local state from facet state (for deeplinks)
     useEffect(() => {
@@ -252,7 +255,7 @@ const SliderRangeFilter = (props) => {
                     size="small"
                     variant="contained"
                     onClick={handleClear}
-                    disabled={value[0] == null && value[1] == null && !isMissing}
+                    disabled={value[0] == null && value[1] == null && !hasSavedRange && !isMissing}
                 >
                     Clear
                 </Button>
