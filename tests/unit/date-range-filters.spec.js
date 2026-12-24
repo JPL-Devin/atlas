@@ -81,3 +81,24 @@ test('extractDateRangeBounds parses valid min/max bounds and returns null when e
     expect(extractDateRangeBounds({})).toBeNull()
     expect(extractDateRangeBounds({ min: { value: NaN }, max: { value: 1 } })).toBeNull()
 })
+
+test('date_range buildSearchQuery omits own range when skipCheckedFilter matches so saved ranges can be widened', () => {
+    const filters = {
+        'gather.time.start_time': dateRange('gather.time.start_time', {
+            daterange: {
+                start: '2026-04-02T05:00:00.000Z',
+                end: '2026-04-02T09:00:00.000Z',
+            },
+        }),
+        'gather.common.mission': {
+            facets: [{ field: 'gather.common.mission', state: { mars_2020: true }, type: 'keyword', component: 'list' }],
+        },
+    }
+    const fullQuery = buildSearchQuery(state, filters).query
+    const boundsQuery = buildSearchQuery(state, filters, {
+        skipCheckedFilter: 'gather.time.start_time',
+    }).query
+    expect(JSON.stringify(fullQuery)).toContain('2026-04-02T05:00:00.000Z')
+    expect(JSON.stringify(boundsQuery)).not.toContain('2026-04-02T05:00:00.000Z')
+    expect(JSON.stringify(boundsQuery)).toContain('mars_2020')
+})

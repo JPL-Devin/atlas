@@ -869,7 +869,8 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     }
     const filter = state.getIn(['activeFilters', filterKey]).toJS()
     const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
-    const query = isKeywordList && state.get('filterType') !== 'advanced'
+    const isDateRange = filter.facets.some((facet) => facet.type === 'date_range')
+    const query = (isKeywordList || isDateRange) && state.get('filterType') !== 'advanced'
         ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
         : currentFacetsQuery
     requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey], query)
@@ -1217,6 +1218,7 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             break
                         case 'date_range':
                             if (
+                                filter !== skipCheckedFilter &&
                                 facet.state.daterange != null &&
                                 (facet.state.daterange.start != null ||
                                     facet.state.daterange.end != null)
