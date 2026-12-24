@@ -149,6 +149,14 @@ test.describe('Search - AddFilter modal interactive path', () => {
         ).toHaveAttribute('aria-expanded', 'true')
         await expect(dialog.getByText('activity_id')).toBeVisible()
 
+        // Users can still collapse and re-expand a group while searching.
+        const obsGroup = dialog.getByRole('treeitem', { name: /observation information/i })
+        const obsGroupLabel = dialog.getByText('Observation Information')
+        await obsGroupLabel.click()
+        await expect(obsGroup).toHaveAttribute('aria-expanded', 'false')
+        await obsGroupLabel.click()
+        await expect(obsGroup).toHaveAttribute('aria-expanded', 'true')
+
         // Clearing the search should restore the pre-search manual expansion state.
         await dialog.getByRole('button', { name: /clear filter/i }).click()
         await expect(findInput).toHaveValue('')

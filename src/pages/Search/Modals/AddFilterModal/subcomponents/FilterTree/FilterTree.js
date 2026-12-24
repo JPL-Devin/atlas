@@ -310,6 +310,12 @@ const FilterTree = (props) => {
     const filterRef = useRef()
     const [filterString, setFilterString] = useState('')
     const [expandeds, setExpandeds] = useState([])
+    const [searchExpandeds, setSearchExpandeds] = useState(null)
+
+    const updateFilterString = (nextFilter) => {
+        setFilterString(nextFilter)
+        setSearchExpandeds(null)
+    }
 
     const atlasMapping = useSelector((state) => {
         return state.getIn(['mappings', 'atlas'])
@@ -377,7 +383,7 @@ const FilterTree = (props) => {
                             const val = e.target.value
                             clearTimeout(filterStringTimeout)
                             filterStringTimeout = setTimeout(() => {
-                                setFilterString(val)
+                                updateFilterString(val)
                             }, 400)
                         }}
                     />
@@ -391,7 +397,7 @@ const FilterTree = (props) => {
                             clearTimeout(filterStringTimeout)
                             if (filterRef?.current) {
                                 filterRef.current.querySelector('input').value = ''
-                                setFilterString('')
+                                updateFilterString('')
                             }
                         }}
                         endIcon={<CloseSharpIcon />}
@@ -406,9 +412,11 @@ const FilterTree = (props) => {
                 </>}
                 <SimpleTreeView
                     className={c.tree}
-                    expandedItems={filterString ? expandedIds : expandeds}
+                    expandedItems={filterString ? (searchExpandeds ?? expandedIds) : expandeds}
                     onExpandedItemsChange={(_, itemIds) => {
-                        if (!filterString) {
+                        if (filterString) {
+                            setSearchExpandeds(itemIds)
+                        } else {
                             setExpandeds(itemIds)
                         }
                     }}
