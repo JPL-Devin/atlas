@@ -27,15 +27,24 @@ const useStyles = makeStyles((theme) => ({
     footerZero: {
         opacity: 0.55,
     },
-    labelText: {
+    labelGroup: {
+        display: 'flex',
+        alignItems: 'center',
         minWidth: 0,
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
         fontSize: '12px',
         lineHeight: '16px',
         fontWeight: 400,
-        color: 'rgba(25, 25, 25, 0.56)',
+    },
+    labelName: {
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        color: theme.palette.swatches.grey.grey700,
+    },
+    labelCount: {
+        flexShrink: 0,
+        paddingLeft: '4px',
+        color: 'rgba(25, 25, 25, 0.48)',
     },
     switchWrapper: {
         position: 'relative',
@@ -107,8 +116,9 @@ const MissingToggle = ({ checked, count, onToggle, label = 'Only null', classNam
                 className
             )}
         >
-            <span className={c.labelText}>
-                {hasCount ? `${label} (${formattedCount})` : label}
+            <span className={c.labelGroup}>
+                <span className={c.labelName}>{label}</span>
+                {hasCount && <span className={c.labelCount}>({formattedCount})</span>}
             </span>
             <span className={c.switchWrapper}>
                 <input
