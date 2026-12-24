@@ -22,6 +22,8 @@ import RemoveShoppingCartOutlinedIcon from '@mui/icons-material/RemoveShoppingCa
 import { getAppConfig } from '../../../../core/appConfig'
 import { compareCartAddedAt } from '../../../../core/cartStorage'
 import { HASH_PATHS, AVAILABLE_URI_SIZES } from '../../../../core/constants'
+import { regexSearchPath } from '../../../../core/regexSearch'
+import { getPublicUrl } from '../../../../core/runtimeConfig'
 import { checkItemInCart, retryFolderEstimate, setModal, setRecordData, setSnackBarText } from '../../../../core/redux/actions/actions'
 import { cartEntryIdentity } from '../../../../core/downloaders/downloadHistory'
 import { archiveDownloadUrl, archiveFilename } from '../../../../core/downloaders/archiveLayout'
@@ -38,7 +40,6 @@ import CartEntryType, { cartEntryTypes, getCartEntryType } from '../CartEntryTyp
 import { cartEntryDisplay } from '../cartEntryDisplay'
 import {
     savedCartRegex,
-    savedCartRegexUrl,
     savedCartSearch,
     savedCartSearchUrl,
 } from '../cartEntryNavigation'
@@ -517,15 +518,14 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
         const regex = type === 'regex' && savedCartRegex(item.query)
         const search = type === 'query' && savedCartSearch(item)
         if (regex && getAppConfig().enableArchiveExplorer) {
-            const href = savedCartRegexUrl(regex)
+            const path = regexSearchPath({ ...regex, ...item.regexDraft, scope: item.scope, fromCart: true })
             open = {
-                label: 'Open regex in Archive Explorer',
-                href: href || undefined,
+                label: 'Open regex',
+                href: getPublicUrl() + path,
                 onClick: (event) => {
-                    if (href && isModifiedClick(event)) {return}
-                    if (href) {event.preventDefault()}
-                    navigate(HASH_PATHS.fileExplorer)
-                    dispatch(setModal('regex', regex))
+                    if (isModifiedClick(event)) {return}
+                    event.preventDefault()
+                    navigate(path)
                 },
             }
         } else if (search) {
@@ -687,6 +687,11 @@ CartRow.propTypes = {
             images: PropTypes.arrayOf(PropTypes.string),
             related: PropTypes.object,
             query: PropTypes.object,
+            regexDraft: PropTypes.shape({
+                segments: PropTypes.arrayOf(PropTypes.object),
+                remainder: PropTypes.string,
+            }),
+            scope: PropTypes.string,
             total: PropTypes.number,
             size: PropTypes.number,
         }).isRequired,

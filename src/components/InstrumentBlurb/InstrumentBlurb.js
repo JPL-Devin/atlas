@@ -103,7 +103,7 @@ const useStyles = makeStyles((theme) => ({
         gap: '10px',
         padding: '10px 12px',
         borderRadius: '4px',
-        background: theme.palette.swatches.grey.grey100,
+        background: theme.palette.swatches.grey.grey0,
         border: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
     cardIcon: {

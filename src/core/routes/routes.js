@@ -9,11 +9,13 @@ import Search from '../../pages/Search/Search'
 import Home from '../../pages/Home/Home'
 import Record from '../../pages/Record/Record'
 import FileExplorer from '../../pages/FileExplorer/FileExplorer'
+import RegexSearch from '../../pages/RegexSearch/RegexSearch'
 import Cart from '../../pages/Cart/Cart'
 
 import InformationModal from '../../pages/Search/Modals/InformationModal/InformationModal'
 
 import { getPublicUrl } from '../runtimeConfig'
+import { HASH_PATHS } from '../constants'
 import { getAppConfig } from '../appConfig'
 import { loadMappings } from '../redux/actions/actions.js'
 
@@ -46,7 +48,10 @@ export const AppRoutes = () => {
                                 <Route path="/cart" element={<Cart />} />
                             )}
                             {getAppConfig().enableArchiveExplorer && (
-                                <Route path="/archive-explorer" element={<FileExplorer />} />
+                                <>
+                                    <Route path="/archive-explorer" element={<FileExplorer />} />
+                                    <Route path={HASH_PATHS.regex} element={<RegexSearch />} />
+                                </>
                             )}
                         </Routes>
                     </main>

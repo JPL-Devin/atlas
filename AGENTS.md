@@ -53,6 +53,7 @@ crossing that line.
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
 | `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
+| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from`; URI fields also use `segments` and `remainder` |
 
 Root `/` serves the SPA homepage.
 
@@ -154,12 +155,13 @@ but not a hard rule.
 | OpenSeadragon viewer controls | `button` | `aria-label="image view home"`, `"image view zoom in/out"`, `"image view rotate clockwise/counter clockwise"`, `"image view fullscreen"` |
 | RemoveFromCartModal buttons | `button` | `aria-label="yes button"`, `"no button"`, `"close modal"` (literal strings, not regex matches) |
 | Record title row | `button` | Back button (first in the row): `"go back a page"` (calls `navigate(-1)`) only when the URL has `back=page` (set by FileX, kept across version switches) **and** the tab has an earlier Atlas history entry; otherwise `"return to search"` (navigates to `/search`, e.g. a `back=page` link opened in a fresh tab). "Copy Link" strips `back` from the copied URL. Use Playwright's `.or()` to match either. Also `"copy record filename"`. |
-| Topbar nav buttons | `button` | `name=/go to cart/i`, `"navigation"` (drawer toggle, left of the NASA logo), `"info button"` (information modal, last icon at the far right) |
+| Topbar navigation | `link` / `button` | `"go to regex search"` (Atlas only) and `"go to cart"` are links; `"navigation"` (drawer toggle) and `"info button"` (information modal) are buttons. |
 | ResultsPanel Split toggle | `button` | `"split map"` — MUI `ToggleButton`, `aria-pressed`, disabled while the `Map` tab is selected. Desktop only; the map renders to the LEFT of the active view. |
 | Mobile bottom bar (below `md`) | `button` | `"filters view"` / `"results view"` / `"map view"` — MUI `BottomNavigation`. The `Map` tab does NOT exist below `md`; the map lives here instead. |
 | NavigationDrawer close | `button` | `"close navigation"` — the drawer's full-width top row, with its icon where the Topbar `"navigation"` trigger is. |
 | FiltersPanel heading actions | `button` | `"reset filters"` — icon-only, tooltip `Reset Filters`, sits right of the panel title and dispatches `resetFilters()`; `"close filters"` (mobile sheet only). There is no Filters toggle in the results heading: the sidebar is always shown on desktop, and phones reach it via `"filters view"` in the bottom bar. |
 | FileX (`/archive-explorer`) heading | `button` | `"Reset path"` (clears the column path and URL) |
+| Regex Search URI fields | `combobox` | `"Standard"`, `"Mission"`, `"Spacecraft"`, `"Bundle / volume"`; suggestions are lazy `size: 0` terms requests. The editor is `"Remaining path regex"` with fields or `"URI pattern (custom)"` in full regex mode. |
 | Results heading add-to-cart | `button` | `"add all query results to cart"` / `"add selected results to cart"` — desktop only; below `md` these live in the heading's `"menu"` overflow. Never click either. |
 
 The old left icon rail (`src/components/Toolbar/*`) was deleted along with
@@ -170,14 +172,13 @@ is a results view. Don't select on those labels.
 
 ### Modals (Redux `modal` slice)
 
-All 8 modals live in `src/pages/Search/Modals/*` (with cart-specific
+Modals live in `src/pages/Search/Modals/*` (with cart-specific
 ones in `src/pages/Cart/Modals/*`). They're opened via
 `dispatch(setModal(<key>))` and rendered conditionally based on the
 `modal` slice. Closing typically dispatches `setModal(null)`.
 
 Modal keys: `information`, `addFilter`, `editColumns`, `advancedFilter`,
-`advancedFilterReturn`, `removeFromCart`, `regex` (in FileX),
-`emptyCart` (cart). All except `regex` originate in the search/cart UIs.
+`advancedFilterReturn`, `removeFromCart`, `emptyCart` (cart).
 
 ### URL state quirks
 

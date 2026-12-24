@@ -197,15 +197,17 @@ test.describe('Ctrl+click and middle-click navigation', () => {
             /\/search\?.*mission=/
         )
 
-        // Saved regex "Open regex in Archive Explorer" opens modal in new tab
+        // Saved regex opens the dedicated page in a new tab without leaving Cart.
         const [regexPopup] = await Promise.all([
             page.context().waitForEvent('page'),
             page
-                .getByRole('link', { name: 'Open regex in Archive Explorer' })
+                .getByRole('link', { name: 'Open regex', exact: true })
                 .click({ modifiers: ['Control'] }),
         ])
-        await regexPopup.waitForLoadState('domcontentloaded')
-        await expect(regexPopup.getByText('URI Regex Search')).toBeVisible({ timeout: 10000 })
+        await expect(regexPopup).toHaveURL(url => url.pathname === '/regex-search' &&
+            url.searchParams.get('pattern') === 'atlas:.*NAVCAM.*' && url.searchParams.get('from') === 'cart')
+        await expect(regexPopup.getByLabel('URI pattern (custom)')).toHaveValue('.*NAVCAM.*')
+        await expect(page).toHaveURL(/\/cart$/)
         await regexPopup.close()
 
         // Item Details "Open alternatives" menu items have href and support Ctrl+click

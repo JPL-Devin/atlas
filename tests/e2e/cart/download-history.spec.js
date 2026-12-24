@@ -981,7 +981,8 @@ test('cart type filters scope selection without excluding hidden items from the 
 
 test('cart opens saved filters, records, containing folders and saved regexes', async ({ page }) => {
     const uri = 'atlas:pds4:mars_2020:perseverance:/bundle/data/example.img'
-    const pattern = 'atlas.*example.*'
+    const suffix = 'pds4:mars_2020:perseverance:/bundle/data/.*'
+    const pattern = 'atlas:' + suffix
     const requests = []
     await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: {
         properties: { gather: { properties: { common: { properties: {
@@ -992,7 +993,7 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         requests.push(route.request().postDataJSON())
         return route.fulfill({ json: { hits: { total: { value: 0 }, hits: [] }, aggregations: {} } })
     })
-    await page.addInitScript(({ uri, pattern }) => {
+    await page.addInitScript(({ uri, suffix }) => {
         localStorage.setItem('ATLAS_CART', JSON.stringify([
             { type: 'query', item: {
                 name: 'Saved Mars filters',
@@ -1003,12 +1004,12 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
                 } } },
             } },
             { type: 'file', item: { uri, related: { uri: uri + '.xml' } } },
-            { type: 'regex', item: { query: { bool: { must: [
-                { regexp: { uri: { value: pattern, case_insensitive: false } } },
+            { type: 'regex', item: { scope: uri.slice(0, uri.lastIndexOf('/')), query: { bool: { must: [
+                { regexp: { uri: { value: 'ATLAS\\:' + suffix, case_insensitive: false } } },
                 { match: { 'archive.fs_type': 'file' } },
             ] } } } },
         ]))
-    }, { uri, pattern })
+    }, { uri, suffix })
     await page.goto('/search?_preset=ml')
     await expect.poll(() => requests.some((body) => body?.size > 0)).toBe(true)
     await expect(page).toHaveURL(/_preset=ml/)
@@ -1030,8 +1031,15 @@ test('cart opens saved filters, records, containing folders and saved regexes', 
         url.searchParams.get('uri') === uri.slice(0, uri.lastIndexOf('/')))
 
     await page.goto('/cart')
-    await page.getByRole('link', { name: 'Open regex in Archive Explorer' }).click()
-    await expect(page.getByPlaceholder('Enter a Regular Expression')).toHaveValue(pattern)
+    await page.getByRole('link', { name: 'Open regex', exact: true }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/regex-search' &&
+        url.searchParams.get('pattern') === pattern && url.searchParams.get('case') === '1' &&
+        url.searchParams.get('dirs') === '0' && url.searchParams.get('from') === 'cart' &&
+        url.searchParams.get('scope') === uri.slice(0, uri.lastIndexOf('/')))
+    await expect(page.getByRole('combobox', { name: 'Mission' })).toHaveValue('mars_2020')
+    await expect(page.getByRole('combobox', { name: 'Bundle / volume' })).toHaveValue('bundle')
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('/data/.*')
+    await expect(page.getByText('Reopened from Cart')).toBeVisible()
     await expect.poll(() => requests.some((body) =>
         JSON.stringify(body?.query).includes(JSON.stringify({ value: pattern, case_insensitive: false })))).toBe(true)
 })
@@ -1204,7 +1212,7 @@ test('cart actions distinguish navigation, item details, remove and more', async
     await expect(regex.getByText('.*NAVCAM.*', { exact: true })).toBeVisible()
     await expect(regex.getByText(/Case insensitive/)).toBeVisible()
     await expect(regex.getByRole('heading', { name: 'How to read this pattern' })).toBeVisible()
-    await expect(regex.getByRole('link', { name: 'Open regex in Archive Explorer' })).toBeVisible()
+    await expect(regex.getByRole('link', { name: 'Open regex', exact: true })).toBeVisible()
     await expect(regex.getByText('Does not match', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
     expect(searches).toHaveLength(0)

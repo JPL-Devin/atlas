@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
-import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-helpers.js'
+import { filterCriticalJsErrors } from '../../helpers/atlas-helpers.js'
 
 /**
- * Archive Explorer column drilling and Regex modal.
+ * Archive Explorer column drilling and Regex Search handoff.
  *
  * `file-explorer.spec.js` only verifies the page renders. It doesn't
  * exercise the column-based drilling that is the entire point of this
@@ -12,28 +12,33 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
  *      second column ("Bundles(PDS4)" or similar) and updates the URL.
  *   2. The breadcrumb path reflects the selected mission.
  *   3. The "Reset path" button collapses the path back to "/".
- *   4. The "regex" button on each column opens the URI Regex Search
- *      modal, which can be closed.
- *
- * Drilling depends on the upstream PDS API returning a non-empty list
- * of missions. If the Missions column never populates, the test
- * gracefully self-skips.
+ *   4. The Regex Search link on a scoped column opens the dedicated page.
  */
 
 const MISSION_LIST_WAIT_MS = 20_000
 const KNOWN_MISSION = 'Mars 2020'
+const scope = 'atlas:pds4:mars_2020:perseverance:/'
+const scopedSuffix = 'pds4:mars_2020:perseverance:/.*'
+const scopedPattern = 'atlas:' + scopedSuffix
+
+test.beforeEach(async ({ page }) => {
+    await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
+    await page.route(/_search/, (route) => {
+        const body = route.request().postDataJSON()
+        const aggregations = Object.fromEntries(Object.entries(body.aggs || {}).map(([key, agg]) => [
+            key,
+            { buckets: agg.terms?.field.endsWith('mission') ? [{ key: 'mars_2020', doc_count: 1 }] :
+                agg.terms?.field.endsWith('bundle_id') ? [{ key: 'test_bundle', doc_count: 1 }] : [] },
+        ]))
+        const archive = { parent_uri: scope, name: 'test_bundle', pds_standard: 'pds4', fs_type: 'directory' }
+        const hits = [{ _source: { uri: scope + 'test_bundle', archive } }]
+        return route.fulfill({ json: { aggregations, hits: { total: { value: 1 }, hits } } })
+    })
+})
 
 async function waitForMissionsToLoad(page) {
-    // The first column header is rendered as <h6>Missions</h6>. Wait
-    // until the API populates list items beneath it. We use a known
-    // mission name as the canary because it is virtually guaranteed to
-    // exist in the PDS data.
     const missionItem = page.locator('li', { hasText: KNOWN_MISSION }).first()
-    try {
-        await missionItem.waitFor({ state: 'visible', timeout: MISSION_LIST_WAIT_MS })
-    } catch {
-        test.skip(true, `Missions column never populated "${KNOWN_MISSION}" — API likely down.`)
-    }
+    await expect(missionItem).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
     return missionItem
 }
 
@@ -43,7 +48,6 @@ test.describe('Archive Explorer - column drilling', () => {
         page.on('pageerror', (e) => errors.push(e.message))
 
         await page.goto('/archive-explorer', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
 
         const mars = await waitForMissionsToLoad(page)
         await mars.click()
@@ -58,7 +62,6 @@ test.describe('Archive Explorer - column drilling', () => {
         page,
     }) => {
         await page.goto('/archive-explorer', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
 
         const mars = await waitForMissionsToLoad(page)
         await mars.click()
@@ -75,7 +78,6 @@ test.describe('Archive Explorer - column drilling', () => {
 
     test('"Reset path" button collapses the breadcrumb back to "/"', async ({ page }) => {
         await page.goto('/archive-explorer', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
 
         const mars = await waitForMissionsToLoad(page)
         await mars.click()
@@ -87,47 +89,55 @@ test.describe('Archive Explorer - column drilling', () => {
     })
 })
 
-test.describe('Archive Explorer - Regex modal', () => {
-    test('clicking the regex button opens "URI Regex Search" modal', async ({ page }) => {
+test.describe('Archive Explorer - Regex Search handoff', () => {
+    test('opening Regex Search seeds the URL with the archive scope and pattern', async ({ page }) => {
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
 
         await page.goto('/archive-explorer', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
 
         const mars = await waitForMissionsToLoad(page)
         await mars.click()
 
-        // The regex button only renders on columns deeper than Missions.
-        const regexBtn = page.getByRole('button', { name: 'regex', exact: true }).first()
-        await expect(regexBtn).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
-        await regexBtn.click()
-
-        await expect(page.getByRole('heading', { name: 'URI Regex Search' })).toBeVisible()
-
-        // Close it via the dialog's close button.
-        const closeBtn = page.getByRole('button', { name: 'close', exact: true }).first()
-        await closeBtn.click()
-        await expect(page.getByRole('heading', { name: 'URI Regex Search' })).not.toBeVisible()
+        const link = page.getByRole('link', { name: 'URI Regex Search Here' }).first()
+        await expect(link).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
+        const [popup] = await Promise.all([
+            page.context().waitForEvent('page'),
+            link.click({ button: 'middle' }),
+        ])
+        await expect(popup).toHaveURL((url) => url.pathname === '/regex-search' &&
+            url.searchParams.get('scope') === scope && url.searchParams.get('pattern') === scopedPattern)
+        await expect(page).toHaveURL(/\/archive-explorer(?:\?|$)/)
+        await popup.close()
+        const request = page.waitForRequest((req) => req.url().includes('_search') &&
+            req.postDataJSON()?.query?.bool?.must?.[0]?.regexp?.uri?.value === scopedPattern)
+        await link.click()
+        await request
+        await expect(page).toHaveURL((url) => url.pathname === '/regex-search' &&
+            url.searchParams.get('scope') === scope && url.searchParams.get('pattern') === scopedPattern)
+        await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds4')
+        await expect(page.getByRole('combobox', { name: 'Mission' })).toHaveValue('mars_2020')
+        await expect(page.getByRole('combobox', { name: 'Spacecraft' })).toHaveValue('perseverance')
+        await expect(page.getByLabel('Remaining path regex')).toHaveValue('.*')
+        await expect(page.getByText('Opened from Archive Explorer')).toBeVisible()
 
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
 
-    test('Regex modal exposes an input, a Search button, and Add All to Cart (NOT clicked)', async ({
+    test('Regex Search exposes an input, a Search button, and Add All to Cart (NOT clicked)', async ({
         page,
     }) => {
         await page.goto('/archive-explorer', { waitUntil: 'domcontentloaded' })
-        await waitForAppReady(page)
 
         const mars = await waitForMissionsToLoad(page)
         await mars.click()
 
-        const regexBtn = page.getByRole('button', { name: 'regex', exact: true }).first()
-        await expect(regexBtn).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
-        await regexBtn.click()
+        const link = page.getByRole('link', { name: 'URI Regex Search Here' }).first()
+        await expect(link).toBeVisible({ timeout: MISSION_LIST_WAIT_MS })
+        await link.click()
 
-        await expect(page.getByPlaceholder('Enter a Regular Expression')).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
+        await expect(page.getByLabel('Remaining path regex')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Run search', exact: true })).toBeVisible()
 
         // The "Add All Results to Cart" button can dump millions of
         // products into the cart. We assert it is *reachable* but never

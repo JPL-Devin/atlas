@@ -57,7 +57,6 @@ const reducerFuncs = {
     SET_FILEX_COLUMN_RESULTS: setFilexColumnResults,
     SET_FILEX_PREVIEW: setFilexPreview,
     SET_LAST_FILEX_FILTER_DOC: setLastFilexFilterDoc,
-    SET_LAST_REGEX_QUERY: setLastRegexQuery,
     SET_SHOW_DEPRECATED: setShowDeprecated,
 
     // ================= CART RELATED =================
@@ -506,19 +505,6 @@ function setLastQuery(state, payload) {
     )
 }
 
-/**
- * Sets the last regex query dsl
- *
- * @param {Object} state - Redux state
- * @param {Object} payload - action payload
- * @param {array} payload.total - query total object
- * @param {Object} payload.query - last dsl query
- * @return {Object} new state
- */
-function setLastRegexQuery(state, payload) {
-    return state.setIn(['lastRegexQuery'], fromJS({ total: payload.total, query: payload.query }))
-}
-
 function setShowDeprecated(state, payload) {
     return state.setIn(['showDeprecated'], payload.showDeprecated)
 }
@@ -737,13 +723,6 @@ function addToCart(state, payload) {
                 item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
             })
         }
-    } else if (payload.item === 'lastRegexQuery') {
-        const lastQuery = state.getIn(['lastRegexQuery'])
-        if (lastQuery)
-            currentCart.push({
-                type: payload.type,
-                item: { ...lastQuery.toJS(), ...{ related: payload.aggs } },
-            })
     } else if (payload.item === 'checkedResults') {
         const resultKeysChecked = state.getIn(['resultKeysChecked']).toJS()
         const results = state.getIn(['results'])
