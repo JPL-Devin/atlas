@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import clsx from 'clsx'
@@ -74,10 +74,13 @@ import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
 import Highlighter from 'react-highlight-words'
 
-const initialColumnWidth = 220
-const minColumnWidth = 220
-const volumeColumnWidth = 230
-const minVolumeColumnWidth = 230
+import {
+    INITIAL_COLUMN_WIDTH,
+    MIN_COLUMN_WIDTH,
+    VOLUME_COLUMN_WIDTH,
+    computeColumnWidth,
+} from './columnWidth'
+
 const DEPRECATED_COLOR = '#834325'
 
 const useStyles = makeStyles((theme) => ({
@@ -120,7 +123,7 @@ const useStyles = makeStyles((theme) => ({
     Column: {
         display: 'flex',
         height: '100%',
-        minWidth: `${minColumnWidth}px`,
+        minWidth: `${MIN_COLUMN_WIDTH}px`,
         borderRight: `1px solid ${theme.palette.swatches.grey.grey200}`,
         position: 'relative',
         background: theme.palette.swatches.grey.grey100,
@@ -271,6 +274,7 @@ const useStyles = makeStyles((theme) => ({
     liType: {
         fontSize: '24px',
         padding: '2px',
+        flexShrink: 0,
     },
     liName: {
         margin: `0px ${theme.spacing(1.5)}`,
@@ -342,6 +346,7 @@ const useStyles = makeStyles((theme) => ({
         flex: 1,
         display: 'flex',
         justifyContent: 'space-between',
+        minWidth: 0,
     },
     liflex: {
         display: 'flex',
@@ -375,6 +380,7 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
         boxSizing: 'border-box',
         textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
         fontFamily: 'inherit',
     },
     directoryTitleMobile: {
@@ -462,6 +468,7 @@ const useStyles = makeStyles((theme) => ({
     listItemButtons: {
         lineHeight: '25px',
         right: '0px',
+        flexShrink: 0,
         background: theme.palette.swatches.grey.grey150,
         transition: 'opacity 0.2s ease-out',
         opacity: 0,
@@ -720,31 +727,68 @@ const Column = (props) => {
         }
     }, [params])
 
+    const [fontsLoaded, setFontsLoaded] = useState(
+        () =>
+            typeof document === 'undefined' ||
+            !document.fonts ||
+            document.fonts.status === 'loaded'
+    )
+
+    useEffect(() => {
+        if (fontsLoaded || typeof document === 'undefined' || !document.fonts) {
+            return
+        }
+        let cancelled = false
+        document.fonts.ready.then(() => {
+            if (!cancelled) {
+                setFontsLoaded(true)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [fontsLoaded])
+
+    const prevNamesKey = prevNames
+        ? prevNames.map((n) => `${n.title ?? ''}/${n.name ?? ''}`).join('|')
+        : ''
+    const contentLength = Array.isArray(content) ? content.length : 0
+
+    const columnWidth = useMemo(() => {
+        const defaultWidth =
+            params.type === 'volume' ? VOLUME_COLUMN_WIDTH : INITIAL_COLUMN_WIDTH
+        if (content == null) {
+            return defaultWidth
+        }
+        return computeColumnWidth({
+            type: params.type,
+            content,
+            prevNames,
+            prevActiveKey: prevColumn?.active?.key,
+            displayName: params.display_name,
+            pdsStandard: pds_standard,
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- contentLength and prevNamesKey track in-place array updates; fontsLoaded triggers re-measure after webfonts load.
+    }, [
+        content,
+        contentLength,
+        params.type,
+        params.display_name,
+        prevNamesKey,
+        prevColumn?.active?.key,
+        pds_standard,
+        fontsLoaded,
+    ])
+
     useEffect(() => {
         if (scrollLoading) {
             setScrollLoading(false)
             return
         }
-        if (colRef && colRef.current) {
-            if (content != null) {
-                // And if there's only one item, click it
-                if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
-                    firstItemRef.current.click()
-                }
-                // Find widest column name // start with heading name
-                let longestName = prevNames
-                    ? prevNames.map((n) => n.title).join('/')
-                    : prevColumn?.active?.key
-                    ? prevColumn.active.key
-                    : ''
-                content.forEach((c) => {
-                    let name = getIn(c, '_source.archive.name')
-                    if (name == null) name = getIn(c, 'key', '')
-                    if (name.length > longestName.length) longestName = name
-                })
-                const minWidth = params.type === 'volume' ? minVolumeColumnWidth : minColumnWidth
-                const bestWidth = Math.max(longestName.length * 9 + 70, minWidth)
-                colRef.current.style.width = `${bestWidth}px`
+        if (colRef && colRef.current && content != null) {
+            // And if there's only one item, click it
+            if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
+                firstItemRef.current.click()
             }
         }
     }, [content, prevNames ? prevNames.length : null])
@@ -819,7 +863,7 @@ const Column = (props) => {
             )}
             style={
                 !(!showFilterColumns && params.type === 'filter')
-                    ? { width: params.type === 'volume' ? volumeColumnWidth : initialColumnWidth }
+                    ? { width: columnWidth }
                     : {}
             }
             ref={colRef}
@@ -1000,7 +1044,7 @@ const Column = (props) => {
                                                 ? prevNames.map((n) => n.title).join('/')
                                                 : prevColumn.active.key}
                                         </Typography>
-                                        <div>
+                                        <div className={c.flex} style={{ flexShrink: 0 }}>
                                             <Tooltip title="Filter List" arrow>
                                                 <IconButton
                                                     //className={}
@@ -1603,7 +1647,7 @@ const Column = (props) => {
                                                               filename={result.uri}
                                                               tinted={!isActive && !isDeprecated}
                                                               size="small"
-                                                          />{' '}
+                                                          />
                                                       </>
                                                   ) : isDeprecated ? (
                                                       <FolderOffIcon size="small" />
