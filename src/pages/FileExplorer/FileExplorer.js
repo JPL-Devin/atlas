@@ -87,6 +87,18 @@ const useStyles = makeStyles((theme) => ({
         alignItems: 'center',
         gap: '4px',
     },
+    mobileClearSelectionButton: {
+        'color': theme.palette.swatches.grey.grey800,
+        'fontSize': '11px',
+        'lineHeight': '14px',
+        'padding': '4px 8px',
+        'minWidth': 'auto',
+        'textTransform': 'none',
+        '&:hover': {
+            background: theme.palette.swatches.blue.blue100,
+            color: theme.palette.swatches.grey.grey900,
+        },
+    },
     mobileAddSelectedButton: {
         'background': theme.palette.accent.main,
         'color': theme.palette.text.secondary,
@@ -331,6 +343,7 @@ const FileExplorer = (props) => {
                             </span>
                             <div className={c.mobileSelectionActions}>
                                 <Button
+                                    className={c.mobileClearSelectionButton}
                                     size="small"
                                     aria-label="clear selection"
                                     onClick={handleClearSelection}
