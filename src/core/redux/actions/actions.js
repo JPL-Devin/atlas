@@ -1117,16 +1117,17 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                 if (facet.state) {
                     switch (facet.type) {
                         case 'query_string':
-                            if (facet.state.input != null && facet.state.input.length > 0) {
+                            if (typeof facet.state.input === 'string' && facet.state.input.length > 0) {
                                 query.bool = query.bool || {
                                     must: [],
                                 }
 
-                                let qs_input = '.*' + facet.state.input + '.*'
+                                const raw = facet.state.input
+                                const value = `${raw.startsWith('*') ? '' : '*'}${raw}${raw.endsWith('*') ? '' : '*'}`
                                 toAddToMust.push({
-                                    regexp: {
+                                    wildcard: {
                                         [ES_PATHS.uri.join('.')]: {
-                                            value: qs_input,
+                                            value,
                                             case_insensitive: true,
                                         },
                                     },
