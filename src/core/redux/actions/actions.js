@@ -35,6 +35,7 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
+import { getSearchErrorMessage, getSearchResponseError } from '../../searchError'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -76,6 +77,7 @@ const setCachedSearch = (key, data) => {
 const isCacheableSearchResponse = (response) =>
     response?.status >= 200 &&
     response.status < 300 &&
+    response.data?.error == null &&
     Array.isArray(response.data?.hits?.hits) &&
     response.data.timed_out !== true &&
     !(response.data._shards?.failed > 0)
@@ -532,6 +534,11 @@ const handleSearchResponse = (
     response,
     { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
+    const responseError = getSearchResponseError(response, { expectHits: true })
+    if (responseError != null) {
+        throw responseError
+    }
+
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
         const release_id = getIn(response.data.hits.hits[i]._source, ES_PATHS.release_id)
@@ -576,6 +583,20 @@ const handleSearchResponse = (
             payload: { page },
         })
     }
+}
+
+export const extractDateRangeBounds = (agg) => {
+    const min = agg?.min?.value
+    const max = agg?.max?.value
+    if (
+        typeof min !== 'number' ||
+        !Number.isFinite(min) ||
+        typeof max !== 'number' ||
+        !Number.isFinite(max)
+    ) {
+        return null
+    }
+    return { min, max }
 }
 
 /**
@@ -652,6 +673,8 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                         activeFilters[filter].facets[i].fields, buckets
                     )
                 }
+            } else if (facet.type === 'date_range') {
+                activeFilters[filter].facets[i].bounds = extractDateRangeBounds(aggs[filter])
             } else {
                 let buckets = aggs[filter].buckets
 
@@ -828,8 +851,9 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
                 return
             }
             facetsRequests[slot] = null
-            if (response.status < 200 || response.status >= 300) {
-                throw new Error(response.data?.message || `Request failed (${response.status})`)
+            const responseError = getSearchResponseError(response)
+            if (responseError != null) {
+                throw responseError
             }
             if (isCacheableSearchResponse(response)) {
                 setCachedSearch(cacheKey, structuredClone(response.data))
@@ -1124,13 +1148,23 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            aggs[filter] = {
-                                date_histogram: {
-                                    field: field,
-                                    fixed_interval: '30d',
-                                    order: { _key: 'asc' },
-                                },
-                            }
+                            aggs[filter] = facet.nestedPath
+                                ? {
+                                      nested: {
+                                          path: facet.nestedPath,
+                                      },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
+                                : {
+                                      filter: { match_all: {} },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
                             break
                         default:
                             if (facet.nestedPath) {
@@ -1172,16 +1206,17 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                 if (facet.state) {
                     switch (facet.type) {
                         case 'query_string':
-                            if (facet.state.input != null && facet.state.input.length > 0) {
+                            if (typeof facet.state.input === 'string' && facet.state.input.length > 0) {
                                 query.bool = query.bool || {
                                     must: [],
                                 }
 
-                                let qs_input = '.*' + facet.state.input + '.*'
+                                const raw = facet.state.input
+                                const value = `${raw.startsWith('*') ? '' : '*'}${raw}${raw.endsWith('*') ? '' : '*'}`
                                 toAddToMust.push({
-                                    regexp: {
+                                    wildcard: {
                                         [ES_PATHS.uri.join('.')]: {
-                                            value: qs_input,
+                                            value,
                                             case_insensitive: true,
                                         },
                                     },
@@ -1521,7 +1556,7 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
         const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
-                setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })
+                setResultsStatus(resultsStatuses.ERROR, { error: getSearchErrorMessage(err) })
             )
         }
 

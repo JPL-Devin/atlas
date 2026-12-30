@@ -368,7 +368,7 @@ test('Search presets retain selected criteria, warn on removal, and support Rese
     await header.getByRole('button', { name: 'Filter preset: Mars 2020, change', exact: true }).click()
     await picker.getByRole('button', { name: /^ML-classified datasets/ }).hover()
     await expect(preview.getByRole('listitem')).toHaveText([
-        '=Text SearchUnchanged', '=MissionUnchanged', '=InstrumentUnchanged', '=TargetUnchanged',
+        '=Filename SearchUnchanged', '=MissionUnchanged', '=InstrumentUnchanged', '=TargetUnchanged',
         '=Product TypeUnchanged', '−KindRemoved', '↳Mission Phase NameKept because it has a value', '=Start TimeUnchanged',
         '↳Flight Day NumberKept because it has a value', '−Bundle IDRemoved', '+ML ClassAdded', '+ML ConfidenceAdded',
     ])

@@ -40,7 +40,13 @@ test.describe('filterBlurbs registry', () => {
         Object.entries(productTypesConfig).forEach(([key, entry]) => {
             if (entry.byMission) {
                 const missions = Object.keys(entry.byMission)
-                expect(missions.length, `productType ${key} byMission`).toBeGreaterThan(1)
+                if (entry.default) {
+                    expect(entry.default.name, `${key} default name`).toBeTruthy()
+                    expect(entry.default.blurb, `${key} default blurb`).toBeTruthy()
+                    expect(missions.length, `productType ${key} byMission`).toBeGreaterThanOrEqual(1)
+                } else {
+                    expect(missions.length, `productType ${key} byMission`).toBeGreaterThan(1)
+                }
                 missions.forEach((m) => {
                     expect(entry.byMission[m].name, `${key}/${m} name`).toBeTruthy()
                     expect(entry.byMission[m].blurb, `${key}/${m} blurb`).toBeTruthy()
@@ -78,6 +84,23 @@ test.describe('filterBlurbs registry', () => {
         const ruhNsyt = getProductTypeBlurbs('RUH', ['nsyt'])
         expect(ruhNsyt.length).toBe(1)
         expect(ruhNsyt[0].blurb).toContain('HP3')
+
+        const bidrDefault = getProductTypeBlurbs('BIDR')
+        expect(bidrDefault.length).toBe(1)
+        expect(bidrDefault[0].blurb).not.toMatch(/Cassini/i)
+        const bidrMgn = getProductTypeBlurbs('BIDR', ['mgn'])
+        expect(bidrMgn.length).toBe(1)
+        expect(bidrMgn[0].blurb).toMatch(/Magellan/i)
+
+        const xyzDefault = getProductTypeBlurbs('XYZ')
+        expect(xyzDefault.length).toBe(1)
+        expect(xyzDefault[0].blurb).not.toMatch(/Site frame/i)
+        const xyzM20 = getProductTypeBlurbs('XYZ', ['mars_2020'])
+        expect(xyzM20.length).toBe(1)
+        expect(xyzM20[0].blurb).toMatch(/Site frame/i)
+
+        const csms = getSpacecraftBlurb('csms')
+        expect(csms?.fullName).toBe('Mars Pathfinder Lander')
     })
 
     test('getFilterBlurbInfos dispatches across all seven supported filter keys', () => {
