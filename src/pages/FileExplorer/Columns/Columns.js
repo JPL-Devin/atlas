@@ -524,13 +524,6 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.accent.main,
         },
     },
-    hiddenColumn: {
-        width: 0,
-        flexBasis: 'unset !important',
-        transition: 'width 0.3s ease-in-out',
-        minWidth: '0px',
-        overflow: 'hidden',
-    },
     finalColumn: {
         //background: `linear-gradient(to right, ${theme.palette.swatches.grey.grey100}, transparent)`,
         //boxShadow: 'none',
@@ -648,8 +641,6 @@ const Column = (props) => {
         isMobile,
         mobileBack,
         mobileForward,
-        setShowFilterColumns,
-        showFilterColumns,
         isTablet,
         forceBackArrow,
         sort,
@@ -1083,18 +1074,13 @@ const Column = (props) => {
             className={clsx(
                 c.Column,
                 {
-                    'fade-in': !(!showFilterColumns && params.type === 'filter') && !isTablet,
-                    'width-in-240': !(!showFilterColumns && params.type === 'filter'),
-                    [c.hiddenColumn]: !showFilterColumns && params.type === 'filter',
+                    'fade-in': !isTablet,
+                    'width-in-240': true,
                     [c.finalColumn]: isFinalColumn,
                 },
                 { [c.mobile]: isMobile, [c.tabletColumn]: isTablet }
             )}
-            style={
-                !(!showFilterColumns && params.type === 'filter')
-                    ? { width: columnWidth }
-                    : {}
-            }
+            style={{ width: columnWidth }}
             ref={colRef}
             onTouchStart={(e) => handleTouchStart(e)}
             onTouchMove={(e) => handleTouchMove(e)}
@@ -1161,18 +1147,6 @@ const Column = (props) => {
                                 {params.type === 'volume' ? (
                                     <div className={c.flex2}>
                                         <div className={c.flex}>
-                                            {!isMobile && !showFilterColumns && (
-                                                <IconButton
-                                                    className={c.backButton}
-                                                    aria-label="back"
-                                                    onClick={() => {
-                                                        setShowFilterColumns(true)
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <ArrowBackIcon fontSize="small" />
-                                                </IconButton>
-                                            )}
                                             {visibleSelectionItems.length > 0 && (
                                                 <Tooltip title={selectAllTooltip} arrow>
                                                     <Checkbox
@@ -1568,7 +1542,6 @@ const Column = (props) => {
                                                               )
                                                           )
                                                       }
-                                                      if (!isMobile) setShowFilterColumns(false)
                                                       const {
                                                           _selectionItem: _ignoredSelectionItem,
                                                           _selectableIdx: _ignoredSelectableIdx,
@@ -2078,7 +2051,6 @@ const Columns = (props) => {
         return state.get('lastFilexFilterDoc')
     })
 
-    const [showFilterColumns, setShowFilterColumns] = useState(true)
     const [mobileActiveColumnIndex, setMobileActiveColumnIndex] = useState(0)
 
     // Make sure we always have at least one column
@@ -2332,8 +2304,6 @@ const Columns = (props) => {
                                         isMobile={isMobile}
                                         mobileBack={mobileBack}
                                         mobileForward={mobileForward}
-                                        setShowFilterColumns={setShowFilterColumns}
-                                        showFilterColumns={showFilterColumns}
                                         isTablet={forceNColumns > 0}
                                         forceBackArrow={
                                             forceNColumns > 0 &&

@@ -288,6 +288,16 @@ test.describe('Archive Explorer Group Select (Option C)', () => {
         await page.getByText('coiss_2001', { exact: true }).click()
         await expect(page.getByText('aareadme.txt', { exact: true })).toBeVisible()
         await page.waitForTimeout(350)
+        await expect(page.getByText('Missions', { exact: true })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'back', exact: true })).toHaveCount(0)
+
+        const openedVolumeHeaderIcon = await checkboxIconBounds(volumeHeaderCheckbox)
+        const openedVolumeFirstIcon = await checkboxIconBounds(volumeFirstCheckbox)
+        expect(openedVolumeHeaderIcon.width).toBe(16)
+        expect(openedVolumeFirstIcon.width).toBe(16)
+        expect(
+            Math.abs(openedVolumeHeaderIcon.left - openedVolumeFirstIcon.left)
+        ).toBeLessThanOrEqual(1)
 
         const directoryHeaderCheckbox = page.getByRole('checkbox', {
             name: 'select all in directory column',
