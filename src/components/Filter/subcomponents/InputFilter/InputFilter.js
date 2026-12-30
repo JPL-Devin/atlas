@@ -154,8 +154,8 @@ const InputFilter = (props) => {
                     <Tooltip
                         title={
                             isRegex
-                                ? 'Regex mode (OpenSearch regexp). Click for wildcards (* and ?).'
-                                : 'Use regular expression (OpenSearch regexp)'
+                                ? 'Regex mode. Click for wildcards (* and ?).'
+                                : 'Use regular expression'
                         }
                         arrow
                     >
