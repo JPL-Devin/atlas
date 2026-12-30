@@ -112,10 +112,15 @@ test('composed patterns with Any, custom and skipped fields split back into the 
     for (const draft of [
         { segments: [exact('pds4'), { mode: 'any' }, { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'any' }],
             remainder: '/browse/.*[.]xml' },
-        { segments: [exact('pds4'), exact('msl'), exact('curiosity'), { mode: 'omit' }], remainder: 'bundle.*' },
+        { segments: [exact('pds4'), exact('msl'), exact('curiosity'), exact('bundle')], remainder: '.*' },
+        { segments: [exact('pds4'), exact('msl'), exact('curiosity'), { mode: 'omit' }], remainder: 'bundle[.]xml' },
     ]) {
         expect(parseRegexDraft(composeRegexSuffix(draft.segments, draft.remainder))).toEqual(draft)
     }
+    expect(parseRegexDraft('atlas:pds4:.*:.*:/m2020_edlcam_raw.*')).toEqual({
+        segments: [exact('pds4'), { mode: 'any' }, { mode: 'any' }, exact('m2020_edlcam_raw')], remainder: '.*',
+    })
+    expect(atlasRegexPattern('atlas.*example.*')).toBe('atlas:.*example.*')
 })
 
 test('collapses adjacent Any fields and a leading path wildcard without losing the URL draft', () => {

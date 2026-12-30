@@ -13,6 +13,7 @@ const slash = String.raw`\\?/`
 const uriHead = new RegExp('^(pds[34])' + colon + '(' + exactSegment + ')' + colon +
     '(' + exactSegment + ')' + colon + slash)
 const bundleHead = new RegExp('^(' + exactSegment + ')(?=' + slash + '|$)')
+const bundleBeforeWildcard = new RegExp('^(' + exactSegment + String.raw`)(?=\.\*)`)
 const segmentParams = ['std', 'mission', 'sc', 'bundle']
 
 export function newRegexSegments() {
@@ -148,9 +149,10 @@ function parseComposedDraft(suffix) {
     const segments = [0, 1, 2].map(i => readSegment(suffix.slice(i ? colons[i - 1] + 1 : 0, colons[i])))
     if (segments.includes(null)) {return null}
     const path = suffix.slice(colons[2] + 2)
+    // An exact bundle may be followed directly by the default `.*` path, with no slash.
     const end = path.startsWith('.*') ? 2
         : path.startsWith('(') ? (topLevelIndexes(path, ')')[0] ?? -1) + 1
-            : topLevelIndexes(path, '/')[0] ?? path.length
+            : bundleBeforeWildcard.exec(path)?.[1].length ?? topLevelIndexes(path, '/')[0] ?? path.length
     const container = end ? readSegment(path.slice(0, end)) : null
     segments.push(container ?? { mode: 'omit' })
     const remainder = container ? path.slice(end) : path
@@ -178,7 +180,8 @@ export function parseRegexDraft(pattern) {
 }
 
 export function regexPatternSuffix(pattern) {
-    return pattern.replace(/^(?:atlas\\?:)+/i, '')
+    // Older saved patterns may match the prefix with a wildcard, as in `atlas.*example.*`.
+    return pattern.replace(/^(?:atlas\\?:)+/i, '').replace(/^atlas(?=\.\*)/i, '')
 }
 
 export function atlasRegexPattern(pattern) {
