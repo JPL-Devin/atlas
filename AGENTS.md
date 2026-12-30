@@ -53,7 +53,7 @@ crossing that line.
 | `/record` | `src/pages/Record/*` | `uri=<lidvid>` — keys the entire view |
 | `/cart` | `src/pages/Cart/*` | `view=history` opens Download history; omit for Cart |
 | `/archive-explorer` | `src/pages/FileExplorer/*` (a.k.a. **FileX**) | column-drilling state via params like `?mission=...&bundle=...` |
-| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from`; URI fields also use `segments` and `remainder` |
+| `/regex-search` | `src/pages/RegexSearch/*` | `pattern`, `case`, `dirs`, `scope`, `page`, `from`; URI fields use `std`, `mission`, `sc`, `bundle`, `path` (legacy `segments` and `remainder` still read) |
 
 Root `/` serves the SPA homepage.
 

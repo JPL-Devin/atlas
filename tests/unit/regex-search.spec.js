@@ -58,11 +58,40 @@ test('Atlas URI fields escape literals, group custom segments and round-trip thr
     expect(pattern).toBe(String.raw`pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`)
     expect(validateRegexDraft(segments, remainder)).toBe('')
     const url = new URL(regexSearchPath({ pattern, segments, remainder }), 'https://example.com')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+        pattern: 'atlas:' + pattern, case: '0', dirs: '0', page: '1',
+        std: 'pds4', mission: 'mars.2020', sc: '~perseverance|curiosity', bundle: '*', path: remainder,
+    })
     expect(readRegexSearch(url.search)).toMatchObject({ pattern, segments, remainder })
     expect(validateRegexDraft(segments, '/first|/second')).toMatch(/Group path alternatives/)
     expect(validateRegexDraft(segments, '*')).toMatch(/before repeating/)
     expect(validateRegexDraft(segments.with(2, { mode: 'custom', value: '(curiosity' }), remainder)).toMatch(/Close the group/)
     expect(validateRegexDraft(segments.with(2, { mode: 'custom', value: 'foo/bar' }), remainder)).toMatch(/URI separators/)
+})
+
+test('Regex links prefer complete valid cell params and fall back to older link formats', () => {
+    const segments = [
+        { mode: 'exact', value: 'pds4' }, { mode: 'any' },
+        { mode: 'custom', value: 'persev.*' }, { mode: 'omit' },
+    ]
+    const remainder = '/browse/.*[.]xml'
+    const pattern = composeRegexSuffix(segments, remainder)
+    const legacy = { segments: JSON.stringify(segments), remainder }
+    const cells = { std: 'pds4', mission: '*', sc: '~persev.*', bundle: '-', path: '' }
+    const url = new URL(regexSearchPath({ pattern, segments, remainder: '' }), 'https://example.com')
+    expect(url.searchParams.get('bundle')).toBe('-')
+    expect(url.searchParams.get('path')).toBe('')
+    const read = params => readRegexSearch(new URLSearchParams(params))
+    expect(read({ ...legacy, ...cells, pattern: 'atlas:other' })).toMatchObject({
+        segments, remainder: '', pattern: composeRegexSuffix(segments, ''),
+    })
+    for (const invalid of [{ std: '-' }, { sc: '~(' }, { mission: '' }, { path: '[' }]) {
+        expect(read({ ...legacy, ...cells, ...invalid })).toMatchObject({ segments, remainder, pattern })
+    }
+    const fallback = { ...cells, pattern: 'atlas:other' }
+    delete fallback.path
+    expect(read({ ...legacy, ...fallback })).toMatchObject({ segments, remainder, pattern })
+    expect(read(fallback)).toMatchObject({ segments: null, remainder: 'other', pattern: 'other' })
 })
 
 test('legacy URI patterns are parsed only where safe; full expressions are preserved', () => {

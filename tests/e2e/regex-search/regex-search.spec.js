@@ -320,7 +320,9 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     await page.getByLabel('Remaining path regex').fill('/browse/.*[.]xml')
     const pattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`
     await page.getByRole('button', { name: 'Run search' }).click()
-    await expect(page).toHaveURL(url => url.searchParams.has('segments') && url.searchParams.get('pattern') === pattern)
+    await expect(page).toHaveURL(url => Object.entries({
+        pattern, std: 'pds4', mission: 'mars.2020', sc: '~perseverance|curiosity', bundle: '*', path: '/browse/.*[.]xml',
+    }).every(([key, value]) => url.searchParams.get(key) === value))
     await expect.poll(() => searches[1]?.query.bool.must[0].regexp.uri.value).toBe(pattern)
     await page.reload()
     await expect(segmentRegex).toHaveValue('perseverance|curiosity')
@@ -395,12 +397,10 @@ test('colors special URI values and names the invalid field', async ({ page }) =
     await page.route(/_search/, route => route.request().postDataJSON()?.aggs
         ? route.fulfill({ status: 503, json: {} })
         : route.fulfill({ json: results() }))
-    const path = segments => '/regex-search?' + new URLSearchParams({
-        segments: JSON.stringify(segments),
-        remainder: '/browse/.*[.]xml',
+    const params = new URLSearchParams({
+        std: 'pds4', mission: '*', sc: '~perseverance|curiosity', bundle: '-', path: '/browse/.*[.]xml',
     })
-    await page.goto(path([{ mode: 'exact', value: 'pds4' }, { mode: 'any' },
-        { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'omit' }]))
+    await page.goto('/regex-search?' + params)
     const field = name => page.getByRole('combobox', { name, exact: true })
     await expect(page.getByRole('button', { name: 'Run search' })).toBeEnabled()
     await expect(field('Standard')).toHaveCSS('color', 'rgb(0, 0, 0)')
@@ -424,9 +424,7 @@ test('colors special URI values and names the invalid field', async ({ page }) =
 
 test('shows validation without shifting the composer or results on desktop', async ({ page }) => {
     await page.route(/_search/, route => route.fulfill({ json: results() }))
-    const segments = [{ mode: 'exact', value: 'pds4' }, { mode: 'any' },
-        { mode: 'custom', value: 'persev.*' }, { mode: 'omit' }]
-    const params = new URLSearchParams({ segments: JSON.stringify(segments), remainder: '/a' })
+    const params = new URLSearchParams({ std: 'pds4', mission: '*', sc: '~persev.*', bundle: '-', path: '/a' })
     await page.goto('/regex-search?' + params)
     await page.evaluate(() => document.fonts.ready)
     const custom = page.getByRole('combobox', { name: 'Spacecraft' })

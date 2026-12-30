@@ -13,22 +13,43 @@ const slash = String.raw`\\?/`
 const uriHead = new RegExp('^(pds[34])' + colon + '(' + exactSegment + ')' + colon +
     '(' + exactSegment + ')' + colon + slash)
 const bundleHead = new RegExp('^(' + exactSegment + ')(?=' + slash + '|$)')
+const segmentParams = ['std', 'mission', 'sc', 'bundle']
 
 export function newRegexSegments() {
     return REGEX_SEGMENTS.map(() => ({ mode: 'any' }))
 }
 
-function readSegments(params) {
+function readLegacyDraft(params) {
     try {
         const segments = JSON.parse(params.get('segments'))
-        return Array.isArray(segments) && segments.length === REGEX_SEGMENTS.length &&
+        const valid = Array.isArray(segments) && segments.length === REGEX_SEGMENTS.length &&
             segments.every((segment, i) => segment && (
                 segment.mode === 'any' || (segment.mode === 'omit' && i === 3) ||
                 (['exact', 'custom'].includes(segment.mode) && typeof segment.value === 'string')
-            )) ? segments : null
+            ))
+        return valid ? { segments, remainder: params.get('remainder') ?? '' } : null
     } catch {
         return null
     }
+}
+
+function readCellDraft(params) {
+    const remainder = params.get('path')
+    const values = segmentParams.map(name => params.get(name))
+    if (remainder === null || values.includes(null)) {return null}
+    const segments = values.map((value, i) => {
+        if (value === '*') {return { mode: 'any' }}
+        if (value === '-') {return i === 3 ? { mode: 'omit' } : null}
+        if (value.startsWith('~')) {return { mode: 'custom', value: value.slice(1) }}
+        return { mode: 'exact', value }
+    })
+    return segments.includes(null) || validateRegexDraft(segments, remainder) ? null : { segments, remainder }
+}
+
+function encodeCell({ mode, value }) {
+    if (mode === 'any') {return '*'}
+    if (mode === 'omit') {return '-'}
+    return mode === 'custom' ? '~' + value : value
 }
 
 export function validateRegexSegment({ mode, value }) {
@@ -169,9 +190,9 @@ export function readRegexSearch(search) {
     const params = new URLSearchParams(search)
     const page = Number(params.get('page'))
     const legacy = regexPatternSuffix(params.get('pattern') ?? '')
-    const stored = readSegments(params)
-    const draft = stored ? { segments: stored, remainder: params.get('remainder') ?? '' }
-        : !legacy && params.has('pattern') ? { segments: null, remainder: '' } : parseRegexDraft(legacy)
+    const stored = readCellDraft(params) ?? readLegacyDraft(params)
+    const draft = stored ?? (!legacy && params.has('pattern')
+        ? { segments: null, remainder: '' } : parseRegexDraft(legacy))
     return {
         ...draft,
         pattern: stored || !params.has('pattern') ? composeRegexSuffix(draft.segments, draft.remainder) : legacy,
@@ -191,8 +212,8 @@ export function regexSearchPath({ pattern = '', segments, remainder = '', caseSe
         page: String(page),
     })
     if (segments && pattern) {
-        params.set('segments', JSON.stringify(segments))
-        params.set('remainder', remainder)
+        segmentParams.forEach((name, i) => params.set(name, encodeCell(segments[i])))
+        params.set('path', remainder)
     }
     if (scope) {params.set('scope', scope)}
     if (fromCart) {params.set('from', 'cart')}
