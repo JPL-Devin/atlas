@@ -224,7 +224,10 @@ function removeActiveFilters(state, payload) {
  */
 function clearActiveFilters(state, payload) {
     const initialActiveFilters = state.get('initialActiveFilters')
-    return state.setIn(['activeFilters'], initialActiveFilters).set('searchPresetRetainedKeys', [])
+    return state
+        .setIn(['activeFilters'], initialActiveFilters)
+        .set('facetsStatus', fromJS({}))
+        .set('searchPresetRetainedKeys', [])
 }
 
 function setSearchPresetState(state, { filters, presetId, entry, retainedKeys = [] }) {
