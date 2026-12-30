@@ -45,7 +45,7 @@ test('Planetary Raws hides the Regex Search shortcut, drawer entry and client ro
     await expect(page.getByRole('heading', { name: 'Regex Search', exact: true })).toHaveCount(0)
 })
 
-test('opens from Atlas navigation with composer first and examples; validates before sending', async ({ page }) => {
+test('runs the default Atlas search on entry and validates edits before sending', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {
         requests.push(route.request().postDataJSON())
@@ -57,21 +57,25 @@ test('opens from Atlas navigation with composer first and examples; validates be
     await page.getByRole('button', { name: 'close navigation' }).click()
     await expect(page.getByRole('heading', { name: 'URI Regex Search', exact: true })).toHaveCount(0)
     await expect(page.getByText('Find files and directories by matching their Atlas archive URI.')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toHaveCount(0)
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('.*')
+    await expect(page).toHaveURL(/\/regex-search$/)
+    expect(requests[0].query.bool.must[0].regexp.uri.value).toBe('atlas:.*')
     await page.getByLabel('Remaining path regex').fill('atlas:.*[a')
     await expect(page.getByText('Invalid pattern.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
     await page.getByRole('button', { name: 'Regex help' }).click()
     await expect(page.getByRole('dialog', { name: 'Regex help' })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: /Document directories/ }).click()
     await expect(page.getByLabel(/URI pattern/)).toHaveValue('.*/document')
     await expect(page.getByRole('button', { name: 'Include directories', pressed: true })).toBeVisible()
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
     await page.getByRole('button', { name: 'Run search' }).click()
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
-    expect(requests).toHaveLength(1)
-    expect(requests[0].query.bool.must).toEqual([{ regexp: { uri: { value: 'atlas:.*/document', case_insensitive: true } } }])
+    await expect.poll(() => requests[1]?.query.bool.must).toEqual([{ regexp: { uri: { value: 'atlas:.*/document', case_insensitive: true } } }])
+    expect(requests).toHaveLength(2)
 })
 
 test('restores the detailed help and loads a legacy example without running it', async ({ page }) => {
@@ -81,6 +85,7 @@ test('restores the detailed help and loads a legacy example without running it',
         return route.fulfill({ json: results() })
     })
     await page.goto('/regex-search')
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
     await page.getByRole('button', { name: 'Regex help' }).click()
     const help = page.getByRole('dialog', { name: 'Regex help' })
     await expect(help.getByRole('heading', { name: 'Atlas URI structure' })).toBeVisible()
@@ -95,14 +100,36 @@ test('restores the detailed help and loads a legacy example without running it',
     const editor = page.getByLabel(/URI pattern/)
     await expect(help).toBeHidden()
     await expect(editor).toHaveValue(String.raw`.*\/00<090-300>\/.*`)
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
     await editor.fill(String.raw`ATLAS\:atlas:.*\.IMG`)
     await expect(editor).toHaveValue(String.raw`.*\.IMG`)
     await expect(editor).toHaveAccessibleDescription(/atlas:/)
     await page.getByRole('button', { name: 'Run search' }).click()
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
-    expect(requests[0].query.bool.must[0].regexp.uri.value).toBe(String.raw`atlas:.*\.IMG`)
+    await expect.poll(() => requests[1]?.query.bool.must[0].regexp.uri.value).toBe(String.raw`atlas:.*\.IMG`)
     await expect(page).toHaveURL((url) => url.searchParams.get('pattern') === String.raw`atlas:.*\.IMG`)
+})
+
+test('shows the shared snackbar for a copied link and leaves unsubmitted results empty', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const requests = []
+    await page.route(/_search/, route => {
+        requests.push(route.request().postDataJSON())
+        return route.fulfill({ json: results() })
+    })
+    await page.goto('/regex-search?pattern=')
+    await expect(page.getByLabel('URI pattern (custom)')).toHaveValue('')
+    const resultsRegion = page.getByRole('region', { name: 'Results' })
+    await expect(resultsRegion.getByRole('heading', { level: 3 })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Copy search link' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Enter a valid pattern to copy a search link.')
+    await page.getByLabel('URI pattern (custom)').fill('.*[.]xml')
+    await page.getByRole('button', { name: 'Copy search link' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Search link copied!')
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+    expect(new URL(clipboard).searchParams.get('pattern')).toBe('atlas:.*[.]xml')
+    expect(requests).toHaveLength(0)
 })
 
 test('toggles case and directory matching in both editors on mobile', async ({ page }) => {
@@ -125,15 +152,15 @@ test('toggles case and directory matching in both editors on mobile', async ({ p
     await dirs.click()
     await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
     await expect(dirs).toHaveAttribute('aria-pressed', 'true')
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
     await page.getByRole('button', { name: 'Edit full regex' }).click()
     await expect(editor.getByLabel('URI pattern (custom)')).toBeVisible()
     await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
     await expect(dirs).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Run search' }).click()
     await expect(page).toHaveURL(url => url.searchParams.get('case') === '1' && url.searchParams.get('dirs') === '1')
-    await expect.poll(() => requests[0]?.query?.bool?.must).toEqual([
-        { regexp: { uri: { value: 'atlas:.*:.*:.*:/.*' + '/browse/.*', case_insensitive: false } } },
+    await expect.poll(() => requests[1]?.query?.bool?.must).toEqual([
+        { regexp: { uri: { value: 'atlas:.*/browse/.*', case_insensitive: false } } },
     ])
     await page.reload()
     await expect(caseSensitive).toHaveAttribute('aria-pressed', 'true')
@@ -168,8 +195,8 @@ test('keeps Search beside the box on desktop and below it on mobile, and still s
     expect(mobileButton.y).toBeGreaterThanOrEqual(mobileBox.y + mobileBox.height)
     expect(mobileButton.x + mobileButton.width).toBeCloseTo(mobileBox.x + mobileBox.width, 0)
     await fullRegex.press('Enter')
+    await expect.poll(() => submitted).toBe('atlas:.*[.]IMG')
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
-    expect(submitted).toBe('atlas:.*[.]IMG')
 })
 
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
@@ -273,7 +300,7 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     const segmentRegex = spacecraft
     await expect(segmentRegex).toBeFocused()
     expect(await widths()).toEqual(initialWidths)
-    await expect(page.locator('.regex-box')).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
+    await expect(page.locator('.regex-cell').filter({ has: segmentRegex })).toHaveCSS('outline-color', 'rgb(28, 103, 227)')
     await segmentRegex.fill('(perseverance')
     await expect(page.getByRole('button', { name: 'Run search' })).toBeDisabled()
     await expect(segmentRegex).toHaveAttribute('aria-invalid', 'true')
@@ -292,7 +319,7 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     const pattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`
     await page.getByRole('button', { name: 'Run search' }).click()
     await expect(page).toHaveURL(url => url.searchParams.has('segments') && url.searchParams.get('pattern') === pattern)
-    await expect.poll(() => searches[0]?.query.bool.must[0].regexp.uri.value).toBe(pattern)
+    await expect.poll(() => searches[1]?.query.bool.must[0].regexp.uri.value).toBe(pattern)
     await page.reload()
     await expect(segmentRegex).toHaveValue('perseverance|curiosity')
     await expect(container).toHaveValue('Any (.*)')
@@ -305,6 +332,7 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
 })
 
 test('caps the URI cells on wide screens and stacks them two by two on mobile', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
     await page.goto('/regex-search')
     const cell = name => page.getByRole('combobox', { name, exact: true }).locator('xpath=ancestor::*[contains(@class, "regex-cell ")]')
     const names = ['Standard', 'Mission', 'Spacecraft', 'Bundle / volume']
@@ -325,7 +353,9 @@ test('caps the URI cells on wide screens and stacks them two by two on mobile', 
         expect(actions.x + actions.width).toBeLessThanOrEqual(width)
     }
     await page.getByLabel('Remaining path regex').focus()
-    await expect(box).toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
+    await expect(path).toHaveCSS('outline-color', 'rgb(28, 103, 227)')
+    await expect(path).toHaveCSS('outline-width', '2px')
+    await expect(box).not.toHaveCSS('border-top-color', 'rgb(28, 103, 227)')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.locator('.regex-page-mobile')).toBeVisible()
     const [standard, mission, spacecraft] = await Promise.all(names.map(name => cell(name).boundingBox()))
@@ -349,7 +379,7 @@ test('caps the URI cells on wide screens and stacks them two by two on mobile', 
     await page.getByRole('option', { name: 'pds4', exact: true }).click()
     await page.getByLabel('Remaining path regex').fill('/browse/.*')
     await page.getByRole('button', { name: 'Edit full regex' }).click()
-    await expect(page.getByLabel('URI pattern (custom)')).toHaveValue('pds4:.*:.*:/.*/browse/.*')
+    await expect(page.getByLabel('URI pattern (custom)')).toHaveValue('pds4:.*/browse/.*')
     await page.getByRole('button', { name: 'Use URI fields' }).click()
     await expect(page.getByLabel('Remaining path regex')).toHaveValue('/browse/.*')
     await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds4')
@@ -413,6 +443,10 @@ test('shows validation without shifting the composer or results on desktop', asy
         await custom.fill('pds4:perseverance')
         await expect(warning).toContainText('Invalid pattern. Spacecraft:')
         await expect(search).toBeDisabled()
+        const box = await page.locator('.regex-box').boundingBox()
+        const notice = await warning.boundingBox()
+        expect(notice.x).toBeCloseTo(box.x, 0)
+        expect(notice.y).toBeCloseTo(box.y + box.height, 0)
         expect(await layout()).toEqual(before)
     }
 })
@@ -435,7 +469,7 @@ test('explains URI cells and regex tokens on hover', async ({ page }) => {
     await expect(missionNote).toContainText('literal value')
     expect((await missionNote.boundingBox()).y).toBeGreaterThan((await mission.boundingBox()).y)
     const missionBox = await mission.locator('xpath=ancestor::*[contains(@class, "regex-cell ")]').boundingBox()
-    expect((await missionNote.boundingBox()).y - missionBox.y - missionBox.height).toBeLessThanOrEqual(3)
+    expect((await missionNote.boundingBox()).y - missionBox.y - missionBox.height).toBeCloseTo(8, 0)
     await expect(missionNote.locator('[data-popper-arrow]')).toHaveCount(0)
     await missionNote.getByRole('link', { name: /See in Regex help/ }).hover()
     await expect(missionNote).toBeVisible()
@@ -512,7 +546,7 @@ test('keeps the results card the same height while loading a filtered zero-hit s
         } })
     })
     await page.goto('/regex-search')
-    await expect(page.getByRole('heading', { name: 'Start with a URI pattern' })).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: 'Searching archive URIs' })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const card = page.getByRole('region', { name: 'Results' })
     const { height } = await card.boundingBox()

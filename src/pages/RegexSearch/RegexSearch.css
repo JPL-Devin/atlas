@@ -51,7 +51,7 @@
     justify-content: space-between;
     gap: 10px;
 }
-.regex-bar { display: flex; align-items: center; gap: 6px; }
+.regex-bar { position: relative; display: flex; align-items: center; gap: 6px; }
 .regex-bar-actions { display: flex; padding-left: 6px; border-left: 1px solid #c8c8c8; }
 .regex-bar-actions .MuiIconButton-root { color: #333; border-radius: 4px; }
 .regex-page .regex-run {
@@ -67,7 +67,7 @@
 .regex-page .regex-run.Mui-disabled { color: #5f6c80; background: #e2e2e2; }
 .regex-box {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 120px) repeat(2, minmax(0, 180px)) minmax(0, 250px) minmax(140px, 1fr) auto;
+    grid-template-columns: auto minmax(0, 120px) repeat(2, minmax(0, 180px)) minmax(0, 250px) minmax(140px, 1fr) auto;
     flex: 1;
     min-width: 0;
     min-height: 44px;
@@ -77,11 +77,9 @@
     border-radius: 3px;
     color: var(--regex-deep);
 }
-.regex-box-full { grid-template-columns: auto auto minmax(0, 1fr) auto; }
-.regex-box:focus-within { border-color: var(--regex-blue); box-shadow: inset 0 0 0 1px var(--regex-blue); }
+.regex-box-full { grid-template-columns: auto minmax(0, 1fr) auto; }
 .regex-box-invalid { border-color: #c18628; }
-.regex-box > .MuiSvgIcon-root { align-self: center; margin: 0 6px 0 8px; }
-.regex-box > .regex-prefix { align-self: end; padding: 0 8px 4px 0; }
+.regex-box > .regex-prefix { align-self: end; padding: 0 8px 4px; }
 .regex-prefix { font: 700 15px/20px var(--regex-mono); }
 .regex-cell {
     display: flex;
@@ -110,6 +108,8 @@
 .regex-box-full .regex-cell-path { border-left: 0; padding-left: 0; }
 .regex-cell:is(:hover, :focus-within) { background: color-mix(in srgb, var(--regex-cell-color) 9%, #fff); }
 .regex-cell-invalid { box-shadow: inset 0 -2px #c18628; }
+.regex-cell:focus-within { outline: 2px solid var(--regex-blue); outline-offset: -2px; }
+.regex-cell-invalid:focus-within { box-shadow: inset 0 -4px #c18628; }
 .regex-cell input, .regex-highlight {
     box-sizing: border-box;
     width: 100%;
@@ -190,16 +190,12 @@
 .regex-highlight { pointer-events: none; position: absolute; inset: 0; color: #000; }
 .regex-notices {
     position: absolute;
-    top: calc(100% + 60px);
-    left: 50%;
+    top: 100%;
+    left: 0;
     z-index: 4;
-    display: grid;
-    gap: 4px;
-    max-width: calc(100% - 24px);
-    transform: translateX(-50%);
+    max-width: 100%;
     font-size: 12px;
 }
-.regex-notices > :empty { display: none; }
 .regex-warning {
     display: flex;
     align-items: center;
@@ -209,7 +205,7 @@
     color: #503100;
     border-radius: 3px;
 }
-.regex-header-status { padding: 4px 8px; background: var(--regex-pale); color: var(--regex-deep); border-radius: 3px; }
+.regex-notices:empty { display: none; }
 .regex-scope {
     display: flex;
     width: fit-content;
@@ -393,8 +389,8 @@
 .regex-page-mobile .regex-composer { padding: 6px 4px 6px 8px; }
 .regex-page-mobile .regex-bar { flex-wrap: wrap; }
 .regex-page-mobile .regex-box { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.regex-page-mobile .regex-box:not(.regex-box-full) > :is(.MuiSvgIcon-root, .regex-prefix) { display: none; }
-.regex-page-mobile .regex-box-full { grid-template-columns: auto auto minmax(0, 1fr); }
+.regex-page-mobile .regex-box:not(.regex-box-full) > .regex-prefix { display: none; }
+.regex-page-mobile .regex-box-full { grid-template-columns: auto minmax(0, 1fr); }
 .regex-page-mobile .regex-cell { padding: 4px 8px; border-bottom: 1px solid #e7e7e7; }
 .regex-page-mobile .regex-cell:nth-of-type(odd) { border-left: 0; }
 .regex-page-mobile .regex-cell-path { grid-column: 1 / -1; border: 0; }
@@ -403,7 +399,7 @@
 .regex-page-mobile .regex-bar-actions { order: 1; }
 .regex-page-mobile .regex-run { order: 2; margin-left: auto; min-height: 40px; }
 .regex-page-mobile :is(.regex-toggles, .regex-bar-actions) .MuiIconButton-root { width: 40px; height: 40px; }
-.regex-page-mobile .regex-notices { position: static; transform: none; max-width: none; margin-top: 6px; }
+.regex-page-mobile .regex-notices { position: static; order: 3; }
 
 @media (max-width: 680px) {
     .regex-results-head { padding: 8px; }

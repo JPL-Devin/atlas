@@ -87,11 +87,35 @@ test('composed patterns with Any, custom and skipped fields split back into the 
     for (const draft of [
         { segments: [exact('pds4'), { mode: 'any' }, { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'any' }],
             remainder: '/browse/.*[.]xml' },
-        { segments: [{ mode: 'any' }, { mode: 'any' }, { mode: 'any' }, { mode: 'custom', value: 'a.*' }], remainder: '' },
         { segments: [exact('pds4'), exact('msl'), exact('curiosity'), { mode: 'omit' }], remainder: 'bundle.*' },
     ]) {
         expect(parseRegexDraft(composeRegexSuffix(draft.segments, draft.remainder))).toEqual(draft)
     }
+})
+
+test('collapses adjacent Any fields and a leading path wildcard without losing the URL draft', () => {
+    const defaults = readRegexSearch('')
+    const any = { mode: 'any' }
+    const exact = value => ({ mode: 'exact', value })
+    const pds4 = exact('pds4')
+    expect(defaults).toMatchObject({ pattern: '.*', remainder: '.*', segments: [any, any, any, any] })
+    expect(readRegexSearch('?pattern=').pattern).toBe('')
+    for (const [segments, remainder, suffix] of [
+        [[any, any, any, any], '.*', '.*'],
+        [[pds4, any, any, any], '/browse/.*', 'pds4:.*/browse/.*'],
+        [[pds4, any, exact('perseverance'), any], '.*', 'pds4:.*:perseverance:/.*'],
+        [[pds4, any, any, { mode: 'omit' }], '/browse/.*', 'pds4:.*://browse/.*'],
+        [[pds4, any, any, { mode: 'custom', value: '.*' }], '.*', 'pds4:.*:/(.*).*'],
+        [[pds4, any, any, any], String.raw`\.*/browse/.*`, String.raw`pds4:.*\.*/browse/.*`],
+    ]) {
+        expect(composeRegexSuffix(segments, remainder)).toBe(suffix)
+        const url = new URL(regexSearchPath({ segments, remainder, pattern: suffix }), 'https://example.com')
+        expect(url.searchParams.get('pattern')).toBe('atlas:' + suffix)
+        expect(readRegexSearch(url.search)).toMatchObject({ segments, remainder, pattern: suffix })
+    }
+    const legacy = '.*:.*:.*:/(a.*)'
+    expect(parseRegexDraft(legacy)).toEqual({ segments: [any, any, any, { mode: 'custom', value: 'a.*' }], remainder: '' })
+    expect(readRegexSearch('?pattern=' + encodeURIComponent(legacy)).pattern).toBe(legacy)
 })
 
 test('Regex search accepts a filtered page with no rows even with indexed matches', async () => {

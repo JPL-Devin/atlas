@@ -32,6 +32,7 @@ test.describe('Per-route smoke', () => {
             page.on('pageerror', (e) => errors.push(e.message))
             if (path === '/regex-search') {
                 await page.route('**/_mapping', (route) => route.fulfill({ json: { atlas: { mappings: { properties: {} } } } }))
+                await page.route(/_search/, route => route.fulfill({ json: { hits: { total: { value: 0 }, hits: [] } } }))
             }
 
             const response = await page.goto(path, { waitUntil: 'domcontentloaded' })

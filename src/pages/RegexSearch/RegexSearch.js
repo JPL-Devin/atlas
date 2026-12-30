@@ -11,7 +11,6 @@ import Tooltip from '@mui/material/Tooltip'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import AddShoppingCartOutlined from '@mui/icons-material/AddShoppingCartOutlined'
-import Code from '@mui/icons-material/Code'
 import DataObject from '@mui/icons-material/DataObject'
 import Download from '@mui/icons-material/Download'
 import Folder from '@mui/icons-material/Folder'
@@ -45,33 +44,18 @@ import {
     validateRegexDraft,
     validateRegexSegment,
 } from '../../core/regexSearch'
-import { addToCart, queryFilexRegex } from '../../core/redux/actions/actions'
+import { addToCart, queryFilexRegex, setSnackBarText } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
 import useRegexExplain from './RegexExplain'
 import RegexHelp from './RegexHelp'
 import RegexSegmentFields from './RegexSegmentFields'
 import './RegexSearch.css'
 
-const EXAMPLES = [
-    { title: 'XML labels', pattern: '.*[.]xml' },
-    { title: 'Document directories', pattern: '.*/document', includeDirectories: true },
-    { title: 'IMG files', pattern: '.*[.]IMG' },
-]
 const FORMAT = new Intl.NumberFormat('en-US')
 const DEFAULT_PREVIEW_WIDTH = 512
 const MIN_PREVIEW_WIDTH = 320
 
-function PatternExamples({ onExample }) {
-    return <div className="regex-examples">
-        {EXAMPLES.map((example) => (
-            <Button key={example.title} variant="outlined" onClick={() => onExample(example)}>
-                {example.title}<code>{example.pattern}</code>
-            </Button>
-        ))}
-    </div>
-}
-
-function RegexComposer({ search, mobile, onRun, onCopy, inputRef, feedback, facetCache }) {
+function RegexComposer({ search, mobile, onRun, onCopy, inputRef, facetCache }) {
     const [draft, setDraft] = useState({ segments: search.segments, remainder: search.remainder })
     const { segments, remainder } = draft
     const [help, setHelp] = useState(false)
@@ -128,7 +112,6 @@ function RegexComposer({ search, mobile, onRun, onCopy, inputRef, feedback, face
     }}>
         <div className="regex-bar">
             <div className={`regex-box${segments ? '' : ' regex-box-full'}${warning ? ' regex-box-invalid' : ''}`}>
-                <Code fontSize="small" />
                 {segments ? <RegexSegmentFields segments={segments} cache={facetCache} explain={explain}
                     onChange={(next) => setDraft(current => ({ ...current, segments: next }))} />
                     : <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
@@ -182,29 +165,21 @@ function RegexComposer({ search, mobile, onRun, onCopy, inputRef, feedback, face
                     <IconButton type="button" size="small" aria-label="Regex help" onClick={() => setHelp(true)}><HelpOutline fontSize="small" /></IconButton>
                 </Tooltip>
             </div>
+            <div id="regex-validation" className="regex-warning regex-notices" aria-live="polite">
+                {warning && <><WarningAmber fontSize="small" />
+                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
+            </div>
         </div>
         {(search.scope || search.fromCart) && <div className="regex-scope">
             <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>
             {search.scope && <code title="Starting location. The pattern determines what matches.">{search.scope}</code>}
         </div>}
-        <div className="regex-notices">
-            <div id="regex-validation" className="regex-warning" aria-live="polite">
-                {warning && <><WarningAmber fontSize="small" />
-                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
-            </div>
-            <div className="regex-header-status" role="status">{feedback}</div>
-        </div>
         {explain.element}
-        <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix) => {
+        <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix, directories) => {
             setDraft(parseRegexDraft(suffix))
+            if (directories !== undefined) {setIncludeDirectories(directories)}
             setHelp(false)
-        }}>
-            <PatternExamples onExample={(example) => {
-                setHelp(false)
-                setDraft(parseRegexDraft(example.pattern))
-                setIncludeDirectories(Boolean(example.includeDirectories))
-            }} />
-        </RegexHelp>
+        }} />
     </form>
 }
 
@@ -267,16 +242,10 @@ export default function RegexSearch() {
     const [response, setResponse] = useState(null)
     const [spinnerKey, setSpinnerKey] = useState(null)
     const [selection, setSelection] = useState(null)
-    const [feedback, setFeedback] = useState('')
     const [addingAll, setAddingAll] = useState(false)
     const theme = useTheme()
     const mobile = useMediaQuery(theme.breakpoints.down('md'))
 
-    useEffect(() => {
-        if (!feedback || feedback.endsWith('…')) {return}
-        const timer = setTimeout(() => setFeedback(''), 6000)
-        return () => clearTimeout(timer)
-    }, [feedback])
     const href = useHref(regexSearchPath(search))
     const root = useHref('/')
 
@@ -319,50 +288,47 @@ export default function RegexSearch() {
     }, [dispatch, hasQuery, pattern, page, caseSensitive, includeDirectories, requestKey])
 
     const run = (draft) => {
-        setFeedback('')
         const path = regexSearchPath({ ...search, ...draft, page: 1 })
         if (path !== location.pathname + location.search) {navigate(path)}
         else {setAttempt((n) => n + 1)}
-    }
-    const useExample = (example) => {
-        run({ ...parseRegexDraft(example.pattern), pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
     }
     const changePage = (_, next) => {
         navigate(regexSearchPath({ ...search, page: next }))
     }
     const copy = async (draft) => {
         if (!draft) {
-            setFeedback('Enter a valid pattern to copy a search link.')
+            dispatch(setSnackBarText('Enter a valid pattern to copy a search link.', 'warning'))
             return
         }
         // Copies what the composer shows; the page number only carries over for the search already run.
         const edited = regexSearchPath({ ...search, ...draft, page: 1 }) !== regexSearchPath({ ...search, page: 1 })
         const link = edited ? root.replace(/\/$/, '') + regexSearchPath({ ...search, ...draft, page: 1 }) : href
         const copied = await copyToClipboard(new URL(link, window.location.href).href)
-        setFeedback(copied ? 'Search link copied.' : 'Could not copy the link. You can copy it from the address bar.')
+        dispatch(copied ? setSnackBarText('Search link copied!', 'success')
+            : setSnackBarText('Could not copy the link. You can copy it from the address bar.', 'error'))
     }
     const add = async (item) => {
-        setFeedback(item.directory ? 'Adding directory to Cart…' : '')
+        if (item.directory) {dispatch(setSnackBarText('Adding directory to Cart…', 'info'))}
         try {
             await dispatch(addToCart(item.directory ? 'directory' : 'file', {
                 uri: item.uri, release_id: item.release, size: item.size, related: item.related,
             }))
-            setFeedback('Item added to Cart.')
+            dispatch(setSnackBarText('Added to Cart!', 'success'))
         } catch {
-            setFeedback('Could not add item to Cart. Try again.')
+            dispatch(setSnackBarText('Could not add item to Cart. Try again.', 'error'))
         }
     }
     const addAll = async () => {
         setAddingAll(true)
-        setFeedback('Adding search to Cart…')
+        dispatch(setSnackBarText('Adding search to Cart…', 'info'))
         try {
             await dispatch(addToCart('regex', {
                 total: active.data.total, query: active.data.query, scope,
                 ...(search.segments && { regexDraft: { segments: search.segments, remainder: search.remainder } }),
             }))
-            setFeedback('Search added to Cart.')
+            dispatch(setSnackBarText('Search added to Cart!', 'success'))
         } catch {
-            setFeedback('Could not add search to Cart. Try again.')
+            dispatch(setSnackBarText('Could not add search to Cart. Try again.', 'error'))
         } finally {
             setAddingAll(false)
         }
@@ -406,7 +372,7 @@ export default function RegexSearch() {
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
     return <div className={mobile ? 'regex-page regex-page-mobile' : 'regex-page'}>
-        <RegexComposer key={composerKey} search={search} mobile={mobile} inputRef={inputRef} feedback={feedback} facetCache={facetCache}
+        <RegexComposer key={composerKey} search={search} mobile={mobile} inputRef={inputRef} facetCache={facetCache}
             onRun={run} onCopy={copy} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
@@ -442,21 +408,16 @@ export default function RegexSearch() {
                                     </div>
                                 </li>)}
                         </ul> : total > 0 ? <p className="regex-no-page">No matching URIs on this page.</p>
-                        : !loading && <div className="regex-empty">
-                            {invalid ? <>
-                                <WarningAmber /><h3>Search not run</h3><p>Fix the syntax highlighted in the composer and try again.</p>
-                            </> : active?.error ? <>
+                        : active && <div className="regex-empty">
+                            {active.error ? <>
                                 <div className="regex-warning" role="alert"><WarningAmber />
                                     <div><strong>{active.error === 'timeout' ? 'Search timed out' : 'Search request failed'}</strong>
                                         <p>Atlas could not complete this search. Your pattern and options are unchanged.</p></div>
                                 </div>
                                 <Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>Retry search</Button>
-                            </> : active?.data ? <>
+                            </> : <>
                                 <Search /><h3>No matching URIs</h3><p>{includeDirectories ? 'Try broadening the pattern.' : 'Try broadening the pattern or turning on Include directories.'}</p>
                                 <Button variant="outlined" onClick={() => inputRef.current.focus()}>Edit pattern</Button>
-                            </> : <>
-                                <Code /><h3>Start with a URI pattern</h3><p>Choose an example or enter a regular expression to match archive URIs.</p>
-                                <PatternExamples onExample={useExample} />
                             </>}
                         </div>}
                     </div>
@@ -480,10 +441,9 @@ export default function RegexSearch() {
     </div>
 }
 
-PatternExamples.propTypes = { onExample: PropTypes.func.isRequired }
 RegexComposer.propTypes = {
     search: PropTypes.object.isRequired, mobile: PropTypes.bool.isRequired, onRun: PropTypes.func.isRequired,
-    onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
+    onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired,
     facetCache: PropTypes.instanceOf(Map).isRequired,
 }
 TypeIcon.propTypes = { item: PropTypes.object.isRequired }

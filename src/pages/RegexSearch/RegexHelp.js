@@ -15,6 +15,12 @@ const COMMON_EXAMPLES = [
     ['Sol 00090–00300', '.*\\/00<090-300>\\/.*', 'Matches files or directories inside those Sol directories.'],
 ]
 
+const QUICK_EXAMPLES = [
+    ['XML labels', '.*[.]xml', false],
+    ['Document directories', '.*/document', true],
+    ['IMG files', '.*[.]IMG', false],
+]
+
 const STANDARD_OPERATORS = [
     ['.', 'Matches any single character.', [['ab.', 'aba, abb, abz, …']]],
     ['?', 'Repeats the preceding character or group zero or one times (optional).', [['abc?', 'ab or abc']]],
@@ -73,7 +79,7 @@ function OperatorTable({ label, rows }) {
 
 OperatorTable.propTypes = { label: PropTypes.string.isRequired, rows: PropTypes.array.isRequired }
 
-export default function RegexHelp({ open, onClose, onLoadExample, children }) {
+export default function RegexHelp({ open, onClose, onLoadExample }) {
     return <Dialog className="regex-help-dialog" open={open} onClose={onClose} fullWidth maxWidth="md" aria-labelledby="regex-help-title">
         <DialogTitle id="regex-help-heading" className="regex-help-heading"><span id="regex-help-title">Regex help</span>
             <IconButton aria-label="Close regex help" onClick={onClose}><Close /></IconButton>
@@ -91,7 +97,11 @@ export default function RegexHelp({ open, onClose, onLoadExample, children }) {
                     <span>{description}</span>
                 </li>
             ))}</ul>
-            {children}
+            <div className="regex-examples">{QUICK_EXAMPLES.map(([title, pattern, directories]) => (
+                <Button key={pattern} variant="outlined" onClick={() => onLoadExample(pattern, directories)}>
+                    {title}<code>{pattern}</code>
+                </Button>
+            ))}</div>
 
             <h3>Atlas URI structure</h3>
             <p>Each file and directory has a unique Atlas URI across PDS standards:</p>
@@ -140,5 +150,4 @@ RegexHelp.propTypes = {
     open: PropTypes.bool.isRequired,
     onClose: PropTypes.func.isRequired,
     onLoadExample: PropTypes.func.isRequired,
-    children: PropTypes.node,
 }

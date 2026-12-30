@@ -47,6 +47,22 @@ export function composeRegexSegment({ mode, value }) {
 
 export function composeRegexSuffix(segments, remainder) {
     if (!segments) {return regexPatternSuffix(remainder)}
+    const separators = ['', ':', ':', ':/']
+    let suffix = ''
+    let previousAny = false
+    segments.forEach((segment, index) => {
+        if (segment.mode !== 'any' || !previousAny) {
+            suffix += separators[index] + composeRegexSegment(segment)
+        }
+        previousAny = segment.mode === 'any'
+    })
+    if (previousAny && /^\.\*(?![?+*{])/.test(remainder)) {
+        remainder = remainder.slice(2)
+    }
+    return suffix + remainder
+}
+
+function composeUncollapsedSuffix(segments, remainder) {
     const values = segments.map(composeRegexSegment)
     return values.slice(0, 3).join(':') + ':/' + values[3] + remainder
 }
@@ -119,7 +135,7 @@ function parseComposedDraft(suffix) {
     const container = end ? readSegment(path.slice(0, end)) : null
     segments.push(container ?? { mode: 'omit' })
     const remainder = container ? path.slice(end) : path
-    return !validateRegexDraft(segments, remainder) && composeRegexSuffix(segments, remainder) === suffix
+    return !validateRegexDraft(segments, remainder) && composeUncollapsedSuffix(segments, remainder) === suffix
         ? { segments, remainder } : null
 }
 
@@ -154,10 +170,11 @@ export function readRegexSearch(search) {
     const page = Number(params.get('page'))
     const legacy = regexPatternSuffix(params.get('pattern') ?? '')
     const stored = readSegments(params)
-    const draft = stored ? { segments: stored, remainder: params.get('remainder') ?? '' } : parseRegexDraft(legacy)
+    const draft = stored ? { segments: stored, remainder: params.get('remainder') ?? '' }
+        : !legacy && params.has('pattern') ? { segments: null, remainder: '' } : parseRegexDraft(legacy)
     return {
         ...draft,
-        pattern: stored ? composeRegexSuffix(draft.segments, draft.remainder) : legacy,
+        pattern: stored || !params.has('pattern') ? composeRegexSuffix(draft.segments, draft.remainder) : legacy,
         caseSensitive: params.get('case') === '1',
         includeDirectories: params.get('dirs') === '1',
         scope: params.get('scope') ?? '',

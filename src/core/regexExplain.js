@@ -135,8 +135,9 @@ export function explainRegex({ segments, remainder }) {
     if (!segments) {
         const suffix = composeRegexSuffix(null, remainder)
         const parsed = parseRegexDraft(suffix)
-        if (parsed.segments && composeRegexSuffix(parsed.segments, parsed.remainder) === suffix) {
-            return explainRegex(parsed)
+        if (parsed.segments) {
+            const sections = explainRegex(parsed)
+            if (sections.slice(1).map(({ text }) => text).join('') === suffix) {return sections}
         }
         return [prefix, ...explainExpression(suffix)]
     }
