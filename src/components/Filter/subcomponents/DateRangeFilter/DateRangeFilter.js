@@ -10,7 +10,9 @@ import Button from '@mui/material/Button'
 import moment from 'moment'
 
 import { setFieldState } from '../../../../core/redux/actions/actions.js'
+import { MISSING_FILTER_KEY } from '../../../../core/constants.js'
 import { getIn, prettify } from '../../../../core/utils.js'
+import MissingToggle from '../MissingToggle/MissingToggle'
 
 import InputLabel from '@mui/material/InputLabel'
 import FormHelperText from '@mui/material/FormHelperText'
@@ -296,17 +298,18 @@ const DateRangeFilter = (props) => {
     const savedStart = facet.state?.daterange?.start ?? null
     const savedEnd = facet.state?.daterange?.end ?? null
     const hasSavedRange = Boolean(savedStart || savedEnd)
+    const isMissing = Boolean(facet.state?.[MISSING_FILTER_KEY])
     const [selectedStartDate, handleStartDateChange] = useState(() =>
         hasSavedRange
             ? parseSavedDate(savedStart)
-            : resolvedBounds
+            : !isMissing && resolvedBounds
               ? resolvedBounds.min.clone()
               : null
     )
     const [selectedEndDate, handleEndDateChange] = useState(() =>
         hasSavedRange
             ? parseSavedDate(savedEnd, true)
-            : resolvedBounds
+            : !isMissing && resolvedBounds
               ? resolvedBounds.max.clone()
               : null
     )
@@ -329,7 +332,7 @@ const DateRangeFilter = (props) => {
             const nextMax = moment.utc(boundsMax)
             setMinDate(nextMin)
             setMaxDate(nextMax)
-            if (!hasSavedRange) {
+            if (!hasSavedRange && !isMissing) {
                 handleStartDateChange(nextMin.clone())
                 handleEndDateChange(nextMax.clone())
             }
@@ -341,16 +344,17 @@ const DateRangeFilter = (props) => {
                 handleEndDateChange(null)
             }
         }
-    }, [boundsMin, boundsMax, hasSavedRange])
+    }, [boundsMin, boundsMax, hasSavedRange, isMissing])
 
     const handleDateFormatChange = (nextIdx) => {
         setDateFormatIdx(nextIdx)
     }
     const handleClear = () => {
-        if (hasSavedRange) {
+        if (hasSavedRange || isMissing) {
             dispatch(
                 setFieldState(filterKey, facetId, {
                     daterange: false,
+                    [MISSING_FILTER_KEY]: false,
                 })
             )
         }
@@ -375,8 +379,27 @@ const DateRangeFilter = (props) => {
                     start: formattedStartDate,
                     end: formattedEndDate,
                 },
+                [MISSING_FILTER_KEY]: false,
             })
         )
+    }
+    const handleToggleMissing = (nextMissing) => {
+        if (nextMissing) {
+            handleStartDateChange(null)
+            handleEndDateChange(null)
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: true,
+                    daterange: false,
+                })
+            )
+        } else {
+            dispatch(
+                setFieldState(filterKey, facetId, {
+                    [MISSING_FILTER_KEY]: false,
+                })
+            )
+        }
     }
 
     return (
@@ -502,7 +525,7 @@ const DateRangeFilter = (props) => {
                     size="small"
                     variant="contained"
                     onClick={handleClear}
-                    disabled={noDates && !hasSavedRange}
+                    disabled={noDates && !hasSavedRange && !isMissing}
                 >
                     Clear
                 </Button>
@@ -516,6 +539,12 @@ const DateRangeFilter = (props) => {
                     Search
                 </Button>
             </div>
+            <MissingToggle
+                label="Only null"
+                checked={isMissing}
+                count={facet.missingCount}
+                onToggle={handleToggleMissing}
+            />
         </div>
     )
 }

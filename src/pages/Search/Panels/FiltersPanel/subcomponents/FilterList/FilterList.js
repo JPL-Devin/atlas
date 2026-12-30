@@ -2,7 +2,7 @@ import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 
 import Filter from '../../../../../../components/Filter/Filter'
-import { HASH_PATHS } from '../../../../../../core/constants'
+import { HASH_PATHS, MISSING_FILTER_KEY } from '../../../../../../core/constants'
 import { getSortURLParams } from '../../../../../../core/utils'
 import { encodeGeoState } from '../../../../../../core/geoFilters'
 import { setExpandedFilter } from '../../../../../../core/redux/actions/actions'
@@ -76,7 +76,9 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                         break
                     case 'input_range':
                     case 'slider_range':
-                        if (
+                        if (f.state?.[MISSING_FILTER_KEY] === true) {
+                            values.push(MISSING_FILTER_KEY)
+                        } else if (
                             f.state &&
                             f.state.range &&
                             Array.isArray(f.state.range) &&
@@ -88,7 +90,9 @@ export const getSearchURL = (activeFilters, presetId, resultSorting) => {
                         }
                         break
                     case 'date_range':
-                        if (
+                        if (f.state?.[MISSING_FILTER_KEY] === true) {
+                            values.push(MISSING_FILTER_KEY)
+                        } else if (
                             f.state &&
                             f.state.daterange &&
                             (f.state.daterange.start || f.state.daterange.end)
