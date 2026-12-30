@@ -33,7 +33,6 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
-import { buildFilenameQueryClause } from '../../filenameSearch'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -1123,11 +1122,16 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                                     must: [],
                                 }
 
-                                toAddToMust.push(
-                                    buildFilenameQueryClause(facet.state.input, {
-                                        field: ES_PATHS.uri.join('.'),
-                                    })
-                                )
+                                const raw = facet.state.input
+                                const value = `${raw.startsWith('*') ? '' : '*'}${raw}${raw.endsWith('*') ? '' : '*'}`
+                                toAddToMust.push({
+                                    wildcard: {
+                                        [ES_PATHS.uri.join('.')]: {
+                                            value,
+                                            case_insensitive: true,
+                                        },
+                                    },
+                                })
                             }
                             break
                         case 'text':

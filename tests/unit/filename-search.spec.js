@@ -1,39 +1,44 @@
 import { test, expect } from '@playwright/test'
-import {
-    buildFilenameQueryClause,
-    buildWildcardPattern,
-} from '../../src/core/filenameSearch.js'
+import { fromJS } from 'immutable'
+import { buildSearchQuery } from '../../src/core/redux/actions/actions'
 import { getInitialActiveFilters } from '../../src/facets/FacetBuilder.js'
 import { applyBasicSearchParams } from '../../src/core/searchPresetState.js'
 import { getActiveFilterChips } from '../../src/pages/Search/Panels/ResultsPanel/subcomponents/ChippedFilters/activeFilterChips.js'
 
-test.describe('filenameSearch query building', () => {
-    test('buildWildcardPattern wraps plain substrings and avoids redundant outer stars', () => {
-        expect(buildWildcardPattern('NLF_0065')).toBe('*NLF_0065*')
-        expect(buildWildcardPattern('.IMG')).toBe('*.IMG*')
-        expect(buildWildcardPattern('NLF_0065*.IMG')).toBe('*NLF_0065*.IMG*')
-        expect(buildWildcardPattern('*NLF_0065*')).toBe('*NLF_0065*')
-        expect(buildWildcardPattern('*')).toBe('*')
-        expect(buildWildcardPattern('NLF_006?')).toBe('*NLF_006?*')
-    })
+const state = fromJS({ filterType: 'basic' })
+const filenameFilter = (input) => ({
+    _text: {
+        facets: [{ field: '*', state: { input }, type: 'query_string', component: 'text' }],
+    },
+})
 
-    test('buildFilenameQueryClause emits case-insensitive wildcard on uri', () => {
-        expect(buildFilenameQueryClause('.IMG')).toEqual({
-            wildcard: {
-                uri: {
-                    value: '*.IMG*',
-                    case_insensitive: true,
+test.describe('Filename Search query building', () => {
+    test('buildSearchQuery emits case-insensitive wildcard on uri without redundant outer stars', () => {
+        const cases = [
+            ['NLF_0065', '*NLF_0065*'],
+            ['.IMG', '*.IMG*'],
+            ['NLF_0065*.IMG', '*NLF_0065*.IMG*'],
+            ['*NLF_0065*', '*NLF_0065*'],
+            ['*', '*'],
+            ['NLF_006?', '*NLF_006?*'],
+        ]
+        for (const [input, expected] of cases) {
+            const { query } = buildSearchQuery(state, filenameFilter(input))
+            expect(query.bool.must).toContainEqual({
+                bool: {
+                    should: [
+                        {
+                            wildcard: {
+                                uri: {
+                                    value: expected,
+                                    case_insensitive: true,
+                                },
+                            },
+                        },
+                    ],
                 },
-            },
-        })
-        expect(buildFilenameQueryClause('NLF_0065*.IMG', { field: 'gather.uri' })).toEqual({
-            wildcard: {
-                'gather.uri': {
-                    value: '*NLF_0065*.IMG*',
-                    case_insensitive: true,
-                },
-            },
-        })
+            })
+        }
     })
 })
 
