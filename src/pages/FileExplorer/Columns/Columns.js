@@ -115,7 +115,6 @@ const useStyles = makeStyles((theme) => ({
         padding: '16px 20px',
         background: theme.palette.swatches.grey.grey0 || '#fff',
         border: `1px solid ${theme.palette.swatches.grey.grey200}`,
-        borderLeft: `3px solid ${theme.palette.accent.main}`,
         borderRadius: '6px',
         boxShadow: '0px 1px 3px rgba(0,0,0,0.08)',
         position: 'relative',
@@ -128,7 +127,7 @@ const useStyles = makeStyles((theme) => ({
             height: 0,
             borderTop: '6px solid transparent',
             borderBottom: '6px solid transparent',
-            borderRight: `6px solid ${theme.palette.accent.main}`,
+            borderRight: `6px solid ${theme.palette.swatches.grey.grey300}`,
         },
     },
     introIcon: {
@@ -359,7 +358,7 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     headerCheckbox: {
-        'padding': '4px',
+        'padding': '2px',
         'marginLeft': '4px',
         'alignSelf': 'center',
         'flexShrink': 0,
@@ -376,6 +375,7 @@ const useStyles = makeStyles((theme) => ({
         alignItems: 'center',
         minWidth: 0,
         flex: 1,
+        paddingLeft: '4px',
     },
     footerSelected: {
         color: theme.palette.accent.main,

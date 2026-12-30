@@ -144,6 +144,13 @@ function mockArchiveSearch(page, missionBuckets = [{ key: 'cassini', doc_count: 
     })
 }
 
+function checkboxIconBounds(checkbox) {
+    return checkbox.evaluate((input) => {
+        const bounds = input.parentElement?.querySelector('svg')?.getBoundingClientRect()
+        return bounds ? { left: bounds.left, width: bounds.width } : null
+    })
+}
+
 test.describe('Archive Explorer Group Select (Option C)', () => {
     test('shows the mission intro status message', async ({ page }) => {
         await mockArchiveSearch(page, [
@@ -240,6 +247,57 @@ test.describe('Archive Explorer Group Select (Option C)', () => {
         await expect(addSelectedBtn).toBeDisabled()
 
         expect(filterCriticalJsErrors(jsErrors)).toHaveLength(0)
+    })
+
+    test('aligns header checkbox icons and keeps selection buttons compact', async ({ page }) => {
+        await page.setViewportSize({ width: 1366, height: 768 })
+        await mockArchiveSearch(page)
+        await navigateToArchiveExplorer(page)
+
+        const addSelectedButton = page.getByRole('button', {
+            name: 'add selected items to cart',
+        })
+
+        await page.getByText('Cassini', { exact: true }).click()
+        await expect(page.getByText('coiss_2001', { exact: true })).toBeVisible()
+
+        const volumeHeaderCheckbox = page.getByRole('checkbox', {
+            name: 'select all in volume column',
+        })
+        const volumeFirstCheckbox = page.getByRole('checkbox', {
+            name: 'select coiss_2001',
+            exact: true,
+        })
+        const volumeHeaderIcon = await checkboxIconBounds(volumeHeaderCheckbox)
+        const volumeFirstIcon = await checkboxIconBounds(volumeFirstCheckbox)
+        expect(volumeHeaderIcon.width).toBe(16)
+        expect(volumeFirstIcon.width).toBe(16)
+        expect(Math.abs(volumeHeaderIcon.left - volumeFirstIcon.left)).toBeLessThanOrEqual(1)
+
+        await volumeFirstCheckbox.click()
+        await expect(addSelectedButton).toBeEnabled()
+        const addSelectedHeight = await addSelectedButton.evaluate(
+            (button) => button.getBoundingClientRect().height
+        )
+        const clearSelectionHeight = await page
+            .getByRole('button', { name: 'clear selection' })
+            .evaluate((button) => button.getBoundingClientRect().height)
+        expect(addSelectedHeight).toBeLessThanOrEqual(26)
+        expect(Math.abs(addSelectedHeight - clearSelectionHeight)).toBeLessThanOrEqual(1)
+
+        await page.getByText('coiss_2001', { exact: true }).click()
+        await expect(page.getByText('aareadme.txt', { exact: true })).toBeVisible()
+        await page.waitForTimeout(350)
+
+        const directoryHeaderCheckbox = page.getByRole('checkbox', {
+            name: 'select all in directory column',
+        })
+        const directoryFirstCheckbox = page.getByRole('checkbox', { name: 'Select data' })
+        const directoryHeaderIcon = await checkboxIconBounds(directoryHeaderCheckbox)
+        const directoryFirstIcon = await checkboxIconBounds(directoryFirstCheckbox)
+        expect(directoryHeaderIcon.width).toBe(16)
+        expect(directoryFirstIcon.width).toBe(16)
+        expect(Math.abs(directoryHeaderIcon.left - directoryFirstIcon.left)).toBeLessThanOrEqual(1)
     })
 
     for (const viewport of [

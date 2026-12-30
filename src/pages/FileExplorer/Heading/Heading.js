@@ -81,9 +81,10 @@ const useStyles = makeStyles((theme) => ({
         flexShrink: 0,
     },
     clearSelectionButton: {
-        'fontSize': '11px',
-        'lineHeight': '16px',
+        'fontSize': '10.5px',
+        'lineHeight': '14px',
         'minWidth': 0,
+        'minHeight': 0,
         'padding': '4px 8px',
         'textTransform': 'none',
         'color': theme.palette.swatches.grey.grey700,
@@ -93,12 +94,19 @@ const useStyles = makeStyles((theme) => ({
     },
     addSelectedButton: {
         'color': theme.palette.text.secondary,
-        'fontSize': '11px',
-        'lineHeight': '11px',
-        'margin': '5px 2px',
-        'padding': '6px 10px',
+        'fontSize': '10.5px',
+        'lineHeight': '14px',
+        'margin': '0 2px',
+        'minHeight': 0,
+        'padding': '3px 8px',
         'whiteSpace': 'nowrap',
         'background': theme.palette.accent.main,
+        '& .MuiButton-endIcon': {
+            marginLeft: '4px',
+        },
+        '& .MuiButton-endIcon .MuiSvgIcon-root': {
+            fontSize: '16px',
+        },
         '&:hover': {
             background: theme.palette.accent.secondary,
         },
