@@ -1,4 +1,5 @@
 import { capitalize, prettify, isObject, objectToString } from '../../../../../../core/utils'
+import { MISSING_FILTER_KEY } from '../../../../../../core/constants'
 import {
     formatGeoBounds, GEO_RELATIONS, hasGeoBounds, normalizeGeoState,
 } from '../../../../../../core/geoFilters'
@@ -34,7 +35,7 @@ export const getActiveFilterChips = (activeFilters) => {
                 let value = facet.state[stateKey]
                 if (stateKey === '__filter' && (value == '' || value == null)) return
                 if (value === false) return
-                if (value === true) value = stateKey
+                if (value === true) value = stateKey === MISSING_FILTER_KEY ? 'Missing / null' : stateKey
 
                 if (typeof value !== 'string' && value.length === 2) {
                     if (value[0] == null && value[1] == null) return

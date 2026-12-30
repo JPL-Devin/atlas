@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-import { domain, endpoints } from '../../../../../../core/constants'
+import { domain, endpoints, MISSING_FILTER_KEY } from '../../../../../../core/constants'
 import { getHeader, getIn } from '../../../../../../core/utils'
 
 export const getAtlasMappingOptions = (schema) => {
@@ -93,6 +93,10 @@ export const basicToAdvancedFilters = (activeFilters) => {
                     for (let s in facet.state) {
                         const state = facet.state[s]
                         if (state) {
+                            if (s === MISSING_FILTER_KEY) {
+                                advFilter.push(`(NOT _exists_:${facet.field})`)
+                                continue
+                            }
                             let value = s
                             if (value.includes(' ')) value = `"${value}"`
                             advFilter.push(`${facet.field}:${value}`)
