@@ -28,6 +28,7 @@ const useStyles = makeStyles((theme) => ({
     FileExplorer: {
         width: '100%',
         height: '100%',
+        position: 'relative',
         color: theme.palette.text.primary,
     },
     title: {
@@ -49,10 +50,10 @@ const useStyles = makeStyles((theme) => ({
         boxShadow: 'inset 0px 1px 2px 0px rgba(0,0,0,0.07)',
     },
     contentMobile: {
-        height: 'calc(100% - 41px)',
+        height: '100%',
         width: '100%',
         position: 'absolute',
-        top: '41px',
+        top: 0,
         left: 0,
     },
     left: {
