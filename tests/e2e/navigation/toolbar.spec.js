@@ -55,4 +55,54 @@ test.describe('Topbar shell controls', () => {
         await expect(page.getByRole('link', { name: /go to cart/i })).toBeVisible()
         await expect(page.getByRole('link', { name: /go to api documentation/i })).toBeVisible()
     })
+
+    for (const width of [320, 360, 375, 390, 414]) {
+        test(`mobile Atlas Topbar fits every control at ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 })
+            await page.route(/_search/, route =>
+                route.fulfill({ json: { hits: { total: { value: 0 }, hits: [] }, aggregations: {} } }))
+
+            for (const [path, title] of [
+                ['/regex-search', 'Regex Search'],
+                ['/search', 'Image Search'],
+                ['/archive-explorer', 'Archive Explorer'],
+                ['/cart', 'Cart'],
+            ]) {
+                await test.step(path, async () => {
+                    await page.goto(path)
+                    const topbar = page.getByTestId('topbar')
+                    const navigation = topbar.getByRole('button', { name: 'navigation', exact: true })
+                    const pageTitle = topbar.getByText(title, { exact: true })
+                    const switcherLinks = ['api documentation', 'image search', 'archive explorer', 'regex search', 'cart']
+                    const icons = [
+                        ...switcherLinks.map(name => topbar.getByRole('link', { name: 'go to ' + name, exact: true })),
+                        topbar.getByRole('button', { name: 'info button', exact: true }),
+                    ]
+                    await page.evaluate(() => document.fonts.ready)
+                    await expect(pageTitle).toBeVisible()
+                    await expect(navigation).toBeInViewport({ ratio: 1 })
+                    await expect(topbar.getByRole('img', { name: 'NASA logo' })).toBeInViewport({ ratio: 1 })
+                    for (const icon of icons) {
+                        await expect(icon).toBeInViewport({ ratio: 1 })
+                        await expect(icon.locator('svg')).toBeInViewport({ ratio: 1 })
+                    }
+                    expect(await pageTitle.evaluate(el => {
+                        const range = document.createRange()
+                        range.selectNodeContents(el)
+                        const textRight = range.getBoundingClientRect().right
+                        let parent = el.parentElement
+                        while (parent) {
+                            if (getComputedStyle(parent).overflowX === 'hidden' &&
+                                textRight > parent.getBoundingClientRect().right) {
+                                return false
+                            }
+                            parent = parent.parentElement
+                        }
+                        return true
+                    })).toBe(true)
+                    expect(await topbar.evaluate(el => el.scrollWidth)).toBe(width)
+                })
+            }
+        })
+    }
 })

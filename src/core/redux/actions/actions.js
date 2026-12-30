@@ -11,6 +11,8 @@ import {
     ES_PATHS,
     HASH_PATHS,
     URL_SORT_PARAMS,
+    MISSING_FILTER_KEY,
+    MISSING_AGG_SUFFIX,
 } from '../../constants'
 import { getAppConfig } from '../../appConfig'
 import { getCachedRecord, setCachedRecord } from '../../recordCache'
@@ -33,6 +35,8 @@ import {
     copyToClipboard,
 } from '../../utils'
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
+import { REGEX_PAGE_SIZE } from '../../regexSearch'
+import { getSearchErrorMessage, getSearchResponseError } from '../../searchError'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -74,6 +78,7 @@ const setCachedSearch = (key, data) => {
 const isCacheableSearchResponse = (response) =>
     response?.status >= 200 &&
     response.status < 300 &&
+    response.data?.error == null &&
     Array.isArray(response.data?.hits?.hits) &&
     response.data.timed_out !== true &&
     !(response.data._shards?.failed > 0)
@@ -141,7 +146,6 @@ let flatActions = [
     'SET_FILEX_COLUMN_RESULTS',
     'SET_LAST_FILEX_FILTER_DOC',
     'SET_FILEX_PREVIEW',
-    'SET_LAST_REGEX_QUERY',
     'SET_SHOW_DEPRECATED',
 
     // ================= CART RELATED =================
@@ -530,6 +534,11 @@ const handleSearchResponse = (
     response,
     { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
 ) => {
+    const responseError = getSearchResponseError(response, { expectHits: true })
+    if (responseError != null) {
+        throw responseError
+    }
+
     let cartImages = []
     for (let i = 0; i < 4 && i < response.data.hits.hits.length; i++) {
         const release_id = getIn(response.data.hits.hits[i]._source, ES_PATHS.release_id)
@@ -576,6 +585,20 @@ const handleSearchResponse = (
     }
 }
 
+export const extractDateRangeBounds = (agg) => {
+    const min = agg?.min?.value
+    const max = agg?.max?.value
+    if (
+        typeof min !== 'number' ||
+        !Number.isFinite(min) ||
+        typeof max !== 'number' ||
+        !Number.isFinite(max)
+    ) {
+        return null
+    }
+    return { min, max }
+}
+
 /**
  * Applies an aggs-only response to the active missions, geo grid and filter fields
  *
@@ -616,7 +639,12 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
         if (filter[0] === '_' || !aggs[filter] || activeFilters[filter] == null) {
             return
         }
+        const missingAgg = aggs[`${filter}${MISSING_AGG_SUFFIX}`]
+        const missingCount = typeof missingAgg?.doc_count === 'number' ? missingAgg.doc_count : null
         activeFilters[filter].facets.forEach((facet, i) => {
+            if (missingCount != null) {
+                activeFilters[filter].facets[i].missingCount = missingCount
+            }
             if (facet.type == 'keyword') {
                 let buckets = aggs[filter].buckets
 
@@ -645,6 +673,8 @@ const applyFacetsResponse = (dispatch, getState, aggs, filterKeys) => {
                         activeFilters[filter].facets[i].fields, buckets
                     )
                 }
+            } else if (facet.type === 'date_range') {
+                activeFilters[filter].facets[i].bounds = extractDateRangeBounds(aggs[filter])
             } else {
                 let buckets = aggs[filter].buckets
 
@@ -821,8 +851,9 @@ const requestFacets = (dispatch, getState, slot, aggs, filterKeys, query = curre
                 return
             }
             facetsRequests[slot] = null
-            if (response.status < 200 || response.status >= 300) {
-                throw new Error(response.data?.message || `Request failed (${response.status})`)
+            const responseError = getSearchResponseError(response)
+            if (responseError != null) {
+                throw responseError
             }
             if (isCacheableSearchResponse(response)) {
                 setCachedSearch(cacheKey, structuredClone(response.data))
@@ -853,10 +884,18 @@ const loadExpandedFilterFacets = (dispatch, getState, filterAggs, force) => {
     }
     const filter = state.getIn(['activeFilters', filterKey]).toJS()
     const isKeywordList = filter.facets.some((facet) => facet.type === 'keyword' && facet.component === 'list')
-    const query = isKeywordList && state.get('filterType') !== 'advanced'
+    const isSelfSkippingFilter =
+        isKeywordList ||
+        filter.facets.some((facet) => ['input_range', 'slider_range', 'date_range'].includes(facet.type))
+    const query = isSelfSkippingFilter && state.get('filterType') !== 'advanced'
         ? buildSearchQuery(state, state.get('activeFilters').toJS(), { skipCheckedFilter: filterKey }).query
         : currentFacetsQuery
-    requestFacets(dispatch, getState, 'filter', { [filterKey]: filterAggs[filterKey] }, [filterKey], query)
+    const requestAggs = { [filterKey]: filterAggs[filterKey] }
+    const missingAggKey = `${filterKey}${MISSING_AGG_SUFFIX}`
+    if (filterAggs[missingAggKey] != null) {
+        requestAggs[missingAggKey] = filterAggs[missingAggKey]
+    }
+    requestFacets(dispatch, getState, 'filter', requestAggs, [filterKey], query)
     if (isKeywordList && state.get('filterType') !== 'advanced') {
         loadKeywordBaseline(dispatch, getState, filterKey, filterAggs[filterKey])
     }
@@ -991,6 +1030,43 @@ export const loadFilterFacets = (force) => {
     }
 }
 
+export const buildMissingAgg = (field, nestedPath) =>
+    nestedPath
+        ? {
+              filter: {
+                  bool: {
+                      must_not: [
+                          {
+                              nested: {
+                                  path: nestedPath,
+                                  query: { exists: { field } },
+                              },
+                          },
+                      ],
+                  },
+              },
+          }
+        : {
+              missing: {
+                  field,
+              },
+          }
+
+export const buildMissingQuery = (field, nestedPath) => ({
+    bool: {
+        must_not: [
+            nestedPath
+                ? {
+                      nested: {
+                          path: nestedPath,
+                          query: { exists: { field } },
+                      },
+                  }
+                : { exists: { field } },
+        ],
+    },
+})
+
 /**
  * Builds the search query and the per filter aggs for the active filters
  *
@@ -1072,13 +1148,23 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            aggs[filter] = {
-                                date_histogram: {
-                                    field: field,
-                                    fixed_interval: '30d',
-                                    order: { _key: 'asc' },
-                                },
-                            }
+                            aggs[filter] = facet.nestedPath
+                                ? {
+                                      nested: {
+                                          path: facet.nestedPath,
+                                      },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
+                                : {
+                                      filter: { match_all: {} },
+                                      aggs: {
+                                          min: { min: { field } },
+                                          max: { max: { field } },
+                                      },
+                                  }
                             break
                         default:
                             if (facet.nestedPath) {
@@ -1112,21 +1198,25 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                     }
+                    if (['keyword', 'input_range', 'slider_range', 'date_range'].includes(facet.type)) {
+                        aggs[`${filter}${MISSING_AGG_SUFFIX}`] = buildMissingAgg(field, facet.nestedPath)
+                    }
                 }
 
                 if (facet.state) {
                     switch (facet.type) {
                         case 'query_string':
-                            if (facet.state.input != null && facet.state.input.length > 0) {
+                            if (typeof facet.state.input === 'string' && facet.state.input.length > 0) {
                                 query.bool = query.bool || {
                                     must: [],
                                 }
 
-                                let qs_input = '.*' + facet.state.input + '.*'
+                                const raw = facet.state.input
+                                const value = `${raw.startsWith('*') ? '' : '*'}${raw}${raw.endsWith('*') ? '' : '*'}`
                                 toAddToMust.push({
-                                    regexp: {
+                                    wildcard: {
                                         [ES_PATHS.uri.join('.')]: {
-                                            value: qs_input,
+                                            value,
                                             case_insensitive: true,
                                         },
                                     },
@@ -1147,7 +1237,15 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                         case 'input_range':
                         case 'slider_range':
-                            if (
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
+                            if (facet.state[MISSING_FILTER_KEY] === true) {
+                                query.bool = query.bool || {
+                                    must: [],
+                                }
+                                toAddToMust.push(buildMissingQuery(field, facet.nestedPath))
+                            } else if (
                                 facet.state.range != null &&
                                 facet.state.range.length == 2 &&
                                 facet.state.range[0] != null &&
@@ -1190,7 +1288,15 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                             }
                             break
                         case 'date_range':
-                            if (
+                            if (filter === skipCheckedFilter) {
+                                break
+                            }
+                            if (facet.state[MISSING_FILTER_KEY] === true) {
+                                query.bool = query.bool || {
+                                    must: [],
+                                }
+                                toAddToMust.push(buildMissingQuery(field, facet.nestedPath))
+                            } else if (
                                 facet.state.daterange != null &&
                                 (facet.state.daterange.start != null ||
                                     facet.state.daterange.end != null)
@@ -1239,9 +1345,28 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
                                             },
                                         },
                                     })
-                                } else if (facet.state[value] && !(
-                                    filter === skipCheckedFilter && facet.type === 'keyword' && facet.component === 'list'
-                                )) {
+                                } else if (
+                                    value === MISSING_FILTER_KEY &&
+                                    facet.state[value] === true &&
+                                    !(
+                                        filter === skipCheckedFilter &&
+                                        facet.type === 'keyword' &&
+                                        facet.component === 'list'
+                                    )
+                                ) {
+                                    query.bool = query.bool || {
+                                        must: [],
+                                    }
+                                    checkedItems.push(buildMissingQuery(field, facet.nestedPath))
+                                } else if (
+                                    value !== MISSING_FILTER_KEY &&
+                                    facet.state[value] &&
+                                    !(
+                                        filter === skipCheckedFilter &&
+                                        facet.type === 'keyword' &&
+                                        facet.component === 'list'
+                                    )
+                                ) {
                                     query.bool = query.bool || {
                                         must: [],
                                     }
@@ -1424,13 +1549,14 @@ export const search = (page, filtersNeedUpdate, pageNeedsUpdate, url, forceActiv
                 { ...filter, facets: filter.facets.map((facet) => {
                     const snapshot = { ...facet }
                     delete snapshot.fields
+                    delete snapshot.missingCount
                     return snapshot
                 }) },
             ])) }
         const responseOptions = { page, filtersNeedUpdate, pageNeedsUpdate, dsl, cartSearch }
         const dispatchSearchError = (err) => {
             dispatch(
-                setResultsStatus(resultsStatuses.ERROR, { error: err == null ? '' : err + '' })
+                setResultsStatus(resultsStatuses.ERROR, { error: getSearchErrorMessage(err) })
             )
         }
 
@@ -2601,14 +2727,10 @@ export const goToFilexURI = (uri) => {
 }
 
 /**
- * Searches the archive explorer uris by regex
- *
- * @param {string} uri
- * @param {string} regex
+ * Searches Atlas URIs by regex, starting at a zero-based page.
  */
-export const queryFilexRegex = (regex, page, options, cb) => {
-    return (dispatch, getState) => {
-        options = options || {}
+export const queryAtlasRegex = (regex, page, options = {}) => {
+    return async () => {
         // Make query
         const query = {
             bool: {
@@ -2633,11 +2755,10 @@ export const queryFilexRegex = (regex, page, options, cb) => {
                 },
             })
 
-        const pageSize = options.pageSize || 200
         const dsl = {
             query,
-            from: (page || 0) * pageSize,
-            size: pageSize,
+            from: page * REGEX_PAGE_SIZE,
+            size: REGEX_PAGE_SIZE,
             sort: [{ ['uri']: 'asc', ['release_id']: 'desc' }],
             collapse: {
                 field: 'uri',
@@ -2648,30 +2769,27 @@ export const queryFilexRegex = (regex, page, options, cb) => {
         const filter_path = `filter_path=${[
             'hits.hits._source.archive',
             'hits.hits._source.uri',
-            'hits.hits._source.pds4_label.pds:Identification_Area/pds:version_id',
-            'hits.hits._source.pds4_label.lidvid',
+            'hits.hits._source.release_id_num',
+            `hits.hits._source.${ES_PATHS.related.join('.')}`,
             'hits.total',
-            'aggregations',
+            'timed_out',
+            '_shards.failed',
         ].join(',')}`
 
-        axios
-            .post(`${domain}${endpoints.search}?${filter_path}`, dsl, getHeader())
-            .then((response) => {
-                const resultsTotal = getIn(response, 'data.hits.total.value')
-                dispatch({
-                    type: ACTIONS.SET_LAST_REGEX_QUERY,
-                    payload: {
-                        total: resultsTotal,
-                        query: dsl.query,
-                    },
-                })
-
-                cb(response)
-            })
-            .catch((err) => {
-                console.error('queryFilexRegex - DSL Error')
-                console.dir(err)
-            })
+        const response = await axios.post(`${domain}${endpoints.search}?${filter_path}`, dsl, {
+            ...getHeader(),
+            signal: options.signal,
+            timeout: 30000,
+        })
+        const { status, data } = response
+        const timedOut = status === 504 || status === 408 || data?.timed_out === true
+        const total = data?.hits?.total?.value
+        const hits = data?.hits?.hits ?? []
+        if (status < 200 || status >= 300 || timedOut || data?.error ||
+            data?._shards?.failed > 0 || !Number.isFinite(total) || !Array.isArray(hits)) {
+            throw Object.assign(new Error('Atlas URI search failed'), { timedOut })
+        }
+        return { hits, total, query }
     }
 }
 
@@ -2849,14 +2967,13 @@ export const addToCart = (type, item) => {
                 })
         } else if (type === 'regex') {
             const state = getState()
-            const lastQuery = state.getIn(['lastRegexQuery'])
-            if (lastQuery) {
-                const query = lastQuery.toJS().query
+            if (item?.query) {
+                const { query } = item
                 const atlasMapping = state.getIn(['mappings', 'atlas'])
                 const related = getIn(atlasMapping, ES_PATHS.groups_related)
                 const aggs = {}
                 const ALLOWED_RELATED = ['browse', 'label', 'src']
-                Object.keys(related).forEach((r) => {
+                Object.keys(related || {}).forEach((r) => {
                     if (!ALLOWED_RELATED.includes(r)) return
                     aggs[r] = { sum: { field: `${ES_PATHS.related.join('.')}.${r}.size` } }
 
@@ -2877,11 +2994,11 @@ export const addToCart = (type, item) => {
                     track_total_hits: true,
                 }
 
-                axios
+                return axios
                     .post(`${domain}${endpoints.search}`, dsl, getHeader())
                     .then((response) => {
                         const total = response.data.hits.total.value
-                        const aggs = response.data.aggregations
+                        const aggs = response.data.aggregations || {}
                         const mergedAggs = {}
                         // Populate
                         Object.keys(aggs).forEach((a) => {
@@ -2908,9 +3025,7 @@ export const addToCart = (type, item) => {
                             type: ACTIONS.ADD_TO_CART,
                             payload: {
                                 type: type,
-                                item: item,
-                                aggs: mergedAggs,
-                                total: total,
+                                item: { ...item, total, related: mergedAggs },
                             },
                         })
                     })
@@ -2921,7 +3036,7 @@ export const addToCart = (type, item) => {
                             type: ACTIONS.ADD_TO_CART,
                             payload: {
                                 type: type,
-                                item: item,
+                                item: { ...item, related: { src: { value: 0, count: item.total } } },
                             },
                         })
                     })

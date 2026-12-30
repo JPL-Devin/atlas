@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
+import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import clsx from 'clsx'
 import Url from 'url-parse'
@@ -16,6 +17,7 @@ import {
     copyToClipboard,
 } from '../../../core/utils'
 import { ES_PATHS, HASH_PATHS, getDisplayName, getShortDisplayName } from '../../../core/constants'
+import { scopedRegexSearchPath } from '../../../core/regexSearch'
 import { getPublicUrl } from '../../../core/runtimeConfig'
 import { streamDownloadFile } from '../../../core/downloaders/ZipStream.js'
 
@@ -25,7 +27,6 @@ import {
     updateFilexColumn,
     queryFilexColumn,
     setFilexPreview,
-    setModal,
     addToCart,
     setSnackBarText,
     setShowDeprecated,
@@ -45,15 +46,14 @@ import ContextMenu, {
     openUrlInNewTab,
 } from '../../../components/ContextMenu/ContextMenu'
 import { getAppConfig } from '../../../core/appConfig'
+import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
-import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
 import LinearProgress from '@mui/material/LinearProgress'
-import Checkbox from '@mui/material/Checkbox'
 import InputAdornment from '@mui/material/InputAdornment'
 
 import AddIcon from '@mui/icons-material/Add'
@@ -63,7 +63,6 @@ import FolderIcon from '@mui/icons-material/Folder'
 import FolderOffIcon from '@mui/icons-material/FolderOff'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import GetAppIcon from '@mui/icons-material/GetApp'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
@@ -83,11 +82,13 @@ import {
     toggleSelectAllVisible,
     getColumnSelectionStats,
 } from '../selection'
+import {
+    INITIAL_COLUMN_WIDTH,
+    MIN_COLUMN_WIDTH,
+    VOLUME_COLUMN_WIDTH,
+    computeColumnWidth,
+} from './columnWidth'
 
-const initialColumnWidth = 220
-const minColumnWidth = 220
-const volumeColumnWidth = 230
-const minVolumeColumnWidth = 230
 const DEPRECATED_COLOR = '#834325'
 
 const useStyles = makeStyles((theme) => ({
@@ -99,11 +100,6 @@ const useStyles = makeStyles((theme) => ({
     columnsMobile: {
         width: 'unset !important',
         borderRight: 'none',
-    },
-    hasModalOver: {
-        opacity: 0,
-        maxWidth: '100%',
-        overflow: 'hidden',
     },
     introMessage: {
         display: 'flex',
@@ -149,7 +145,7 @@ const useStyles = makeStyles((theme) => ({
     Column: {
         display: 'flex',
         height: '100%',
-        minWidth: `${minColumnWidth}px`,
+        minWidth: `${MIN_COLUMN_WIDTH}px`,
         borderRight: `1px solid ${theme.palette.swatches.grey.grey200}`,
         position: 'relative',
         background: theme.palette.swatches.grey.grey100,
@@ -303,6 +299,7 @@ const useStyles = makeStyles((theme) => ({
     liType: {
         fontSize: '24px',
         padding: '2px',
+        flexShrink: 0,
     },
     liName: {
         margin: `0px ${theme.spacing(1.5)}`,
@@ -430,6 +427,7 @@ const useStyles = makeStyles((theme) => ({
         flex: 1,
         display: 'flex',
         justifyContent: 'space-between',
+        minWidth: 0,
     },
     liflex: {
         display: 'flex',
@@ -463,6 +461,7 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
         boxSizing: 'border-box',
         textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
         fontFamily: 'inherit',
     },
     directoryTitleMobile: {
@@ -550,6 +549,7 @@ const useStyles = makeStyles((theme) => ({
     listItemButtons: {
         lineHeight: '25px',
         right: '0px',
+        flexShrink: 0,
         background: theme.palette.swatches.grey.grey150,
         transition: 'opacity 0.2s ease-out',
         opacity: 0,
@@ -563,11 +563,6 @@ const useStyles = makeStyles((theme) => ({
     },
     button: {
         padding: '4px 4px 3px 4px',
-    },
-    checkLabel: {
-        lineHeight: '30px',
-        color: theme.palette.swatches.grey.grey50,
-        fontSize: '11px',
     },
     filterSearch: {
         height: '0px',
@@ -810,31 +805,68 @@ const Column = (props) => {
         }
     }, [params])
 
+    const [fontsLoaded, setFontsLoaded] = useState(
+        () =>
+            typeof document === 'undefined' ||
+            !document.fonts ||
+            document.fonts.status === 'loaded'
+    )
+
+    useEffect(() => {
+        if (fontsLoaded || typeof document === 'undefined' || !document.fonts) {
+            return
+        }
+        let cancelled = false
+        document.fonts.ready.then(() => {
+            if (!cancelled) {
+                setFontsLoaded(true)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [fontsLoaded])
+
+    const prevNamesKey = prevNames
+        ? prevNames.map((n) => `${n.title ?? ''}/${n.name ?? ''}`).join('|')
+        : ''
+    const contentLength = Array.isArray(content) ? content.length : 0
+
+    const columnWidth = useMemo(() => {
+        const defaultWidth =
+            params.type === 'volume' ? VOLUME_COLUMN_WIDTH : INITIAL_COLUMN_WIDTH
+        if (content == null) {
+            return defaultWidth
+        }
+        return computeColumnWidth({
+            type: params.type,
+            content,
+            prevNames,
+            prevActiveKey: prevColumn?.active?.key,
+            displayName: params.display_name,
+            pdsStandard: pds_standard,
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- contentLength and prevNamesKey track in-place array updates; fontsLoaded triggers re-measure after webfonts load.
+    }, [
+        content,
+        contentLength,
+        params.type,
+        params.display_name,
+        prevNamesKey,
+        prevColumn?.active?.key,
+        pds_standard,
+        fontsLoaded,
+    ])
+
     useEffect(() => {
         if (scrollLoading) {
             setScrollLoading(false)
             return
         }
-        if (colRef && colRef.current) {
-            if (content != null) {
-                // And if there's only one item, click it
-                if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
-                    firstItemRef.current.click()
-                }
-                // Find widest column name // start with heading name
-                let longestName = prevNames
-                    ? prevNames.map((n) => n.title).join('/')
-                    : prevColumn?.active?.key
-                    ? prevColumn.active.key
-                    : ''
-                content.forEach((c) => {
-                    let name = getIn(c, '_source.archive.name')
-                    if (name == null) name = getIn(c, 'key', '')
-                    if (name.length > longestName.length) longestName = name
-                })
-                const minWidth = params.type === 'volume' ? minVolumeColumnWidth : minColumnWidth
-                const bestWidth = Math.max(longestName.length * 9 + 70, minWidth)
-                colRef.current.style.width = `${bestWidth}px`
+        if (colRef && colRef.current && content != null) {
+            // And if there's only one item, click it
+            if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
+                firstItemRef.current.click()
             }
         }
     }, [content, prevNames ? prevNames.length : null])
@@ -1025,12 +1057,26 @@ const Column = (props) => {
         ? `Select loaded items (${visibleSelectionItems.length} of ${total})`
         : 'Select all in column'
 
-    let currentParentUri = params?.results?.[0]?._source?.archive?.parent_uri
+    let currentParentUri =
+        params?.results?.[0]?._source?.archive?.parent_uri ??
+        (getIn(params, 'type') === 'directory' ? getIn(prevColumn, 'active.uri') : undefined)
     if (currentParentUri == null && params?.results?.sampleEntry?._source?.archive?.parent_uri)
         currentParentUri = splitUri(
             params.results.sampleEntry._source.archive.parent_uri,
             'spacecraft/'
         )
+    const regexSearchLink = (
+        <Tooltip title="URI Regex Search Here" arrow>
+            <IconButton
+                aria-label="URI Regex Search Here"
+                component={Link}
+                to={scopedRegexSearchPath(currentParentUri)}
+                size="large"
+            >
+                <SearchIcon fontSize="small" />
+            </IconButton>
+        </Tooltip>
+    )
 
     return (
         <div
@@ -1046,7 +1092,7 @@ const Column = (props) => {
             )}
             style={
                 !(!showFilterColumns && params.type === 'filter')
-                    ? { width: params.type === 'volume' ? volumeColumnWidth : initialColumnWidth }
+                    ? { width: columnWidth }
                     : {}
             }
             ref={colRef}
@@ -1213,22 +1259,7 @@ const Column = (props) => {
                                                     }
                                                 }}
                                             />
-                                            <Tooltip title="URI Regex Search Here" arrow>
-                                                <IconButton
-                                                    //className={}
-                                                    aria-label="regex"
-                                                    onClick={() => {
-                                                        dispatch(
-                                                            setModal('regex', {
-                                                                uri: currentParentUri,
-                                                            })
-                                                        )
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <SearchIcon fontSize="small" />
-                                                </IconButton>
-                                            </Tooltip>
+                                            {regexSearchLink}
                                         </div>
                                     </div>
                                 ) : null}
@@ -1263,7 +1294,7 @@ const Column = (props) => {
                                                     : prevColumn.active.key}
                                             </Typography>
                                         </div>
-                                        <div>
+                                        <div className={c.flex} style={{ flexShrink: 0 }}>
                                             <Tooltip title="Filter List" arrow>
                                                 <IconButton
                                                     //className={}
@@ -1277,40 +1308,8 @@ const Column = (props) => {
                                                 </IconButton>
                                             </Tooltip>
 
-                                            <Tooltip title="URI Regex Search Here" arrow>
-                                                <IconButton
-                                                    //className={}
-                                                    aria-label="regex"
-                                                    onClick={() => {
-                                                        dispatch(
-                                                            setModal('regex', {
-                                                                uri: currentParentUri,
-                                                            })
-                                                        )
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <SearchIcon fontSize="small" />
-                                                </IconButton>
-                                            </Tooltip>
+                                            {regexSearchLink}
                                         </div>
-                                        {/*
-                                        <MenuButton
-                                            key={1}
-                                            options={['Filter', 'Regex Search']}
-                                            buttonComponent={<MoreVertIcon fontSize="inherit" />}
-                                            title={'Actions'}
-                                            onChange={(option) => {
-                                                if (option === 'Filter')
-                                                    setFilterSearchOpen(!filterSearchOpen)
-                                                else if (option === 'Regex Search')
-                                                    dispatch(
-                                                        setModal('regex', {
-                                                            uri: currentParentUri,
-                                                        })
-                                                    )
-                                            }}
-                                        />*/}
                                     </div>
                                 ) : null}
                             </>
@@ -1363,57 +1362,6 @@ const Column = (props) => {
                                 setFilterSearchValue(e.target.value.toLowerCase())
                             }}
                         />
-                        {/*
-                        
-                        <div className={c.regexSearchFooter}>
-                            <div className={c.flex}>
-                                <IconButton
-                                    className={c.regexSearchHelp}
-                                    aria-label="regex help"
-                                    onClick={() => {
-                                        const url =
-                                            'https://www.elastic.co/guide/en/elasticsearch/reference/7.10/regexp-syntax.html'
-                                        window.open(url, '_blank').focus()
-                                    }}
-                                >
-                                    <InfoOutlinedIcon fontSize="small" />
-                                </IconButton>
-
-                                <Tooltip title="Search through all subfolders as well." arrow>
-                                    <div className={c.flex}>
-                                        <Checkbox
-                                            className={c.regexSearchCheckbox}
-                                            checked={regexSearchChildrenChecked}
-                                            onChange={handleRegexSearchChildrenCheckbox}
-                                            inputProps={{
-                                                'aria-label':
-                                                    'search all children recursively checkbox',
-                                            }}
-                                        />
-                                        <div className={c.checkLabel}>Recursive</div>
-                                    </div>
-                                </Tooltip>
-                            </div>
-                            <Button
-                                className={c.regexSearchSearch}
-                                size="small"
-                                variant="contained"
-                                endIcon={<ArrowForwardIcon />}
-                                onClick={() => {
-                                    dispatch(
-                                        updateFilexColumn(columnId, {
-                                            search: {
-                                                value: regexSearchValue,
-                                                withChildren: regexSearchChildrenChecked,
-                                            },
-                                        })
-                                    )
-                                }}
-                            >
-                                Search
-                            </Button>
-                        </div>
-                            */}
                     </div>
                 ) : null}
                 {content == null || scrollLoading ? (
@@ -1932,7 +1880,7 @@ const Column = (props) => {
                                                               filename={result.uri}
                                                               tinted={!isActive && !isDeprecated}
                                                               size="small"
-                                                          />{' '}
+                                                          />
                                                       </>
                                                   ) : isDeprecated ? (
                                                       <FolderOffIcon size="small" />
@@ -2095,6 +2043,13 @@ const Column = (props) => {
     )
 }
 
+Column.propTypes = {
+    params: PropTypes.shape({
+        display_name: PropTypes.string,
+        type: PropTypes.string,
+    }),
+}
+
 let slideTimeout
 
 const Columns = (props) => {
@@ -2105,7 +2060,6 @@ const Columns = (props) => {
         forceNColumns,
         setSort,
         setShowMobilePreview,
-        hasModalOver,
         selection,
         setSelection,
     } = props
@@ -2272,7 +2226,6 @@ const Columns = (props) => {
         <div
             className={clsx(c.Columns, {
                 [c.columnsMobile]: isMobile,
-                [c.hasModalOver]: hasModalOver,
             })}
             ref={columnsRef}
         >

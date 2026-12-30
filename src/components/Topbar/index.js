@@ -6,7 +6,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 
-import clsx from 'clsx'
+import { clsx } from 'clsx'
 
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -15,6 +15,7 @@ import Badge from '@mui/material/Badge'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import ImageSearchIcon from '@mui/icons-material/ImageSearch'
 import AccountTreeIcon from '@mui/icons-material/AccountTree'
+import CodeIcon from '@mui/icons-material/Code'
 import MenuIcon from '@mui/icons-material/Menu'
 import MenuOpenIcon from '@mui/icons-material/MenuOpen'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
@@ -54,6 +55,11 @@ const useStyles = makeStyles((theme) => ({
         background: theme.palette.swatches.grey.grey100,
         borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`,
     },
+    atlasMobileTopbar: {
+        height: 'auto',
+        flexShrink: 0,
+        flexDirection: 'column',
+    },
     left: {
         display: 'flex',
         alignItems: 'center',
@@ -76,6 +82,16 @@ const useStyles = makeStyles((theme) => ({
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
+    },
+    atlasMobileRight: {
+        justifyContent: 'flex-end',
+        borderTop: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        '& > .MuiIconButton-root': {
+            width: 44,
+            height: 44,
+            padding: 0,
+        },
+        '& > .MuiIconButton-root > svg:not(.MuiSvgIcon-root)': { width: 20 },
     },
     logoDiv: {
         flexShrink: 0,
@@ -220,6 +236,9 @@ const Topbar = () => {
 
     const theme = useTheme()
     const isMobileXs = useMediaQuery(theme.breakpoints.down('sm'))
+    const archiveEnabled = getAppConfig().enableArchiveExplorer
+    const isAtlasMobile = archiveEnabled && isMobileXs
+    const onRegexSearch = archiveEnabled && location.pathname === HASH_PATHS.regex
 
     const cart = useSelector((state) => {
         return state.get('cart').toJS() || []
@@ -245,8 +264,10 @@ const Topbar = () => {
         case HASH_PATHS.fileExplorer:
             pageName = 'Archive Explorer'
             break
+        case HASH_PATHS.regex:
+            pageName = onRegexSearch ? 'Regex Search' : null
+            break
         case HASH_PATHS.record:
-            pageName = 'Record'
         case HASH_PATHS.search:
             pageName = 'Image Search'
             break
@@ -254,7 +275,7 @@ const Topbar = () => {
     }
 
     return (
-        <div className={c.Topbar}>
+        <div className={clsx(c.Topbar, { [c.atlasMobileTopbar]: isAtlasMobile })} data-testid="topbar">
             <NavigationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
             <div className={c.left}>
                 <Tooltip title="Navigation" arrow placement="bottom">
@@ -303,7 +324,7 @@ const Topbar = () => {
                     </div>
                 </div>
             </div>
-            <div className={c.right}>
+            <div className={clsx(c.right, { [c.atlasMobileRight]: isAtlasMobile })}>
                 {!isMobileXs && location.pathname !== HASH_PATHS.root && <TopbarCopyLinks />}
                 <Tooltip title="API Documentation" arrow placement="bottom">
                     <IconButton
@@ -341,7 +362,7 @@ const Topbar = () => {
                     </IconButton>
                 </Tooltip>
 
-                {getAppConfig().enableArchiveExplorer && (
+                {archiveEnabled && (
                     <Tooltip title="Archive Explorer" arrow placement="bottom">
                         <IconButton
                             className={clsx(c.button, {
@@ -361,6 +382,25 @@ const Topbar = () => {
                             size="large"
                         >
                             <AccountTreeIcon fontSize="inherit" />
+                        </IconButton>
+                    </Tooltip>
+                )}
+
+                {archiveEnabled && (
+                    <Tooltip title="Regex Search" arrow placement="bottom">
+                        <IconButton
+                            className={clsx(c.button, { [c.buttonActive]: onRegexSearch })}
+                            aria-label="go to regex search"
+                            aria-current={onRegexSearch ? 'page' : undefined}
+                            href={`${baseUrl}${HASH_PATHS.regex}`}
+                            onClick={(e) => {
+                                if (isModifiedClick(e)) {return}
+                                e.preventDefault()
+                                if (!onRegexSearch) {navigate(HASH_PATHS.regex)}
+                            }}
+                            size="large"
+                        >
+                            <CodeIcon fontSize="inherit" />
                         </IconButton>
                     </Tooltip>
                 )}

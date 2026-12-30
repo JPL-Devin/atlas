@@ -47,6 +47,7 @@ export const HASH_PATHS = {
     record: '/record',
     cart: '/cart',
     fileExplorer: '/archive-explorer',
+    regex: '/regex-search',
     apiDocumentation: '/documentation/',
 }
 
@@ -58,6 +59,9 @@ export const URL_SORT_PARAMS = {
     field: '_sort',
     direction: '_order',
 }
+
+export const MISSING_FILTER_KEY = '__missing'
+export const MISSING_AGG_SUFFIX = '__missing'
 
 export const ES_PATHS = {
     source: ['uri'],

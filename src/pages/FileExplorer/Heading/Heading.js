@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import Url from 'url-parse'
-import clsx from 'clsx'
 
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
@@ -20,7 +19,7 @@ import { makeStyles } from '@mui/styles'
 
 import { setFilexPreview, removeFilexColumn } from '../../../core/redux/actions/actions.js'
 import { copyToClipboard, splitUri } from '../../../core/utils'
-import { HASH_PATHS, ES_PATHS } from '../../../core/constants'
+import { HASH_PATHS } from '../../../core/constants'
 import { getAppConfig } from '../../../core/appConfig'
 
 const useStyles = makeStyles((theme) => ({
@@ -40,10 +39,6 @@ const useStyles = makeStyles((theme) => ({
             flex: 1,
             minWidth: 0,
         },
-    },
-    hide: {
-        height: '0px',
-        overflow: 'hidden',
     },
     // Shrinks to whatever the trailing icon buttons leave, however many there
     // are.
@@ -141,7 +136,6 @@ const useStyles = makeStyles((theme) => ({
 const Heading = (props) => {
     const {
         menuItems,
-        hide,
         selectedCount = 0,
         isAddingSelected = false,
         onAddSelectedToCart,
@@ -227,7 +221,7 @@ const Heading = (props) => {
     const cartEnabled = getAppConfig().enableCart
 
     return (
-        <div className={clsx(c.Heading, { [c.hide]: hide })}>
+        <div className={c.Heading}>
             <div>
                 <div className={c.path}>
                     <Typography className={c.pathTitle} variant="h4">
