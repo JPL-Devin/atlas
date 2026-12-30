@@ -95,6 +95,20 @@ test.describe('getSearchErrorMessage', () => {
             { expectHits: true }
         )
         expect(getSearchErrorMessage(responseErr)).toBe(SEARCH_ERROR_MESSAGES.INVALID_PATTERN)
+
+        expect(
+            getSearchErrorMessage({
+                status: 400,
+                esError: {
+                    root_cause: [
+                        {
+                            type: 'query_shard_exception',
+                            reason: 'failed to create query: expected \'"\' at position 11',
+                        },
+                    ],
+                },
+            })
+        ).toBe(SEARCH_ERROR_MESSAGES.INVALID_PATTERN)
     })
 
     test('returns query-syntax guidance for Advanced Filter and value format errors', () => {

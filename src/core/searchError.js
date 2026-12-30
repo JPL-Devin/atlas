@@ -8,7 +8,7 @@ export const DEFAULT_SEARCH_ERROR_MESSAGE =
 
 export const SEARCH_ERROR_MESSAGES = {
     INVALID_PATTERN:
-        "Your search text isn't a valid pattern. Check for unclosed brackets or parentheses, or escape special characters like [ ] ( ) with a backslash (\\).",
+        "Your search text isn't a valid pattern. Check for unclosed brackets, parentheses, or quotes, or escape special characters like [ ] ( ) with a backslash (\\).",
     QUERY_SYNTAX:
         'Your query has a syntax or value format error. Check your Advanced Filter expression, quotes, operators, or date and number values, then try again.',
     TOO_COMPLEX:
@@ -22,7 +22,7 @@ export const SEARCH_ERROR_MESSAGES = {
 }
 
 const REGEX_ERROR_PATTERNS = [
-    /expected\s+['"][\]})>]['"]\s+at\s+position/i,
+    /expected\s+['"][\]})>"]['"]\s+at\s+position/i,
     /unexpected\s+end-of-string/i,
     /invalid\s+hex\s+escape/i,
     /invalid\s+character\s+class/i,

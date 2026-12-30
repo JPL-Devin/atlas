@@ -145,7 +145,7 @@ test.describe('Search - API error handling', () => {
 
         await expect(
             page.getByText(
-                "Your search text isn't a valid pattern. Check for unclosed brackets or parentheses, or escape special characters like [ ] ( ) with a backslash (\\)."
+                "Your search text isn't a valid pattern. Check for unclosed brackets, parentheses, or quotes, or escape special characters like [ ] ( ) with a backslash (\\)."
             )
         ).toBeVisible({ timeout: 30_000 })
         await expect(page.getByRole('button', { name: /technical details/i })).toHaveCount(0)
