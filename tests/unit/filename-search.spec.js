@@ -4,7 +4,7 @@ import {
     buildWildcardPattern,
 } from '../../src/core/filenameSearch.js'
 import { getInitialActiveFilters } from '../../src/facets/FacetBuilder.js'
-import { applyBasicSearchParams, hasFilterValue } from '../../src/core/searchPresetState.js'
+import { applyBasicSearchParams } from '../../src/core/searchPresetState.js'
 import { getActiveFilterChips } from '../../src/pages/Search/Panels/ResultsPanel/subcomponents/ChippedFilters/activeFilterChips.js'
 
 test.describe('filenameSearch query building', () => {
@@ -17,7 +17,7 @@ test.describe('filenameSearch query building', () => {
         expect(buildWildcardPattern('NLF_006?')).toBe('*NLF_006?*')
     })
 
-    test('buildFilenameQueryClause emits case-insensitive wildcard by default', () => {
+    test('buildFilenameQueryClause emits case-insensitive wildcard on uri', () => {
         expect(buildFilenameQueryClause('.IMG')).toEqual({
             wildcard: {
                 uri: {
@@ -35,17 +35,6 @@ test.describe('filenameSearch query building', () => {
             },
         })
     })
-
-    test('buildFilenameQueryClause emits case-insensitive regexp when regex is true', () => {
-        expect(buildFilenameQueryClause('NLF_0065.*\\.IMG', { regex: true })).toEqual({
-            regexp: {
-                uri: {
-                    value: '.*NLF_0065.*\\.IMG.*',
-                    case_insensitive: true,
-                },
-            },
-        })
-    })
 })
 
 test.describe('Filename Search filter metadata and URL state', () => {
@@ -56,75 +45,14 @@ test.describe('Filename Search filter metadata and URL state', () => {
         expect(filters._text.display_name).toBe('Filename Search')
         expect(filters._text.facets[0].field_name).toBe('Search filenames (wildcards * ?)')
         expect(filters._text.description).toMatch(/wildcard/i)
-        expect(filters._text.description).toMatch(/regular expression/i)
     })
 
-    test('applyBasicSearchParams restores _text and _text_regex regardless of param order', () => {
+    test('applyBasicSearchParams restores _text and activeFilterChips labels it Filename Search', () => {
         const defaults = getInitialActiveFilters(emptyMapping, ['_text'])
-
-        const wildcardOnly = applyBasicSearchParams({ _text: 'NLF_0065' }, defaults, emptyMapping)
-        expect(wildcardOnly._text.facets[0].state).toEqual({ input: 'NLF_0065' })
-
-        const regexAfter = applyBasicSearchParams(
-            { _text: 'NLF_0065.*\\.IMG', _text_regex: 'true' },
-            defaults,
-            emptyMapping
-        )
-        expect(regexAfter._text.facets[0].state).toEqual({
-            input: 'NLF_0065.*\\.IMG',
-            regex: true,
-        })
-
-        const regexBefore = applyBasicSearchParams(
-            { _text_regex: 'true', _text: 'NLF_0065.*\\.IMG' },
-            defaults,
-            emptyMapping
-        )
-        expect(regexBefore._text.facets[0].state).toEqual({
-            input: 'NLF_0065.*\\.IMG',
-            regex: true,
-        })
-    })
-
-    test('hasFilterValue ignores regex flag when input is empty or false', () => {
-        const defaults = getInitialActiveFilters(emptyMapping, ['_text'])
-        const regexOnly = applyBasicSearchParams({ _text_regex: 'true' }, defaults, emptyMapping)
-        expect(hasFilterValue(regexOnly._text)).toBe(false)
-
-        const clearedWithRegex = structuredClone(defaults._text)
-        clearedWithRegex.facets[0].state = { input: false, regex: true }
-        expect(hasFilterValue(clearedWithRegex)).toBe(false)
-
-        const withInput = applyBasicSearchParams(
-            { _text: '.IMG', _text_regex: 'true' },
-            defaults,
-            emptyMapping
-        )
-        expect(hasFilterValue(withInput._text)).toBe(true)
-    })
-
-    test('getActiveFilterChips formats wildcard and regex filename chips without a stray regex chip', () => {
-        const defaults = getInitialActiveFilters(emptyMapping, ['_text'])
-
-        const wildcardFilters = applyBasicSearchParams({ _text: '.IMG' }, defaults, emptyMapping)
-        expect(getActiveFilterChips(wildcardFilters).map((chip) => chip.label)).toEqual([
-            'Filename Search: .IMG',
+        const filters = applyBasicSearchParams({ _text: 'NLF_0065*.IMG' }, defaults, emptyMapping)
+        expect(filters._text.facets[0].state).toEqual({ input: 'NLF_0065*.IMG' })
+        expect(getActiveFilterChips(filters).map((chip) => chip.label)).toEqual([
+            'Filename Search: NLF_0065*.IMG',
         ])
-
-        const regexFilters = applyBasicSearchParams(
-            { _text: 'NLF_0065.*\\.IMG', _text_regex: 'true' },
-            defaults,
-            emptyMapping
-        )
-        expect(getActiveFilterChips(regexFilters).map((chip) => chip.label)).toEqual([
-            'Filename Search (regex): NLF_0065.*\\.IMG',
-        ])
-
-        const regexOnlyFilters = applyBasicSearchParams(
-            { _text_regex: 'true' },
-            defaults,
-            emptyMapping
-        )
-        expect(getActiveFilterChips(regexOnlyFilters)).toEqual([])
     })
 })

@@ -1125,7 +1125,6 @@ export const buildSearchQuery = (state, activeFilters, { skipCheckedFilter } = {
 
                                 toAddToMust.push(
                                     buildFilenameQueryClause(facet.state.input, {
-                                        regex: Boolean(facet.state.regex),
                                         field: ES_PATHS.uri.join('.'),
                                     })
                                 )

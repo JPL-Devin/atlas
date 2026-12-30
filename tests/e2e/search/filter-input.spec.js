@@ -4,26 +4,25 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
 /**
  * Filter input flows.
  *
- * The Filename Search (_text) filter has a single text input, a compact `.*`
- * regex toggle, and inline Clear/Search buttons that switch between disabled
- * and enabled based on input length.
+ * The Filename Search (_text) filter has a single text input and inline
+ * Clear/Search buttons that switch between disabled and enabled based on
+ * input length.
  */
 
 const WILDCARD_PLACEHOLDER = 'Search filenames (wildcards * ?)'
-const REGEX_PLACEHOLDER = 'Search filenames (regex)'
 
 const EMPTY_SEARCH_RESPONSE = {
     hits: { total: { value: 0 }, hits: [] },
     aggregations: {},
 }
 
-const hasUriClause = (searchQueries, operator, expectedValue) =>
+const hasUriWildcardClause = (searchQueries, expectedValue) =>
     searchQueries.some((must) =>
         must.some((entry) =>
             (entry.bool?.should || [entry]).some(
                 (clause) =>
-                    clause[operator]?.uri?.value === expectedValue &&
-                    clause[operator]?.uri?.case_insensitive === true
+                    clause.wildcard?.uri?.value === expectedValue &&
+                    clause.wildcard?.uri?.case_insensitive === true
             )
         )
     )
@@ -35,10 +34,6 @@ test.describe('Filter input - Filename Search', () => {
 
         const input = page.getByPlaceholder(WILDCARD_PLACEHOLDER)
         await expect(input).toBeVisible()
-
-        const regexToggle = page.getByRole('button', { name: 'Use regular expression', exact: true })
-        await expect(regexToggle).toBeVisible()
-        await expect(regexToggle).toHaveAttribute('aria-pressed', 'false')
 
         const clearBtn = page.getByRole('button', { name: 'Clear', exact: true })
         const searchBtn = page.getByRole('button', { name: 'Search', exact: true })
@@ -102,7 +97,7 @@ test.describe('Filter input - Filename Search', () => {
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
 
-    test('defaults to case-insensitive wildcard query and supports toggling regex mode with URL persistence', async ({
+    test('sends a case-insensitive wildcard query on uri and persists _text in the URL', async ({
         page,
     }) => {
         const searchQueries = []
@@ -122,67 +117,14 @@ test.describe('Filter input - Filename Search', () => {
         await waitForAppReady(page)
 
         const input = page.getByPlaceholder(WILDCARD_PLACEHOLDER)
-        const regexToggle = page.getByRole('button', { name: 'Use regular expression', exact: true })
         const searchBtn = page.getByRole('button', { name: 'Search', exact: true }).first()
 
         await input.fill('NLF_0065*.IMG')
         await searchBtn.click()
 
         await expect(page).toHaveURL(/[?&]_text=NLF_0065\*\.IMG(?:&|$)/)
-        await expect(page).not.toHaveURL(/_text_regex=/)
         await expect.poll(() =>
-            hasUriClause(searchQueries, 'wildcard', '*NLF_0065*.IMG*')
-        ).toBe(true)
-
-        // Toggle regex mode on while a search is active -> immediately re-queries with regexp
-        searchQueries.length = 0
-        await regexToggle.click()
-        await expect(regexToggle).toHaveAttribute('aria-pressed', 'true')
-        await expect(page.getByPlaceholder(REGEX_PLACEHOLDER)).toBeVisible()
-        await expect(page).toHaveURL(/[?&]_text_regex=true(?:&|$)/)
-        await expect.poll(() =>
-            hasUriClause(searchQueries, 'regexp', '.*NLF_0065*.IMG.*')
-        ).toBe(true)
-
-        // Toggle regex mode back off -> drops _text_regex from URL and uses wildcard on next search
-        await regexToggle.click()
-        await expect(regexToggle).toHaveAttribute('aria-pressed', 'false')
-        await expect(page).not.toHaveURL(/_text_regex=/)
-
-        searchQueries.length = 0
-        await input.fill('NLF_0066*.IMG')
-        await searchBtn.click()
-        await expect.poll(() =>
-            hasUriClause(searchQueries, 'wildcard', '*NLF_0066*.IMG*')
-        ).toBe(true)
-    })
-
-    test('restores regex mode from _text_regex=true URL parameter', async ({ page }) => {
-        const searchQueries = []
-        await page.route(/_search/, async (route) => {
-            const body = route.request().postDataJSON?.()
-            if (body?.query?.bool?.must) {
-                searchQueries.push(body.query.bool.must)
-            }
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify(EMPTY_SEARCH_RESPONSE),
-            })
-        })
-
-        await page.goto('/search?_text=NLF_0065.*%5C.IMG&_text_regex=true', {
-            waitUntil: 'domcontentloaded',
-        })
-        await waitForAppReady(page)
-
-        const regexToggle = page.getByRole('button', { name: 'Use regular expression', exact: true })
-        await expect(regexToggle).toHaveAttribute('aria-pressed', 'true')
-        const input = page.getByPlaceholder(REGEX_PLACEHOLDER)
-        await expect(input).toHaveValue('NLF_0065.*\\.IMG')
-        await expect(page).toHaveURL(/[?&]_text_regex=true(?:&|$)/)
-        await expect.poll(() =>
-            hasUriClause(searchQueries, 'regexp', '.*NLF_0065.*\\.IMG.*')
+            hasUriWildcardClause(searchQueries, '*NLF_0065*.IMG*')
         ).toBe(true)
     })
 })

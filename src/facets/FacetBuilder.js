@@ -272,7 +272,7 @@ export const getInitialActiveFilters = (mapping, filterKeys = getAppConfig().def
             initialFilters['_text'] = {
                 display_name: 'Filename Search',
                 description:
-                    'Search product filenames and paths (case-insensitive). Wildcards (* and ?) are supported by default; toggle .* to use OpenSearch regular expressions.',
+                    'Search product filenames and paths (case-insensitive). Wildcards (* and ?) are supported.',
                 facets: [
                     {
                         field_name: 'Search filenames (wildcards * ?)',
