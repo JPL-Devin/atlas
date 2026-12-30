@@ -396,10 +396,7 @@ export default function RegexSearch() {
                                         <TypeIcon item={item} />
                                         <span><strong>{item.name}</strong><code>{item.uri}</code></span>
                                     </button>
-                                    <div className="regex-row-meta">
-                                        <span className="regex-tag">{item.directory ? 'Directory' : 'File'}</span>
-                                        <span>{itemSize(item)}</span><span className="regex-row-release">Release {item.release ?? '—'}</span>
-                                    </div>
+                                    <span className="regex-row-meta">{itemSize(item)}</span>
                                     <div className="regex-row-actions">
                                         {!item.directory && <Tooltip title="Quick download"><span><IconButton size="small"
                                             aria-label={`Quick download ${item.name}`} disabled={loading} onClick={() => download(item)}><Download fontSize="small" /></IconButton></span></Tooltip>}

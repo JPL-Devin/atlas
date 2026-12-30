@@ -215,6 +215,8 @@ test('restores deep-linked options and requests no more than the first 10,000 hi
     await expect(page.getByText(/Count is before duplicate URIs are collapsed/)).toBeVisible()
     await expect(page.getByText(/Browse up to 10,000 hits/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add all results to Cart' })).toBeEnabled()
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^collection.xml/ }) })
+    await expect(row.locator('.regex-row-meta')).toHaveText('9.8 KiB')
     await expect(page.getByRole('button', { name: 'Quick download collection.xml' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add collection.xml to Cart' })).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'URI details' })).toBeVisible()
