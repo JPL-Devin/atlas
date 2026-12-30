@@ -206,6 +206,16 @@
     border-radius: 3px;
 }
 .regex-notices:empty { display: none; }
+.regex-pending {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: var(--regex-pale);
+    border: 1px solid #d9e6fa;
+    border-radius: 3px;
+    color: var(--regex-deep);
+}
 .regex-scope {
     display: flex;
     width: fit-content;

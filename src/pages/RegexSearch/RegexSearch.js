@@ -67,6 +67,8 @@ function RegexComposer({ search, mobile, onRun, onCopy, inputRef, facetCache }) 
     const warning = validateRegexDraft(segments, remainder)
     const invalidSegment = segments ? segments.findIndex(segment => validateRegexSegment(segment)) : -1
     const canRun = !warning && Boolean(pattern.trim())
+    const unsent = canRun && (pattern !== search.pattern || caseSensitive !== search.caseSensitive ||
+        includeDirectories !== search.includeDirectories)
     const parts = useMemo(() => segments ? explainExpression(remainder)
         : explainRegex({ segments, remainder }).slice(1), [segments, remainder])
     // The same regex can split more than one way, so an unedited full regex returns to the fields it came from.
@@ -174,6 +176,9 @@ function RegexComposer({ search, mobile, onRun, onCopy, inputRef, facetCache }) 
             {warning && <><WarningAmber fontSize="small" />
                 <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
         </div>
+        {unsent && <div className="regex-pending regex-notices" role="status">
+            <InfoOutlined fontSize="small" /> Not yet searched. Results below are for the previous pattern.
+        </div>}
         {explain.element}
         <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix, directories) => {
             setDraft(parseRegexDraft(suffix))

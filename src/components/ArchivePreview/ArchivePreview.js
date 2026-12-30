@@ -912,6 +912,8 @@ const ArchivePreview = ({
                         <div className={clsx(c.sectionBody, c.card)}>
                             <ul className={c.propertiesList}>
                                 {Object.keys(preview)
+                                    // The index stores a directory's whole URI as its extension.
+                                    .filter((key) => key !== 'file_extension' || preview.fs_type !== 'directory')
                                     .sort((a, b) => a.localeCompare(b))
                                     .map((key, idx) => {
                                         const value = formatProperty(key, preview[key])

@@ -394,6 +394,22 @@ test('caps the URI cells on wide screens and stacks them two by two on mobile', 
     await expect(page.getByRole('button', { name: 'Use URI fields' })).toBeDisabled()
 })
 
+test('marks edits that the results do not reflect yet', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results([fileHit], 1) }))
+    await page.goto('/regex-search?pattern=collection.*')
+    const pending = page.getByText('Not yet searched. Results below are for the previous pattern.')
+    await expect(page.locator('.regex-list li')).toHaveCount(1)
+    await expect(pending).toBeHidden()
+    await page.getByRole('button', { name: 'Include directories' }).click()
+    await expect(pending).toBeVisible()
+    await page.getByRole('button', { name: 'Include directories' }).click()
+    await expect(pending).toBeHidden()
+    await page.getByLabel(/URI pattern/).fill('other.*')
+    await expect(pending).toBeVisible()
+    await page.getByRole('button', { name: 'Run search' }).click()
+    await expect(pending).toBeHidden()
+})
+
 test('colors special URI values and names the invalid field', async ({ page }) => {
     await page.route(/_search/, route => route.request().postDataJSON()?.aggs
         ? route.fulfill({ status: 503, json: {} })
