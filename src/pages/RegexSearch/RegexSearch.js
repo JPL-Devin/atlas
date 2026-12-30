@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import { useHref, useLocation, useNavigate } from 'react-router-dom'
@@ -11,8 +11,8 @@ import Tooltip from '@mui/material/Tooltip'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
 import AddShoppingCartOutlined from '@mui/icons-material/AddShoppingCartOutlined'
-import Check from '@mui/icons-material/Check'
 import Code from '@mui/icons-material/Code'
+import DataObject from '@mui/icons-material/DataObject'
 import Download from '@mui/icons-material/Download'
 import Folder from '@mui/icons-material/Folder'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
@@ -21,6 +21,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import Link from '@mui/icons-material/Link'
 import Search from '@mui/icons-material/Search'
 import Spellcheck from '@mui/icons-material/Spellcheck'
+import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined'
 import WarningAmber from '@mui/icons-material/WarningAmber'
 
 import ArchivePreview from '../../components/ArchivePreview/ArchivePreview'
@@ -29,8 +30,10 @@ import { recordClickHandlers } from '../../components/ContextMenu/ContextMenu'
 import { FileTypeIcon } from '../../components/ProductIcons/ProductIcons'
 import { ES_PATHS } from '../../core/constants'
 import { streamDownloadFile } from '../../core/downloaders/ZipStream'
+import { explainExpression, explainRegex } from '../../core/regexExplain'
 import {
     ATLAS_URI_PREFIX,
+    REGEX_SEGMENT_LABELS,
     REGEX_HIT_LIMIT,
     REGEX_PAGE_SIZE,
     atlasRegexPattern,
@@ -41,10 +44,11 @@ import {
     regexPatternSuffix,
     regexSearchPath,
     validateRegexDraft,
+    validateRegexSegment,
 } from '../../core/regexSearch'
 import { addToCart, queryFilexRegex } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
-import RegexComposed from './RegexComposed'
+import useRegexExplain from './RegexExplain'
 import RegexHelp from './RegexHelp'
 import RegexSegmentFields from './RegexSegmentFields'
 import './RegexSearch.css'
@@ -68,97 +72,117 @@ function PatternExamples({ onExample }) {
     </div>
 }
 
-function RegexComposer({ search, onRun, onExample, onCopy, inputRef, feedback, facetCache }) {
+function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, feedback, facetCache }) {
     const [draft, setDraft] = useState({ segments: search.segments, remainder: search.remainder })
     const { segments, remainder } = draft
     const [help, setHelp] = useState(false)
     const [caseSensitive, setCaseSensitive] = useState(search.caseSensitive)
     const [includeDirectories, setIncludeDirectories] = useState(search.includeDirectories)
+    const explain = useRegexExplain(() => setHelp(true))
     const highlights = useRef(null)
     const pattern = composeRegexSuffix(segments, remainder)
     const warning = validateRegexDraft(segments, remainder)
+    const invalidSegment = segments ? segments.findIndex(segment => validateRegexSegment(segment)) : -1
     const canRun = !warning && Boolean(pattern.trim())
-    const passedSyntaxCheck = !segments && Boolean(pattern.trim())
-    const validationText = warning ? 'Invalid pattern. ' + warning
-        : segments ? 'Exact values are escaped. Any uses .* and can match across separators.'
-            : passedSyntaxCheck ? 'Basic syntax check passed · Atlas validates on search'
-                : 'Enter a pattern to match the entire Atlas URI.'
+    const parts = useMemo(() => segments ? explainExpression(remainder)
+        : explainRegex({ segments, remainder }).slice(1), [segments, remainder])
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
+    const label = segments ? 'Path regex' : 'URI pattern'
+    const explainAt = (event, source) => {
+        const token = Array.from(highlights.current.children).find(element => {
+            const { left, right } = element.getBoundingClientRect()
+            return element.dataset.part && event.clientX >= left && event.clientX < right
+        })
+        if (token) {explain.show(parts[token.dataset.part], token, source)}
+        else if (source === 'hover') {explain.leave()}
+    }
+    const toggles = <div className="regex-toggles">
+        <Tooltip title={`Case sensitive (${caseSensitive ? 'on' : 'off'})`} arrow>
+            <IconButton type="button" size="small" aria-label="Case sensitive" aria-pressed={caseSensitive}
+                onClick={() => setCaseSensitive(current => !current)}>
+                <Spellcheck fontSize="inherit" />
+            </IconButton>
+        </Tooltip>
+        <Tooltip title={`Include directories (${includeDirectories ? 'on' : 'off'})`} arrow>
+            <IconButton type="button" size="small" aria-label="Include directories" aria-pressed={includeDirectories}
+                onClick={() => setIncludeDirectories(current => !current)}>
+                <Folder fontSize="inherit" />
+            </IconButton>
+        </Tooltip>
+    </div>
 
     return <form className="regex-panel regex-composer" onSubmit={(event) => {
         event.preventDefault()
         if (canRun) {onRun({ ...draft, pattern, caseSensitive, includeDirectories })}
     }}>
-        <div className="regex-composer-head">
-            <div className="regex-composer-title">URI pattern <span>Lucene regex</span></div>
-            <div className="regex-header-actions">
-                <Button variant="outlined" startIcon={<Link />} onClick={onCopy}>Copy search link</Button>
-                <Button variant="outlined" startIcon={<HelpOutline />} onClick={() => setHelp(true)}>Regex help</Button>
-            </div>
-        </div>
-        {segments && <RegexSegmentFields segments={segments} cache={facetCache}
-            onChange={(next) => setDraft(current => ({ ...current, segments: next }))} />}
-        <div className="regex-editor-head">
-            <label htmlFor="regex-pattern">{segments ? 'Remaining path regex' : 'URI pattern (custom)'}</label>
-            <Button size="small" onClick={() => {
-                if (segments) {setDraft({ segments: null, remainder: pattern })}
-                else {
-                    const parsed = parseRegexDraft(remainder)
-                    setDraft(parsed.segments ? parsed : { segments: newRegexSegments(), remainder })
-                }
-            }}>{segments ? 'Edit full regex' : 'Use URI fields'}</Button>
-        </div>
-        <div className={`regex-editor${warning ? ' regex-editor-invalid' : ''}`}>
-            <Code fontSize="small" />
-            {!segments && <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
-            <div className="regex-editor-input">
-                <div ref={highlights} className="regex-highlight" aria-hidden="true">
-                    {remainder.split(/(\\.|\[[^\]]*\]|[.*+?{}()|<>~&@]+)/g).map((token, index) =>
-                        index % 2 ? <mark key={index}>{token}</mark> : token)}
+        <div className="regex-bar">
+            <div className={`regex-box${segments ? '' : ' regex-box-full'}${warning ? ' regex-box-invalid' : ''}`}>
+                <Code fontSize="small" />
+                {segments ? <RegexSegmentFields segments={segments} cache={facetCache} explain={explain}
+                    onChange={(next) => setDraft(current => ({ ...current, segments: next }))} />
+                    : <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>}
+                <div className={`regex-cell regex-cell-path${warning && invalidSegment < 0 ? ' regex-cell-invalid' : ''}`}>
+                    <label htmlFor="regex-pattern">{label}</label>
+                    <div className="regex-editor-input">
+                        <div ref={highlights} className="regex-highlight" aria-hidden="true">
+                            {parts.map((part, index) => part.label
+                                ? <span key={index} data-part={index} className={`regex-explain-token regex-explain-${part.kind}`}>{part.text}</span>
+                                : <span key={index}>{part.text}</span>)}
+                        </div>
+                        <input ref={inputRef} id="regex-pattern" value={remainder} autoComplete="off" spellCheck={false}
+                            placeholder={segments ? 'e.g. /browse/.*[.]xml' : 'e.g. .*[.]IMG'}
+                            aria-label={segments ? 'Remaining path regex' : 'URI pattern (custom)'}
+                            aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
+                            onChange={(event) => {
+                                const value = event.target.value
+                                const suffix = regexPatternSuffix(value)
+                                explain.close()
+                                if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
+                                else {setDraft(current => ({ ...current, remainder: suffix }))}
+                            }}
+                            onMouseMove={event => explainAt(event, 'hover')} onMouseLeave={explain.leave}
+                            onPointerUp={event => { if (event.pointerType !== 'mouse') {explainAt(event, 'tap')} }}
+                            onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
+                        />
+                    </div>
                 </div>
-                <input ref={inputRef} id="regex-pattern" value={remainder} autoComplete="off" spellCheck={false}
-                    placeholder={segments ? 'e.g. /browse/.*[.]xml' : 'e.g. .*[.]IMG'}
-                    aria-invalid={Boolean(warning)} aria-describedby="regex-prefix regex-validation"
-                    onChange={(event) => {
-                        const value = event.target.value
-                        const suffix = regexPatternSuffix(value)
-                        if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
-                        else {setDraft(current => ({ ...current, remainder: suffix }))}
-                    }}
-                    onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
-                />
+                {!mobile && toggles}
             </div>
-            <div className="regex-toggles">
-                <Tooltip title={`Case sensitive (${caseSensitive ? 'on' : 'off'})`} arrow>
-                    <IconButton type="button" size="small" aria-label="Case sensitive" aria-pressed={caseSensitive}
-                        onClick={() => setCaseSensitive(current => !current)}>
-                        <Spellcheck fontSize="inherit" />
-                    </IconButton>
-                </Tooltip>
-                <Tooltip title={`Include directories (${includeDirectories ? 'on' : 'off'})`} arrow>
-                    <IconButton type="button" size="small" aria-label="Include directories" aria-pressed={includeDirectories}
-                        onClick={() => setIncludeDirectories(current => !current)}>
-                        <Folder fontSize="inherit" />
-                    </IconButton>
-                </Tooltip>
-            </div>
-        </div>
-        <div className="regex-submit-row">
-            <RegexComposed segments={segments} remainder={remainder} onHelp={() => setHelp(true)} />
-            <div id="regex-validation" className={`regex-submit-message ${warning ? 'regex-warning' : 'regex-validation'}`} aria-live="polite">
-                {warning ? <WarningAmber fontSize="small" /> : passedSyntaxCheck && <Check fontSize="small" />}
-                <span className="regex-submit-message-text" title={validationText}>
-                    {warning ? <><strong>Invalid pattern.</strong> {warning}</> : validationText}
-                </span>
-            </div>
+            {mobile && toggles}
             <Button className="regex-run" type="submit" variant="contained" disableElevation aria-label="Run search"
-                startIcon={<Search />} disabled={!canRun}>Search</Button>
+                endIcon={<Search />} disabled={!canRun}>Search</Button>
+            <div className="regex-bar-actions">
+                <Tooltip title={segments ? 'Edit full regex' : 'Use URI fields'} arrow>
+                    <IconButton type="button" size="small" aria-label={segments ? 'Edit full regex' : 'Use URI fields'}
+                        onClick={() => {
+                            explain.close()
+                            if (segments) {setDraft({ segments: null, remainder: pattern })}
+                            else {
+                                const parsed = parseRegexDraft(remainder)
+                                setDraft(parsed.segments ? parsed : { segments: newRegexSegments(), remainder })
+                            }
+                        }}>{segments ? <DataObject fontSize="small" /> : <ViewColumnOutlined fontSize="small" />}</IconButton>
+                </Tooltip>
+                <Tooltip title="Copy search link" arrow>
+                    <IconButton type="button" size="small" aria-label="Copy search link" onClick={onCopy}><Link fontSize="small" /></IconButton>
+                </Tooltip>
+                <Tooltip title="Regex help" arrow>
+                    <IconButton type="button" size="small" aria-label="Regex help" onClick={() => setHelp(true)}><HelpOutline fontSize="small" /></IconButton>
+                </Tooltip>
+            </div>
         </div>
         {(search.scope || search.fromCart) && <div className="regex-scope">
             <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>
             {search.scope && <code title="Starting location. The pattern determines what matches.">{search.scope}</code>}
         </div>}
-        <div className="regex-header-status" role="status">{feedback}</div>
+        <div className="regex-notices">
+            <div id="regex-validation" className="regex-warning" aria-live="polite">
+                {warning && <><WarningAmber fontSize="small" />
+                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 && REGEX_SEGMENT_LABELS[invalidSegment] + ': '}{warning}</span></>}
+            </div>
+            <div className="regex-header-status" role="status">{feedback}</div>
+        </div>
+        {explain.element}
         <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix) => {
             setDraft(parseRegexDraft(suffix))
             setHelp(false)
@@ -234,6 +258,12 @@ export default function RegexSearch() {
     const [addingAll, setAddingAll] = useState(false)
     const theme = useTheme()
     const mobile = useMediaQuery(theme.breakpoints.down('md'))
+
+    useEffect(() => {
+        if (!feedback || feedback.endsWith('…')) {return}
+        const timer = setTimeout(() => setFeedback(''), 6000)
+        return () => clearTimeout(timer)
+    }, [feedback])
     const href = useHref(regexSearchPath(search))
 
     const { pattern, caseSensitive, includeDirectories, page, scope } = search
@@ -355,7 +385,7 @@ export default function RegexSearch() {
         item={selected} mobile={mobile} onClose={close} onAdd={add} onDownload={download} resizeHandle={resizeHandle} />
 
     return <div className={mobile ? 'regex-page regex-page-mobile' : 'regex-page'}>
-        <RegexComposer key={composerKey} search={search} inputRef={inputRef} feedback={feedback} facetCache={facetCache}
+        <RegexComposer key={composerKey} search={search} mobile={mobile} inputRef={inputRef} feedback={feedback} facetCache={facetCache}
             onRun={run} onCopy={copy} onExample={useExample} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
@@ -431,7 +461,7 @@ export default function RegexSearch() {
 
 PatternExamples.propTypes = { onExample: PropTypes.func.isRequired }
 RegexComposer.propTypes = {
-    search: PropTypes.object.isRequired, onRun: PropTypes.func.isRequired, onExample: PropTypes.func.isRequired,
+    search: PropTypes.object.isRequired, mobile: PropTypes.bool.isRequired, onRun: PropTypes.func.isRequired, onExample: PropTypes.func.isRequired,
     onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
     facetCache: PropTypes.instanceOf(Map).isRequired,
 }

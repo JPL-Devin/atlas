@@ -3,13 +3,13 @@ import PropTypes from 'prop-types'
 import axios from 'axios'
 import Autocomplete from '@mui/material/Autocomplete'
 import CircularProgress from '@mui/material/CircularProgress'
-import TextField from '@mui/material/TextField'
+import Paper from '@mui/material/Paper'
 
 import { domain, endpoints, ES_PATHS } from '../../core/constants'
-import { ATLAS_URI_PREFIX, validateRegexSegment } from '../../core/regexSearch'
+import { explainSegment } from '../../core/regexExplain'
+import { ATLAS_URI_PREFIX, REGEX_SEGMENT_LABELS as labels, validateRegexSegment } from '../../core/regexSearch'
 import { getHeader } from '../../core/utils'
 
-const labels = ['Standard', 'Mission', 'Spacecraft', 'Bundle / volume']
 const { archive } = ES_PATHS
 const fields = [archive.pds_standard, archive.mission, archive.spacecraft].map(path => path.join('.'))
 const bundle = archive.bundle_id.join('.')
@@ -32,6 +32,15 @@ function renderSegmentOption({ key, className, ...props }, option) {
         {option.mode === 'any' ? <>Any <code>(.*)</code></> : labelFor(option)}
     </li>
 }
+
+function SuggestionPaper({ note, children, ...props }) {
+    // Keeps focus in the input so reading the note does not close the list.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    return <Paper {...props}><div className="regex-cell-note" onMouseDown={event => event.preventDefault()}>{note}</div>
+        {children}</Paper>
+}
+
+SuggestionPaper.propTypes = { note: PropTypes.node, children: PropTypes.node }
 
 function facetQuery(segments, index, filter) {
     const parents = segments.slice(0, index).flatMap((segment, i) => {
@@ -57,7 +66,7 @@ function facetQuery(segments, index, filter) {
     }
 }
 
-export default function RegexSegmentFields({ segments, onChange, cache }) {
+export default function RegexSegmentFields({ segments, onChange, cache, explain }) {
     const [menu, setMenu] = useState(null)
     const [response, setResponse] = useState(null)
     const index = menu?.index
@@ -108,16 +117,13 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
         onChange(next)
     }
 
-    return <div className="regex-segment-fields">
+    return <>
         <span className="regex-prefix" id="regex-prefix">{ATLAS_URI_PREFIX}</span>
         {segments.map((segment, i) => {
             const open = index === i
             const editingRegex = segment.mode === 'custom'
             const mode = segment.mode === 'exact' && !segment.value.trim() ? 'empty' : segment.mode
-            const warning = editingRegex && validateRegexSegment(segment)
-            const helper = editingRegex
-                ? warning ? 'Custom regex: ' + warning : 'Custom regex · Alternatives are grouped.'
-                : open && result?.error ? 'Suggestions unavailable. Use Custom regex… to type a value.' : null
+            const part = explainSegment(segment, i)
             const values = i === 0 ? ['pds3', 'pds4', ...(open ? result?.values ?? [] : [])]
                 : open ? result?.values ?? [] : []
             const matches = open ? values.filter(value => value.toLowerCase().includes((menu.filter ?? '').trim().toLowerCase())) : values
@@ -126,21 +132,28 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
             if (segment.mode === 'exact' && !options.some(option => option.value === segment.value)) {
                 options.push(segment)
             }
-            return <Autocomplete key={labels[i]} size="small" disableClearable selectOnFocus={!editingRegex}
-                className={`regex-segment-mode-${mode}`}
+            const note = <><strong>{part.label}</strong> {part.description}
+                {open && result?.error && <em role="alert">Suggestions unavailable. Use Custom regex… to type a value.</em>}</>
+            return <Autocomplete key={labels[i]} disableClearable selectOnFocus={!editingRegex}
+                className={`regex-cell regex-cell-${mode}${validateRegexSegment(segment) ? ' regex-cell-invalid' : ''}`}
                 handleHomeEndKeys={!editingRegex}
                 value={segment} options={options} open={open} filterOptions={items => items}
                 inputValue={editingRegex ? segment.value : (open && menu.filter != null ? menu.filter : labelFor(segment))}
                 getOptionLabel={labelFor} isOptionEqualToValue={(a, b) => a.mode === b.mode &&
                     (a.mode !== 'exact' || a.value === b.value)}
+                PaperComponent={SuggestionPaper} componentsProps={{ paper: { note }, popper: { className: 'regex-cell-popper', placement: 'bottom-start' } }}
+                onMouseEnter={event => { if (!open) {explain.show(part, event.currentTarget, 'hover')} }}
+                onMouseLeave={explain.leave}
                 onOpen={(event) => {
                     if (editingRegex && event.type === 'change') {return}
+                    explain.close()
                     setResponse(null)
                     setMenu(current => current?.index === i ? current : { index: i, filter: null })
                 }}
                 onClose={() => setMenu(current => current?.index === i ? null : current)}
                 onInputChange={(_, value, reason) => {
                     if (reason === 'input') {
+                        explain.close()
                         if (editingRegex) {
                             setMenu(current => current?.index === i ? null : current)
                             update(i, { ...segment, value }, true)
@@ -158,24 +171,21 @@ export default function RegexSegmentFields({ segments, onChange, cache }) {
                     }
                 }}
                 renderOption={renderSegmentOption}
-                renderInput={params => <TextField {...params} label={labels[i]}
-                    error={Boolean(warning)}
-                    placeholder={editingRegex ? 'Enter a regex' : undefined}
-                    helperText={helper || ' '}
-                    FormHelperTextProps={helper ? { title: helper, 'aria-live': 'polite' } :
-                        { className: 'regex-segment-helper-placeholder', 'aria-hidden': true }}
-                    inputProps={{ ...params.inputProps, spellCheck: false }}
-                    InputProps={{ ...params.InputProps, endAdornment: <>
-                        {open && loading && <CircularProgress size={16} aria-label={'Loading ' + labels[i] + ' suggestions'} />}
-                        {params.InputProps.endAdornment}
-                    </> }} />}
+                renderInput={params => <div ref={params.InputProps.ref} className="regex-cell-field">
+                    <label {...params.InputLabelProps}>{labels[i]}</label>
+                    <input {...params.inputProps} spellCheck={false}
+                        aria-invalid={Boolean(validateRegexSegment(segment))}
+                        placeholder={editingRegex ? 'Enter a regex' : undefined} />
+                    {open && loading && <CircularProgress size={14} aria-label={'Loading ' + labels[i] + ' suggestions'} />}
+                </div>}
             />
         })}
-    </div>
+    </>
 }
 
 RegexSegmentFields.propTypes = {
     segments: PropTypes.array.isRequired,
     onChange: PropTypes.func.isRequired,
     cache: PropTypes.instanceOf(Map).isRequired,
+    explain: PropTypes.object.isRequired,
 }

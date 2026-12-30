@@ -37,7 +37,7 @@ test.describe('Per-route smoke', () => {
             const response = await page.goto(path, { waitUntil: 'domcontentloaded' })
             if (path === '/regex-search') {
                 expect(response.ok()).toBe(true)
-                await expect(page.getByLabel(/URI pattern/)).toBeVisible()
+                await expect(page.getByLabel('Remaining path regex')).toBeVisible()
             }
             await waitForAppReady(page)
 

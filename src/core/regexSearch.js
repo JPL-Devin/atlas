@@ -4,6 +4,7 @@ export const REGEX_PAGE_SIZE = 200
 export const REGEX_HIT_LIMIT = 10000
 export const ATLAS_URI_PREFIX = 'atlas:'
 export const REGEX_SEGMENTS = ['standard', 'mission', 'spacecraft', 'container']
+export const REGEX_SEGMENT_LABELS = ['Standard', 'Mission', 'Spacecraft', 'Bundle / volume']
 
 const reserved = /[\\.?+*|{}[\]()"#@&<>~]/g
 const exactSegment = String.raw`(?:\\[\\.?+*|{}\[\]()"#@&<>~]|[^\\/:.?+*|{}\[\]()"#@&<>~])+`

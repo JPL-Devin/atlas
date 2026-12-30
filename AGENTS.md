@@ -161,7 +161,7 @@ but not a hard rule.
 | NavigationDrawer close | `button` | `"close navigation"` — the drawer's full-width top row, with its icon where the Topbar `"navigation"` trigger is. |
 | FiltersPanel heading actions | `button` | `"reset filters"` — icon-only, tooltip `Reset Filters`, sits right of the panel title and dispatches `resetFilters()`; `"close filters"` (mobile sheet only). There is no Filters toggle in the results heading: the sidebar is always shown on desktop, and phones reach it via `"filters view"` in the bottom bar. |
 | FileX (`/archive-explorer`) heading | `button` | `"Reset path"` (clears the column path and URL) |
-| Regex Search URI fields | `combobox` | `"Standard"`, `"Mission"`, `"Spacecraft"`, `"Bundle / volume"`; suggestions are lazy `size: 0` terms requests. The editor is `"Remaining path regex"` with fields or `"URI pattern (custom)"` in full regex mode. |
+| Regex Search URI fields | `combobox` | `"Standard"`, `"Mission"`, `"Spacecraft"`, `"Bundle / volume"`; suggestions are lazy `size: 0` terms requests. The editor is `"Remaining path regex"` with fields or `"URI pattern (custom)"` in full regex mode. Explanations are `dialog`s named by part (e.g. `"Mission · Exact"`), opened by hovering a URI field or a `.regex-highlight [data-part]` token (move the mouse over the token's box; the input sits on top of it). |
 | Results heading add-to-cart | `button` | `"add all query results to cart"` / `"add selected results to cart"` — desktop only; below `md` these live in the heading's `"menu"` overflow. Never click either. |
 
 The old left icon rail (`src/components/Toolbar/*`) was deleted along with

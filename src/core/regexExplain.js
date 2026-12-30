@@ -1,6 +1,7 @@
-import { ATLAS_URI_PREFIX, composeRegexSegment, composeRegexSuffix, parseRegexDraft } from './regexSearch'
+import {
+    ATLAS_URI_PREFIX, REGEX_SEGMENT_LABELS, composeRegexSegment, composeRegexSuffix, parseRegexDraft,
+} from './regexSearch'
 
-const URI_LABELS = ['Standard', 'Mission', 'Spacecraft', 'Bundle / volume']
 const META = /[.?+*|{}[\]()"#@&<>~^$\\]/
 const CLASS = /^\[\^?(?:[a-z0-9]-[a-z0-9]|[a-z0-9_. /])+\]/i
 const REPEAT = /^\{(\d+)(?:(,)(\d*))?\}/
@@ -15,9 +16,13 @@ function fallback(text) {
         'This expression uses syntax that cannot be explained reliably here. See Regex help for its matching rules.')
 }
 
-function uriSection(segment, index) {
+export function explainSegment(segment, index) {
     const text = composeRegexSegment(segment)
-    const label = URI_LABELS[index]
+    const label = REGEX_SEGMENT_LABELS[index]
+    if (segment.mode === 'omit') {
+        return section(text, 'uri', label + ' · Skipped',
+            'Adds nothing for this field, so the path regex follows :/ directly.')
+    }
     if (segment.mode === 'any') {
         return section(text, 'uri', label + ' · Any',
             'Matches zero or more characters. This wildcard can also cross URI separators.', 'mars_2020')
@@ -44,7 +49,7 @@ function repetition(text, repeat) {
         !comma ? 'a{2} → aa' : max ? 'a{2,3} → aa or aaa' : 'a{2,} → two or more a characters')
 }
 
-function explainExpression(expression) {
+export function explainExpression(expression) {
     const sections = []
     const stack = [{ atom: false, repeat: false }]
     for (let i = 0; i < expression.length;) {
@@ -138,7 +143,7 @@ export function explainRegex({ segments, remainder }) {
     const sections = [prefix]
     segments.forEach((segment, index) => {
         if (index > 0) {sections.push({ text: index === 3 ? ':/' : ':' })}
-        if (segment.mode !== 'omit') {sections.push(uriSection(segment, index))}
+        if (segment.mode !== 'omit') {sections.push(explainSegment(segment, index))}
     })
     return [...sections, ...explainExpression(remainder)]
 }

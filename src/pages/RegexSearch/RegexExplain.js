@@ -1,0 +1,84 @@
+import React, { useEffect, useId, useRef, useState } from 'react'
+import Popper from '@mui/material/Popper'
+
+const modifiers = [
+    { name: 'offset', options: { offset: [0, 8] } },
+    { name: 'preventOverflow', options: { padding: 12, rootBoundary: 'viewport' } },
+    { name: 'arrow', options: { padding: 8 } },
+]
+
+const surface = theme => ({
+    backgroundColor: theme.palette.swatches.grey.grey0,
+    color: theme.palette.text.primary,
+    border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.16)',
+    fontFamily: theme.typography.fontFamily,
+})
+
+// Explanation popup shared by the URI cells and the regex tokens. `source` is
+// 'hover' (closes when the pointer leaves) or 'tap' (closes on an outside tap).
+export default function useRegexExplain(onHelp) {
+    const [active, setActive] = useState(null)
+    const id = useId()
+    const popup = useRef(null)
+    const closeTimer = useRef()
+    const dismissed = useRef(null)
+
+    const cancelClose = () => window.clearTimeout(closeTimer.current)
+    const close = () => {
+        cancelClose()
+        setActive(null)
+    }
+    const show = (part, anchor, source) => {
+        cancelClose()
+        if (source === 'tap' && dismissed.current === anchor) {return}
+        setActive(current => current?.anchor === anchor && current.part.text === part.text
+            ? current : { part, anchor, source })
+    }
+    const leave = () => {
+        cancelClose()
+        closeTimer.current = window.setTimeout(() => {
+            setActive(current => current?.source === 'hover' ? null : current)
+        }, 180)
+    }
+
+    useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+
+    useEffect(() => {
+        if (!active) {return}
+        const onEscape = event => {
+            if (event.key === 'Escape') {setActive(null)}
+        }
+        const onPointerDown = event => {
+            if (popup.current?.contains(event.target)) {return}
+            // Lets a second tap on the same token dismiss instead of reopening.
+            dismissed.current = active.source === 'tap' ? active.anchor : null
+            window.setTimeout(() => { dismissed.current = null }, 500)
+            setActive(null)
+        }
+        document.addEventListener('keydown', onEscape)
+        document.addEventListener('pointerdown', onPointerDown)
+        return () => {
+            document.removeEventListener('keydown', onEscape)
+            document.removeEventListener('pointerdown', onPointerDown)
+        }
+    }, [active])
+
+    const element = active && active.anchor.isConnected && <Popper open anchorEl={active.anchor} placement="bottom-start"
+        modifiers={modifiers} id={id} role="dialog" aria-label={active.part.label} className="regex-explain-popup"
+        onPointerEnter={cancelClose} onPointerLeave={leave} sx={surface}>
+        <div ref={popup}>
+            <span data-popper-arrow className="regex-explain-arrow" aria-hidden="true" />
+            <div className="regex-explain-heading"><code>{active.part.text}</code> <span>{active.part.label}</span></div>
+            <p>{active.part.description}</p>
+            {active.part.example && <p>Example: <code>{active.part.example}</code></p>}
+            <footer><a href="#regex-help-title" onClick={event => {
+                event.preventDefault()
+                close()
+                onHelp()
+            }}>See in Regex help →</a></footer>
+        </div>
+    </Popper>
+
+    return { show, leave, close, element }
+}
