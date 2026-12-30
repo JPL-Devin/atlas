@@ -144,6 +144,113 @@ function mockArchiveSearch(page, missionBuckets = [{ key: 'cassini', doc_count: 
     })
 }
 
+function mockSingleItemDirectoryAutoOpen(page) {
+    let directoryRequestCount = 0
+    const volumeUri = 'atlas:pds3:cassini:iss:/coiss_2001/'
+    const directoryHit = (name, parentUri, fsType = 'directory') => ({
+        _source: {
+            uri: `${parentUri}${parentUri.endsWith('/') ? '' : '/'}${name}`,
+            archive: {
+                uri: `${parentUri}${parentUri.endsWith('/') ? '' : '/'}${name}`,
+                name,
+                parent_uri: parentUri,
+                fs_type: fsType,
+                is_directory: fsType === 'directory',
+                ...(fsType === 'file' ? { size: 1024 } : {}),
+            },
+        },
+    })
+    const directoryResponses = [
+        [
+            directoryHit('folder-a', volumeUri),
+            directoryHit('folder-b', volumeUri),
+            directoryHit('folder-c', volumeUri),
+        ],
+        [directoryHit('only-child', `${volumeUri}folder-a`)],
+        [
+            directoryHit(
+                'grandchild-a.txt',
+                `${volumeUri}folder-a/only-child`,
+                'file'
+            ),
+            directoryHit(
+                'grandchild-b.txt',
+                `${volumeUri}folder-a/only-child`,
+                'file'
+            ),
+        ],
+    ]
+
+    return page.route(/_search/, async (route) => {
+        const postData = route.request().postData() || '{}'
+        let body = {}
+        try {
+            body = JSON.parse(postData)
+        } catch {
+            body = {}
+        }
+
+        const aggKeys = body.aggs ? Object.keys(body.aggs) : []
+
+        if (body.size > 1) {
+            const hits =
+                directoryResponses[
+                    Math.min(directoryRequestCount, directoryResponses.length - 1)
+                ]
+            directoryRequestCount += 1
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ hits: { total: { value: hits.length }, hits } }),
+            })
+        }
+
+        if (aggKeys.includes('1') || aggKeys.includes('1_a')) {
+            const volumeNames = ['coiss_2001', 'coiss_2002']
+            return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    hits: {
+                        total: { value: volumeNames.length },
+                        hits: volumeNames.map((name) => ({
+                            _source: {
+                                uri: `atlas:pds3:cassini:iss:${name}`,
+                                archive: {
+                                    mission: 'cassini',
+                                    instrument: 'iss',
+                                    bundle_id: name,
+                                },
+                            },
+                        })),
+                    },
+                    aggregations: {
+                        1: {
+                            buckets: volumeNames.map((key) => ({ key, doc_count: 1 })),
+                        },
+                    },
+                }),
+            })
+        }
+
+        return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                hits: { total: { value: 2 }, hits: [] },
+                aggregations: {
+                    0: {
+                        buckets: [
+                            { key: 'cassini', doc_count: 100 },
+                            { key: 'voyager', doc_count: 45 },
+                        ],
+                    },
+                },
+            }),
+        })
+    })
+}
+
 function checkboxIconBounds(checkbox) {
     return checkbox.evaluate((input) => {
         const bounds = input.parentElement?.querySelector('svg')?.getBoundingClientRect()
@@ -247,6 +354,35 @@ test.describe('Archive Explorer Group Select (Option C)', () => {
         await expect(addSelectedBtn).toBeDisabled()
 
         expect(filterCriticalJsErrors(jsErrors)).toHaveLength(0)
+    })
+
+    test('keeps the parent Shift-click range when a single-item child column auto-opens', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1366, height: 768 })
+        await mockSingleItemDirectoryAutoOpen(page)
+        await navigateToArchiveExplorer(page)
+
+        await page.getByText('Cassini', { exact: true }).click()
+        await page.getByText('coiss_2001', { exact: true }).click()
+        await page.getByText('folder-a', { exact: true }).click()
+        await expect(
+            page.getByRole('checkbox', { name: 'select only-child', exact: true })
+        ).toBeVisible()
+        await expect(
+            page.getByRole('checkbox', { name: 'select grandchild-a.txt', exact: true })
+        ).toBeVisible()
+        await expect(
+            page.getByRole('checkbox', { name: 'select grandchild-b.txt', exact: true })
+        ).toBeVisible()
+
+        await page.getByText('folder-c', { exact: true }).click({ modifiers: ['Shift'] })
+
+        for (const name of ['folder-a', 'folder-b', 'folder-c']) {
+            await expect(
+                page.getByRole('checkbox', { name: `select ${name}`, exact: true })
+            ).toBeChecked()
+        }
     })
 
     test('aligns header checkbox icons and keeps selection buttons compact', async ({ page }) => {

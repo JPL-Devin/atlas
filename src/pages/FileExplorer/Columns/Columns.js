@@ -1533,7 +1533,10 @@ const Column = (props) => {
                                                           )
                                                           return
                                                       }
-                                                      if (setSelection) {
+                                                      if (
+                                                          setSelection &&
+                                                          e.nativeEvent?.isTrusted !== false
+                                                      ) {
                                                           setSelection((prev) =>
                                                               setSelectionAnchor(
                                                                   prev,
@@ -1775,7 +1778,7 @@ const Column = (props) => {
                                                       )
                                                       return
                                                   }
-                                                  if (setSelection) {
+                                                  if (setSelection && e.nativeEvent?.isTrusted !== false) {
                                                       setSelection((prev) =>
                                                           setSelectionAnchor(
                                                               prev,
