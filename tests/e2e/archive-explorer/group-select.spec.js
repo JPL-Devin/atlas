@@ -4,7 +4,16 @@ import {
     filterCriticalJsErrors,
 } from '../../helpers/atlas-helpers.js'
 
-function mockArchiveSearch(page) {
+function mockArchiveSearch(page, missionBuckets = [{ key: 'cassini', doc_count: 100 }]) {
+    const volumeNames = [
+        'coiss_2001',
+        'coiss_2002',
+        'coiss_2003',
+        'coiss_2001_long_bundle_name_example',
+        'coiss_2002_another_long_bundle_name_example',
+        'coiss_2003_long_volume_name_example',
+    ]
+
     return page.route(/_search/, async (route) => {
         const postData = route.request().postData() || '{}'
         let body = {}
@@ -109,11 +118,10 @@ function mockArchiveSearch(page) {
                     },
                     aggregations: {
                         1: {
-                            buckets: [
-                                { key: 'coiss_2001', doc_count: 42 },
-                                { key: 'coiss_2002', doc_count: 18 },
-                                { key: 'coiss_2003', doc_count: 12 },
-                            ],
+                            buckets: Array.from({ length: 70 }, (_, index) => ({
+                                key: volumeNames[index] || `coiss_200${index}_volume`,
+                                doc_count: 12,
+                            })),
                         },
                     },
                 }),
@@ -128,7 +136,7 @@ function mockArchiveSearch(page) {
                 hits: { total: { value: 2 }, hits: [] },
                 aggregations: {
                     0: {
-                        buckets: [{ key: 'cassini', doc_count: 100 }],
+                        buckets: missionBuckets,
                     },
                 },
             }),
@@ -137,6 +145,23 @@ function mockArchiveSearch(page) {
 }
 
 test.describe('Archive Explorer Group Select (Option C)', () => {
+    test('shows the mission intro status message', async ({ page }) => {
+        await mockArchiveSearch(page, [
+            { key: 'cassini', doc_count: 100 },
+            { key: 'voyager', doc_count: 45 },
+        ])
+        await navigateToArchiveExplorer(page)
+
+        const intro = page.locator('.ArchiveExplorerIntro')
+        await expect(intro).toBeVisible()
+        await expect(intro).toHaveAttribute('role', 'status')
+        await expect(intro).toHaveClass(/ArchiveExplorerIntro/)
+        await expect(intro).toContainText('Choose a mission')
+        await expect(intro).toContainText(
+            'Pick a mission on the left to browse its bundles, volumes, and files.'
+        )
+    })
+
     test('supports checkboxes, Shift-click ranges, single-column selection, Select All, and Option C topbar actions', async ({
         page,
     }) => {
@@ -157,7 +182,10 @@ test.describe('Archive Explorer Group Select (Option C)', () => {
         await expect(page.getByText('coiss_2001', { exact: true })).toBeVisible()
 
         // 1. Select a bundle via its left-aligned checkbox
-        const bundleCheckbox = page.getByRole('checkbox', { name: 'Select coiss_2001' })
+        const bundleCheckbox = page.getByRole('checkbox', {
+            name: 'select coiss_2001',
+            exact: true,
+        })
         await expect(bundleCheckbox).toBeVisible()
         await bundleCheckbox.click()
 
@@ -213,4 +241,84 @@ test.describe('Archive Explorer Group Select (Option C)', () => {
 
         expect(filterCriticalJsErrors(jsErrors)).toHaveLength(0)
     })
+
+    for (const viewport of [
+        { width: 1280, height: 720 },
+        { width: 1366, height: 768 },
+        { width: 1440, height: 900 },
+        { width: 1536, height: 864 },
+        { width: 1920, height: 1080 },
+    ]) {
+        test(`keeps the volume scrollbar dimensions stable at ${viewport.width}x${viewport.height}`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(viewport)
+            await mockArchiveSearch(page)
+            await navigateToArchiveExplorer(page)
+            await page.getByText('Cassini', { exact: true }).click()
+
+            const grid = page.locator('.ReactVirtualized__Grid').first()
+            await expect(grid).toBeVisible()
+            await page.waitForTimeout(500)
+
+            const measurements = await page.evaluate(async () => {
+                const grid = document.querySelector('.ReactVirtualized__Grid')
+                const body = grid?.closest('ul')?.parentElement
+                const snapshots = []
+                const start = performance.now()
+
+                while (performance.now() - start < 1000) {
+                    await new Promise(requestAnimationFrame)
+                    snapshots.push({
+                        grid: [
+                            grid.clientWidth,
+                            grid.clientHeight,
+                            grid.scrollWidth,
+                            grid.scrollHeight,
+                        ],
+                        body: [
+                            body.clientWidth,
+                            body.clientHeight,
+                            body.scrollWidth,
+                            body.scrollHeight,
+                        ],
+                        autoSizerHeight: grid.clientHeight,
+                    })
+                }
+
+                const countChanges = (key) =>
+                    snapshots
+                        .slice(1)
+                        .filter((snapshot, index) =>
+                            snapshot[key].some(
+                                (value, itemIndex) => value !== snapshots[index][key][itemIndex]
+                            )
+                        ).length
+
+                const styles = getComputedStyle(body)
+                return {
+                    gridChanges: countChanges('grid'),
+                    bodyChanges: countChanges('body'),
+                    autoSizerHeightChanges: snapshots
+                        .slice(1)
+                        .filter(
+                            (snapshot, index) =>
+                                snapshot.autoSizerHeight !== snapshots[index].autoSizerHeight
+                        ).length,
+                    first: snapshots[0],
+                    last: snapshots[snapshots.length - 1],
+                    samples: snapshots.length,
+                    bodyOverflow: [styles.overflowX, styles.overflowY],
+                    autoSizerHeight: grid.clientHeight,
+                }
+            })
+
+            console.log(`${viewport.width}x${viewport.height} scrollbar measurements`, measurements)
+            expect(measurements.gridChanges).toBe(0)
+            expect(measurements.bodyChanges).toBe(0)
+            expect(measurements.autoSizerHeightChanges).toBe(0)
+            expect(measurements.bodyOverflow).toEqual(['hidden', 'hidden'])
+            expect(measurements.last.grid[2]).toBeLessThanOrEqual(measurements.last.grid[0])
+        })
+    }
 })

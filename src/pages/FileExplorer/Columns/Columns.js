@@ -69,6 +69,7 @@ import GetAppIcon from '@mui/icons-material/GetApp'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
+import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 
 import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
@@ -105,26 +106,46 @@ const useStyles = makeStyles((theme) => ({
         overflow: 'hidden',
     },
     introMessage: {
-        'position': 'relative',
-        'width': '280px',
-        'lineHeight': '20px',
-        'fontSize': '16px',
-        'color': theme.palette.text.main,
-        'background': theme.palette.swatches.yellow.yellow700,
-        'margin': theme.spacing(4),
-        'padding': theme.spacing(4),
-        'boxShadow': '0px 2px 4px 0px rgba(0, 0, 0, 0.2)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        maxWidth: '320px',
+        boxSizing: 'border-box',
+        margin: theme.spacing(4),
+        padding: '16px 20px',
+        background: theme.palette.swatches.grey.grey0 || '#fff',
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderLeft: `3px solid ${theme.palette.accent.main}`,
+        borderRadius: '6px',
+        boxShadow: '0px 1px 3px rgba(0,0,0,0.08)',
+        position: 'relative',
         '& > span': {
             position: 'absolute',
             top: '50%',
-            left: '-8px',
+            left: '-9px',
             transform: 'translateY(-50%)',
             width: 0,
             height: 0,
-            borderTop: '8px solid transparent',
-            borderBottom: '8px solid transparent',
-            borderRight: `8px solid ${theme.palette.swatches.yellow.yellow800}`,
+            borderTop: '6px solid transparent',
+            borderBottom: '6px solid transparent',
+            borderRight: `6px solid ${theme.palette.accent.main}`,
         },
+    },
+    introIcon: {
+        fontSize: '28px',
+        color: theme.palette.accent.main,
+        flexShrink: 0,
+    },
+    introTitle: {
+        fontSize: '15px',
+        fontWeight: 600,
+        color: theme.palette.text.primary,
+        lineHeight: '20px',
+    },
+    introSubtitle: {
+        fontSize: '13px',
+        lineHeight: '18px',
+        color: theme.palette.swatches.grey.grey600,
     },
     Column: {
         display: 'flex',
@@ -231,6 +252,9 @@ const useStyles = makeStyles((theme) => ({
         overflowY: 'auto',
         transition: 'height 0.2s ease-in-out',
     },
+    bodyVolume: {
+        overflow: 'hidden',
+    },
     bodyWithFilterOpen: {
         height: `calc(100% - ${theme.headHeights[2] + theme.headHeights[4] + 37}px)`,
     },
@@ -287,6 +311,13 @@ const useStyles = makeStyles((theme) => ({
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
+    },
+    volumeRowContent: {
+        minWidth: 0,
+    },
+    volumeRowName: {
+        flex: 1,
+        minWidth: 0,
     },
     liNameMobile: {
         lineHeight: `${theme.headHeights[3]}px`,
@@ -857,7 +888,8 @@ const Column = (props) => {
             ? content.length
             : params.total || 0
 
-    const isSelectableColumn = params.type === 'volume' || params.type === 'directory'
+    const isVolumeColumn = params.type === 'volume'
+    const isSelectableColumn = isVolumeColumn || params.type === 'directory'
 
     const buildBundleVolumeUri = (bundleKey, itemType) =>
         getBundleVolumeUri(columns, columnId, bundleKey, itemType)
@@ -1393,12 +1425,13 @@ const Column = (props) => {
                     className={clsx(c.body, {
                         [c.bodyMobile]: isMobile,
                         [c.bodyWithFilterOpen]: filterSearchOpen,
+                        [c.bodyVolume]: isVolumeColumn,
                     })}
                     onScroll={handleScroll}
                 >
                     {content != null ? (
                         <ul className={clsx(
-                            params.type === 'volume' ? c.listVirtualized : c.list,
+                            isVolumeColumn ? c.listVirtualized : c.list,
                             { 'fade-in': !prevNames }
                         )}>
                             {content.length == 0 ? (
@@ -1627,7 +1660,12 @@ const Column = (props) => {
                                                   }
                                               >
                                                   <div className={c.flexBetween}>
-                                                      <div className={c.liflex}>
+                                                      <div
+                                                          className={clsx(
+                                                              c.liflex,
+                                                              c.volumeRowContent
+                                                          )}
+                                                      >
                                                           <Checkbox
                                                               className={clsx(c.rowCheckbox, {
                                                                   [c.rowCheckboxActive]: isActive,
@@ -1671,11 +1709,15 @@ const Column = (props) => {
                                                               )}
                                                           </div>
                                                           <div
-                                                              className={clsx(c.liName, {
-                                                                  [c.liNameMobile]: isMobile,
-                                                                  [c.deprecatedColor]:
-                                                                      isDeprecated && !isActive,
-                                                              })}
+                                                              className={clsx(
+                                                                  c.liName,
+                                                                  c.volumeRowName,
+                                                                  {
+                                                                      [c.liNameMobile]: isMobile,
+                                                                      [c.deprecatedColor]:
+                                                                          isDeprecated && !isActive,
+                                                                  }
+                                                              )}
                                                               title={result.key}
                                                           >
                                                               {getFilename(result.key)}
@@ -1754,7 +1796,10 @@ const Column = (props) => {
                                                       rowRenderer={rowRenderer}
                                                       overscanRowCount={10}
                                                       selectionState={selection}
-                                                      style={{ outline: 'none' }}
+                                                      style={{
+                                                          outline: 'none',
+                                                          overflowX: 'hidden',
+                                                      }}
                                                   />
                                               )}
                                           </AutoSizer>
@@ -2377,9 +2422,18 @@ const Columns = (props) => {
             )}
             {!isMobile && columns && columns.length === 1 && (
                 <div>
-                    <div className={c.introMessage}>
-                        <span></span>
-                        <div>Select a mission to begin browsing our data archive.</div>
+                    <div
+                        className={clsx(c.introMessage, 'ArchiveExplorerIntro')}
+                        role="status"
+                    >
+                        <span aria-hidden="true"></span>
+                        <TravelExploreIcon className={c.introIcon} />
+                        <div>
+                            <div className={c.introTitle}>Choose a mission</div>
+                            <div className={c.introSubtitle}>
+                                Pick a mission on the left to browse its bundles, volumes, and files.
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
