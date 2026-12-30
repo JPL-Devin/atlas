@@ -47,6 +47,7 @@ export const HASH_PATHS = {
     record: '/record',
     cart: '/cart',
     fileExplorer: '/archive-explorer',
+    regex: '/regex-search',
     apiDocumentation: '/documentation/',
 }
 

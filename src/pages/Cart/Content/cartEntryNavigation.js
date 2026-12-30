@@ -76,13 +76,3 @@ export function savedCartSearchUrl(search) {
     }
     return `${base}${HASH_PATHS.search}`
 }
-
-export function savedCartRegexUrl(regex) {
-    if (!regex?.pattern) {return null}
-    const params = new URLSearchParams({
-        _regex: regex.pattern,
-        _regexCase: regex.caseSensitive ? '1' : '0',
-        _regexDirs: regex.includeDirectories ? '1' : '0',
-    })
-    return `${getPublicUrl()}${HASH_PATHS.fileExplorer}?${params.toString()}`
-}

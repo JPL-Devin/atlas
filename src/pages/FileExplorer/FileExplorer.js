@@ -1,13 +1,11 @@
 import React, { useEffect } from 'react'
 import { useState, useRef } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
 import Preview from './Preview/Preview'
-
-import RegexModal from './Modals/RegexModal/RegexModal'
 
 import MenuButton from '../../components/MenuButton/MenuButton'
 
@@ -21,7 +19,8 @@ import clsx from 'clsx'
 import Draggable from 'react-draggable'
 
 import { getAppConfig } from '../../core/appConfig'
-import { resetArchiveExplorer, setModal } from '../../core/redux/actions/actions'
+import { regexSearchPath } from '../../core/regexSearch'
+import { resetArchiveExplorer } from '../../core/redux/actions/actions'
 
 const initialPreviewWidth = 512
 
@@ -29,6 +28,7 @@ const useStyles = makeStyles((theme) => ({
     FileExplorer: {
         width: '100%',
         height: '100%',
+        position: 'relative',
         color: theme.palette.text.primary,
     },
     title: {
@@ -49,14 +49,11 @@ const useStyles = makeStyles((theme) => ({
         background: theme.palette.swatches.grey.grey150,
         boxShadow: 'inset 0px 1px 2px 0px rgba(0,0,0,0.07)',
     },
-    contentTall: {
-        height: `calc(100% - 1px)`,
-    },
     contentMobile: {
-        height: 'calc(100% - 41px)',
+        height: '100%',
         width: '100%',
         position: 'absolute',
-        top: '41px',
+        top: 0,
         left: 0,
     },
     left: {
@@ -119,19 +116,12 @@ const FileExplorer = (props) => {
         const params = new URLSearchParams(location.search)
         const pattern = params.get('_regex')
         if (!pattern) {return}
-        dispatch(
-            setModal('regex', {
-                pattern,
-                caseSensitive: params.get('_regexCase') === '1',
-                includeDirectories: params.get('_regexDirs') !== '0',
-            })
-        )
-        params.delete('_regex')
-        params.delete('_regexCase')
-        params.delete('_regexDirs')
-        const remaining = params.toString()
-        navigate(`${location.pathname}${remaining ? `?${remaining}` : ''}`, { replace: true })
-    }, [dispatch, location.pathname, location.search, navigate, ready])
+        navigate(regexSearchPath({
+            pattern,
+            caseSensitive: params.get('_regexCase') === '1',
+            includeDirectories: params.get('_regexDirs') !== '0',
+        }), { replace: true })
+    }, [location.search, navigate, ready])
 
     const slideRef = useRef(null)
     const rightRef = useRef(null)
@@ -194,12 +184,6 @@ const FileExplorer = (props) => {
         } else setForcedPreview(null)
     }
 
-    let modal = useSelector((state) => {
-        return state.getIn(['modals', 'regex'])
-    })
-
-    if (typeof modal.toJS === 'function') modal = modal.toJS()
-
     if (!ready) {
         return null
     }
@@ -215,7 +199,6 @@ const FileExplorer = (props) => {
                         setSort={setSort}
                         setShowMobilePreview={setShowMobilePreviewWrapper}
                     />
-                    {modal && <RegexModal modal={modal} />}
                     <Preview
                         isMobile={true}
                         showMobilePreview={showMobilePreview}
@@ -229,7 +212,6 @@ const FileExplorer = (props) => {
     return (
         <div className={c.FileExplorer}>
             <Heading
-                hide={modal !== false}
                 menuItems={[
                     <MenuButton
                         key={'mI2'}
@@ -243,7 +225,7 @@ const FileExplorer = (props) => {
                     />,
                 ]}
             />
-            <div className={clsx(c.content, { [c.contentTall]: modal !== false })}>
+            <div className={c.content}>
                 <div
                     className={clsx(c.left, { [c.leftUnderLarge]: isLarge && !isMobile })}
                     ref={slideRef}
@@ -252,9 +234,7 @@ const FileExplorer = (props) => {
                         sort={sort}
                         slideToRight={slideToRight}
                         forceNColumns={isLarge ? 2 : false}
-                        hasModalOver={modal != false}
                     />
-                    {modal && <RegexModal modal={modal} />}
                 </div>
                 <div className={c.rightWrapper}>
                     <Draggable

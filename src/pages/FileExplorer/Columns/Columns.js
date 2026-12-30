@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
+import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import clsx from 'clsx'
 import Url from 'url-parse'
@@ -16,6 +17,7 @@ import {
     copyToClipboard,
 } from '../../../core/utils'
 import { ES_PATHS, HASH_PATHS, getDisplayName, getShortDisplayName } from '../../../core/constants'
+import { scopedRegexSearchPath } from '../../../core/regexSearch'
 import { getPublicUrl } from '../../../core/runtimeConfig'
 import { streamDownloadFile } from '../../../core/downloaders/ZipStream.js'
 
@@ -25,7 +27,6 @@ import {
     updateFilexColumn,
     queryFilexColumn,
     setFilexPreview,
-    setModal,
     addToCart,
     setSnackBarText,
     setShowDeprecated,
@@ -46,14 +47,12 @@ import ContextMenu, {
 } from '../../../components/ContextMenu/ContextMenu'
 import { getAppConfig } from '../../../core/appConfig'
 import IconButton from '@mui/material/IconButton'
-import Button from '@mui/material/Button'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
 import LinearProgress from '@mui/material/LinearProgress'
-import Checkbox from '@mui/material/Checkbox'
 import InputAdornment from '@mui/material/InputAdornment'
 
 import AddIcon from '@mui/icons-material/Add'
@@ -63,7 +62,6 @@ import FolderIcon from '@mui/icons-material/Folder'
 import FolderOffIcon from '@mui/icons-material/FolderOff'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import GetAppIcon from '@mui/icons-material/GetApp'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
@@ -89,11 +87,6 @@ const useStyles = makeStyles((theme) => ({
     columnsMobile: {
         width: 'unset !important',
         borderRight: 'none',
-    },
-    hasModalOver: {
-        opacity: 0,
-        maxWidth: '100%',
-        overflow: 'hidden',
     },
     introMessage: {
         'position': 'relative',
@@ -476,11 +469,6 @@ const useStyles = makeStyles((theme) => ({
     button: {
         padding: '4px 4px 3px 4px',
     },
-    checkLabel: {
-        lineHeight: '30px',
-        color: theme.palette.swatches.grey.grey50,
-        fontSize: '11px',
-    },
     filterSearch: {
         height: '0px',
         overflow: 'hidden',
@@ -798,12 +786,25 @@ const Column = (props) => {
             ? content.length
             : params.total || 0
 
-    let currentParentUri = params?.results?.[0]?._source?.archive?.parent_uri
+    let currentParentUri = params?.results?.[0]?._source?.archive?.parent_uri ??
+        (getIn(params, 'type') === 'directory' ? getIn(prevColumn, 'active.uri') : undefined)
     if (currentParentUri == null && params?.results?.sampleEntry?._source?.archive?.parent_uri)
         currentParentUri = splitUri(
             params.results.sampleEntry._source.archive.parent_uri,
             'spacecraft/'
         )
+    const regexSearchLink = (
+        <Tooltip title="URI Regex Search Here" arrow>
+            <IconButton
+                aria-label="URI Regex Search Here"
+                component={Link}
+                to={scopedRegexSearchPath(currentParentUri)}
+                size="large"
+            >
+                <SearchIcon fontSize="small" />
+            </IconButton>
+        </Tooltip>
+    )
 
     return (
         <div
@@ -969,22 +970,7 @@ const Column = (props) => {
                                                     }
                                                 }}
                                             />
-                                            <Tooltip title="URI Regex Search Here" arrow>
-                                                <IconButton
-                                                    //className={}
-                                                    aria-label="regex"
-                                                    onClick={() => {
-                                                        dispatch(
-                                                            setModal('regex', {
-                                                                uri: currentParentUri,
-                                                            })
-                                                        )
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <SearchIcon fontSize="small" />
-                                                </IconButton>
-                                            </Tooltip>
+                                            {regexSearchLink}
                                         </div>
                                     </div>
                                 ) : null}
@@ -1014,40 +1000,8 @@ const Column = (props) => {
                                                 </IconButton>
                                             </Tooltip>
 
-                                            <Tooltip title="URI Regex Search Here" arrow>
-                                                <IconButton
-                                                    //className={}
-                                                    aria-label="regex"
-                                                    onClick={() => {
-                                                        dispatch(
-                                                            setModal('regex', {
-                                                                uri: currentParentUri,
-                                                            })
-                                                        )
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <SearchIcon fontSize="small" />
-                                                </IconButton>
-                                            </Tooltip>
+                                            {regexSearchLink}
                                         </div>
-                                        {/*
-                                        <MenuButton
-                                            key={1}
-                                            options={['Filter', 'Regex Search']}
-                                            buttonComponent={<MoreVertIcon fontSize="inherit" />}
-                                            title={'Actions'}
-                                            onChange={(option) => {
-                                                if (option === 'Filter')
-                                                    setFilterSearchOpen(!filterSearchOpen)
-                                                else if (option === 'Regex Search')
-                                                    dispatch(
-                                                        setModal('regex', {
-                                                            uri: currentParentUri,
-                                                        })
-                                                    )
-                                            }}
-                                        />*/}
                                     </div>
                                 ) : null}
                             </>
@@ -1100,57 +1054,6 @@ const Column = (props) => {
                                 setFilterSearchValue(e.target.value.toLowerCase())
                             }}
                         />
-                        {/*
-                        
-                        <div className={c.regexSearchFooter}>
-                            <div className={c.flex}>
-                                <IconButton
-                                    className={c.regexSearchHelp}
-                                    aria-label="regex help"
-                                    onClick={() => {
-                                        const url =
-                                            'https://www.elastic.co/guide/en/elasticsearch/reference/7.10/regexp-syntax.html'
-                                        window.open(url, '_blank').focus()
-                                    }}
-                                >
-                                    <InfoOutlinedIcon fontSize="small" />
-                                </IconButton>
-
-                                <Tooltip title="Search through all subfolders as well." arrow>
-                                    <div className={c.flex}>
-                                        <Checkbox
-                                            className={c.regexSearchCheckbox}
-                                            checked={regexSearchChildrenChecked}
-                                            onChange={handleRegexSearchChildrenCheckbox}
-                                            inputProps={{
-                                                'aria-label':
-                                                    'search all children recursively checkbox',
-                                            }}
-                                        />
-                                        <div className={c.checkLabel}>Recursive</div>
-                                    </div>
-                                </Tooltip>
-                            </div>
-                            <Button
-                                className={c.regexSearchSearch}
-                                size="small"
-                                variant="contained"
-                                endIcon={<ArrowForwardIcon />}
-                                onClick={() => {
-                                    dispatch(
-                                        updateFilexColumn(columnId, {
-                                            search: {
-                                                value: regexSearchValue,
-                                                withChildren: regexSearchChildrenChecked,
-                                            },
-                                        })
-                                    )
-                                }}
-                            >
-                                Search
-                            </Button>
-                        </div>
-                            */}
                     </div>
                 ) : null}
                 {content == null || scrollLoading ? (
@@ -1768,7 +1671,6 @@ const Columns = (props) => {
         forceNColumns,
         setSort,
         setShowMobilePreview,
-        hasModalOver,
     } = props
 
     const c = useStyles()
@@ -1933,7 +1835,6 @@ const Columns = (props) => {
         <div
             className={clsx(c.Columns, {
                 [c.columnsMobile]: isMobile,
-                [c.hasModalOver]: hasModalOver,
             })}
             ref={columnsRef}
         >
