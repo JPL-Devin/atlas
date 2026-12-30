@@ -317,17 +317,18 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     await container.press('ArrowDown')
     await combo('Any (.*)').click()
     expect(await widths()).toEqual(initialWidths)
-    await page.getByLabel('Remaining path regex').fill('/browse/.*[.]xml')
+    await page.getByLabel('Remaining path regex').fill('.*/browse/.*[.]xml')
+    const urlPattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*.*/browse/.*[.]xml`
     const pattern = String.raw`atlas:pds4:mars\.2020:(perseverance|curiosity):/.*/browse/.*[.]xml`
     await page.getByRole('button', { name: 'Run search' }).click()
-    await expect(page).toHaveURL(url => Object.entries({
-        pattern, std: 'pds4', mission: 'mars.2020', sc: '~perseverance|curiosity', bundle: '*', path: '/browse/.*[.]xml',
-    }).every(([key, value]) => url.searchParams.get(key) === value))
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams))
+        .toEqual({ pattern: urlPattern, case: '0', dirs: '0', page: '1' })
     await expect.poll(() => searches[1]?.query.bool.must[0].regexp.uri.value).toBe(pattern)
+    expect(searches).toHaveLength(2)
     await page.reload()
     await expect(segmentRegex).toHaveValue('perseverance|curiosity')
     await expect(container).toHaveValue('Any (.*)')
-    await expect(page.getByLabel('Remaining path regex')).toHaveValue('/browse/.*[.]xml')
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('.*/browse/.*[.]xml')
     await segmentRegex.press('ArrowDown')
     await expect(combo('perseverance')).toBeVisible()
     await combo('perseverance').click()
@@ -397,9 +398,7 @@ test('colors special URI values and names the invalid field', async ({ page }) =
     await page.route(/_search/, route => route.request().postDataJSON()?.aggs
         ? route.fulfill({ status: 503, json: {} })
         : route.fulfill({ json: results() }))
-    const params = new URLSearchParams({
-        std: 'pds4', mission: '*', sc: '~perseverance|curiosity', bundle: '-', path: '/browse/.*[.]xml',
-    })
+    const params = new URLSearchParams({ pattern: 'atlas:pds4:.*:(perseverance|curiosity)://browse/.*[.]xml' })
     await page.goto('/regex-search?' + params)
     const field = name => page.getByRole('combobox', { name, exact: true })
     await expect(page.getByRole('button', { name: 'Run search' })).toBeEnabled()
@@ -424,7 +423,7 @@ test('colors special URI values and names the invalid field', async ({ page }) =
 
 test('shows validation without shifting the composer or results on desktop', async ({ page }) => {
     await page.route(/_search/, route => route.fulfill({ json: results() }))
-    const params = new URLSearchParams({ std: 'pds4', mission: '*', sc: '~persev.*', bundle: '-', path: '/a' })
+    const params = new URLSearchParams({ pattern: 'atlas:pds4:.*:(persev.*)://a' })
     await page.goto('/regex-search?' + params)
     await page.evaluate(() => document.fonts.ready)
     const custom = page.getByRole('combobox', { name: 'Spacecraft' })

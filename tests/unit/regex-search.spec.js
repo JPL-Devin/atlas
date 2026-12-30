@@ -60,7 +60,6 @@ test('Atlas URI fields escape literals, group custom segments and round-trip thr
     const url = new URL(regexSearchPath({ pattern, segments, remainder }), 'https://example.com')
     expect(Object.fromEntries(url.searchParams)).toEqual({
         pattern: 'atlas:' + pattern, case: '0', dirs: '0', page: '1',
-        std: 'pds4', mission: 'mars.2020', sc: '~perseverance|curiosity', bundle: '*', path: remainder,
     })
     expect(readRegexSearch(url.search)).toMatchObject({ pattern, segments, remainder })
     expect(validateRegexDraft(segments, '/first|/second')).toMatch(/Group path alternatives/)
@@ -78,9 +77,6 @@ test('Regex links prefer complete valid cell params and fall back to older link 
     const pattern = composeRegexSuffix(segments, remainder)
     const legacy = { segments: JSON.stringify(segments), remainder }
     const cells = { std: 'pds4', mission: '*', sc: '~persev.*', bundle: '-', path: '' }
-    const url = new URL(regexSearchPath({ pattern, segments, remainder: '' }), 'https://example.com')
-    expect(url.searchParams.get('bundle')).toBe('-')
-    expect(url.searchParams.get('path')).toBe('')
     const read = params => readRegexSearch(new URLSearchParams(params))
     expect(read({ ...legacy, ...cells, pattern: 'atlas:other' })).toMatchObject({
         segments, remainder: '', pattern: composeRegexSuffix(segments, ''),
@@ -129,22 +125,23 @@ test('collapses adjacent Any fields and a leading path wildcard without losing t
     const pds4 = exact('pds4')
     expect(defaults).toMatchObject({ pattern: '.*', remainder: '.*', segments: [any, any, any, any] })
     expect(readRegexSearch('?pattern=').pattern).toBe('')
-    for (const [segments, remainder, suffix] of [
-        [[any, any, any, any], '.*', '.*'],
-        [[pds4, any, any, any], '/browse/.*', 'pds4:.*/browse/.*'],
-        [[pds4, any, exact('perseverance'), any], '.*', 'pds4:.*:perseverance:/.*'],
-        [[pds4, any, any, { mode: 'omit' }], '/browse/.*', 'pds4:.*://browse/.*'],
-        [[pds4, any, any, { mode: 'custom', value: '.*' }], '.*', 'pds4:.*:/(.*).*'],
-        [[pds4, any, any, any], String.raw`\.*/browse/.*`, String.raw`pds4:.*\.*/browse/.*`],
+    for (const [segments, remainder, suffix, uncollapsed] of [
+        [[any, any, any, any], '.*', '.*', '.*:.*:.*:/.*.*'],
+        [[pds4, any, any, any], '/browse/.*', 'pds4:.*/browse/.*', 'pds4:.*:.*:/.*/browse/.*'],
+        [[pds4, any, exact('perseverance'), any], '.*', 'pds4:.*:perseverance:/.*', 'pds4:.*:perseverance:/.*.*'],
+        [[pds4, any, any, { mode: 'omit' }], '/browse/.*', 'pds4:.*://browse/.*', 'pds4:.*:.*://browse/.*'],
+        [[pds4, any, any, { mode: 'custom', value: '.*' }], '.*', 'pds4:.*:/(.*).*', 'pds4:.*:.*:/(.*).*'],
+        [[pds4, any, any, any], String.raw`\.*/browse/.*`, String.raw`pds4:.*\.*/browse/.*`,
+            String.raw`pds4:.*:.*:/.*\.*/browse/.*`],
     ]) {
         expect(composeRegexSuffix(segments, remainder)).toBe(suffix)
         const url = new URL(regexSearchPath({ segments, remainder, pattern: suffix }), 'https://example.com')
-        expect(url.searchParams.get('pattern')).toBe('atlas:' + suffix)
+        expect(url.searchParams.get('pattern')).toBe('atlas:' + uncollapsed)
         expect(readRegexSearch(url.search)).toMatchObject({ segments, remainder, pattern: suffix })
     }
     const legacy = '.*:.*:.*:/(a.*)'
     expect(parseRegexDraft(legacy)).toEqual({ segments: [any, any, any, { mode: 'custom', value: 'a.*' }], remainder: '' })
-    expect(readRegexSearch('?pattern=' + encodeURIComponent(legacy)).pattern).toBe(legacy)
+    expect(readRegexSearch('?pattern=' + encodeURIComponent(legacy)).pattern).toBe('.*:/(a.*)')
 })
 
 test('Regex search accepts a filtered page with no rows even with indexed matches', async () => {

@@ -46,12 +46,6 @@ function readCellDraft(params) {
     return segments.includes(null) || validateRegexDraft(segments, remainder) ? null : { segments, remainder }
 }
 
-function encodeCell({ mode, value }) {
-    if (mode === 'any') {return '*'}
-    if (mode === 'omit') {return '-'}
-    return mode === 'custom' ? '~' + value : value
-}
-
 export function validateRegexSegment({ mode, value }) {
     if (mode !== 'custom' && mode !== 'exact') {return ''}
     if (!value.trim()) {return 'Enter a value or select Any.'}
@@ -131,8 +125,10 @@ function topLevelIndexes(value, char) {
         else if (!quoted) {
             if (current === '[') {brackets = true}
             else if (current === '(') {depth++}
-            else if (current === ')') {depth--}
-            else if (!depth && current === char) {found.push(i)}
+            else if (current === ')') {
+                depth--
+                if (!depth && current === char) {found.push(i)}
+            } else if (!depth && current === char) {found.push(i)}
         }
     }
     return found
@@ -152,7 +148,9 @@ function parseComposedDraft(suffix) {
     const segments = [0, 1, 2].map(i => readSegment(suffix.slice(i ? colons[i - 1] + 1 : 0, colons[i])))
     if (segments.includes(null)) {return null}
     const path = suffix.slice(colons[2] + 2)
-    const end = topLevelIndexes(path, '/')[0] ?? path.length
+    const end = path.startsWith('.*') ? 2
+        : path.startsWith('(') ? (topLevelIndexes(path, ')')[0] ?? -1) + 1
+            : topLevelIndexes(path, '/')[0] ?? path.length
     const container = end ? readSegment(path.slice(0, end)) : null
     segments.push(container ?? { mode: 'omit' })
     const remainder = container ? path.slice(end) : path
@@ -163,6 +161,8 @@ function parseComposedDraft(suffix) {
 export function parseRegexDraft(pattern) {
     const suffix = regexPatternSuffix(pattern)
     if (!suffix) {return { segments: newRegexSegments(), remainder: '.*' }}
+    const composed = parseComposedDraft(suffix)
+    if (composed) {return composed}
     const head = uriHead.exec(suffix)
     if (head) {
         const path = suffix.slice(head[0].length)
@@ -174,7 +174,7 @@ export function parseRegexDraft(pattern) {
             if (!validateRegexDraft(segments, remainder)) {return { segments, remainder }}
         }
     }
-    return parseComposedDraft(suffix) ?? { segments: null, remainder: suffix }
+    return { segments: null, remainder: suffix }
 }
 
 export function regexPatternSuffix(pattern) {
@@ -189,16 +189,22 @@ export function atlasRegexPattern(pattern) {
 export function readRegexSearch(search) {
     const params = new URLSearchParams(search)
     const page = Number(params.get('page'))
-    const legacy = regexPatternSuffix(params.get('pattern') ?? '')
+    const suffix = regexPatternSuffix(params.get('pattern') ?? '')
+    const scope = params.get('scope') ?? ''
     const stored = readCellDraft(params) ?? readLegacyDraft(params)
-    const draft = stored ?? (!legacy && params.has('pattern')
-        ? { segments: null, remainder: '' } : parseRegexDraft(legacy))
+    // An Archive Explorer scope identifies the bundle boundary even without a separating slash.
+    const scoped = !stored && scope ? scopedRegexDraft(scope) : null
+    const fromScope = scoped?.segments && composeUncollapsedSuffix(scoped.segments, scoped.remainder) === suffix
+    const draft = stored ?? (fromScope ? scoped : !suffix && params.has('pattern')
+        ? { segments: null, remainder: '' } : parseRegexDraft(suffix))
+    // Keep the raw request for noncanonical legacy patterns, such as escaped URI separators.
+    const composed = draft.segments && composeUncollapsedSuffix(draft.segments, draft.remainder) === suffix
     return {
         ...draft,
-        pattern: stored || !params.has('pattern') ? composeRegexSuffix(draft.segments, draft.remainder) : legacy,
+        pattern: stored || composed || !params.has('pattern') ? composeRegexSuffix(draft.segments, draft.remainder) : suffix,
         caseSensitive: params.get('case') === '1',
         includeDirectories: params.get('dirs') === '1',
-        scope: params.get('scope') ?? '',
+        scope,
         fromCart: params.get('from') === 'cart',
         page: Number.isSafeInteger(page) ? Math.max(1, Math.min(REGEX_HIT_LIMIT / REGEX_PAGE_SIZE, page)) : 1,
     }
@@ -206,27 +212,27 @@ export function readRegexSearch(search) {
 
 export function regexSearchPath({ pattern = '', segments, remainder = '', caseSensitive, includeDirectories, scope, fromCart, page = 1 } = {}) {
     const params = new URLSearchParams({
-        pattern: atlasRegexPattern(segments && pattern ? composeRegexSuffix(segments, remainder) : pattern),
+        pattern: atlasRegexPattern(segments && pattern ? composeUncollapsedSuffix(segments, remainder) : pattern),
         case: caseSensitive ? '1' : '0',
         dirs: includeDirectories ? '1' : '0',
         page: String(page),
     })
-    if (segments && pattern) {
-        segmentParams.forEach((name, i) => params.set(name, encodeCell(segments[i])))
-        params.set('path', remainder)
-    }
     if (scope) {params.set('scope', scope)}
     if (fromCart) {params.set('from', 'cart')}
     return `${HASH_PATHS.regex}?${params}`
 }
 
+function scopedRegexDraft(scope) {
+    const escaped = scope.replace(/[\\/:.?+*|{}[\]()"#@&<>~]/g, '\\$&')
+    const draft = parseRegexDraft(escaped)
+    return draft.segments
+        ? { ...draft, remainder: draft.remainder + '.*' }
+        : { pattern: escaped + '.*' }
+}
+
 export function scopedRegexSearchPath(scope) {
     if (!scope) {return HASH_PATHS.regex}
-    const pattern = scope.replace(/[\\/:.?+*|{}[\]()"#@&<>~]/g, '\\$&') + '.*'
-    const draft = parseRegexDraft(pattern.slice(0, -2))
-    return draft.segments
-        ? regexSearchPath({ scope, pattern, ...draft, remainder: draft.remainder + '.*' })
-        : regexSearchPath({ scope, pattern })
+    return regexSearchPath({ scope, pattern: scope, ...scopedRegexDraft(scope) })
 }
 
 export function validateRegexPattern(pattern) {
