@@ -1,6 +1,6 @@
 import {
     ATLAS_URI_PREFIX, REGEX_SEGMENT_LABELS, composeRegexSegment, composeRegexSuffix, parseRegexDraft,
-} from './regexSearch'
+} from '../../core/regexSearch'
 
 const META = /[.?+*|{}[\]()"#@&<>~^$\\]/
 const CLASS = /^\[\^?(?:[a-z0-9]-[a-z0-9]|[a-z0-9_. /])+\]/i

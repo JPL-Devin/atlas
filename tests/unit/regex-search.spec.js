@@ -4,7 +4,7 @@ import {
     atlasRegexPattern, composeRegexSuffix, parseRegexDraft, readRegexSearch, regexSearchPath,
     scopedRegexSearchPath, validateRegexDraft,
 } from '../../src/core/regexSearch'
-import { queryFilexRegex } from '../../src/core/redux/actions/actions'
+import { queryAtlasRegex } from '../../src/core/redux/actions/actions'
 
 const pattern = String.raw`ATLAS\:pds4\:nsyt\:insight_lander\:\/insight_cameras\/browse`
 const emptyResult = { timed_out: false, _shards: { failed: 0 }, hits: { total: { value: 0, relation: 'eq' } } }
@@ -16,7 +16,7 @@ async function searchWithResponse(status, data) {
     const originalAdapter = axios.defaults.adapter
     axios.defaults.adapter = async () => ({ status, data })
     try {
-        return await queryFilexRegex(pattern, 0)()
+        return await queryAtlasRegex(pattern, 0)()
     } finally {
         axios.defaults.adapter = originalAdapter
     }

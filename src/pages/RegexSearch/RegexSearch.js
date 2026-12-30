@@ -29,7 +29,6 @@ import { recordClickHandlers } from '../../components/ContextMenu/ContextMenu'
 import { FileTypeIcon } from '../../components/ProductIcons/ProductIcons'
 import { ES_PATHS } from '../../core/constants'
 import { streamDownloadFile } from '../../core/downloaders/ZipStream'
-import { explainExpression, explainRegex } from '../../core/regexExplain'
 import {
     ATLAS_URI_PREFIX,
     REGEX_SEGMENT_LABELS,
@@ -44,8 +43,9 @@ import {
     validateRegexDraft,
     validateRegexSegment,
 } from '../../core/regexSearch'
-import { addToCart, queryFilexRegex, setSnackBarText } from '../../core/redux/actions/actions'
+import { addToCart, queryAtlasRegex, setSnackBarText } from '../../core/redux/actions/actions'
 import { copyToClipboard, getFilename, getIn, getPDSUrl, humanFileSize } from '../../core/utils'
+import { explainExpression, explainRegex } from './explainRegex'
 import useRegexExplain from './RegexExplain'
 import RegexHelp from './RegexHelp'
 import RegexSegmentFields from './RegexSegmentFields'
@@ -270,7 +270,7 @@ export default function RegexSearch() {
         if (!hasQuery) {return}
         const controller = new AbortController()
         const timer = setTimeout(() => setSpinnerKey(requestKey), 350)
-        dispatch(queryFilexRegex(atlasRegexPattern(pattern), page - 1, {
+        dispatch(queryAtlasRegex(atlasRegexPattern(pattern), page - 1, {
             caseSensitive,
             includeDirectories,
             signal: controller.signal,

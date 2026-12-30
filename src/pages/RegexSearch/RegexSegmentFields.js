@@ -6,9 +6,9 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 
 import { domain, endpoints, ES_PATHS } from '../../core/constants'
-import { explainSegment } from '../../core/regexExplain'
 import { ATLAS_URI_PREFIX, REGEX_SEGMENT_LABELS as labels, validateRegexSegment } from '../../core/regexSearch'
 import { getHeader } from '../../core/utils'
+import { explainSegment } from './explainRegex'
 
 const { archive } = ES_PATHS
 const fields = [archive.pds_standard, archive.mission, archive.spacecraft].map(path => path.join('.'))

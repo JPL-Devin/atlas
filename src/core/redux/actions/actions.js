@@ -2729,7 +2729,7 @@ export const goToFilexURI = (uri) => {
 /**
  * Searches Atlas URIs by regex, starting at a zero-based page.
  */
-export const queryFilexRegex = (regex, page, options = {}) => {
+export const queryAtlasRegex = (regex, page, options = {}) => {
     return async () => {
         // Make query
         const query = {

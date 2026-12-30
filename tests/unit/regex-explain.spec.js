@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { explainRegex } from '../../src/core/regexExplain'
 import { ATLAS_URI_PREFIX, composeRegexSuffix } from '../../src/core/regexSearch'
+import { explainRegex } from '../../src/pages/RegexSearch/explainRegex'
 
 const exact = value => ({ mode: 'exact', value })
 const segments = [exact('pds4'), exact('mars.2020'), { mode: 'any' }, { mode: 'custom', value: 'a|b' }]
