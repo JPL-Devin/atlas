@@ -39,7 +39,7 @@ export default function useRegexExplain(onHelp) {
         cancelClose()
         closeTimer.current = window.setTimeout(() => {
             setActive(current => current?.source === 'hover' ? null : current)
-        }, 180)
+        }, 300)
     }
 
     useEffect(() => () => window.clearTimeout(closeTimer.current), [])
@@ -53,7 +53,9 @@ export default function useRegexExplain(onHelp) {
             if (popup.current?.contains(event.target)) {return}
             // Lets a second tap on the same token dismiss instead of reopening.
             dismissed.current = active.source === 'tap' ? active.anchor : null
-            window.setTimeout(() => { dismissed.current = null }, 500)
+            document.addEventListener('pointerup', () => {
+                window.setTimeout(() => { dismissed.current = null })
+            }, { once: true })
             setActive(null)
         }
         document.addEventListener('keydown', onEscape)

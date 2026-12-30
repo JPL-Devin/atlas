@@ -142,8 +142,10 @@ export default function RegexSegmentFields({ segments, onChange, cache, explain 
                 getOptionLabel={labelFor} isOptionEqualToValue={(a, b) => a.mode === b.mode &&
                     (a.mode !== 'exact' || a.value === b.value)}
                 PaperComponent={SuggestionPaper} componentsProps={{ paper: { note }, popper: { className: 'regex-cell-popper', placement: 'bottom-start' } }}
-                onMouseEnter={event => { if (!open) {explain.show(part, event.currentTarget, 'hover')} }}
-                onMouseLeave={explain.leave}
+                onPointerEnter={event => {
+                    if (!open && event.pointerType === 'mouse') {explain.show(part, event.currentTarget, 'hover')}
+                }}
+                onPointerLeave={explain.leave}
                 onOpen={(event) => {
                     if (editingRegex && event.type === 'change') {return}
                     explain.close()

@@ -77,8 +77,20 @@ test('legacy URI patterns are parsed only where safe; full expressions are prese
         { mode: 'exact', value: 'pds4' }, { mode: 'exact', value: 'msl' },
         { mode: 'exact', value: 'curiosity' }, { mode: 'omit' },
     ], remainder: '' })
-    for (const pattern of ['.*example.*', '(pds3:.*|pds4:.*)', 'pds4:msl:curiosity:/bundle/a|other', 'pds4:msl:curiosity:/bundle.*']) {
+    for (const pattern of ['.*example.*', '(pds3:.*|pds4:.*)', 'pds4:msl:curiosity:/bundle/a|other', 'pds4:a|b:curiosity:/x']) {
         expect(parseRegexDraft('atlas:' + pattern)).toEqual({ segments: null, remainder: pattern })
+    }
+})
+
+test('composed patterns with Any, custom and skipped fields split back into the same fields', () => {
+    const exact = value => ({ mode: 'exact', value })
+    for (const draft of [
+        { segments: [exact('pds4'), { mode: 'any' }, { mode: 'custom', value: 'perseverance|curiosity' }, { mode: 'any' }],
+            remainder: '/browse/.*[.]xml' },
+        { segments: [{ mode: 'any' }, { mode: 'any' }, { mode: 'any' }, { mode: 'custom', value: 'a.*' }], remainder: '' },
+        { segments: [exact('pds4'), exact('msl'), exact('curiosity'), { mode: 'omit' }], remainder: 'bundle.*' },
+    ]) {
+        expect(parseRegexDraft(composeRegexSuffix(draft.segments, draft.remainder))).toEqual(draft)
     }
 })
 

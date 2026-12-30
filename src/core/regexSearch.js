@@ -80,6 +80,49 @@ export function validateRegexDraft(segments, remainder) {
     return validateRegexPattern(remainder)
 }
 
+// Index of each top-level occurrence of `char`, outside groups, classes and quotes.
+function topLevelIndexes(value, char) {
+    const found = []
+    let depth = 0
+    let brackets = false
+    let quoted = false
+    for (let i = 0; i < value.length; i++) {
+        const current = value[i]
+        if (current === '\\') {i++}
+        else if (brackets) {if (current === ']') {brackets = false}}
+        else if (current === '"') {quoted = !quoted}
+        else if (!quoted) {
+            if (current === '[') {brackets = true}
+            else if (current === '(') {depth++}
+            else if (current === ')') {depth--}
+            else if (!depth && current === char) {found.push(i)}
+        }
+    }
+    return found
+}
+
+function readSegment(text) {
+    if (text === '.*') {return { mode: 'any' }}
+    if (new RegExp('^' + exactSegment + '$').test(text)) {return { mode: 'exact', value: text.replace(/\\(.)/g, '$1') }}
+    const inner = text.slice(1, -1)
+    return /^\(.+\)$/.test(text) && !validateRegexPattern(inner) ? { mode: 'custom', value: inner } : null
+}
+
+// Splits a composed pattern with Any or custom fields back into its fields.
+function parseComposedDraft(suffix) {
+    const colons = topLevelIndexes(suffix, ':')
+    if (colons.length < 3 || suffix[colons[2] + 1] !== '/') {return null}
+    const segments = [0, 1, 2].map(i => readSegment(suffix.slice(i ? colons[i - 1] + 1 : 0, colons[i])))
+    if (segments.includes(null)) {return null}
+    const path = suffix.slice(colons[2] + 2)
+    const end = topLevelIndexes(path, '/')[0] ?? path.length
+    const container = end ? readSegment(path.slice(0, end)) : null
+    segments.push(container ?? { mode: 'omit' })
+    const remainder = container ? path.slice(end) : path
+    return !validateRegexDraft(segments, remainder) && composeRegexSuffix(segments, remainder) === suffix
+        ? { segments, remainder } : null
+}
+
 export function parseRegexDraft(pattern) {
     const suffix = regexPatternSuffix(pattern)
     if (!suffix) {return { segments: newRegexSegments(), remainder: '' }}
@@ -94,7 +137,7 @@ export function parseRegexDraft(pattern) {
             if (!validateRegexDraft(segments, remainder)) {return { segments, remainder }}
         }
     }
-    return { segments: null, remainder: suffix }
+    return parseComposedDraft(suffix) ?? { segments: null, remainder: suffix }
 }
 
 export function regexPatternSuffix(pattern) {

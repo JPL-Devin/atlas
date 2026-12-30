@@ -162,6 +162,8 @@
     line-height: 1.45;
     overflow-wrap: anywhere;
 }
+/* Bridges the gap to the anchor so the pointer can travel into the popup. */
+.regex-explain-popup::before { content: ''; position: absolute; inset: -12px 0; z-index: -1; }
 .regex-explain-arrow { position: absolute; width: 10px; height: 10px; }
 .regex-explain-arrow::before {
     content: '';

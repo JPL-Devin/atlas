@@ -38,7 +38,6 @@ import {
     REGEX_PAGE_SIZE,
     atlasRegexPattern,
     composeRegexSuffix,
-    newRegexSegments,
     parseRegexDraft,
     readRegexSearch,
     regexPatternSuffix,
@@ -86,6 +85,8 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
     const canRun = !warning && Boolean(pattern.trim())
     const parts = useMemo(() => segments ? explainExpression(remainder)
         : explainRegex({ segments, remainder }).slice(1), [segments, remainder])
+    const parsed = segments ? null : parseRegexDraft(remainder)
+    const fields = parsed?.segments ? parsed : null
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
     const label = segments ? 'Path regex' : 'URI pattern'
     const explainAt = (event, source) => {
@@ -140,7 +141,8 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
                                 if (value !== suffix && (suffix || segments)) {setDraft(parseRegexDraft(value))}
                                 else {setDraft(current => ({ ...current, remainder: suffix }))}
                             }}
-                            onMouseMove={event => explainAt(event, 'hover')} onMouseLeave={explain.leave}
+                            onPointerMove={event => { if (event.pointerType === 'mouse') {explainAt(event, 'hover')} }}
+                            onPointerLeave={explain.leave}
                             onPointerUp={event => { if (event.pointerType !== 'mouse') {explainAt(event, 'tap')} }}
                             onScroll={(event) => { highlights.current.style.transform = `translateX(-${event.currentTarget.scrollLeft}px)` }}
                         />
@@ -152,16 +154,14 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
             <Button className="regex-run" type="submit" variant="contained" disableElevation aria-label="Run search"
                 endIcon={<Search />} disabled={!canRun}>Search</Button>
             <div className="regex-bar-actions">
-                <Tooltip title={segments ? 'Edit full regex' : 'Use URI fields'} arrow>
-                    <IconButton type="button" size="small" aria-label={segments ? 'Edit full regex' : 'Use URI fields'}
+                <Tooltip title={segments ? 'Edit full regex' : fields ? 'Use URI fields'
+                    : 'This pattern cannot be split into URI fields'} arrow>
+                    <span><IconButton type="button" size="small" aria-label={segments ? 'Edit full regex' : 'Use URI fields'}
+                        disabled={!segments && !fields}
                         onClick={() => {
                             explain.close()
-                            if (segments) {setDraft({ segments: null, remainder: pattern })}
-                            else {
-                                const parsed = parseRegexDraft(remainder)
-                                setDraft(parsed.segments ? parsed : { segments: newRegexSegments(), remainder })
-                            }
-                        }}>{segments ? <DataObject fontSize="small" /> : <ViewColumnOutlined fontSize="small" />}</IconButton>
+                            setDraft(segments ? { segments: null, remainder: pattern } : fields)
+                        }}>{segments ? <DataObject fontSize="small" /> : <ViewColumnOutlined fontSize="small" />}</IconButton></span>
                 </Tooltip>
                 <Tooltip title="Copy search link" arrow>
                     <IconButton type="button" size="small" aria-label="Copy search link" onClick={onCopy}><Link fontSize="small" /></IconButton>
