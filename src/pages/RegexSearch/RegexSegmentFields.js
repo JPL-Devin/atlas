@@ -61,7 +61,7 @@ function facetQuery(segments, index, filter) {
         track_total_hits: false,
         ...(parents.length && { query: { bool: { filter: parents } } }),
         aggs: Object.fromEntries(targets.map((field, i) => [
-            'values_' + i, { terms: { field, size: 30, ...(include && { include }) } },
+            'values_' + i, { terms: { field, size: 500, order: { _key: 'asc' }, ...(include && { include }) } },
         ])),
     }
 }
@@ -70,7 +70,10 @@ export default function RegexSegmentFields({ segments, onChange, cache, explain 
     const [menu, setMenu] = useState(null)
     const [response, setResponse] = useState(null)
     const index = menu?.index
-    const query = menu && JSON.stringify(facetQuery(segments, index, menu.filter?.trim()))
+    // A complete unfiltered list is filtered in the browser instead of re-queried per keystroke.
+    const unfiltered = menu && JSON.stringify(facetQuery(segments, index))
+    const query = menu && (cache.get(unfiltered)?.complete ? unfiltered
+        : JSON.stringify(facetQuery(segments, index, menu.filter?.trim())))
     const cached = query ? cache.get(query) : undefined
     const result = cached ?? (response?.query === query ? response : null)
     const loading = Boolean(query && !result)
@@ -88,10 +91,12 @@ export default function RegexSegmentFields({ segments, onChange, cache, explain 
                     throw new Error('Atlas URI suggestions unavailable')
                 }
                 if (!controller.signal.aborted) {
-                    const values = [...new Set(Object.values(data.aggregations)
+                    const aggregations = Object.values(data.aggregations)
+                    const values = [...new Set(aggregations
                         .flatMap(aggregation => aggregation.buckets.map(bucket => bucket.key))
-                        .filter(value => typeof value === 'string'))]
-                    const next = { query, values }
+                        .filter(value => typeof value === 'string'))].sort((x, y) => x.localeCompare(y))
+                    const complete = aggregations.every(aggregation => aggregation.sum_other_doc_count === 0)
+                    const next = { query, values, complete }
                     if (cache.size >= 60) {cache.delete(cache.keys().next().value)}
                     cache.set(query, next)
                     setResponse(next)

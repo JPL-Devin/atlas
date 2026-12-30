@@ -219,7 +219,10 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
                 'archive.mission': body.aggs.values_0.terms.include ? ['mars.2020'] : ['mars.2020', 'msl'],
                 'archive.spacecraft': ['perseverance'],
             }[field]
-            return route.fulfill({ json: { aggregations: { values_0: { buckets: values.map(key => ({ key })) } } } })
+            return route.fulfill({ json: { aggregations: { values_0: {
+                buckets: values.map(key => ({ key })),
+                ...(field === 'archive.spacecraft' && { sum_other_doc_count: 0 }),
+            } } } })
         }
         if (body?.query?.bool?.must?.[0]?.regexp) {searches.push(body)}
         return route.fulfill({ json: results() })
@@ -253,6 +256,15 @@ test('loads and filters URI suggestions on demand and round-trips Any and custom
     })
     await combo('mars.2020').click()
     await spacecraft.press('ArrowDown')
+    await expect(combo('perseverance')).toBeVisible()
+    const facetCount = facets.length
+    await spacecraft.fill('pers')
+    await expect(combo('perseverance')).toBeVisible()
+    await spacecraft.fill('zzz')
+    await expect(combo('perseverance')).toBeHidden()
+    await page.waitForTimeout(400)
+    expect(facets).toHaveLength(facetCount)
+    await spacecraft.fill('')
     await expect(combo('perseverance')).toBeVisible()
     await combo('Custom regex…').click()
     const segmentRegex = spacecraft
@@ -327,6 +339,8 @@ test('caps the URI cells on wide screens and stacks them two by two on mobile', 
     await expect(page.getByRole('combobox')).toHaveCount(0)
     await page.getByRole('button', { name: 'Use URI fields' }).click()
     await expect(page.getByRole('combobox')).toHaveCount(4)
+    await expect(page.getByLabel('Remaining path regex')).toHaveValue('.*')
+    await expect(page.getByRole('combobox', { name: 'Bundle / volume' })).toHaveValue('Any (.*)')
 
     await page.getByRole('combobox', { name: 'Standard' }).press('ArrowDown')
     await page.getByRole('option', { name: 'pds4', exact: true }).click()
@@ -417,11 +431,9 @@ test('explains URI cells and regex tokens on hover', async ({ page }) => {
     const missionNote = page.getByRole('dialog', { name: 'Mission · Exact' })
     await expect(missionNote).toContainText('literal value')
     expect((await missionNote.boundingBox()).y).toBeGreaterThan((await mission.boundingBox()).y)
-    const missionBox = await mission.boundingBox()
-    const noteBox = await missionNote.boundingBox()
-    await page.mouse.move(missionBox.x + 20, (missionBox.y + missionBox.height + noteBox.y) / 2 + 2)
-    await page.waitForTimeout(600)
-    await expect(missionNote).toBeVisible()
+    const missionBox = await mission.locator('xpath=ancestor::*[contains(@class, "regex-cell ")]').boundingBox()
+    expect((await missionNote.boundingBox()).y - missionBox.y - missionBox.height).toBeLessThanOrEqual(3)
+    await expect(missionNote.locator('[data-popper-arrow]')).toHaveCount(0)
     await missionNote.getByRole('link', { name: /See in Regex help/ }).hover()
     await expect(missionNote).toBeVisible()
     await page.mouse.move(1, 500)

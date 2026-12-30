@@ -2,9 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import Popper from '@mui/material/Popper'
 
 const modifiers = [
-    { name: 'offset', options: { offset: [0, 8] } },
+    { name: 'offset', options: { offset: [0, 2] } },
     { name: 'preventOverflow', options: { padding: 12, rootBoundary: 'viewport' } },
-    { name: 'arrow', options: { padding: 8 } },
 ]
 
 const surface = theme => ({
@@ -39,7 +38,7 @@ export default function useRegexExplain(onHelp) {
         cancelClose()
         closeTimer.current = window.setTimeout(() => {
             setActive(current => current?.source === 'hover' ? null : current)
-        }, 300)
+        }, 180)
     }
 
     useEffect(() => () => window.clearTimeout(closeTimer.current), [])
@@ -66,11 +65,10 @@ export default function useRegexExplain(onHelp) {
         }
     }, [active])
 
-    const element = active && active.anchor.isConnected && <Popper open anchorEl={active.anchor} placement="bottom-start"
+    const element = active && active.anchor.isConnected && <Popper open anchorEl={active.anchor} placement="bottom"
         modifiers={modifiers} id={id} role="dialog" aria-label={active.part.label} className="regex-explain-popup"
         onPointerEnter={cancelClose} onPointerLeave={leave} sx={surface}>
         <div ref={popup}>
-            <span data-popper-arrow className="regex-explain-arrow" aria-hidden="true" />
             <div className="regex-explain-heading"><code>{active.part.text}</code> <span>{active.part.label}</span></div>
             <p>{active.part.description}</p>
             {active.part.example && <p>Example: <code>{active.part.example}</code></p>}

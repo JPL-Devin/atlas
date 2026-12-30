@@ -125,7 +125,7 @@ function parseComposedDraft(suffix) {
 
 export function parseRegexDraft(pattern) {
     const suffix = regexPatternSuffix(pattern)
-    if (!suffix) {return { segments: newRegexSegments(), remainder: '' }}
+    if (!suffix) {return { segments: newRegexSegments(), remainder: '.*' }}
     const head = uriHead.exec(suffix)
     if (head) {
         const path = suffix.slice(head[0].length)

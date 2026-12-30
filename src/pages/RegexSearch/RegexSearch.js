@@ -85,7 +85,9 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
     const canRun = !warning && Boolean(pattern.trim())
     const parts = useMemo(() => segments ? explainExpression(remainder)
         : explainRegex({ segments, remainder }).slice(1), [segments, remainder])
-    const parsed = segments ? null : parseRegexDraft(remainder)
+    // The same regex can split more than one way, so an unedited full regex returns to the fields it came from.
+    const [fieldsDraft, setFieldsDraft] = useState(null)
+    const parsed = segments ? null : fieldsDraft?.pattern === remainder ? fieldsDraft.draft : parseRegexDraft(remainder)
     const fields = parsed?.segments ? parsed : null
     const scopeLabel = search.fromCart ? 'Reopened from Cart' : 'Opened from Archive Explorer'
     const label = segments ? 'Path regex' : 'URI pattern'
@@ -160,6 +162,7 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
                         disabled={!segments && !fields}
                         onClick={() => {
                             explain.close()
+                            if (segments) {setFieldsDraft({ pattern, draft })}
                             setDraft(segments ? { segments: null, remainder: pattern } : fields)
                         }}>{segments ? <DataObject fontSize="small" /> : <ViewColumnOutlined fontSize="small" />}</IconButton></span>
                 </Tooltip>
