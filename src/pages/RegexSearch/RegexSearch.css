@@ -163,7 +163,14 @@
     overflow-wrap: anywhere;
 }
 .regex-explain-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 6px; }
-.regex-explain-heading code { min-width: 0; font-weight: 650; }
+.regex-explain-heading code {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 650;
+}
 .regex-explain-heading span {
     flex-shrink: 0;
     padding: 2px 6px;
@@ -185,7 +192,7 @@
     position: absolute;
     top: calc(100% + 60px);
     left: 50%;
-    z-index: 2;
+    z-index: 4;
     display: grid;
     gap: 4px;
     max-width: calc(100% - 24px);
@@ -372,6 +379,7 @@
 .regex-help-content .regex-help-examples { padding-inline-start: 0; }
 .regex-help-examples li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .regex-help-examples button { gap: 6px; }
+.regex-help-dialog .regex-help-examples .MuiButton-root { max-width: 100%; white-space: normal; text-align: left; }
 .regex-help-operators { width: 100%; border-collapse: collapse; text-align: start; }
 .regex-help-operators th, .regex-help-operators td {
     text-align: start;

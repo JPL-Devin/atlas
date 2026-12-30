@@ -71,7 +71,7 @@ function PatternExamples({ onExample }) {
     </div>
 }
 
-function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, feedback, facetCache }) {
+function RegexComposer({ search, mobile, onRun, onCopy, inputRef, feedback, facetCache }) {
     const [draft, setDraft] = useState({ segments: search.segments, remainder: search.remainder })
     const { segments, remainder } = draft
     const [help, setHelp] = useState(false)
@@ -96,7 +96,15 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
             const { left, right } = element.getBoundingClientRect()
             return element.dataset.part && event.clientX >= left && event.clientX < right
         })
-        if (token) {explain.show(parts[token.dataset.part], token, source)}
+        const input = event.currentTarget
+        // A long token can be scrolled partly out of view, so the popup follows its visible portion.
+        const visible = { getBoundingClientRect: () => {
+            const bounds = token.getBoundingClientRect()
+            const frame = input.getBoundingClientRect()
+            const left = Math.max(bounds.left, frame.left)
+            return new DOMRect(left, bounds.top, Math.max(0, Math.min(bounds.right, frame.right) - left), bounds.height)
+        } }
+        if (token) {explain.show(parts[token.dataset.part], token, source, visible)}
         else if (source === 'hover') {explain.leave()}
     }
     const toggles = <div className="regex-toggles">
@@ -167,7 +175,8 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
                         }}>{segments ? <DataObject fontSize="small" /> : <ViewColumnOutlined fontSize="small" />}</IconButton></span>
                 </Tooltip>
                 <Tooltip title="Copy search link" arrow>
-                    <IconButton type="button" size="small" aria-label="Copy search link" onClick={onCopy}><Link fontSize="small" /></IconButton>
+                    <IconButton type="button" size="small" aria-label="Copy search link"
+                        onClick={() => onCopy(canRun ? { ...draft, pattern, caseSensitive, includeDirectories } : null)}><Link fontSize="small" /></IconButton>
                 </Tooltip>
                 <Tooltip title="Regex help" arrow>
                     <IconButton type="button" size="small" aria-label="Regex help" onClick={() => setHelp(true)}><HelpOutline fontSize="small" /></IconButton>
@@ -181,7 +190,7 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
         <div className="regex-notices">
             <div id="regex-validation" className="regex-warning" aria-live="polite">
                 {warning && <><WarningAmber fontSize="small" />
-                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 && REGEX_SEGMENT_LABELS[invalidSegment] + ': '}{warning}</span></>}
+                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
             </div>
             <div className="regex-header-status" role="status">{feedback}</div>
         </div>
@@ -192,7 +201,8 @@ function RegexComposer({ search, mobile, onRun, onExample, onCopy, inputRef, fee
         }}>
             <PatternExamples onExample={(example) => {
                 setHelp(false)
-                onExample(example)
+                setDraft(parseRegexDraft(example.pattern))
+                setIncludeDirectories(Boolean(example.includeDirectories))
             }} />
         </RegexHelp>
     </form>
@@ -268,6 +278,7 @@ export default function RegexSearch() {
         return () => clearTimeout(timer)
     }, [feedback])
     const href = useHref(regexSearchPath(search))
+    const root = useHref('/')
 
     const { pattern, caseSensitive, includeDirectories, page, scope } = search
     const composerKey = JSON.stringify([pattern, search.segments, search.remainder, caseSensitive, includeDirectories, scope, search.fromCart])
@@ -310,8 +321,8 @@ export default function RegexSearch() {
     const run = (draft) => {
         setFeedback('')
         const path = regexSearchPath({ ...search, ...draft, page: 1 })
-        setAttempt((n) => n + 1)
         if (path !== location.pathname + location.search) {navigate(path)}
+        else {setAttempt((n) => n + 1)}
     }
     const useExample = (example) => {
         run({ ...parseRegexDraft(example.pattern), pattern: example.pattern, includeDirectories: Boolean(example.includeDirectories) })
@@ -319,8 +330,15 @@ export default function RegexSearch() {
     const changePage = (_, next) => {
         navigate(regexSearchPath({ ...search, page: next }))
     }
-    const copy = async () => {
-        const copied = await copyToClipboard(new URL(href, window.location.href).href)
+    const copy = async (draft) => {
+        if (!draft) {
+            setFeedback('Enter a valid pattern to copy a search link.')
+            return
+        }
+        // Copies what the composer shows; the page number only carries over for the search already run.
+        const edited = regexSearchPath({ ...search, ...draft, page: 1 }) !== regexSearchPath({ ...search, page: 1 })
+        const link = edited ? root.replace(/\/$/, '') + regexSearchPath({ ...search, ...draft, page: 1 }) : href
+        const copied = await copyToClipboard(new URL(link, window.location.href).href)
         setFeedback(copied ? 'Search link copied.' : 'Could not copy the link. You can copy it from the address bar.')
     }
     const add = async (item) => {
@@ -389,7 +407,7 @@ export default function RegexSearch() {
 
     return <div className={mobile ? 'regex-page regex-page-mobile' : 'regex-page'}>
         <RegexComposer key={composerKey} search={search} mobile={mobile} inputRef={inputRef} feedback={feedback} facetCache={facetCache}
-            onRun={run} onCopy={copy} onExample={useExample} />
+            onRun={run} onCopy={copy} />
         <div className={`regex-workspace${!mobile && selected ? ' regex-with-details' : ''}`}
             style={{ '--regex-preview-width': `${previewWidth}px`, '--regex-preview-default': `${DEFAULT_PREVIEW_WIDTH}px` }}>
             <section className="regex-panel regex-results" aria-labelledby="regex-results-title" aria-busy={loading}>
@@ -434,7 +452,7 @@ export default function RegexSearch() {
                                 </div>
                                 <Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>Retry search</Button>
                             </> : active?.data ? <>
-                                <Search /><h3>No matching URIs</h3><p>Try broadening the pattern or turning on Include directories.</p>
+                                <Search /><h3>No matching URIs</h3><p>{includeDirectories ? 'Try broadening the pattern.' : 'Try broadening the pattern or turning on Include directories.'}</p>
                                 <Button variant="outlined" onClick={() => inputRef.current.focus()}>Edit pattern</Button>
                             </> : <>
                                 <Code /><h3>Start with a URI pattern</h3><p>Choose an example or enter a regular expression to match archive URIs.</p>
@@ -464,7 +482,7 @@ export default function RegexSearch() {
 
 PatternExamples.propTypes = { onExample: PropTypes.func.isRequired }
 RegexComposer.propTypes = {
-    search: PropTypes.object.isRequired, mobile: PropTypes.bool.isRequired, onRun: PropTypes.func.isRequired, onExample: PropTypes.func.isRequired,
+    search: PropTypes.object.isRequired, mobile: PropTypes.bool.isRequired, onRun: PropTypes.func.isRequired,
     onCopy: PropTypes.func.isRequired, inputRef: PropTypes.object.isRequired, feedback: PropTypes.string.isRequired,
     facetCache: PropTypes.instanceOf(Map).isRequired,
 }

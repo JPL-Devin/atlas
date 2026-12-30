@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import Popper from '@mui/material/Popper'
 
 const modifiers = [
-    { name: 'offset', options: { offset: [0, 2] } },
+    { name: 'offset', options: { offset: [0, 0] } },
     { name: 'preventOverflow', options: { padding: 12, rootBoundary: 'viewport' } },
 ]
 
@@ -28,11 +28,12 @@ export default function useRegexExplain(onHelp) {
         cancelClose()
         setActive(null)
     }
-    const show = (part, anchor, source) => {
+    // `element` identifies the explained part; `anchor` may be a virtual element limited to its visible portion.
+    const show = (part, element, source, anchor = element) => {
         cancelClose()
-        if (source === 'tap' && dismissed.current === anchor) {return}
-        setActive(current => current?.anchor === anchor && current.part.text === part.text
-            ? current : { part, anchor, source })
+        if (source === 'tap' && dismissed.current === element) {return}
+        setActive(current => current?.element === element && current.part.text === part.text
+            ? current : { part, element, anchor, source })
     }
     const leave = () => {
         cancelClose()
@@ -51,7 +52,7 @@ export default function useRegexExplain(onHelp) {
         const onPointerDown = event => {
             if (popup.current?.contains(event.target)) {return}
             // Lets a second tap on the same token dismiss instead of reopening.
-            dismissed.current = active.source === 'tap' ? active.anchor : null
+            dismissed.current = active.source === 'tap' ? active.element : null
             document.addEventListener('pointerup', () => {
                 window.setTimeout(() => { dismissed.current = null })
             }, { once: true })
@@ -65,13 +66,13 @@ export default function useRegexExplain(onHelp) {
         }
     }, [active])
 
-    const element = active && active.anchor.isConnected && <Popper open anchorEl={active.anchor} placement="bottom"
+    const popper = active && active.element.isConnected && <Popper open anchorEl={active.anchor} placement="bottom"
         modifiers={modifiers} id={id} role="dialog" aria-label={active.part.label} className="regex-explain-popup"
         onPointerEnter={cancelClose} onPointerLeave={leave} sx={surface}>
         <div ref={popup}>
             <div className="regex-explain-heading"><code>{active.part.text}</code> <span>{active.part.label}</span></div>
             <p>{active.part.description}</p>
-            {active.part.example && <p>Example: <code>{active.part.example}</code></p>}
+            {active.part.example && active.part.example !== active.part.text && <p>Example: <code>{active.part.example}</code></p>}
             <footer><a href="#regex-help-title" onClick={event => {
                 event.preventDefault()
                 close()
@@ -80,5 +81,5 @@ export default function useRegexExplain(onHelp) {
         </div>
     </Popper>
 
-    return { show, leave, close, element }
+    return { show, leave, close, element: popper }
 }

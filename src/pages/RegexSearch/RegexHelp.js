@@ -75,7 +75,7 @@ OperatorTable.propTypes = { label: PropTypes.string.isRequired, rows: PropTypes.
 
 export default function RegexHelp({ open, onClose, onLoadExample, children }) {
     return <Dialog className="regex-help-dialog" open={open} onClose={onClose} fullWidth maxWidth="md" aria-labelledby="regex-help-title">
-        <DialogTitle className="regex-help-heading"><span id="regex-help-title">Regex help</span>
+        <DialogTitle id="regex-help-heading" className="regex-help-heading"><span id="regex-help-title">Regex help</span>
             <IconButton aria-label="Close regex help" onClick={onClose}><Close /></IconButton>
         </DialogTitle>
         <DialogContent dividers className="regex-help-content">
