@@ -72,6 +72,8 @@ Root `/` serves the SPA homepage.
   `server.port` / `preview.port` in `vite.config.js`). Tests use
   **18500** to avoid conflicts.
 - Production server: `node scripts/start-prod.js`
+- Instance type is a runtime setting: start a second server with `APP_INSTANCE=raws` on another port to test
+  Planetary Raws behavior (e.g. hidden Regex Search) without rebuilding.
 - Build directory: `build/atlas/`
 - Bundle analysis: `npm run analyze` runs a production Vite build with
   `ANALYZE=true`, which enables `rollup-plugin-visualizer` and writes

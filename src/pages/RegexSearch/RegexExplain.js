@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import Popper from '@mui/material/Popper'
 
 const modifiers = [
-    { name: 'offset', options: { offset: [0, 8] } },
+    { name: 'offset', options: { offset: [0, 0] } },
     { name: 'preventOverflow', options: { padding: 12, rootBoundary: 'viewport' } },
 ]
 

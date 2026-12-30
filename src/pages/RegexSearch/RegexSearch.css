@@ -190,10 +190,10 @@
 .regex-highlight { pointer-events: none; position: absolute; inset: 0; color: #000; }
 .regex-notices {
     position: absolute;
-    top: 100%;
-    left: 0;
+    top: calc(100% - 6px);
+    left: 12px;
     z-index: 4;
-    max-width: 100%;
+    max-width: calc(100% - 24px);
     font-size: 12px;
 }
 .regex-warning {
@@ -304,6 +304,7 @@
 .regex-result-link code { font: 11px var(--regex-mono); color: var(--regex-muted); margin-top: 3px; }
 .regex-row-meta { color: var(--regex-muted); font-size: 12px; white-space: nowrap; }
 .regex-row-actions { display: flex; align-items: center; gap: 2px; }
+.regex-row-action-gap { width: 30px; }
 .regex-row-actions .MuiIconButton-root { color: #53657c; border-radius: 5px; }
 .regex-row-actions .MuiIconButton-root:hover { color: var(--regex-blue); }
 .regex-no-page { padding: 12px 14px; }
@@ -397,7 +398,7 @@
 .regex-page-mobile .regex-bar-actions { order: 1; }
 .regex-page-mobile .regex-run { order: 2; margin-left: auto; min-height: 40px; }
 .regex-page-mobile :is(.regex-toggles, .regex-bar-actions) .MuiIconButton-root { width: 40px; height: 40px; }
-.regex-page-mobile .regex-notices { position: static; order: 3; }
+.regex-page-mobile .regex-notices { position: static; max-width: none; margin-top: 6px; }
 
 @media (max-width: 680px) {
     .regex-results-head { padding: 8px; }

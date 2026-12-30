@@ -165,15 +165,15 @@ function RegexComposer({ search, mobile, onRun, onCopy, inputRef, facetCache }) 
                     <IconButton type="button" size="small" aria-label="Regex help" onClick={() => setHelp(true)}><HelpOutline fontSize="small" /></IconButton>
                 </Tooltip>
             </div>
-            <div id="regex-validation" className="regex-warning regex-notices" aria-live="polite">
-                {warning && <><WarningAmber fontSize="small" />
-                    <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
-            </div>
         </div>
         {(search.scope || search.fromCart) && <div className="regex-scope">
             <FolderOutlined fontSize="small" /> <strong>{scopeLabel}</strong>
             {search.scope && <code title="Starting location. The pattern determines what matches.">{search.scope}</code>}
         </div>}
+        <div id="regex-validation" className="regex-warning regex-notices" aria-live="polite">
+            {warning && <><WarningAmber fontSize="small" />
+                <span><strong>Invalid pattern.</strong> {invalidSegment >= 0 ? REGEX_SEGMENT_LABELS[invalidSegment] + ': ' : segments && 'Path regex: '}{warning}</span></>}
+        </div>
         {explain.element}
         <RegexHelp open={help} onClose={() => setHelp(false)} onLoadExample={(suffix, directories) => {
             setDraft(parseRegexDraft(suffix))
@@ -305,7 +305,7 @@ export default function RegexSearch() {
         const link = edited ? root.replace(/\/$/, '') + regexSearchPath({ ...search, ...draft, page: 1 }) : href
         const copied = await copyToClipboard(new URL(link, window.location.href).href)
         dispatch(copied ? setSnackBarText('Search link copied!', 'success')
-            : setSnackBarText('Could not copy the link. You can copy it from the address bar.', 'error'))
+            : setSnackBarText('Could not copy the link. Run the search, then copy it from the address bar.', 'error'))
     }
     const add = async (item) => {
         if (item.directory) {dispatch(setSnackBarText('Adding directory to Cart…', 'info'))}
@@ -398,7 +398,7 @@ export default function RegexSearch() {
                                     </button>
                                     <span className="regex-row-meta">{itemSize(item)}</span>
                                     <div className="regex-row-actions">
-                                        {!item.directory && <Tooltip title="Quick download"><span><IconButton size="small"
+                                        {item.directory ? <span className="regex-row-action-gap" /> : <Tooltip title="Quick download"><span><IconButton size="small"
                                             aria-label={`Quick download ${item.name}`} disabled={loading} onClick={() => download(item)}><Download fontSize="small" /></IconButton></span></Tooltip>}
                                         <Tooltip title="Add to Cart"><span><IconButton size="small"
                                             aria-label={`Add ${item.name} to Cart`} disabled={loading} onClick={() => add(item)}><AddShoppingCartOutlined fontSize="small" /></IconButton></span></Tooltip>

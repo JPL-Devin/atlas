@@ -468,8 +468,14 @@ test('explains URI cells and regex tokens on hover', async ({ page }) => {
     await expect(missionNote).toContainText('literal value')
     expect((await missionNote.boundingBox()).y).toBeGreaterThan((await mission.boundingBox()).y)
     const missionBox = await mission.locator('xpath=ancestor::*[contains(@class, "regex-cell ")]').boundingBox()
-    expect((await missionNote.boundingBox()).y - missionBox.y - missionBox.height).toBeCloseTo(8, 0)
+    expect((await missionNote.boundingBox()).y - missionBox.y - missionBox.height).toBeLessThanOrEqual(1)
     await expect(missionNote.locator('[data-popper-arrow]')).toHaveCount(0)
+    // Crossing slowly from the cell into the popup must not dismiss it.
+    for (let y = missionBox.y + missionBox.height - 4; y <= missionBox.y + missionBox.height + 6; y++) {
+        await page.mouse.move(missionBox.x + 20, y)
+        await page.waitForTimeout(120)
+    }
+    await expect(missionNote).toBeVisible()
     await missionNote.getByRole('link', { name: /See in Regex help/ }).hover()
     await expect(missionNote).toBeVisible()
     await page.mouse.move(1, 500)
