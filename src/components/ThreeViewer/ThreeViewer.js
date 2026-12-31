@@ -347,7 +347,7 @@ const ThreeViewer = ({ url, release_id, supplemental, settings, name, onLoadFail
                     </IconButton>
                 </div>
             </div>
-            <ViewerLoading hidden={status !== 'loading'} />
+            {status === 'loading' && <ViewerLoading />}
             <div className={c.srOnly} role="status">
                 {status === 'loading'
                     ? 'Loading 3D model'
