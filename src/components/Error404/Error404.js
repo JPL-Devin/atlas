@@ -8,7 +8,11 @@ import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 
 import { HASH_PATHS } from '../../core/constants'
 import { getAppConfig } from '../../core/appConfig'
+import { getPublicUrl } from '../../core/runtimeConfig'
 import ghoulPath from '../../media/images/great-galactic-ghoul.png'
+
+// Built with an empty base, so prefix the runtime PUBLIC_URL as the Topbar logo does.
+const getGhoulUrl = () => `${getPublicUrl()}/${ghoulPath.replace(/^\//, '')}`
 
 // Fixed seed so the star field is the same on every visit.
 const STARS = (() => {
@@ -183,7 +187,7 @@ const Error404 = () => {
                 <Box
                     component="img"
                     sx={sx.ghoul}
-                    src={ghoulPath}
+                    src={getGhoulUrl()}
                     alt="The Great Galactic Ghoul clutching a spacecraft"
                 />
             </Box>
