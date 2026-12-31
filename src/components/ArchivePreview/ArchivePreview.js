@@ -701,6 +701,40 @@ const ArchivePreview = ({
             if (event.button === 1) {openVersionInNewTab(event, versions[0].uri)}
         },
     }
+    const renderVersionSelector = (key) => {
+        if (!key.toLowerCase().endsWith('version_id') || versions.length === 0) {
+            return null
+        }
+        return (
+            <div className={c.versionSelect}>
+                <FormControl className={c.formControl} size="small">
+                    <Select
+                        className={c.select}
+                        onChange={(e) => onVersionChange(versions[e.target.value].uri)}
+                        value={activeVersion == null ? '' : activeVersion}
+                    >
+                        {versions.map((version, idx) => (
+                            <MenuItem
+                                className={c.versionSelectItem}
+                                key={idx}
+                                value={idx}
+                                onClickCapture={(event) =>
+                                    openVersionInNewTab(event, version.uri)
+                                }
+                                onAuxClick={(event) => {
+                                    if (event.button === 1) {
+                                        openVersionInNewTab(event, version.uri)
+                                    }
+                                }}
+                            >
+                                <div>{version.version}</div>
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+            </div>
+        )
+    }
 
     // Matches the record Overview's Files card: badge, name + extension, path, actions.
     const renderRelatedCard = (label, Icon, uri, actions, stacked) => {
@@ -1020,21 +1054,27 @@ const ArchivePreview = ({
                                                         key,
                                                         properties[key]
                                                     )
+                                                    const versionSelector =
+                                                        copy.uri === preview.uri
+                                                            ? renderVersionSelector(key)
+                                                            : null
                                                     return (
                                                         <li key={idx}>
                                                             <div className={c.key}>
                                                                 {prettify(key)}
                                                             </div>
-                                                            <button
-                                                                type="button"
-                                                                className={c.value}
-                                                                title={`Click to copy: ${value}`}
-                                                                onClick={() =>
-                                                                    copyToClipboard(value)
-                                                                }
-                                                            >
-                                                                {value}
-                                                            </button>
+                                                            {versionSelector || (
+                                                                <button
+                                                                    type="button"
+                                                                    className={c.value}
+                                                                    title={`Click to copy: ${value}`}
+                                                                    onClick={() =>
+                                                                        copyToClipboard(value)
+                                                                    }
+                                                                >
+                                                                    {value}
+                                                                </button>
+                                                            )}
                                                         </li>
                                                     )
                                                 })}
@@ -1058,48 +1098,7 @@ const ArchivePreview = ({
                                         .sort((a, b) => a.localeCompare(b))
                                         .map((key, idx) => {
                                         const value = formatProperty(key, preview[key])
-                                        let versionSelector = null
-                                        if (
-                                            key.toLowerCase().endsWith('version_id') &&
-                                            versions.length > 0
-                                        ) {
-                                            versionSelector = (
-                                                <div className={c.versionSelect}>
-                                                    <FormControl
-                                                        className={c.formControl}
-                                                        size="small"
-                                                    >
-                                                        <Select
-                                                            className={c.select}
-                                                            onChange={(e) => onVersionChange(versions[e.target.value].uri)}
-                                                            value={
-                                                                activeVersion == null
-                                                                    ? ''
-                                                                    : activeVersion
-                                                            }
-                                                        >
-                                                            {versions.map((v, idx) => {
-                                                                return (
-                                                                    <MenuItem
-                                                                        className={
-                                                                            c.versionSelectItem
-                                                                        }
-                                                                        key={idx}
-                                                                        value={idx}
-                                                                        onClickCapture={(event) => openVersionInNewTab(event, v.uri)}
-                                                                        onAuxClick={(event) => {
-                                                                            if (event.button === 1) {openVersionInNewTab(event, v.uri)}
-                                                                        }}
-                                                                    >
-                                                                        <div>{v.version}</div>
-                                                                    </MenuItem>
-                                                                )
-                                                            })}
-                                                        </Select>
-                                                    </FormControl>
-                                                </div>
-                                            )
-                                        }
+                                        const versionSelector = renderVersionSelector(key)
                                         return (
                                             <li key={idx}>
                                                 <div className={c.key}>{prettify(key)}</div>
