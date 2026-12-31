@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import Heading from './Heading/Heading'
 import Columns from './Columns/Columns'
 import Preview from './Preview/Preview'
+import HybridCartMenu from './HybridCartMenu'
 import {
     EMPTY_SELECTION,
     pruneSelectionForColumns,
@@ -190,6 +191,7 @@ const FileExplorer = (props) => {
 
     const [selection, setSelection] = useState(EMPTY_SELECTION)
     const [isAddingSelected, setIsAddingSelected] = useState(false)
+    const [selectedHybridMenuAnchor, setSelectedHybridMenuAnchor] = useState(null)
 
     const columns = useSelector((state) => {
         const cols = state.get('columns')
@@ -247,8 +249,12 @@ const FileExplorer = (props) => {
         return () => window.removeEventListener('keydown', onKeyDown)
     }, [selectedCount])
 
-    const handleAddSelectedToCart = useCallback(async () => {
+    const handleAddSelectedToCart = useCallback(async (event) => {
         if (selectedItems.length === 0 || isAddingSelected) {
+            return
+        }
+        if (selectedItems.some((item) => item.hybridUris)) {
+            setSelectedHybridMenuAnchor(event.currentTarget)
             return
         }
         setIsAddingSelected(true)
@@ -258,6 +264,25 @@ const FileExplorer = (props) => {
             setIsAddingSelected(false)
         }
     }, [dispatch, isAddingSelected, selectedItems])
+
+    const handleAddSelectedHybridCopies = useCallback(
+        async (standard) => {
+            if (selectedItems.length === 0 || isAddingSelected) {
+                return
+            }
+            setSelectedHybridMenuAnchor(null)
+            setIsAddingSelected(true)
+            try {
+                await addSelectedItemsToCart(dispatch, selectedItems, standard)
+            } finally {
+                setIsAddingSelected(false)
+            }
+        },
+        [dispatch, isAddingSelected, selectedItems]
+    )
+
+    const firstSelectedHybrid = selectedItems.find((item) => item.hybridUris)
+    const selectedHybridCount = selectedItems.filter((item) => item.hybridUris).length
 
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('md'))
@@ -367,6 +392,17 @@ const FileExplorer = (props) => {
                         />
                     </div>
                 </div>
+                {selectedHybridMenuAnchor && firstSelectedHybrid && (
+                    <HybridCartMenu
+                        anchorEl={selectedHybridMenuAnchor}
+                        open={Boolean(selectedHybridMenuAnchor)}
+                        onClose={() => setSelectedHybridMenuAnchor(null)}
+                        name="Add selected copies to cart"
+                        hybridUris={firstSelectedHybrid.hybridUris}
+                        selectedHybridCount={selectedHybridCount}
+                        onSelect={handleAddSelectedHybridCopies}
+                    />
+                )}
             </div>
         )
     }
@@ -439,6 +475,17 @@ const FileExplorer = (props) => {
                     </div>
                 </div>
             </div>
+            {selectedHybridMenuAnchor && firstSelectedHybrid && (
+                <HybridCartMenu
+                    anchorEl={selectedHybridMenuAnchor}
+                    open={Boolean(selectedHybridMenuAnchor)}
+                    onClose={() => setSelectedHybridMenuAnchor(null)}
+                    name="Add selected copies to cart"
+                    hybridUris={firstSelectedHybrid.hybridUris}
+                    selectedHybridCount={selectedHybridCount}
+                    onSelect={handleAddSelectedHybridCopies}
+                />
+            )}
         </div>
     )
 }

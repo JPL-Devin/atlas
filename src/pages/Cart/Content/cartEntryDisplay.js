@@ -63,6 +63,8 @@ export function cartEntryDisplay(type, item) {
     }
     const raw = uri || ''
     const detail = raw.startsWith('atlas:') ? raw.slice(raw.indexOf(':/') + 1).split('::')[0] : raw
+    const pdsStandard =
+        type === 'directory' ? /^atlas:(pds[34]):/.exec(raw)?.[1] : undefined
     return {
         title:
             getFilename(detail.replace(/\/+$/, '')) ||
@@ -70,5 +72,6 @@ export function cartEntryDisplay(type, item) {
             (type === 'directory' ? 'Archive root' : 'Unnamed product'),
         detail,
         full: raw,
+        ...(pdsStandard ? { pdsStandard } : {}),
     }
 }

@@ -88,8 +88,42 @@ import {
     VOLUME_COLUMN_WIDTH,
     computeColumnWidth,
 } from './columnWidth'
+import HybridCartMenu from '../HybridCartMenu'
+import {
+    buildFileExplorerPreview,
+    hybridCopyFields as getHybridCopyFields,
+    hybridStandards,
+} from '../hybrid'
 
 const DEPRECATED_COLOR = '#834325'
+
+const getHybridUris = (source) => {
+    const available = hybridStandards(source)
+    if (
+        !available ||
+        available.length !== 2 ||
+        !source.hybridCopies.pds3.uri ||
+        !source.hybridCopies.pds4.uri
+    ) {
+        return null
+    }
+    return {
+        pds3: source.hybridCopies.pds3.uri,
+        pds4: source.hybridCopies.pds4.uri,
+    }
+}
+
+const getHybridCopyFieldsByStandard = (source) => {
+    const standards = hybridStandards(source)
+    return standards
+        ? Object.fromEntries(
+              standards.map((standard) => [
+                  standard,
+                  getHybridCopyFields(source.hybridCopies, standard),
+              ])
+          )
+        : null
+}
 
 const useStyles = makeStyles((theme) => ({
     Columns: {
@@ -287,6 +321,9 @@ const useStyles = makeStyles((theme) => ({
                 pointerEvents: 'inherit',
                 opacity: 1,
             },
+            '& .rowCopyChip': {
+                opacity: 0,
+            },
         },
     },
     listItemLessPadding: {
@@ -307,6 +344,28 @@ const useStyles = makeStyles((theme) => ({
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
+    },
+    directoryItemText: {
+        flex: 1,
+        minWidth: 0,
+    },
+    rowEnd: {
+        display: 'grid',
+        flexShrink: 0,
+        alignItems: 'center',
+    },
+    rowEndChip: {
+        gridArea: '1 / 1',
+        justifySelf: 'end',
+        marginRight: 8,
+    },
+    rowEndButtons: {
+        gridArea: '1 / 1',
+        justifySelf: 'end',
+    },
+    rowCopyChip: {
+        transition: 'opacity 0.2s ease-out',
+        pointerEvents: 'none',
     },
     volumeRowContent: {
         minWidth: 0,
@@ -607,12 +666,43 @@ const useStyles = makeStyles((theme) => ({
         marginLeft: theme.spacing(0.5),
         opacity: 0.8,
     },
+    copyStandardChip: {
+        alignSelf: 'center',
+        borderRadius: 3,
+        flexShrink: 0,
+        fontSize: 9.5,
+        fontWeight: 700,
+        height: 'fit-content',
+        letterSpacing: '.5px',
+        lineHeight: '14px',
+        marginLeft: 8,
+        padding: '1px 5px',
+    },
+    copyStandardChipPds3: {
+        background: '#e7e7e7',
+        color: '#444',
+    },
+    copyStandardChipPds4: {
+        background: '#dfe9fb',
+        color: '#1c4fa8',
+    },
+    hybridChip: {
+        background: '#fbf6e6',
+        color: '#8B6508',
+    },
+    copyStandardChipActive: {
+        background: 'rgba(255,255,255,.22)',
+        color: '#fff',
+    },
 }))
 
 const buildColumnItemUrl = (columns, columnId, params, item) => {
     const base = getPublicUrl()
     if (params.type === 'directory') {
-        const path = getArchiveExplorerPath(item.uri)
+        const hybridAncestor = (columns || [])
+            .slice(0, columnId)
+            .some((column) => column.type === 'volume' && column.active?.type === 'hybrid')
+        const path = getArchiveExplorerPath(item.uri, hybridAncestor ? 'hybrid' : undefined)
         return path ? `${base}${path}` : null
     }
     const urlParams = []
@@ -625,7 +715,10 @@ const buildColumnItemUrl = (columns, columnId, params, item) => {
         urlParams.push({ key: params.value.split('.').pop(), value: item.key })
     } else if (params.type === 'volume') {
         urlParams.push({ key: 'bundle', value: item.key })
-        urlParams.push({ key: 'pds', value: item.type === 'volume' ? '3' : '4' })
+        urlParams.push({
+            key: 'pds',
+            value: item.type === 'hybrid' ? 'hybrid' : item.type === 'volume' ? '3' : '4',
+        })
     }
     const qs = urlParams.map((p) => `${p.key}=${encodeURI(p.value)}`).join('&')
     return `${base}${HASH_PATHS.fileExplorer}${qs ? `?${qs}` : ''}`
@@ -664,6 +757,40 @@ const Column = (props) => {
     const firstItemRef = useRef(null)
 
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
+    const [hybridCartMenu, setHybridCartMenu] = useState(null)
+
+    const openHybridCartMenu = (event, menu) => {
+        setHybridCartMenu({ anchorEl: event.currentTarget, ...menu })
+    }
+
+    const closeHybridCartMenu = () => setHybridCartMenu(null)
+
+    const selectHybridCopy = (standard) => {
+        if (!hybridCartMenu) {
+            return
+        }
+        const uri = hybridCartMenu.hybridUris?.[standard]
+        if (!uri) {
+            return
+        }
+        const { hybridCopyFields, ...item } = hybridCartMenu.item
+        const copyFields = hybridCopyFields?.[standard]
+        const related = hybridCartMenu.item.related
+            ? {
+                  ...hybridCartMenu.item.related,
+                  src: { ...(hybridCartMenu.item.related.src || {}), uri },
+              }
+            : { src: { uri } }
+        dispatch(
+            addToCart(hybridCartMenu.itemType, {
+                ...item,
+                ...(copyFields || {}),
+                uri,
+                related,
+            })
+        )
+        dispatch(setSnackBarText(`Added to Cart as ${standard.toUpperCase()} copy!`, 'success'))
+    }
 
     const copyAction = (label, text, what) => ({
         label,
@@ -680,9 +807,35 @@ const Column = (props) => {
     })
     const cart = useSelector((state) => state.get('cart').toJS() || [])
     const cartAction = (type, item) => cartMenuItem(dispatch, type, item, cartIndexOf(cart, item.uri))
-
-    const withCart = (copyItem, makeCartItem) =>
-        getAppConfig().enableCart ? [copyItem, '-', makeCartItem()] : [copyItem]
+    const hybridCartActions = (type, item) => {
+        const { hybridCopyFields, ...cartItem } = item
+        return ['pds4', 'pds3'].map((standard) => {
+            const uri = item.hybridUris[standard]
+            const copyFields = hybridCopyFields?.[standard]
+            const related = item.related
+                ? { ...item.related, src: { ...(item.related.src || {}), uri } }
+                : { src: { uri } }
+            const selectedItem = { ...cartItem, ...(copyFields || {}), uri, related }
+            const action = cartAction(type, selectedItem)
+            if (!action.danger) {
+                action.onClick = () => {
+                    dispatch(addToCart(type, selectedItem))
+                    dispatch(
+                        setSnackBarText(
+                            `Added to Cart as ${standard.toUpperCase()} copy!`,
+                            'success'
+                        )
+                    )
+                }
+            }
+            return {
+                ...action,
+                label: action.danger
+                    ? `Remove ${standard.toUpperCase()} copy from Cart`
+                    : `Add ${standard.toUpperCase()} copy to cart`,
+            }
+        })
+    }
 
     // Row data is set by each <li>'s onContextMenu: { kind, name, s?, uri? }
     const buildRowMenu = (row) => {
@@ -699,45 +852,70 @@ const Column = (props) => {
                     releaseId,
                     dispatch,
                     openInNewTab: false,
+                    archiveExplorerPds: hybridStandards(s) ? 'hybrid' : undefined,
                 })
                 if (getAppConfig().enableCart) {
                     if (items.length > 0) items.push('-')
+                    const item = {
+                        uri: getIn(s, ES_PATHS.source),
+                        related: getIn(s, ES_PATHS.related),
+                        release_id: releaseId,
+                        size: getIn(s, ES_PATHS.archive.size),
+                        hybridUris: getHybridUris(s),
+                        ...(getHybridUris(s)
+                            ? { hybridCopyFields: getHybridCopyFieldsByStandard(s) }
+                            : {}),
+                    }
                     items.push(
-                        cartAction('file', {
-                            uri: getIn(s, ES_PATHS.source),
-                            related: getIn(s, ES_PATHS.related),
-                            release_id: releaseId,
-                            size: getIn(s, ES_PATHS.archive.size),
-                        })
+                        ...(item.hybridUris
+                            ? hybridCartActions('file', item)
+                            : [cartAction('file', item)])
                     )
                 }
                 return { title: row.name, items }
             }
             case 'directory': {
                 const s = row.s
+                const item = {
+                    uri: getIn(s, ES_PATHS.source),
+                    related: getIn(s, ES_PATHS.related),
+                    release_id: getIn(s, ES_PATHS.archive.release_id),
+                    size: getIn(s, ES_PATHS.archive.size),
+                    hybridUris: getHybridUris(s),
+                }
                 return {
                     title: row.name,
-                    items: withCart(copyAction('Copy name', row.name, 'name'), () =>
-                        cartAction('directory', {
-                            uri: getIn(s, ES_PATHS.source),
-                            related: getIn(s, ES_PATHS.related),
-                            release_id: getIn(s, ES_PATHS.archive.release_id),
-                            size: getIn(s, ES_PATHS.archive.size),
-                        })
-                    ),
+                    items: !getAppConfig().enableCart
+                        ? [copyAction('Copy name', row.name, 'name')]
+                        : [
+                              copyAction('Copy name', row.name, 'name'),
+                              '-',
+                              ...(item.hybridUris
+                                  ? hybridCartActions('directory', item)
+                                  : [cartAction('directory', item)]),
+                          ],
                 }
             }
-            case 'volume':
+            case 'volume': {
+                const item = {
+                    uri: row.uri,
+                    related: { src: { uri: row.uri } },
+                    size: 0,
+                    hybridUris: row.hybridUris,
+                }
                 return {
                     title: row.name,
-                    items: withCart(copyAction('Copy name', row.name, 'name'), () =>
-                        cartAction('directory', {
-                            uri: row.uri,
-                            related: { src: { uri: row.uri } },
-                            size: 0,
-                        })
-                    ),
+                    items: !getAppConfig().enableCart
+                        ? [copyAction('Copy name', row.name, 'name')]
+                        : [
+                              copyAction('Copy name', row.name, 'name'),
+                              '-',
+                              ...(item.hybridUris
+                                  ? hybridCartActions('directory', item)
+                                  : [cartAction('directory', item)]),
+                          ],
                 }
+            }
             case 'filter':
             default:
                 return {
@@ -783,13 +961,43 @@ const Column = (props) => {
             for (let i = 0; i < content.length; i++) {
                 const r = content[i]
                 if (getIn(r, '_source.archive.name') === params.active?.key) {
-                    dispatch(
-                        setFilexPreview({
-                            ...r._source.archive,
-                            ...r._source.pds4_label,
-                            key: params.active?.key,
-                        })
-                    )
+                    const source = r._source
+                    if (hybridStandards(source)) {
+                        const archive = source.archive || {}
+                        const hybridUris = getHybridUris(source)
+                        const selectionType =
+                            getIn(source, ES_PATHS.archive.fs_type) === 'directory'
+                                ? 'directory'
+                                : 'file'
+                        const selectionItem = {
+                            uri: getIn(source, ES_PATHS.source) || archive.uri,
+                            type: selectionType,
+                            related: getIn(source, ES_PATHS.related),
+                            release_id: getIn(source, ES_PATHS.archive.release_id),
+                            size: getIn(source, ES_PATHS.archive.size),
+                            ...(hybridUris ? { hybridUris } : {}),
+                            ...(hybridUris && selectionType === 'file'
+                                ? { hybridCopyFields: getHybridCopyFieldsByStandard(source) }
+                                : {}),
+                        }
+                        dispatch(
+                            setFilexPreview(
+                                buildFileExplorerPreview(
+                                    source,
+                                    selectionItem,
+                                    params.active?.key
+                                )
+                            )
+                        )
+                    } else {
+                        dispatch(
+                            setFilexPreview({
+                                ...r._source.archive,
+                                ...r._source.pds4_label,
+                                key: params.active?.key,
+                            })
+                        )
+                    }
                     break
                 }
             }
@@ -914,20 +1122,53 @@ const Column = (props) => {
     const isVolumeColumn = params.type === 'volume'
     const isSelectableColumn = isVolumeColumn || params.type === 'directory'
 
-    const buildBundleVolumeUri = (bundleKey, itemType) =>
-        getBundleVolumeUri(columns, columnId, bundleKey, itemType)
+    const buildBundleVolumeUri = (bundleKey, itemType, pdsStandard) =>
+        getBundleVolumeUri(columns, columnId, bundleKey, itemType, pdsStandard)
 
     let volumeFlatRows = null
     let visibleSelectionItems = []
     let visibleDirectoryEntries = null
 
     if (params.type === 'volume' && content != null) {
+        const hybrids = content.filter((item) => item.type === 'hybrid')
         const bundles = content.filter((item) => item.type === 'bundle')
         const volumes = content.filter((item) => item.type === 'volume' || !item.type)
+        const hasHybrid = hybrids.length > 0
+        const hasNonHybrid = bundles.length > 0 || volumes.length > 0
         const hasBoth = bundles.length > 0 && volumes.length > 0
         volumeFlatRows = []
+        if (hasHybrid) {
+            if (hasNonHybrid) {
+                volumeFlatRows.push({ _header: 'Hybrid (PDS3 + PDS4)' })
+            }
+            hybrids.forEach((item) => {
+                const hybridUris = {
+                    pds3: buildBundleVolumeUri(item.key, 'hybrid', 'pds3'),
+                    pds4: buildBundleVolumeUri(item.key, 'hybrid', 'pds4'),
+                }
+                const selectionItem = {
+                    uri: hybridUris.pds4,
+                    hybridUris,
+                    type: 'directory',
+                    name: getFilename(item.key),
+                    related: { src: { uri: hybridUris.pds4 } },
+                    size: 0,
+                }
+                const selectableIdx = visibleSelectionItems.length
+                visibleSelectionItems.push(selectionItem)
+                volumeFlatRows.push({
+                    ...item,
+                    hybridUris,
+                    _typePrefix: 'hybrid',
+                    _selectionItem: selectionItem,
+                    _selectableIdx: selectableIdx,
+                })
+            })
+        }
         if (bundles.length > 0) {
-            if (hasBoth) volumeFlatRows.push({ _header: 'Bundles (PDS4)' })
+            if (hasHybrid || hasBoth) {
+                volumeFlatRows.push({ _header: 'Bundles (PDS4)' })
+            }
             bundles.forEach((item) => {
                 const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
                 const selectionItem = {
@@ -948,7 +1189,9 @@ const Column = (props) => {
             })
         }
         if (volumes.length > 0) {
-            if (hasBoth) volumeFlatRows.push({ _header: 'Volumes (PDS3)' })
+            if (hasHybrid || hasBoth) {
+                volumeFlatRows.push({ _header: 'Volumes (PDS3)' })
+            }
             volumes.forEach((item) => {
                 const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
                 const selectionItem = {
@@ -984,6 +1227,9 @@ const Column = (props) => {
             }
             const fsType = getIn(s, ES_PATHS.archive.fs_type) === 'directory' ? 'directory' : 'file'
             const uri = getIn(s, ES_PATHS.source) || result.uri
+            const hybridUris = getHybridUris(s)
+            const hybridCopyFields =
+                hybridUris && fsType === 'file' ? getHybridCopyFieldsByStandard(s) : null
             const selectionItem = {
                 uri,
                 type: fsType,
@@ -991,6 +1237,8 @@ const Column = (props) => {
                 related: getIn(s, ES_PATHS.related),
                 release_id: getIn(s, ES_PATHS.archive.release_id),
                 size: getIn(s, ES_PATHS.archive.size),
+                ...(hybridUris ? { hybridUris } : {}),
+                ...(hybridCopyFields ? { hybridCopyFields } : {}),
             }
             const selectableIdx = visibleSelectionItems.length
             visibleSelectionItems.push(selectionItem)
@@ -1000,6 +1248,7 @@ const Column = (props) => {
                 s,
                 result,
                 pds4_label,
+                hybridUris,
                 isDeprecated: (result.uri || result.name || '')
                     .toLowerCase()
                     .includes('deprecated'),
@@ -1175,6 +1424,26 @@ const Column = (props) => {
                                                         return pds_standard === 'pds3'
                                                             ? 'Volumes'
                                                             : 'Bundles'
+                                                    }
+
+                                                    const hasHybrids = content.some(
+                                                        (item) => item.type === 'hybrid'
+                                                    )
+                                                    if (
+                                                        hasHybrids &&
+                                                        content.every((item) => item.type === 'hybrid')
+                                                    ) {
+                                                        return (
+                                                            <>
+                                                                Volumes{' '}
+                                                                <span className={c.pdsVersionText}>
+                                                                    (PDS3 + PDS4)
+                                                                </span>
+                                                            </>
+                                                        )
+                                                    }
+                                                    if (hasHybrids) {
+                                                        return 'Bundles / Volumes'
                                                     }
 
                                                     const hasBundles = content.some(
@@ -1485,6 +1754,8 @@ const Column = (props) => {
                                           const isActive =
                                               params.active &&
                                               (params.active.uniqueKey === uniqueKey ||
+                                                  (result.type === 'hybrid' &&
+                                                      params.active.key === result.key) ||
                                                   (!params.active.uniqueKey &&
                                                       params.active.key === result.key))
                                           const rowStyle = {
@@ -1580,6 +1851,7 @@ const Column = (props) => {
                                                           kind: 'volume',
                                                           name: result.key,
                                                           uri: selectionItem.uri,
+                                                          hybridUris: selectionItem.hybridUris,
                                                       })
                                                   }
                                               >
@@ -1647,62 +1919,107 @@ const Column = (props) => {
                                                               {getFilename(result.key)}
                                                           </div>
                                                       </div>
-                                                      <div
-                                                          className={clsx(
-                                                              c.listItemButtons,
-                                                              'listItemButtons',
-                                                              {
-                                                                  [c.listItemButtonsActive]:
-                                                                      params.active &&
-                                                                      params.active
-                                                                          .uniqueKey ===
-                                                                          uniqueKey,
-                                                              }
-                                                          )}
-                                                          onAuxClick={(e) => e.stopPropagation()}
-                                                      >
-                                                          <Tooltip title="Add to Cart" arrow>
-                                                              <IconButton
-                                                                  className={clsx(c.button, {
-                                                                      [c.buttonMobile]:
-                                                                          isMobile,
-                                                                  })}
-                                                                  aria-label="add to cart"
-                                                                  onClick={(e) => {
-                                                                      e.stopPropagation()
-                                                                      const bundleVolumeUri =
-                                                                          buildBundleVolumeUri(
-                                                                              result.key,
-                                                                              result.type ||
-                                                                                  'volume'
-                                                                          )
-                                                                      dispatch(
-                                                                          addToCart(
-                                                                              'directory',
-                                                                              {
-                                                                                  uri: bundleVolumeUri,
-                                                                                  related: {
-                                                                                      src: {
-                                                                                          uri: bundleVolumeUri,
-                                                                                      },
-                                                                                  },
-                                                                                  size: 0,
-                                                                              }
-                                                                          )
-                                                                      )
-
-                                                                      dispatch(
-                                                                          setSnackBarText(
-                                                                              'Added to Cart!',
-                                                                              'success'
-                                                                          )
-                                                                      )
-                                                                  }}
-                                                                  size="large"
+                                                      <div className={c.rowEnd}>
+                                                          {result.type === 'hybrid' && (
+                                                              <span
+                                                                  className={clsx(
+                                                                      c.copyStandardChip,
+                                                                      c.hybridChip,
+                                                                      c.rowEndChip,
+                                                                      c.rowCopyChip,
+                                                                      'rowCopyChip',
+                                                                      {
+                                                                          [c.copyStandardChipActive]:
+                                                                              isActive,
+                                                                      }
+                                                                  )}
                                                               >
-                                                                  <AddShoppingCartIcon size="small" />
-                                                              </IconButton>
-                                                          </Tooltip>
+                                                                  HYBRID
+                                                              </span>
+                                                          )}
+                                                          <div
+                                                              className={clsx(
+                                                                  c.listItemButtons,
+                                                                  c.rowEndButtons,
+                                                                  'listItemButtons',
+                                                                  {
+                                                                      [c.listItemButtonsActive]:
+                                                                          params.active &&
+                                                                          (params.active
+                                                                              .uniqueKey ===
+                                                                              uniqueKey ||
+                                                                              (result.type ===
+                                                                                  'hybrid' &&
+                                                                                  params.active
+                                                                                      .key ===
+                                                                                      result.key)),
+                                                                  }
+                                                              )}
+                                                              onAuxClick={(e) =>
+                                                                  e.stopPropagation()
+                                                              }
+                                                          >
+                                                              <Tooltip title="Add to Cart" arrow>
+                                                                  <IconButton
+                                                                      className={clsx(c.button, {
+                                                                          [c.buttonMobile]:
+                                                                              isMobile,
+                                                                      })}
+                                                                      aria-label="add to cart"
+                                                                      onClick={(e) => {
+                                                                          e.stopPropagation()
+                                                                          const bundleVolumeUri =
+                                                                              buildBundleVolumeUri(
+                                                                                  result.key,
+                                                                                  result.type ||
+                                                                                      'volume'
+                                                                              )
+                                                                          if (result.hybridUris) {
+                                                                              openHybridCartMenu(e, {
+                                                                                  name: result.key,
+                                                                                  itemType: 'directory',
+                                                                                  item: {
+                                                                                      uri: bundleVolumeUri,
+                                                                                      related: {
+                                                                                          src: {
+                                                                                              uri: bundleVolumeUri,
+                                                                                          },
+                                                                                      },
+                                                                                      size: 0,
+                                                                                  },
+                                                                                  hybridUris:
+                                                                                      result.hybridUris,
+                                                                              })
+                                                                              return
+                                                                          }
+                                                                          dispatch(
+                                                                              addToCart(
+                                                                                  'directory',
+                                                                                  {
+                                                                                      uri: bundleVolumeUri,
+                                                                                      related: {
+                                                                                          src: {
+                                                                                              uri: bundleVolumeUri,
+                                                                                          },
+                                                                                      },
+                                                                                      size: 0,
+                                                                                  }
+                                                                              )
+                                                                          )
+
+                                                                          dispatch(
+                                                                              setSnackBarText(
+                                                                                  'Added to Cart!',
+                                                                                  'success'
+                                                                              )
+                                                                          )
+                                                                      }}
+                                                                      size="large"
+                                                                  >
+                                                                      <AddShoppingCartIcon size="small" />
+                                                                  </IconButton>
+                                                              </Tooltip>
+                                                          </div>
                                                       </div>
                                                   </div>
                                               </li>
@@ -1735,12 +2052,12 @@ const Column = (props) => {
                                           idx,
                                           s,
                                           result,
-                                          pds4_label,
                                           isDeprecated,
                                           isActive,
                                           selectionItem,
                                           selectableIdx,
                                       } = entry
+                                      const copyStandards = hybridStandards(s)
                                       const isSelected = isItemSelected(selectionItem.uri)
 
                                       return (
@@ -1760,7 +2077,7 @@ const Column = (props) => {
                                                               columns,
                                                               columnId,
                                                               params,
-                                                              result
+                                                              { ...result, uri: selectionItem.uri }
                                                           )
                                                       )
                                                       return
@@ -1790,9 +2107,11 @@ const Column = (props) => {
                                                   dispatch(
                                                       updateFilexColumn(columnId, {
                                                           active: {
-                                                              ...result,
-                                                              ...pds4_label,
-                                                              key: result.name,
+                                                              ...buildFileExplorerPreview(
+                                                                  s,
+                                                                  selectionItem,
+                                                                  result.name
+                                                              ),
                                                           },
                                                       })
                                                   )
@@ -1805,7 +2124,7 @@ const Column = (props) => {
                                                               columns,
                                                               columnId,
                                                               params,
-                                                              result
+                                                              { ...result, uri: selectionItem.uri }
                                                           )
                                                       )
                                                   }
@@ -1866,11 +2185,15 @@ const Column = (props) => {
                                               </div>
                                               <div className={c.flexBetween}>
                                                   <div
-                                                      className={clsx(c.liName, {
-                                                          [c.liNameMobile]: isMobile,
-                                                          [c.deprecatedColor]:
-                                                              isDeprecated && !isActive,
-                                                      })}
+                                                      className={clsx(
+                                                          c.liName,
+                                                          c.directoryItemText,
+                                                          {
+                                                              [c.liNameMobile]: isMobile,
+                                                              [c.deprecatedColor]:
+                                                                  isDeprecated && !isActive,
+                                                          }
+                                                      )}
                                                       title={result.name}
                                                   >
                                                       <Highlighter
@@ -1886,101 +2209,141 @@ const Column = (props) => {
                                                           )}
                                                       />
                                                   </div>
-                                                  <div
-                                                      className={clsx(
-                                                          c.listItemButtons,
-                                                          'listItemButtons',
-                                                          {
-                                                              [c.listItemButtonsActive]:
-                                                                  params.active &&
-                                                                  params.active.key === result.name,
-                                                          }
+                                                  <div className={c.rowEnd}>
+                                                      {copyStandards?.length === 1 && (
+                                                          <span
+                                                              className={clsx(
+                                                                  c.copyStandardChip,
+                                                                  copyStandards[0] === 'pds4'
+                                                                      ? c.copyStandardChipPds4
+                                                                      : c.copyStandardChipPds3,
+                                                                  c.rowEndChip,
+                                                                  c.rowCopyChip,
+                                                                  'rowCopyChip',
+                                                                  {
+                                                                      [c.copyStandardChipActive]:
+                                                                          isActive,
+                                                                  }
+                                                              )}
+                                                          >
+                                                              {copyStandards[0].toUpperCase()}
+                                                          </span>
                                                       )}
-                                                      onAuxClick={(e) => e.stopPropagation()}
-                                                  >
-                                                      {getIn(s, ES_PATHS.archive.fs_type) ===
-                                                      'file' ? (
-                                                          <Tooltip title="Download" arrow>
+                                                      <div
+                                                          className={clsx(
+                                                              c.listItemButtons,
+                                                              c.rowEndButtons,
+                                                              'listItemButtons',
+                                                              {
+                                                                  [c.listItemButtonsActive]:
+                                                                      params.active &&
+                                                                      params.active.key ===
+                                                                          result.name,
+                                                              }
+                                                          )}
+                                                          onAuxClick={(e) =>
+                                                              e.stopPropagation()
+                                                          }
+                                                      >
+                                                          {getIn(s, ES_PATHS.archive.fs_type) ===
+                                                          'file' ? (
+                                                              <Tooltip title="Download" arrow>
+                                                                  <IconButton
+                                                                      className={clsx(c.button, {
+                                                                          [c.buttonMobile]: isMobile,
+                                                                      })}
+                                                                      aria-label="quick download"
+                                                                      onClick={(e) => {
+                                                                          e.stopPropagation()
+                                                                          if (s.uri != null) {
+                                                                              streamDownloadFile(
+                                                                                  getPDSUrl(
+                                                                                      s.uri,
+                                                                                      getIn(
+                                                                                          s,
+                                                                                          ES_PATHS
+                                                                                              .archive
+                                                                                              .release_id
+                                                                                      )
+                                                                                  ),
+                                                                                  getFilename(s.uri)
+                                                                              )
+                                                                          }
+                                                                      }}
+                                                                      size="large"
+                                                                  >
+                                                                      <GetAppIcon size="small" />
+                                                                  </IconButton>
+                                                              </Tooltip>
+                                                          ) : null}
+                                                          <Tooltip title="Add to Cart" arrow>
                                                               <IconButton
                                                                   className={clsx(c.button, {
                                                                       [c.buttonMobile]: isMobile,
                                                                   })}
-                                                                  aria-label="quick download"
+                                                                  aria-label="add to cart"
                                                                   onClick={(e) => {
                                                                       e.stopPropagation()
-                                                                      if (s.uri != null) {
-                                                                          streamDownloadFile(
-                                                                              getPDSUrl(
-                                                                                  s.uri,
-                                                                                  getIn(
-                                                                                      s,
-                                                                                      ES_PATHS
-                                                                                          .archive
-                                                                                          .release_id
-                                                                                  )
-                                                                              ),
-                                                                              getFilename(s.uri)
-                                                                          )
+                                                                      const item = {
+                                                                          uri: getIn(
+                                                                              s,
+                                                                              ES_PATHS.source
+                                                                          ),
+                                                                          related: getIn(
+                                                                              s,
+                                                                              ES_PATHS.related
+                                                                          ),
+                                                                          release_id: getIn(
+                                                                              s,
+                                                                              ES_PATHS.archive
+                                                                                  .release_id
+                                                                          ),
+                                                                          size: getIn(
+                                                                              s,
+                                                                              ES_PATHS.archive.size
+                                                                          ),
+                                                                          ...(selectionItem.hybridCopyFields
+                                                                              ? {
+                                                                                    hybridCopyFields:
+                                                                                        selectionItem.hybridCopyFields,
+                                                                                }
+                                                                              : {}),
                                                                       }
+                                                                      if (selectionItem.hybridUris) {
+                                                                          openHybridCartMenu(e, {
+                                                                              name:
+                                                                                  result.name ||
+                                                                                  getFilename(
+                                                                                      item.uri
+                                                                                  ),
+                                                                              itemType:
+                                                                                  selectionItem.type,
+                                                                              item,
+                                                                              hybridUris:
+                                                                                  selectionItem.hybridUris,
+                                                                          })
+                                                                          return
+                                                                      }
+                                                                      dispatch(
+                                                                          addToCart(
+                                                                              selectionItem.type,
+                                                                              item
+                                                                          )
+                                                                      )
+
+                                                                      dispatch(
+                                                                          setSnackBarText(
+                                                                              'Added to Cart!',
+                                                                              'success'
+                                                                          )
+                                                                      )
                                                                   }}
                                                                   size="large"
                                                               >
-                                                                  <GetAppIcon size="small" />
+                                                                  <AddShoppingCartIcon size="small" />
                                                               </IconButton>
                                                           </Tooltip>
-                                                      ) : null}
-                                                      <Tooltip title="Add to Cart" arrow>
-                                                          <IconButton
-                                                              className={clsx(c.button, {
-                                                                  [c.buttonMobile]: isMobile,
-                                                              })}
-                                                              aria-label="add to cart"
-                                                              onClick={(e) => {
-                                                                  e.stopPropagation()
-                                                                  dispatch(
-                                                                      addToCart(
-                                                                          getIn(
-                                                                              s,
-                                                                              ES_PATHS.archive
-                                                                                  .fs_type
-                                                                          ) === 'directory'
-                                                                              ? 'directory'
-                                                                              : 'file',
-                                                                          {
-                                                                              uri: getIn(
-                                                                                  s,
-                                                                                  ES_PATHS.source
-                                                                              ),
-                                                                              related: getIn(
-                                                                                  s,
-                                                                                  ES_PATHS.related
-                                                                              ),
-                                                                              release_id: getIn(
-                                                                                  s,
-                                                                                  ES_PATHS.archive
-                                                                                      .release_id
-                                                                              ),
-                                                                              size: getIn(
-                                                                                  s,
-                                                                                  ES_PATHS.archive
-                                                                                      .size
-                                                                              ),
-                                                                          }
-                                                                      )
-                                                                  )
-
-                                                                  dispatch(
-                                                                      setSnackBarText(
-                                                                          'Added to Cart!',
-                                                                          'success'
-                                                                      )
-                                                                  )
-                                                              }}
-                                                              size="large"
-                                                          >
-                                                              <AddShoppingCartIcon size="small" />
-                                                          </IconButton>
-                                                      </Tooltip>
+                                                      </div>
                                                   </div>
                                               </div>
                                           </li>
@@ -1994,6 +2357,17 @@ const Column = (props) => {
                         title={rowMenu.title}
                         items={rowMenu.items}
                     />
+                    {hybridCartMenu && (
+                        <HybridCartMenu
+                            anchorEl={hybridCartMenu.anchorEl}
+                            open={Boolean(hybridCartMenu.anchorEl)}
+                            onClose={closeHybridCartMenu}
+                            name={hybridCartMenu.name}
+                            hybridUris={hybridCartMenu.hybridUris}
+                            itemType={hybridCartMenu.itemType}
+                            onSelect={selectHybridCopy}
+                        />
+                    )}
                 </div>
                 <div className={c.footer}>
                     <div>
@@ -2021,6 +2395,11 @@ const Column = (props) => {
 
 Column.propTypes = {
     params: PropTypes.shape({
+        active: PropTypes.shape({
+            _needsData: PropTypes.bool,
+            key: PropTypes.string,
+            uniqueKey: PropTypes.string,
+        }),
         display_name: PropTypes.string,
         type: PropTypes.string,
     }),

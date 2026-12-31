@@ -170,7 +170,8 @@ const Heading = (props) => {
             if (c.active) {
                 getParams.push({ key: 'bundle', value: c.active.key })
                 // Add pds_standard parameter to distinguish bundles from volumes
-                const pdsStandard = (c.active.type === 'volume') ? '3' : '4'
+                const pdsStandard =
+                    c.active.type === 'hybrid' ? 'hybrid' : c.active.type === 'volume' ? '3' : '4'
                 getParams.push({ key: 'pds', value: pdsStandard })
             }
         }
@@ -257,8 +258,8 @@ const Heading = (props) => {
                                         size="small"
                                         aria-label="add selected items to cart"
                                         disabled={selectedCount === 0 || isAddingSelected}
-                                        onClick={() =>
-                                            onAddSelectedToCart && onAddSelectedToCart()
+                                        onClick={(event) =>
+                                            onAddSelectedToCart && onAddSelectedToCart(event)
                                         }
                                         endIcon={<AddShoppingCartIcon fontSize="small" />}
                                     >

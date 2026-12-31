@@ -56,6 +56,11 @@ function getVolumeHeaderText(content, pdsStandard) {
     if (!content || content.length === 0) {
         return pdsStandard === 'pds3' ? 'Volumes' : 'Bundles'
     }
+    const hasHybrids = content.some((item) => item.type === 'hybrid')
+    if (hasHybrids && content.every((item) => item.type === 'hybrid')) {
+        return 'Volumes (PDS3 + PDS4)'
+    }
+    if (hasHybrids) {return 'Bundles / Volumes'}
     const hasBundles = content.some((item) => item.type === 'bundle')
     const hasVolumes = content.some((item) => item.type === 'volume' || !item.type)
     if (hasBundles && hasVolumes) {return 'Bundles / Volumes'}

@@ -126,7 +126,7 @@ export const splitUri = (uri, get) => {
 
 // Atlas cart URI for a bundle (PDS4) or volume (PDS3) in the FileX volume column,
 // scoped by the mission/spacecraft filters active in the columns before it.
-export const getBundleVolumeUri = (columns, columnId, bundleKey, itemType) => {
+export const getBundleVolumeUri = (columns, columnId, bundleKey, itemType, pdsStandard) => {
     let mission = null
     let spacecraft = null
 
@@ -141,7 +141,12 @@ export const getBundleVolumeUri = (columns, columnId, bundleKey, itemType) => {
         }
     }
 
-    const standard = itemType === 'bundle' ? 'pds4' : 'pds3'
+    const standard =
+        itemType === 'hybrid'
+            ? pdsStandard || 'pds4'
+            : itemType === 'bundle'
+            ? 'pds4'
+            : 'pds3'
 
     return mission && spacecraft
         ? `atlas:${standard}:${mission}:${spacecraft}:/${bundleKey}/`
