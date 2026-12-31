@@ -89,7 +89,7 @@ import {
     computeColumnWidth,
 } from './columnWidth'
 import HybridCartMenu from '../HybridCartMenu'
-import { hybridStandards } from '../hybrid'
+import { buildFileExplorerPreview, hybridStandards } from '../hybrid'
 
 const DEPRECATED_COLOR = '#834325'
 
@@ -916,13 +916,39 @@ const Column = (props) => {
             for (let i = 0; i < content.length; i++) {
                 const r = content[i]
                 if (getIn(r, '_source.archive.name') === params.active?.key) {
-                    dispatch(
-                        setFilexPreview({
-                            ...r._source.archive,
-                            ...r._source.pds4_label,
-                            key: params.active?.key,
-                        })
-                    )
+                    const source = r._source
+                    if (hybridStandards(source)) {
+                        const archive = source.archive || {}
+                        const hybridUris = getHybridUris(source)
+                        const selectionItem = {
+                            uri: getIn(source, ES_PATHS.source) || archive.uri,
+                            type:
+                                getIn(source, ES_PATHS.archive.fs_type) === 'directory'
+                                    ? 'directory'
+                                    : 'file',
+                            related: getIn(source, ES_PATHS.related),
+                            release_id: getIn(source, ES_PATHS.archive.release_id),
+                            size: getIn(source, ES_PATHS.archive.size),
+                            ...(hybridUris ? { hybridUris } : {}),
+                        }
+                        dispatch(
+                            setFilexPreview(
+                                buildFileExplorerPreview(
+                                    source,
+                                    selectionItem,
+                                    params.active?.key
+                                )
+                            )
+                        )
+                    } else {
+                        dispatch(
+                            setFilexPreview({
+                                ...r._source.archive,
+                                ...r._source.pds4_label,
+                                key: params.active?.key,
+                            })
+                        )
+                    }
                     break
                 }
             }
@@ -1949,8 +1975,6 @@ const Column = (props) => {
                                           idx,
                                           s,
                                           result,
-                                          pds4_label,
-                                          hybridUris,
                                           isDeprecated,
                                           isActive,
                                           selectionItem,
@@ -2006,17 +2030,11 @@ const Column = (props) => {
                                                   dispatch(
                                                       updateFilexColumn(columnId, {
                                                           active: {
-                                                              ...result,
-                                                              ...pds4_label,
-                                                              uri: selectionItem.uri,
-                                                              related: selectionItem.related,
-                                                              release_id:
-                                                                  selectionItem.release_id,
-                                                              size: selectionItem.size,
-                                                              fs_type: selectionItem.type,
-                                                              hybridCopies: s.hybridCopies,
-                                                              ...(hybridUris ? { hybridUris } : {}),
-                                                              key: result.name,
+                                                              ...buildFileExplorerPreview(
+                                                                  s,
+                                                                  selectionItem,
+                                                                  result.name
+                                                              ),
                                                           },
                                                       })
                                                   )

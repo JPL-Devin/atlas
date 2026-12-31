@@ -60,3 +60,16 @@ export const hybridStandards = (source) => {
 
 export const swapStandard = (uri, standard) =>
     typeof uri === 'string' ? uri.replace(/^atlas:pds[34]:/, `atlas:${standard}:`) : uri
+
+export const buildFileExplorerPreview = (source, selectionItem, key) => ({
+    ...(source?.archive || {}),
+    ...(source?.pds4_label || {}),
+    uri: selectionItem.uri,
+    related: selectionItem.related,
+    release_id: selectionItem.release_id,
+    size: selectionItem.size,
+    fs_type: selectionItem.type,
+    hybridCopies: source?.hybridCopies,
+    ...(selectionItem.hybridUris ? { hybridUris: selectionItem.hybridUris } : {}),
+    key,
+})

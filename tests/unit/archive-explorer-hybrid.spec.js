@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import {
+    buildFileExplorerPreview,
     hybridStandards,
     mergeHybridBuckets,
     normalizeHybridHits,
@@ -70,6 +71,41 @@ test.describe('Archive Explorer hybrid helpers', () => {
             'atlas:pds3:mess:messenger:/MSGRMDS_4001'
         )
         expect(swapStandard('/not-an-atlas-uri', 'pds3')).toBe('/not-an-atlas-uri')
+    })
+
+    test('builds a preview with both hybrid copies and selected-copy metadata', () => {
+        const source = {
+            archive: { name: 'file.IMG', pds_standard: 'pds4', size: 42 },
+            pds4_label: { lidvid: 'urn:test::1.0' },
+            hybridCopies: {
+                pds3: { uri: 'atlas:pds3:mess:messenger:/file.IMG' },
+                pds4: { uri: 'atlas:pds4:mess:messenger:/file.IMG' },
+            },
+        }
+        const selectionItem = {
+            uri: source.hybridCopies.pds4.uri,
+            related: { src: { uri: source.hybridCopies.pds4.uri } },
+            release_id: 7,
+            size: 42,
+            type: 'file',
+            hybridUris: {
+                pds3: source.hybridCopies.pds3.uri,
+                pds4: source.hybridCopies.pds4.uri,
+            },
+        }
+
+        expect(buildFileExplorerPreview(source, selectionItem, 'file.IMG')).toEqual({
+            ...source.archive,
+            ...source.pds4_label,
+            uri: selectionItem.uri,
+            related: selectionItem.related,
+            release_id: selectionItem.release_id,
+            size: selectionItem.size,
+            fs_type: selectionItem.type,
+            hybridCopies: source.hybridCopies,
+            hybridUris: selectionItem.hybridUris,
+            key: 'file.IMG',
+        })
     })
 
     test('adds the selected standard URI while leaving non-hybrid selections unchanged', async () => {

@@ -215,6 +215,26 @@ const useStyles = makeStyles((theme) => ({
     title: {
         gridArea: 'title', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, fontSize: 14,
     },
+    directoryCopyChip: {
+        display: 'inline-block',
+        verticalAlign: 'middle',
+        borderRadius: 3,
+        marginLeft: 8,
+        padding: '1px 5px',
+        fontSize: 9.5,
+        fontWeight: 700,
+        letterSpacing: '.5px',
+        lineHeight: '14px',
+        height: 'fit-content',
+    },
+    directoryCopyChipPds3: {
+        background: '#e7e7e7',
+        color: '#444',
+    },
+    directoryCopyChipPds4: {
+        background: '#dfe9fb',
+        color: '#1c4fa8',
+    },
     detail: {
         'gridArea': 'detail', 'display': 'flex', 'alignItems': 'center', 'gap': 6, 'minWidth': 0,
         '& code': { color: theme.palette.swatches.grey.grey600, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
@@ -442,7 +462,7 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
     const [estimating, setEstimating] = useState(false)
     const remove = () => dispatch(setModal('removeFromCart', { type: 'single', index }))
     const { type, item } = data
-    const { title: name, detail, full } = cartEntryDisplay(type, item)
+    const { title: name, detail, full, pdsStandard } = cartEntryDisplay(type, item)
     const { uri, release_id: releaseId, related } = item
     const isProduct = type === 'image' || type === 'file'
 
@@ -629,7 +649,20 @@ export const CartRow = ({ index, data, downloaded, compact = false, readOnly = f
                 </div>
                 <div className={[c.body, embedded && c.embeddedBody, compact && c.bodyWithCheckbox].filter(Boolean).join(' ')}>
                     {compact && checkbox}
-                    <Heading className={c.title} title={name}>{name}</Heading>
+                    <Heading className={c.title} title={name}>
+                        {name}
+                        {pdsStandard && (
+                            <span
+                                className={`${c.directoryCopyChip} ${
+                                    pdsStandard === 'pds4'
+                                        ? c.directoryCopyChipPds4
+                                        : c.directoryCopyChipPds3
+                                }`}
+                            >
+                                {pdsStandard.toUpperCase()}
+                            </span>
+                        )}
+                    </Heading>
                     {!embedded && <div className={c.metrics} data-cart-metrics>
                         <strong title={size == null ? 'Size unknown' : undefined}>{size == null ? 'Unknown' : humanFileSize(size)}</strong>
                         <span title={compactCount !== fileCount ? fileCount : undefined} aria-label={compactCount !== fileCount ? fileCount : undefined}>{compactCount}</span>
