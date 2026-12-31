@@ -180,7 +180,8 @@ export async function addSelectedItemsToCart(dispatch, selectedItems, standard) 
         if (!entry || !entry.uri) {
             continue
         }
-        const uri = entry.hybridUris?.[standard] || entry.uri
+        const copyFields = entry.hybridCopyFields?.[standard]
+        const uri = copyFields?.uri || entry.hybridUris?.[standard] || entry.uri
         if (entry.type === 'directory') {
             const related =
                 uri === entry.uri || !entry.related
@@ -193,8 +194,8 @@ export async function addSelectedItemsToCart(dispatch, selectedItems, standard) 
                 addToCart('directory', {
                     uri,
                     related,
-                    release_id: entry.release_id,
-                    size: entry.size || 0,
+                    release_id: copyFields ? copyFields.release_id : entry.release_id,
+                    size: copyFields ? copyFields.size || 0 : entry.size || 0,
                 })
             )
         } else {
@@ -209,8 +210,8 @@ export async function addSelectedItemsToCart(dispatch, selectedItems, standard) 
                 addToCart('file', {
                     uri,
                     related,
-                    release_id: entry.release_id,
-                    size: entry.size,
+                    release_id: copyFields ? copyFields.release_id : entry.release_id,
+                    size: copyFields ? copyFields.size : entry.size,
                 })
             )
         }

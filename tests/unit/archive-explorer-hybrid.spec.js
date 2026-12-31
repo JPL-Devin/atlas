@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 import {
     buildFileExplorerPreview,
+    hybridCopyFields,
     hybridStandards,
     mergeHybridBuckets,
     normalizeHybridHits,
@@ -73,13 +74,43 @@ test.describe('Archive Explorer hybrid helpers', () => {
         expect(swapStandard('/not-an-atlas-uri', 'pds3')).toBe('/not-an-atlas-uri')
     })
 
+    test('returns URI, release, and size from the selected copy', () => {
+        const copies = {
+            pds3: {
+                uri: 'atlas:pds3:mess:messenger:/file.IMG',
+                archive: { release_id: 0, size: 24 },
+            },
+            pds4: {
+                uri: 'atlas:pds4:mess:messenger:/file.IMG',
+                archive: { release_id: 1, size: 42 },
+            },
+        }
+
+        expect(hybridCopyFields(copies, 'pds3')).toEqual({
+            uri: copies.pds3.uri,
+            release_id: 0,
+            size: 24,
+        })
+        expect(hybridCopyFields({ pds3: { uri: copies.pds3.uri } }, 'pds3')).toEqual({
+            uri: copies.pds3.uri,
+            release_id: undefined,
+            size: undefined,
+        })
+    })
+
     test('builds a preview with both hybrid copies and selected-copy metadata', () => {
         const source = {
             archive: { name: 'file.IMG', pds_standard: 'pds4', size: 42 },
             pds4_label: { lidvid: 'urn:test::1.0' },
             hybridCopies: {
-                pds3: { uri: 'atlas:pds3:mess:messenger:/file.IMG' },
-                pds4: { uri: 'atlas:pds4:mess:messenger:/file.IMG' },
+                pds3: {
+                    uri: 'atlas:pds3:mess:messenger:/file.IMG',
+                    archive: { release_id: 0, size: 24 },
+                },
+                pds4: {
+                    uri: 'atlas:pds4:mess:messenger:/file.IMG',
+                    archive: { release_id: 1, size: 42 },
+                },
             },
         }
         const selectionItem = {
@@ -91,6 +122,10 @@ test.describe('Archive Explorer hybrid helpers', () => {
             hybridUris: {
                 pds3: source.hybridCopies.pds3.uri,
                 pds4: source.hybridCopies.pds4.uri,
+            },
+            hybridCopyFields: {
+                pds3: hybridCopyFields(source.hybridCopies, 'pds3'),
+                pds4: hybridCopyFields(source.hybridCopies, 'pds4'),
             },
         }
 
@@ -104,6 +139,7 @@ test.describe('Archive Explorer hybrid helpers', () => {
             fs_type: selectionItem.type,
             hybridCopies: source.hybridCopies,
             hybridUris: selectionItem.hybridUris,
+            hybridCopyFields: selectionItem.hybridCopyFields,
             key: 'file.IMG',
         })
     })
@@ -128,6 +164,20 @@ test.describe('Archive Explorer hybrid helpers', () => {
                         pds3: 'atlas:pds3:mess:messenger:/both.IMG',
                         pds4: 'atlas:pds4:mess:messenger:/both.IMG',
                     },
+                    hybridCopyFields: {
+                        pds3: {
+                            uri: 'atlas:pds3:mess:messenger:/both.IMG',
+                            release_id: 0,
+                            size: 24,
+                        },
+                        pds4: {
+                            uri: 'atlas:pds4:mess:messenger:/both.IMG',
+                            release_id: 1,
+                            size: 42,
+                        },
+                    },
+                    release_id: 1,
+                    size: 42,
                     related: { src: { uri: 'atlas:pds4:mess:messenger:/both.IMG' } },
                 },
                 { type: 'file', uri: 'atlas:pds4:mess:messenger:/plain.IMG' },
@@ -143,5 +193,7 @@ test.describe('Archive Explorer hybrid helpers', () => {
         expect(added[0].payload.item.related.src.uri).toBe(
             'atlas:pds3:mess:messenger:/both.IMG'
         )
+        expect(added[0].payload.item.release_id).toBe(0)
+        expect(added[0].payload.item.size).toBe(24)
     })
 })

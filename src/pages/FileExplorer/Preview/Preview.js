@@ -54,6 +54,7 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
     const release = getIn(preview, ES_PATHS.release_id)
     const related = useArchiveRelated(uri, release)
     const copySources = preview.hybridCopies || {}
+    const hybridCopyFields = preview.hybridCopyFields || {}
     const availableStandards =
         getHybridStandards(preview) ||
         (preview.type === 'hybrid'
@@ -135,6 +136,7 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
         if (!selectedUri) {
             return
         }
+        const copyFields = hybridCopyFields[standard] || {}
         const selectedRelated =
             standard === 'pds4' && related
                 ? { ...related, uri: selectedUri }
@@ -144,6 +146,7 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
         dispatch(
             addToCart(isFile ? 'file' : 'directory', {
                 ...item,
+                ...copyFields,
                 uri: selectedUri,
                 related: selectedRelated,
             })
@@ -172,13 +175,19 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
                   '-',
                   ...['pds4', 'pds3'].map((standard) => {
                       const selectedUri = hybridUris[standard]
+                      const copyFields = hybridCopyFields[standard] || {}
                       const selectedRelated =
                           standard === 'pds4' && related
                               ? { ...related, uri: selectedUri }
                               : standard === 'pds3' && otherRelated
                                 ? { ...otherRelated, uri: selectedUri }
                                 : { src: { uri: selectedUri } }
-                      const selectedItem = { ...item, uri: selectedUri, related: selectedRelated }
+                      const selectedItem = {
+                          ...item,
+                          ...copyFields,
+                          uri: selectedUri,
+                          related: selectedRelated,
+                      }
                       const action = cartMenuItem(
                           dispatch,
                           'file',

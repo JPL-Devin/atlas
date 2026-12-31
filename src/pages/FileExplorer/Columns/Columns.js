@@ -89,7 +89,11 @@ import {
     computeColumnWidth,
 } from './columnWidth'
 import HybridCartMenu from '../HybridCartMenu'
-import { buildFileExplorerPreview, hybridStandards } from '../hybrid'
+import {
+    buildFileExplorerPreview,
+    hybridCopyFields as getHybridCopyFields,
+    hybridStandards,
+} from '../hybrid'
 
 const DEPRECATED_COLOR = '#834325'
 
@@ -107,6 +111,18 @@ const getHybridUris = (source) => {
         pds3: source.hybridCopies.pds3.uri,
         pds4: source.hybridCopies.pds4.uri,
     }
+}
+
+const getHybridCopyFieldsByStandard = (source) => {
+    const standards = hybridStandards(source)
+    return standards
+        ? Object.fromEntries(
+              standards.map((standard) => [
+                  standard,
+                  getHybridCopyFields(source.hybridCopies, standard),
+              ])
+          )
+        : null
 }
 
 const useStyles = makeStyles((theme) => ({
@@ -757,6 +773,8 @@ const Column = (props) => {
         if (!uri) {
             return
         }
+        const { hybridCopyFields, ...item } = hybridCartMenu.item
+        const copyFields = hybridCopyFields?.[standard]
         const related = hybridCartMenu.item.related
             ? {
                   ...hybridCartMenu.item.related,
@@ -765,7 +783,8 @@ const Column = (props) => {
             : { src: { uri } }
         dispatch(
             addToCart(hybridCartMenu.itemType, {
-                ...hybridCartMenu.item,
+                ...item,
+                ...(copyFields || {}),
                 uri,
                 related,
             })
@@ -788,16 +807,19 @@ const Column = (props) => {
     })
     const cart = useSelector((state) => state.get('cart').toJS() || [])
     const cartAction = (type, item) => cartMenuItem(dispatch, type, item, cartIndexOf(cart, item.uri))
-    const hybridCartActions = (type, item) =>
-        ['pds4', 'pds3'].map((standard) => {
+    const hybridCartActions = (type, item) => {
+        const { hybridCopyFields, ...cartItem } = item
+        return ['pds4', 'pds3'].map((standard) => {
             const uri = item.hybridUris[standard]
+            const copyFields = hybridCopyFields?.[standard]
             const related = item.related
                 ? { ...item.related, src: { ...(item.related.src || {}), uri } }
                 : { src: { uri } }
-            const action = cartAction(type, { ...item, uri, related })
+            const selectedItem = { ...cartItem, ...(copyFields || {}), uri, related }
+            const action = cartAction(type, selectedItem)
             if (!action.danger) {
                 action.onClick = () => {
-                    dispatch(addToCart(type, { ...item, uri, related }))
+                    dispatch(addToCart(type, selectedItem))
                     dispatch(
                         setSnackBarText(
                             `Added to Cart as ${standard.toUpperCase()} copy!`,
@@ -813,6 +835,7 @@ const Column = (props) => {
                     : `Add ${standard.toUpperCase()} copy to cart`,
             }
         })
+    }
 
     // Row data is set by each <li>'s onContextMenu: { kind, name, s?, uri? }
     const buildRowMenu = (row) => {
@@ -839,6 +862,9 @@ const Column = (props) => {
                         release_id: releaseId,
                         size: getIn(s, ES_PATHS.archive.size),
                         hybridUris: getHybridUris(s),
+                        ...(getHybridUris(s)
+                            ? { hybridCopyFields: getHybridCopyFieldsByStandard(s) }
+                            : {}),
                     }
                     items.push(
                         ...(item.hybridUris
@@ -939,16 +965,20 @@ const Column = (props) => {
                     if (hybridStandards(source)) {
                         const archive = source.archive || {}
                         const hybridUris = getHybridUris(source)
+                        const selectionType =
+                            getIn(source, ES_PATHS.archive.fs_type) === 'directory'
+                                ? 'directory'
+                                : 'file'
                         const selectionItem = {
                             uri: getIn(source, ES_PATHS.source) || archive.uri,
-                            type:
-                                getIn(source, ES_PATHS.archive.fs_type) === 'directory'
-                                    ? 'directory'
-                                    : 'file',
+                            type: selectionType,
                             related: getIn(source, ES_PATHS.related),
                             release_id: getIn(source, ES_PATHS.archive.release_id),
                             size: getIn(source, ES_PATHS.archive.size),
                             ...(hybridUris ? { hybridUris } : {}),
+                            ...(hybridUris && selectionType === 'file'
+                                ? { hybridCopyFields: getHybridCopyFieldsByStandard(source) }
+                                : {}),
                         }
                         dispatch(
                             setFilexPreview(
@@ -1198,6 +1228,8 @@ const Column = (props) => {
             const fsType = getIn(s, ES_PATHS.archive.fs_type) === 'directory' ? 'directory' : 'file'
             const uri = getIn(s, ES_PATHS.source) || result.uri
             const hybridUris = getHybridUris(s)
+            const hybridCopyFields =
+                hybridUris && fsType === 'file' ? getHybridCopyFieldsByStandard(s) : null
             const selectionItem = {
                 uri,
                 type: fsType,
@@ -1206,6 +1238,7 @@ const Column = (props) => {
                 release_id: getIn(s, ES_PATHS.archive.release_id),
                 size: getIn(s, ES_PATHS.archive.size),
                 ...(hybridUris ? { hybridUris } : {}),
+                ...(hybridCopyFields ? { hybridCopyFields } : {}),
             }
             const selectableIdx = visibleSelectionItems.length
             visibleSelectionItems.push(selectionItem)
@@ -2269,6 +2302,12 @@ const Column = (props) => {
                                                                               s,
                                                                               ES_PATHS.archive.size
                                                                           ),
+                                                                          ...(selectionItem.hybridCopyFields
+                                                                              ? {
+                                                                                    hybridCopyFields:
+                                                                                        selectionItem.hybridCopyFields,
+                                                                                }
+                                                                              : {}),
                                                                       }
                                                                       if (selectionItem.hybridUris) {
                                                                           openHybridCartMenu(e, {

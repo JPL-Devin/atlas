@@ -1,3 +1,6 @@
+import { ES_PATHS } from '../../core/constants'
+import { getIn } from '../../core/utils'
+
 export const mergeHybridBuckets = (volumeBuckets = [], bundleBuckets = []) => {
     const bundlesByKey = new Map(bundleBuckets.map((bucket) => [bucket.key, bucket]))
     const matchedBundleKeys = new Set()
@@ -58,6 +61,15 @@ export const hybridStandards = (source) => {
     return standards.length > 0 ? standards : null
 }
 
+export const hybridCopyFields = (copies, standard) => {
+    const copy = copies?.[standard]
+    return {
+        uri: copy?.uri,
+        release_id: getIn(copy, ES_PATHS.archive.release_id) ?? undefined,
+        size: getIn(copy, ES_PATHS.archive.size) ?? undefined,
+    }
+}
+
 export const swapStandard = (uri, standard) =>
     typeof uri === 'string' ? uri.replace(/^atlas:pds[34]:/, `atlas:${standard}:`) : uri
 
@@ -71,5 +83,8 @@ export const buildFileExplorerPreview = (source, selectionItem, key) => ({
     fs_type: selectionItem.type,
     hybridCopies: source?.hybridCopies,
     ...(selectionItem.hybridUris ? { hybridUris: selectionItem.hybridUris } : {}),
+    ...(selectionItem.hybridCopyFields
+        ? { hybridCopyFields: selectionItem.hybridCopyFields }
+        : {}),
     key,
 })
