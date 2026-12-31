@@ -78,11 +78,11 @@ test.describe('Archive Explorer hybrid helpers', () => {
         const copies = {
             pds3: {
                 uri: 'atlas:pds3:mess:messenger:/file.IMG',
-                archive: { release_id: 0, size: 24 },
+                archive: { release_id_num: 0, size: 24 },
             },
             pds4: {
                 uri: 'atlas:pds4:mess:messenger:/file.IMG',
-                archive: { release_id: 1, size: 42 },
+                archive: { release_id_num: 1, size: 42 },
             },
         }
 
@@ -105,11 +105,11 @@ test.describe('Archive Explorer hybrid helpers', () => {
             hybridCopies: {
                 pds3: {
                     uri: 'atlas:pds3:mess:messenger:/file.IMG',
-                    archive: { release_id: 0, size: 24 },
+                    archive: { release_id_num: 0, size: 24 },
                 },
                 pds4: {
                     uri: 'atlas:pds4:mess:messenger:/file.IMG',
-                    archive: { release_id: 1, size: 42 },
+                    archive: { release_id_num: 1, size: 42 },
                 },
             },
         }
