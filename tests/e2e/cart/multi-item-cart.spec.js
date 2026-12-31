@@ -27,7 +27,7 @@ async function addNthResultToCart(page, n) {
     await card.click()
     await page.waitForURL(/\/record\?uri=/, { timeout: SHORT_RESULT_WAIT_MS })
     await waitForAppReady(page)
-    await page.getByRole('button', { name: /add current image to cart/i }).click()
+    await page.getByRole('button', { name: /add record to cart/i }).click()
     // Snackbar fires; let it settle before navigating back.
     await page.waitForTimeout(500)
     // Browser back keeps the search results state in memory (rather
