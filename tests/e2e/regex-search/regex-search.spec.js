@@ -221,6 +221,23 @@ test('keeps keyboard focus where it was when a search is submitted', async ({ pa
     await expect(button).toBeFocused()
 })
 
+test('keeps focus on the pattern and Search button when a submitted full regex splits into URI fields', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
+    await page.goto('/regex-search')
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await page.getByLabel('URI pattern (custom)').fill('pds4:mars_2020:m20:/.*/browse/.*')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds4')
+    await expect(page.getByLabel('Remaining path regex')).toBeFocused()
+
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await page.getByLabel('URI pattern (custom)').fill('pds3:cassini:co:/.*/data/.*')
+    await page.getByRole('button', { name: 'Run search' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds3')
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeFocused()
+})
+
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {

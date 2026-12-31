@@ -274,9 +274,12 @@ export default function RegexSearch() {
     useLayoutEffect(() => { listRef.current.scrollTop = 0 }, [requestKey])
     // Submitting remounts the composer, so focus returns to the control that had it.
     useLayoutEffect(() => {
-        const { index, start, end } = refocus.current ?? {}
+        const { index, count, start, end } = refocus.current ?? {}
         refocus.current = null
-        const control = inputRef.current?.form?.elements[index]
+        // A submitted pattern can change the fields shown, so only the same layout is matched by position.
+        const elements = Array.from(inputRef.current?.form?.elements ?? [])
+        const control = index === 'pattern' ? inputRef.current : index === 'submit'
+            ? elements.find((el) => el.type === 'submit') : elements.length === count ? elements[index] : null
         if (!control) {return}
         control.focus()
         if (start != null) {control.setSelectionRange(start, end)}
@@ -306,8 +309,9 @@ export default function RegexSearch() {
         const path = regexSearchPath({ ...search, ...draft, page: 1 })
         if (path !== location.pathname + location.search) {
             const focused = document.activeElement
-            const index = Array.from(inputRef.current?.form?.elements ?? []).indexOf(focused)
-            refocus.current = index < 0 ? null : { index,
+            const elements = Array.from(inputRef.current?.form?.elements ?? [])
+            const index = focused === inputRef.current ? 'pattern' : focused.type === 'submit' ? 'submit' : elements.indexOf(focused)
+            refocus.current = index < 0 ? null : { index, count: elements.length,
                 ...(focused.type === 'text' && { start: focused.selectionStart, end: focused.selectionEnd }) }
             navigate(path)
         }
