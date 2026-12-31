@@ -2493,7 +2493,12 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
                           name: 'copies',
                           size: 2,
                           sort: [{ [ES_PATHS.release_id.join('.')]: 'desc' }],
-                          _source: ['uri', 'archive', 'pds4_label.lidvid'],
+                          _source: [
+                              'uri',
+                              'archive',
+                              'pds4_label.lidvid',
+                              'pds4_label.pds:Identification_Area/pds:version_id',
+                          ],
                           collapse: { field: 'archive.pds_standard' },
                       },
                   }
