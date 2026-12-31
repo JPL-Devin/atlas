@@ -341,6 +341,7 @@ const useStyles = makeStyles((theme) => ({
     rowEndChip: {
         gridArea: '1 / 1',
         justifySelf: 'end',
+        marginRight: 8,
     },
     rowEndButtons: {
         gridArea: '1 / 1',

@@ -114,6 +114,18 @@ const HybridCartMenu = ({
             onClose={onClose}
             anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+            PaperProps={{
+                sx: {
+                    bgcolor: '#fff',
+                    color: '#111',
+                    border: '1px solid #dcdcdc',
+                    borderRadius: '4px',
+                    boxShadow:
+                        '0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12)',
+                    minWidth: 320,
+                    maxWidth: 420,
+                },
+            }}
         >
             <Typography
                 component="div"
@@ -121,7 +133,7 @@ const HybridCartMenu = ({
                     px: 2,
                     pt: 1,
                     pb: 0.5,
-                    color: 'text.secondary',
+                    color: '#656666',
                     fontSize: 11,
                     fontWeight: 700,
                     letterSpacing: '0.06em',
@@ -137,6 +149,11 @@ const HybridCartMenu = ({
                     <MenuItem
                         key={standard}
                         disabled={!isSelection && !hybridUris?.[standard]}
+                        sx={{
+                            '&:hover, &.Mui-focusVisible': {
+                                backgroundColor: '#f2f6fd',
+                            },
+                        }}
                         onClick={() => {
                             onSelect(standard)
                             onClose()
@@ -164,11 +181,18 @@ const HybridCartMenu = ({
                                     )}
                                 </span>
                             }
+                            primaryTypographyProps={{
+                                sx: {
+                                    color: '#111',
+                                    fontSize: 14,
+                                    fontWeight: 600,
+                                },
+                            }}
                             secondary={secondary}
                             secondaryTypographyProps={{
                                 sx: {
-                                    color: 'text.secondary',
-                                    fontSize: 12,
+                                    color: '#444',
+                                    fontSize: 12.5,
                                     overflowWrap: 'anywhere',
                                     whiteSpace: 'normal',
                                 },
