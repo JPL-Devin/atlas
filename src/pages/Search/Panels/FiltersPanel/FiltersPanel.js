@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import clsx from 'clsx'
@@ -82,6 +82,7 @@ const useStyles = makeStyles((theme) => ({
         lineHeight: '34px',
         color: theme.palette.text.primary,
         whiteSpace: 'nowrap',
+        outline: 'none',
         [theme.breakpoints.down('md')]: {
             paddingLeft: 0,
         },
@@ -177,6 +178,23 @@ const FiltersPanel = (props) => {
         }
     }
 
+    // The sheet covers the results: focus moves to its heading, and returns to the opener when it closes.
+    const titleRef = useRef(null)
+    const sheetOpen = !!(mobile && w.mobileFilters)
+    useEffect(() => {
+        if (!sheetOpen) {
+            return undefined
+        }
+        const opener = document.activeElement
+        titleRef.current?.focus()
+        return () => {
+            const active = document.activeElement
+            if ((!active || active === document.body) && opener?.isConnected) {
+                opener.focus()
+            }
+        }
+    }, [sheetOpen])
+
     // A sheet over the results on phones, a sidebar otherwise
     if (mobile && !w.mobileFilters) return null
 
@@ -194,7 +212,22 @@ const FiltersPanel = (props) => {
     }
 
     return (
-        <div className={clsx(c.FiltersPanel, { [c.sheet]: mobile })} style={style}>
+        <div
+            className={clsx(c.FiltersPanel, { [c.sheet]: mobile })}
+            style={style}
+            id={mobile ? 'filters-sheet' : undefined}
+            role={mobile ? 'region' : undefined}
+            aria-labelledby={mobile ? 'filters-sheet-title' : undefined}
+            onKeyDown={
+                mobile
+                    ? (e) => {
+                          if (e.key === 'Escape' && !e.defaultPrevented) {
+                              dispatch(setWorkspace({ ...w, mobileFilters: false }))
+                          }
+                      }
+                    : undefined
+            }
+        >
             <div className={c.contents}>
                 <div className={c.heading} role="group" aria-label="Filter controls">
                     <div className={c.headingRow}>
@@ -208,7 +241,12 @@ const FiltersPanel = (props) => {
                                     <CloseIcon fontSize="inherit" />
                                 </IconButton>
                             )}
-                            <h2 className={c.title}>{filterType === 'basic' ? 'Filters' : FILTER_TYPES[filterType]}</h2>
+                            <h2
+                                className={c.title}
+                                id={mobile ? 'filters-sheet-title' : undefined}
+                                ref={titleRef}
+                                tabIndex={mobile ? -1 : undefined}
+                            >{filterType === 'basic' ? 'Filters' : FILTER_TYPES[filterType]}</h2>
                         </div>
                         <div className={c.right}>
                             {filterType === 'basic' && <PresetReset disabled={!ready} />}

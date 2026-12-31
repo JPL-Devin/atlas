@@ -113,6 +113,15 @@ const useStyles = makeStyles((theme) => ({
         width: '100%',
         minHeight: 0,
     },
+    // Covers the columns; without this the preview is laid out below them, out of view.
+    mobilePreviewWrap: {
+        'position': 'absolute',
+        'inset': 0,
+        'zIndex': 999,
+        '&:empty': {
+            display: 'none',
+        },
+    },
     left: {
         'overflowX': 'auto',
         'overflowY': 'hidden',
@@ -286,6 +295,38 @@ const FileExplorer = (props) => {
 
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('md'))
+
+    // The mobile preview covers the columns: focus follows it in, and returns when it closes.
+    const mobilePreviewRef = useRef(null)
+    const mobilePreviewMounted = isMobile && ready
+    useEffect(() => {
+        const wrap = mobilePreviewRef.current
+        if (!wrap) {
+            return undefined
+        }
+        let opener = null
+        let open = false
+        const sync = () => {
+            const nowOpen = wrap.childElementCount > 0
+            if (nowOpen && (!open || document.activeElement === document.body)) {
+                if (!open) {
+                    opener = document.activeElement
+                }
+                wrap.querySelector('button')?.focus()
+            } else if (!nowOpen && open) {
+                if (opener?.isConnected && opener !== document.body) {
+                    opener.focus()
+                }
+                opener = null
+            }
+            open = nowOpen
+        }
+        sync()
+        const observer = new MutationObserver(sync)
+        observer.observe(wrap, { childList: true })
+        return () => observer.disconnect()
+    }, [mobilePreviewMounted])
+
     const isLarge = useMediaQuery(theme.breakpoints.down('lg'))
 
     const slideToRight = () => {
@@ -384,12 +425,14 @@ const FileExplorer = (props) => {
                             selection={selection}
                             setSelection={setSelection}
                         />
-                        <Preview
-                            isMobile={true}
-                            showMobilePreview={showMobilePreview}
-                            setShowMobilePreview={setShowMobilePreviewWrapper}
-                            forcedPreview={forcedPreview}
-                        />
+                        <div className={c.mobilePreviewWrap} ref={mobilePreviewRef}>
+                            <Preview
+                                isMobile={true}
+                                showMobilePreview={showMobilePreview}
+                                setShowMobilePreview={setShowMobilePreviewWrapper}
+                                forcedPreview={forcedPreview}
+                            />
+                        </div>
                     </div>
                 </div>
                 {selectedHybridMenuAnchor && firstSelectedHybrid && (
