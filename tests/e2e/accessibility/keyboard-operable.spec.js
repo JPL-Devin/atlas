@@ -301,7 +301,10 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         await page.keyboard.press('PageDown')
         await expect.poll(scrollTop).toBeGreaterThan(before)
         await page.keyboard.press('Tab')
-        await expect(scroller.locator(':focus')).toHaveCount(1)
+        // Lands on a row, or back on the scroller if that row scrolls away too
+        await expect
+            .poll(() => scroller.evaluate((element) => element.contains(document.activeElement)))
+            .toBe(true)
     })
 
     test('Shift+Enter leaves the new window to the browser', async ({ page, context }) => {

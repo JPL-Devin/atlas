@@ -102,6 +102,15 @@ const routeArchive = (page) =>
     })
 
 // Focus the way a keyboard user would: after a key press, so `:focus-visible` applies.
+// The filter's expand control, found through its info button
+const filterHeader = (page, infoName) =>
+    page
+        .getByRole('button', { name: infoName })
+        .first()
+        .locator('xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]')
+        .locator('[aria-expanded]')
+        .first()
+
 const keyboardFocus = async (page, locator) => {
     await page.keyboard.press('Shift')
     await locator.focus()
@@ -157,10 +166,7 @@ test.describe('Keyboard focus is visible', () => {
             'topbar navigation': page.getByRole('button', { name: 'navigation', exact: true }),
             'topbar cart': page.getByRole('link', { name: /go to cart/i }),
             'results tab': page.getByRole('tab', { name: 'Table', exact: true }),
-            'filter accordion header': page
-                .getByRole('button', { name: /information about .* filter/ })
-                .first()
-                .locator('xpath=ancestor::*[@aria-expanded][1]'),
+            'filter accordion header': filterHeader(page, /information about .* filter/),
         }
         for (const [name, control] of Object.entries(controls)) {
             await keyboardFocus(page, control)
@@ -258,9 +264,7 @@ test.describe('Keyboard focus is visible', () => {
         await page.goto(`/search?${SOLAR_LONGITUDE}=0_to_100`, { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        const header = page
-            .getByRole('button', { name: 'information about solar_longitude filter' })
-            .locator('xpath=ancestor::*[@aria-expanded][1]')
+        const header = filterHeader(page, 'information about solar_longitude filter')
         await expect(header).toBeVisible({ timeout: 30_000 })
         if ((await header.getAttribute('aria-expanded')) !== 'true') {
             await header.click()
