@@ -635,6 +635,30 @@ const useStyles = makeStyles((theme) => ({
         marginLeft: theme.spacing(0.5),
         opacity: 0.8,
     },
+    copyStandardChip: {
+        alignSelf: 'center',
+        borderRadius: 3,
+        flexShrink: 0,
+        fontSize: 9.5,
+        fontWeight: 700,
+        height: 'fit-content',
+        letterSpacing: '.5px',
+        lineHeight: '14px',
+        marginLeft: 8,
+        padding: '1px 5px',
+    },
+    copyStandardChipPds3: {
+        background: '#e7e7e7',
+        color: '#444',
+    },
+    copyStandardChipPds4: {
+        background: '#dfe9fb',
+        color: '#1c4fa8',
+    },
+    copyStandardChipActive: {
+        background: 'rgba(255,255,255,.22)',
+        color: '#fff',
+    },
 }))
 
 const buildColumnItemUrl = (columns, columnId, params, item) => {
@@ -773,9 +797,7 @@ const Column = (props) => {
 
     // Row data is set by each <li>'s onContextMenu: { kind, name, s?, uri? }
     const buildRowMenu = (row) => {
-        if (row == null) {
-            return { title: null, items: [] }
-        }
+        if (row == null) return { title: null, items: [] }
         switch (row.kind) {
             case 'file': {
                 const s = row.s
@@ -1041,7 +1063,9 @@ const Column = (props) => {
         const hasBoth = bundles.length > 0 && volumes.length > 0
         volumeFlatRows = []
         if (hasHybrid) {
-            if (hasNonHybrid) volumeFlatRows.push({ _header: 'Hybrid (PDS3 + PDS4)' })
+            if (hasNonHybrid) {
+                volumeFlatRows.push({ _header: 'Hybrid (PDS3 + PDS4)' })
+            }
             hybrids.forEach((item) => {
                 const hybridUris = {
                     pds3: buildBundleVolumeUri(item.key, 'hybrid', 'pds3'),
@@ -1067,7 +1091,9 @@ const Column = (props) => {
             })
         }
         if (bundles.length > 0) {
-            if (hasHybrid || hasBoth) volumeFlatRows.push({ _header: 'Bundles (PDS4)' })
+            if (hasHybrid || hasBoth) {
+                volumeFlatRows.push({ _header: 'Bundles (PDS4)' })
+            }
             bundles.forEach((item) => {
                 const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
                 const selectionItem = {
@@ -1088,7 +1114,9 @@ const Column = (props) => {
             })
         }
         if (volumes.length > 0) {
-            if (hasHybrid || hasBoth) volumeFlatRows.push({ _header: 'Volumes (PDS3)' })
+            if (hasHybrid || hasBoth) {
+                volumeFlatRows.push({ _header: 'Volumes (PDS3)' })
+            }
             volumes.forEach((item) => {
                 const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
                 const selectionItem = {
@@ -1639,7 +1667,9 @@ const Column = (props) => {
                                           const selectionItem = row._selectionItem
                                           const selectableIdx = row._selectableIdx
                                           const isSelected = isItemSelected(selectionItem.uri)
-                                          const uniqueKey = `${result.type || 'volume'}-${result.key}`
+                                          const uniqueKey = `${result.type || 'volume'}-${
+                                              result.key
+                                          }`
                                           const isDeprecated = result.key
                                               .toLowerCase()
                                               .includes('deprecated')
@@ -2086,26 +2116,16 @@ const Column = (props) => {
                                                       </div>
                                                       {copyStandards?.length === 1 && (
                                                           <span
-                                                              style={{
-                                                                  background:
-                                                                      isActive
-                                                                          ? 'rgba(255,255,255,.22)'
-                                                                          : copyStandards[0] === 'pds4'
-                                                                            ? '#dfe9fb'
-                                                                            : '#e7e7e7',
-                                                                  borderRadius: 3,
-                                                                  color: isActive
-                                                                      ? '#fff'
-                                                                      : copyStandards[0] === 'pds4'
-                                                                        ? '#1c4fa8'
-                                                                        : '#444',
-                                                                  flexShrink: 0,
-                                                                  fontSize: 9.5,
-                                                                  fontWeight: 700,
-                                                                  letterSpacing: '.5px',
-                                                                  marginLeft: 8,
-                                                                  padding: '1px 5px',
-                                                              }}
+                                                              className={clsx(
+                                                                  c.copyStandardChip,
+                                                                  copyStandards[0] === 'pds4'
+                                                                      ? c.copyStandardChipPds4
+                                                                      : c.copyStandardChipPds3,
+                                                                  {
+                                                                      [c.copyStandardChipActive]:
+                                                                          isActive,
+                                                                  }
+                                                              )}
                                                           >
                                                               {copyStandards[0].toUpperCase()}
                                                           </span>

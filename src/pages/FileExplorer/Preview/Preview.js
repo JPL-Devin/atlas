@@ -101,9 +101,7 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
 
     useEffect(() => {
         const dsl = uri && lidvid && getVersionQuery(lidvid, uri)
-        if (!dsl) {
-            return undefined
-        }
+        if (!dsl) return undefined
         const controller = new AbortController()
         axios.post(`${domain}${endpoints.search}`, dsl, { ...getHeader(), signal: controller.signal })
             .then(({ data }) => {
@@ -115,9 +113,7 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
         return () => controller.abort()
     }, [preview, uri, lidvid])
 
-    if (isMobile && !showMobilePreview && !isFile) {
-        return null
-    }
+    if (isMobile && !showMobilePreview && !isFile) return null
 
     const item = { uri: preview.uri, related, size: preview.size, release_id: release }
     const add = (event) => {
@@ -212,11 +208,8 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
               ]
             : basePreviewMenuItems
     const back = () => {
-        if (showMobilePreview) {
-            setShowMobilePreview(false)
-        } else {
-            dispatch(updateFilexColumn(null, { removePreview: true, active: null }))
-        }
+        if (showMobilePreview) setShowMobilePreview(false)
+        else dispatch(updateFilexColumn(null, { removePreview: true, active: null }))
     }
 
     return (

@@ -2155,9 +2155,9 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
 
         // Updated dropdown value
         if (
-                    oldColumn.type === 'filter' &&
-                    options.value != null &&
-                    oldColumn.value != options.value
+            oldColumn.type === 'filter' &&
+            options.value != null &&
+            oldColumn.value != options.value
         ) {
             dispatch(queryFilexColumn(columnId))
         }
@@ -2171,7 +2171,7 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
 
         // Updated active
         if (
-                    (options.active &&
+            (options.active &&
                 ((options.active && typeof oldColumn.active === 'string') ||
                     oldColumn.active == null ||
                     oldColumn.active.key != options.active.key ||
@@ -2642,16 +2642,13 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
  */
 export const getArchiveExplorerPath = (uri, pdsOverride) => {
     const { pds_format, mission, spacecraft, relativeUrl, bundle } = splitUri(uri)
-    if (!mission) {
-        return null
-    }
+    if (!mission) return null
     const pds = pdsOverride || (pds_format === 'pds3' ? '3' : '4')
     const path = (relativeUrl || '').replace(/\/+$/, '')
-    if (spacecraft === '*' || path.split('/').length <= 2) {
+    if (spacecraft === '*' || path.split('/').length <= 2)
         return `${HASH_PATHS.fileExplorer}?mission=${mission}${
             bundle ? `&bundle=${bundle}` : ''
         }&pds=${pds}`
-    }
     const isFile = path.split('/').pop().indexOf('.') > -1
     return `${HASH_PATHS.fileExplorer}?uri=${splitUri(uri, 'spacecraft')}${path}${
         isFile ? '-' : ''
@@ -2674,9 +2671,7 @@ export const resetArchiveExplorer = () => (dispatch) => {
 export const openInArchiveExplorer = (uri, navigate, pdsOverride) => {
     return (dispatch) => {
         const path = getArchiveExplorerPath(uri, pdsOverride)
-        if (path == null) {
-            return
-        }
+        if (path == null) return
         dispatch(resetArchiveExplorer())
         navigate(path)
     }

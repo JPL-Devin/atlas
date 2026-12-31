@@ -143,6 +143,18 @@ const useStyles = makeStyles((theme) => ({
         fontFamily: 'inherit',
         lineHeight: `${theme.headHeights[2]}px`,
     },
+    hybridStandardChip: {
+        background: '#e4edf9',
+        borderRadius: 4,
+        color: '#1c4fa8',
+        display: 'inline-block',
+        fontSize: 10,
+        fontWeight: 700,
+        letterSpacing: '.4px',
+        marginLeft: 4,
+        padding: '2px 6px',
+        verticalAlign: 'middle',
+    },
     headerRight: {
         flex: 1,
         display: 'flex',
@@ -753,20 +765,7 @@ const ArchivePreview = ({
                                 {preview.key}
                                 {' '}
                                 {hybridStandards.length > 0 && (
-                                    <span
-                                        style={{
-                                            background: '#e4edf9',
-                                            borderRadius: 4,
-                                            color: '#1c4fa8',
-                                            display: 'inline-block',
-                                            fontSize: 10,
-                                            fontWeight: 700,
-                                            letterSpacing: '.4px',
-                                            marginLeft: 4,
-                                            padding: '2px 6px',
-                                            verticalAlign: 'middle',
-                                        }}
-                                    >
+                                    <span className={c.hybridStandardChip}>
                                         {hybridStandards.length === 2
                                             ? 'PDS3 + PDS4'
                                             : hybridStandards[0].toUpperCase()}
@@ -799,20 +798,7 @@ const ArchivePreview = ({
                                 {preview.key}
                                 {' '}
                                 {hybridStandards.length > 0 && (
-                                    <span
-                                        style={{
-                                            background: '#e4edf9',
-                                            borderRadius: 4,
-                                            color: '#1c4fa8',
-                                            display: 'inline-block',
-                                            fontSize: 10,
-                                            fontWeight: 700,
-                                            letterSpacing: '.4px',
-                                            marginLeft: 4,
-                                            padding: '2px 6px',
-                                            verticalAlign: 'middle',
-                                        }}
-                                    >
+                                    <span className={c.hybridStandardChip}>
                                         {hybridStandards.length === 2
                                             ? 'PDS3 + PDS4'
                                             : hybridStandards[0].toUpperCase()}
@@ -944,7 +930,7 @@ const ArchivePreview = ({
                                         selectedLabelUri,
                                         <>
                                             {hybridStandards.length === 2 &&
-                                                ['pds4', 'pds3'].map((standard) => {
+                                                ['pds3', 'pds4'].map((standard) => {
                                                     const uri = labelUris[standard]
                                                     if (!uri) {
                                                         return null
