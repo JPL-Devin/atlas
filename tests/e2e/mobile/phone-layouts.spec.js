@@ -148,6 +148,9 @@ for (const viewport of PHONES) {
             await expect(
                 page.getByRole('heading', { name: file.name, exact: true })
             ).toBeInViewport({ ratio: 1 })
+            // The columns under the preview leave the tab order.
+            const column = page.locator('li', { hasText: file.name }).first()
+            expect(await column.evaluate((el) => !!el.closest('[inert]'))).toBe(true)
             await expect(page.getByText('Properties', { exact: true })).toBeInViewport()
             await expect(page.getByLabel('product actions', { exact: true })).toBeInViewport({
                 ratio: 1,
@@ -218,6 +221,15 @@ for (const viewport of PHONES) {
 
             await trigger.click()
             await page.getByRole('button', { name: 'close filters' }).click()
+            await expect(trigger).toBeFocused()
+
+            // Safari does not focus a tapped button: focus still returns to the trigger.
+            await trigger.evaluate((el) => {
+                el.blur()
+                el.click()
+            })
+            await expect(sheet).toBeVisible()
+            await page.keyboard.press('Escape')
             await expect(trigger).toBeFocused()
         })
     })

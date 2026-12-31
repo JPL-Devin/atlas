@@ -296,7 +296,7 @@ const FileExplorer = (props) => {
     const theme = useTheme()
     const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
-    // The mobile preview covers the columns: focus follows it in, and returns when it closes.
+    // The mobile preview covers the columns: they go inert, focus follows it in, and returns when it closes.
     const mobilePreviewRef = useRef(null)
     const mobilePreviewMounted = isMobile && ready
     useEffect(() => {
@@ -308,6 +308,11 @@ const FileExplorer = (props) => {
         let open = false
         const sync = () => {
             const nowOpen = wrap.childElementCount > 0
+            for (const el of wrap.parentElement.children) {
+                if (el !== wrap) {
+                    el.toggleAttribute('inert', nowOpen)
+                }
+            }
             if (nowOpen && (!open || document.activeElement === document.body)) {
                 if (!open) {
                     opener = document.activeElement
