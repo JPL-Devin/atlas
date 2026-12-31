@@ -443,7 +443,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                     <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" component={Link} to={HASH_PATHS.search}>Search Images</Button>
-                        <Button className={c.button1} variant="outlined" size="small" component={Link} to={HASH_PATHS.fileExplorer}>Archive Explorer</Button>
+                        <Button className={c.button1} variant="outlined" color="inherit" size="small" component={Link} to={HASH_PATHS.fileExplorer}>Archive Explorer</Button>
                     </div>
                 </div>
             )}

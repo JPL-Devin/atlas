@@ -25,7 +25,12 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     footerZero: {
-        opacity: 0.55,
+        '& $labelName': {
+            color: theme.palette.swatches.grey.grey500,
+        },
+        '& $switchWrapper': {
+            opacity: 0.55,
+        },
     },
     labelGroup: {
         display: 'flex',
@@ -44,7 +49,7 @@ const useStyles = makeStyles((theme) => ({
     labelCount: {
         flexShrink: 0,
         paddingLeft: '4px',
-        color: 'rgba(25, 25, 25, 0.48)',
+        color: theme.palette.swatches.grey.grey500,
     },
     switchWrapper: {
         position: 'relative',

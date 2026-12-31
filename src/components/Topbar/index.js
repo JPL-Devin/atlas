@@ -189,7 +189,7 @@ const useStyles = makeStyles((theme) => ({
         'height': theme.headHeights[1],
         'borderRadius': 0,
         'fontSize': 20,
-        'color': theme.palette.text.muted,
+        'color': theme.palette.swatches.grey.grey500,
         'transition': 'color 0.2s ease-out',
         'borderTop': `2px solid transparent`,
         'borderBottom': `2px solid transparent`,
@@ -198,9 +198,9 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     buttonActive: {
-        color: theme.palette.swatches.blue.blue500,
+        color: theme.palette.accent.main,
         background: 'rgba(0,0,0,0.05)',
-        borderBottom: `2px solid ${theme.palette.swatches.blue.blue500}`,
+        borderBottom: `2px solid ${theme.palette.accent.main}`,
     },
     cartBadge: {
         '& .MuiBadge-badge': {

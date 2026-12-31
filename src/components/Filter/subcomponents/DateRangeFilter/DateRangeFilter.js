@@ -149,7 +149,7 @@ const useStyles = makeStyles((theme) => ({
     datesOutOfOrder: {
         textAlign: 'center',
         marginTop: '8px',
-        color: theme.palette.swatches.red.red500,
+        color: theme.palette.swatches.red.red600,
         fontWeight: 'bold',
     },
     bottom: {
