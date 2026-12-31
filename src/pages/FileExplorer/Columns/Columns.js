@@ -349,6 +349,12 @@ const useStyles = makeStyles((theme) => ({
         flex: 1,
         minWidth: 0,
     },
+    rowButton: {
+        '&:focus-visible': {
+            outline: '2px solid currentColor',
+            outlineOffset: '-2px',
+        },
+    },
     rowEnd: {
         display: 'grid',
         flexShrink: 0,
@@ -724,6 +730,12 @@ const buildColumnItemUrl = (columns, columnId, params, item) => {
     return `${base}${HASH_PATHS.fileExplorer}${qs ? `?${qs}` : ''}`
 }
 
+// Column a keyboard-opened row is loading on mobile, so its first row can take focus.
+const keyboardOpened = { column: null }
+const setKeyboardOpenedColumn = (column) => {
+    keyboardOpened.column = column
+}
+
 const Column = (props) => {
     const {
         params,
@@ -1067,6 +1079,18 @@ const Column = (props) => {
             if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
                 firstItemRef.current.click()
             }
+            if (isMobile && keyboardOpened.column === columnId && content.length > 0) {
+                setKeyboardOpenedColumn(null)
+                const focused = document.activeElement
+                if (focused === document.body || focused.hasAttribute('data-filex-row')) {
+                    // The virtualized volume list renders its rows a frame later.
+                    requestAnimationFrame(() => {
+                        const rows = colRef.current?.querySelectorAll('[data-filex-row]') ?? []
+                        const row = Array.from(rows).find((el) => el.ariaCurrent) || rows[0]
+                        row?.focus({ preventScroll: true })
+                    })
+                }
+            }
         }
     }, [content, prevNames ? prevNames.length : null])
 
@@ -1075,6 +1099,49 @@ const Column = (props) => {
     const [scrollLoading, setScrollLoading] = useState(false)
     const [filterSearchOpen, setFilterSearchOpen] = useState(false)
     const [filterSearchValue, setFilterSearchValue] = useState('')
+    const filterSearchInputRef = useRef(null)
+    const filterSearchId = `filex-column-filter-${columnId}`
+
+    // Keyboard access for a row's name: Enter/Space opens it like a click, arrows move between rows and columns.
+    const handleRowKeyDown = (e) => {
+        if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) {
+            return
+        }
+        const rowsOf = (column) => Array.from(column.querySelectorAll('[data-filex-row]'))
+        const column = e.currentTarget.closest('[data-filex-column]')
+        let next = null
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            // On mobile the opened column replaces this one, so focus follows into it.
+            setKeyboardOpenedColumn(isMobile ? columnId + 1 : null)
+            e.currentTarget.click()
+            return
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            const rows = rowsOf(column)
+            next = rows[rows.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1)]
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            const columnEls = Array.from(document.querySelectorAll('[data-filex-column]'))
+            const sibling = columnEls[columnEls.indexOf(column) + (e.key === 'ArrowRight' ? 1 : -1)]
+            if (sibling) {
+                next =
+                    sibling.querySelector('[data-filex-row][aria-current="true"]') ||
+                    rowsOf(sibling)[0]
+            }
+        } else {
+            return
+        }
+        e.preventDefault()
+        if (next) {
+            next.focus()
+        }
+    }
+    const rowButtonProps = (isActive) => ({
+        'role': 'button',
+        'tabIndex': 0,
+        'data-filex-row': '',
+        'aria-current': isActive ? 'true' : undefined,
+        'onKeyDown': handleRowKeyDown,
+    })
 
     const handleTouchStart = (e) => {
         setTouchStart(e.targetTouches[0].clientX)
@@ -1331,6 +1398,7 @@ const Column = (props) => {
             )}
             style={{ width: columnWidth }}
             ref={colRef}
+            data-filex-column=""
             onTouchStart={(e) => handleTouchStart(e)}
             onTouchMove={(e) => handleTouchMove(e)}
             onTouchEnd={() => handleTouchEnd()}
@@ -1542,8 +1610,15 @@ const Column = (props) => {
                                                 <IconButton
                                                     //className={}
                                                     aria-label="filter"
+                                                    aria-expanded={filterSearchOpen}
+                                                    aria-controls={filterSearchId}
                                                     onClick={() => {
                                                         setFilterSearchOpen(!filterSearchOpen)
+                                                        if (!filterSearchOpen) {
+                                                            setTimeout(() =>
+                                                                filterSearchInputRef.current?.focus()
+                                                            )
+                                                        }
                                                     }}
                                                     size="large"
                                                 >
@@ -1587,11 +1662,15 @@ const Column = (props) => {
                 </div>
                 {params.type === 'directory' && prevColumn?.active?.key != null ? (
                     <div
+                        id={filterSearchId}
                         className={clsx(c.filterSearch, { [c.filterSearchOpen]: filterSearchOpen })}
+                        inert={filterSearchOpen ? undefined : ''}
                     >
                         <TextField
                             className={c.filterSearchInput}
                             placeholder="Filter"
+                            inputRef={filterSearchInputRef}
+                            inputProps={{ 'aria-label': 'Filter this column' }}
                             value={filterSearchValue}
                             variant="filled"
                             InputProps={{
@@ -1628,6 +1707,13 @@ const Column = (props) => {
                             {content.length == 0 ? (
                                 <div className={c.noContent}>
                                     <Typography>This directory is empty.</Typography>
+                                </div>
+                            ) : null}
+                            {content.length > 0 &&
+                            filterSearchValue &&
+                            visibleDirectoryEntries?.length === 0 ? (
+                                <div className={c.noContent} role="status">
+                                    <Typography>No items match the filter.</Typography>
                                 </div>
                             ) : null}
                             {params.type === 'filter'
@@ -1699,10 +1785,14 @@ const Column = (props) => {
                                                       </svg>
                                                   </div>
                                                   <div
-                                                      className={clsx(c.liName, {
+                                                      className={clsx(c.liName, c.rowButton, {
                                                           [c.liNameMobile]: isMobile,
                                                       })}
                                                       title={getDisplayName(result.key)}
+                                                      {...rowButtonProps(
+                                                          params.active &&
+                                                              params.active.key === result.key
+                                                      )}
                                                   >
                                                       {getShortDisplayName(result.key)}
                                                   </div>
@@ -1908,6 +1998,7 @@ const Column = (props) => {
                                                               className={clsx(
                                                                   c.liName,
                                                                   c.volumeRowName,
+                                                                  c.rowButton,
                                                                   {
                                                                       [c.liNameMobile]: isMobile,
                                                                       [c.deprecatedColor]:
@@ -1915,6 +2006,7 @@ const Column = (props) => {
                                                                   }
                                                               )}
                                                               title={result.key}
+                                                              {...rowButtonProps(isActive)}
                                                           >
                                                               {getFilename(result.key)}
                                                           </div>
@@ -2188,6 +2280,7 @@ const Column = (props) => {
                                                       className={clsx(
                                                           c.liName,
                                                           c.directoryItemText,
+                                                          c.rowButton,
                                                           {
                                                               [c.liNameMobile]: isMobile,
                                                               [c.deprecatedColor]:
@@ -2195,6 +2288,7 @@ const Column = (props) => {
                                                           }
                                                       )}
                                                       title={result.name}
+                                                      {...rowButtonProps(isActive)}
                                                   >
                                                       <Highlighter
                                                           highlightClassName={c.highlight}
