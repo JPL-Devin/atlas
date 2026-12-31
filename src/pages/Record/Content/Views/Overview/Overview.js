@@ -777,6 +777,7 @@ const Overview = (props) => {
     // Mirrors the tile grid's own breakpoints.
     const tileColumns = isPhone ? 1 : isTwoUp ? 2 : 3
     const [filterString, setFilterString] = useState('')
+    const filterInputRef = useRef(null)
     const [collapsed, setCollapsed] = useState({})
 
     const pds_standard = getIn(recordData, ES_PATHS.pds_standard)
@@ -1395,6 +1396,7 @@ const Overview = (props) => {
                                         fieldCount === 1 ? '' : 's'
                                     }…`}
                                     inputProps={{ 'aria-label': 'filter record fields' }}
+                                    inputRef={filterInputRef}
                                     startAdornment={
                                         <InputAdornment position="start">
                                             <SearchIcon />
@@ -1411,7 +1413,10 @@ const Overview = (props) => {
                                                         ? { opacity: 1 }
                                                         : { opacity: 0, visibility: 'hidden' }
                                                 }
-                                                onClick={() => setFilterString('')}
+                                                onClick={() => {
+                                                    setFilterString('')
+                                                    filterInputRef.current?.focus()
+                                                }}
                                             >
                                                 <CloseIcon fontSize="inherit" />
                                             </IconButton>
