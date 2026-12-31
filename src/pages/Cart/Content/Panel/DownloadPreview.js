@@ -106,8 +106,9 @@ export default function DownloadPreview({ method, union, onUnion, timestamp, ite
                     </Box>
                 } control={<Switch sx={{
                     flexShrink: 0,
-                    '& .MuiSwitch-switchBase:not(.Mui-checked)': { color: 'swatches.grey.grey600' },
-                    '& .MuiSwitch-track, & .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { opacity: 1, bgcolor: 'swatches.grey.grey600' },
+                    '& .MuiSwitch-switchBase, & .MuiSwitch-switchBase.Mui-checked': { color: 'common.white' },
+                    '& .MuiSwitch-track': { opacity: 1, bgcolor: 'swatches.grey.grey600' },
+                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { opacity: 1, bgcolor: 'accent.main' },
                 }} inputProps={{ role: 'switch', 'aria-label': layoutLabel, 'aria-describedby': layoutDescription }}
                     checked={!union} onChange={(event) => onUnion(!event.target.checked)} />} />
             )}

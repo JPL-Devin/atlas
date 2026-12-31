@@ -63,7 +63,10 @@ const useStyles = makeStyles((theme) => ({
         flex: 1,
     },
     listItemZero: {
-        opacity: 0.4,
+        'color': theme.palette.swatches.grey.grey500,
+        '& $checkbox': {
+            opacity: 0.4,
+        },
     },
     checkbox: {
         borderRadius: 0,
@@ -87,7 +90,7 @@ const useStyles = makeStyles((theme) => ({
         flexShrink: 0,
         padding: '0px 2px',
         fontSize: 12,
-        color: theme.palette.swatches.grey.grey400,
+        color: theme.palette.swatches.grey.grey500,
     },
     noData: {
         width: '100%',

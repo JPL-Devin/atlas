@@ -196,7 +196,7 @@ const useStyles = makeStyles((theme) => ({
     },
     countBadge: {
         '& .MuiBadge-badge': {
-            background: theme.palette.swatches.red.red500,
+            background: theme.palette.swatches.red.red600,
             color: theme.palette.text.secondary,
             right: -12,
             top: 15,

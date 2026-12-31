@@ -28,7 +28,7 @@ const useStyles = makeStyles((theme) => ({
         top: '50%',
         left: '50%',
         transform: 'translateX(-50%) translateY(-50%)',
-        color: theme.palette.swatches.grey.grey400,
+        color: theme.palette.swatches.grey.grey500,
     },
     helpTitle: {
         'background': theme.palette.swatches.grey.grey50,
