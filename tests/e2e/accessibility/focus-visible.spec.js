@@ -129,7 +129,8 @@ const targetSize = (locator) =>
     locator.evaluate((element) => {
         const box = element.getBoundingClientRect()
         const after = getComputedStyle(element, '::after')
-        const overlay = after.content === 'none' ? [0, 0] : [parseFloat(after.width), parseFloat(after.height)]
+        const overlay =
+            after.content === 'none' ? [0, 0] : [parseFloat(after.width), parseFloat(after.height)]
         return Math.min(Math.max(box.width, overlay[0] || 0), Math.max(box.height, overlay[1] || 0))
     })
 
@@ -222,14 +223,19 @@ test.describe('Keyboard focus is visible', () => {
 
         const sort = page.getByRole('button', { name: /^sort .* column/ }).first()
         await expect(sort).toHaveAttribute('aria-pressed', 'false', { timeout: 30_000 })
-        expect(await sort.getAttribute('aria-label'), 'named by column label, not field path').not.toContain('.')
+        expect(
+            await sort.getAttribute('aria-label'),
+            'named by column label, not field path'
+        ).not.toContain('.')
         expect(await paintedOpacity(sort), 'hidden until hover or focus').toBe(0)
 
         await keyboardFocus(page, sort)
         await expect.poll(() => paintedOpacity(sort)).toBe(1)
         expect(await outline(sort)).toBe(`solid 2px ${ACCENT}`)
         expect(await targetSize(sort)).toBeGreaterThanOrEqual(24)
-        await capture(page, 'table-sort-focus', { clip: { x: 300, y: 80, width: 700, height: 120 } })
+        await capture(page, 'table-sort-focus', {
+            clip: { x: 300, y: 80, width: 700, height: 120 },
+        })
 
         await page.keyboard.press('Enter')
         const sorted = page.locator('.tableViewSortButton[aria-pressed="true"]')
@@ -246,13 +252,18 @@ test.describe('Keyboard focus is visible', () => {
             .getByRole('button', { name: 'information about solar_longitude filter' })
             .locator('xpath=ancestor::*[@aria-expanded][1]')
         await expect(header).toBeVisible({ timeout: 30_000 })
-        if ((await header.getAttribute('aria-expanded')) !== 'true') {await header.click()}
+        if ((await header.getAttribute('aria-expanded')) !== 'true') {
+            await header.click()
+        }
 
         const slider = page.getByRole('slider').first()
         await keyboardFocus(page, slider)
         const thumb = slider.locator('xpath=ancestor::*[contains(@class, "MuiSlider-thumb")][1]')
         expect(await outline(thumb)).toBe(`solid 2px ${ACCENT}`)
-        await capture(thumb.locator('xpath=ancestor::*[contains(@class, "MuiSlider-root")][1]'), 'slider-thumb-focus')
+        await capture(
+            thumb.locator('xpath=ancestor::*[contains(@class, "MuiSlider-root")][1]'),
+            'slider-thumb-focus'
+        )
     })
 
     test('record copy buttons show on focus with a 24px target; viewer shows a ring (R-9, R-6)', async ({
