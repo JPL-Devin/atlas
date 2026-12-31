@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useId, useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { makeStyles } from '@mui/styles'
 import PropTypes from 'prop-types'
@@ -241,7 +241,18 @@ const parseSavedDate = (value, isEnd) => {
     return isEnd && /^\d{4}-\d{2}-\d{2}$/.test(value) ? parsed.endOf('day') : parsed
 }
 
+const getPickerLocaleText = (name) => ({
+    openDatePickerDialogue: (value, utils) =>
+        value != null && utils.isValid(value)
+            ? `Choose ${name}, selected date is ${utils.format(value, 'fullDate')}`
+            : `Choose ${name}`,
+})
+const START_LOCALE_TEXT = getPickerLocaleText('start date')
+const END_LOCALE_TEXT = getPickerLocaleText('end date')
+
 const DateRangeFilter = (props) => {
+    const id = useId()
+    const dateFormatLabelId = `${id}-date-format-label`
     const { filterKey, facetId, alone, settingsActive } = props
     const c = useStyles()
 
@@ -412,14 +423,14 @@ const DateRangeFilter = (props) => {
             <div className={c.wrapper}>
                 <div className={clsx(c.settings, { [c.settingsActive]: settingsActive })}>
                     <FormControl className={c.formControl} variant="outlined">
-                        <InputLabel htmlFor="outlined-date-format">Date Format</InputLabel>
+                        <InputLabel id={dateFormatLabelId}>Date Format</InputLabel>
                         <Select
                             value={dateFormatIdx}
                             onChange={(e) => {
                                 handleDateFormatChange(e.target.value)
                             }}
                             label="Date Format"
-                            labelId="outlined-date-format"
+                            labelId={dateFormatLabelId}
                         >
                             {formats.map((f, idx) => {
                                 return (
@@ -435,9 +446,11 @@ const DateRangeFilter = (props) => {
                     </FormControl>
                 </div>
                 <div className={c.picker}>
-                    <InputLabel htmlFor="start-date-picker">Start (UTC)</InputLabel>
+                    <InputLabel id={`${id}-start-label`} htmlFor={`${id}-start`}>
+                        Start (UTC)
+                    </InputLabel>
                     <DateTimePicker
-                        id={'start-date-picker'}
+                        localeText={START_LOCALE_TEXT}
                         className={c.datePicker}
                         ampm={false}
                         timezone="UTC"
@@ -457,7 +470,9 @@ const DateRangeFilter = (props) => {
                         slotProps={{
                             layout: { className: c.pickerLayout },
                             tabs: { hidden: !formats[dateFormatIdx].useTime },
+                            popper: { 'aria-labelledby': `${id}-start-label` },
                             textField: {
+                                id: `${id}-start`,
                                 InputLabelProps: {
                                     shrink: false,
                                 },
@@ -476,9 +491,11 @@ const DateRangeFilter = (props) => {
                 </div>
                 <div className={c.gap}>to</div>
                 <div className={c.picker}>
-                    <InputLabel htmlFor="end-date-picker">End (UTC)</InputLabel>
+                    <InputLabel id={`${id}-end-label`} htmlFor={`${id}-end`}>
+                        End (UTC)
+                    </InputLabel>
                     <DateTimePicker
-                        id={'end-date-picker'}
+                        localeText={END_LOCALE_TEXT}
                         className={c.datePicker}
                         ampm={false}
                         timezone="UTC"
@@ -498,7 +515,9 @@ const DateRangeFilter = (props) => {
                         slotProps={{
                             layout: { className: c.pickerLayout },
                             tabs: { hidden: !formats[dateFormatIdx].useTime },
+                            popper: { 'aria-labelledby': `${id}-end-label` },
                             textField: {
+                                id: `${id}-end`,
                                 InputLabelProps: {
                                     shrink: false,
                                 },

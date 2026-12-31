@@ -88,6 +88,11 @@ const SliderRangeFilter = (props) => {
     })
 
     const facetName = facet.field_name || filterKey
+    const displayName = useSelector((state) =>
+        state.getIn(['activeFilters', filterKey, 'display_name'])
+    )
+    const sliderLabel =
+        alone && displayName ? displayName.replaceAll('_', ' ') : prettify(facetName)
 
     // Find reasonable mins a maxes and ignore wild no-data outliers
     const fieldsLength = facet.fields?.length || 1
@@ -210,6 +215,8 @@ const SliderRangeFilter = (props) => {
                     min={min}
                     max={max}
                     step={step}
+                    getAriaLabel={(index) => `${sliderLabel} ${index === 0 ? 'minimum' : 'maximum'}`}
+                    getAriaValueText={(v) => (units === '°' ? `${v}°` : `${v} ${units}`.trim())}
                     onChange={handleSliderChange}
                 />
                 <div className={c.sliderMarks}>

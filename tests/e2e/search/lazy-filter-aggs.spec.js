@@ -142,9 +142,7 @@ test.describe('Search - lazy filter aggs', () => {
         await waitForAppReady(page)
         await expect(page.getByText('No Records Found')).toBeVisible({ timeout: 30_000 })
 
-        const summary = page
-            .locator('[aria-expanded]')
-            .filter({ has: page.getByText('mission', { exact: true }) })
+        const summary = page.getByRole('button', { name: 'mission', exact: true })
         await page.getByText('mission', { exact: true }).first().click()
 
         await expect(page.getByRole('progressbar', { name: 'Loading filter values' })).toBeVisible()
@@ -204,9 +202,7 @@ test.describe('Search - lazy filter aggs', () => {
         await page.waitForTimeout(2_500)
 
         await readdMissionFilter(page)
-        const summary = page
-            .locator('[aria-expanded]')
-            .filter({ has: page.getByText('mission', { exact: true }) })
+        const summary = page.getByRole('button', { name: 'mission', exact: true })
         if ((await summary.getAttribute('aria-expanded')) !== 'true') {
             await page.getByText('mission', { exact: true }).first().click()
         }

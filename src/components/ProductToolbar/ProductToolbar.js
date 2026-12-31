@@ -194,6 +194,9 @@ const ProductToolbar = (props) => {
                         [c.checkboxChecked]: isChecked,
                     })}
                     checked={isChecked || false}
+                    inputProps={{
+                        'aria-label': `select ${uri != null ? getFilename(uri) : 'result'}`,
+                    }}
                     onClick={() => dispatch(checkItemInResults(result.result_key))}
                 />
                 )}
