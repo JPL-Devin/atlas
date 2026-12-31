@@ -30,14 +30,27 @@ const useStyles = makeStyles((theme) => ({
     },
     error: {
         display: 'flex',
-        alignItems: 'center',
-        gap: 12,
+        alignItems: 'flex-start',
+        gap: 14,
         fontSize: '16px',
+        lineHeight: 1.4,
         fontWeight: 'bold',
-        padding: '12px 16px',
+        padding: '16px 20px',
+        borderRadius: 4,
+        marginBottom: 12,
         background: theme.palette.swatches.red.red500,
         color: theme.palette.text.primary,
         boxShadow: theme.shadows[2],
+    },
+    errorIcon: {
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        marginTop: 1,
+    },
+    errorText: {
+        flex: 1,
+        minWidth: 0,
+        overflowWrap: 'anywhere',
     },
 }))
 
@@ -134,8 +147,8 @@ function CURLTab(props) {
                             <div role="alert">
                                 {error != null && (
                                     <div className={c.error}>
-                                        <ErrorOutlineOutlinedIcon />
-                                        <div>{error}</div>
+                                        <ErrorOutlineOutlinedIcon className={c.errorIcon} />
+                                        <div className={c.errorText}>{error}</div>
                                     </div>
                                 )}
                             </div>

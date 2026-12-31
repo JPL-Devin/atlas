@@ -72,6 +72,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
+import RefreshIcon from '@mui/icons-material/Refresh'
 
 import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
@@ -559,21 +560,41 @@ const useStyles = makeStyles((theme) => ({
     },
     loadErrorMessage: {
         boxSizing: 'border-box',
-        padding: theme.spacing(2),
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 8,
+        padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
         background: theme.palette.swatches.red.red500,
         color: theme.palette.text.primary,
         fontSize: 13,
+        lineHeight: 1.45,
         textAlign: 'center',
         width: '100%',
     },
-    loadErrorTitle: {
+    loadErrorAlert: {
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        gap: theme.spacing(1),
-        fontSize: 16,
+        gap: 8,
+    },
+    loadErrorIcon: {
+        fontSize: 32,
+    },
+    loadErrorTitle: {
+        fontSize: 15,
         fontWeight: 'bold',
-        marginBottom: theme.spacing(1),
+        lineHeight: 1.3,
+    },
+    loadErrorRetry: {
+        border: '1px solid rgba(0,0,0,0.5)',
+        color: theme.palette.text.primary,
+        marginTop: 6,
+        background: 'rgba(255,255,255,0.25)',
+        '&:hover': {
+            borderColor: 'rgba(0,0,0,0.5)',
+            background: 'rgba(255,255,255,0.4)',
+        },
     },
     viewSlider: {},
     viewSliderViewport: {
@@ -1728,23 +1749,25 @@ const Column = (props) => {
                 ) : null}
                 {loadFailed ? (
                     <div className={c.loadError}>
-                        <Paper className={c.loadErrorMessage} elevation={2} role="alert">
-                            <div className={c.loadErrorTitle}>
-                                <ErrorOutlineOutlinedIcon />
-                                <strong>
+                        <Paper className={c.loadErrorMessage} elevation={2}>
+                            <div className={c.loadErrorAlert} role="alert">
+                                <ErrorOutlineOutlinedIcon className={c.loadErrorIcon} />
+                                <strong className={c.loadErrorTitle}>
                                     Could not load {content == null ? 'this list' : 'more items'}
                                 </strong>
+                                <div>Atlas could not complete the request.</div>
                             </div>
-                            <div>Atlas could not complete the request.</div>
+                            <Button
+                                className={c.loadErrorRetry}
+                                variant="outlined"
+                                color="inherit"
+                                size="small"
+                                startIcon={<RefreshIcon />}
+                                onClick={() => dispatch(queryFilexColumn(columnId, null, null))}
+                            >
+                                Retry
+                            </Button>
                         </Paper>
-                        <Button
-                            variant="outlined"
-                            color="inherit"
-                            size="small"
-                            onClick={() => dispatch(queryFilexColumn(columnId, null, null))}
-                        >
-                            Retry
-                        </Button>
                     </div>
                 ) : null}
                 <div

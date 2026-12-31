@@ -57,22 +57,36 @@ const useStyles = makeStyles((theme) => ({
     downloading: { width: '100%' },
     error: {
         display: 'flex',
-        alignItems: 'center',
-        gap: 12,
+        alignItems: 'flex-start',
+        gap: 14,
         fontSize: '16px',
-        padding: '12px 16px',
+        lineHeight: 1.4,
+        padding: '16px 20px',
+        borderRadius: 4,
+        marginBottom: 12,
         background: theme.palette.swatches.red.red500,
         color: theme.palette.text.primary,
         fontWeight: 'bold',
         boxShadow: theme.shadows[2],
     },
+    errorIcon: {
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        marginTop: 1,
+    },
     errorText: {
         flex: 1,
         minWidth: 0,
+        overflowWrap: 'anywhere',
     },
     errorClose: {
         color: theme.palette.text.primary,
+        alignSelf: 'flex-start',
         flexShrink: 0,
+        height: 28,
+        width: 28,
+        padding: 2,
+        marginTop: -2,
         marginLeft: 'auto',
     },
 }))
@@ -115,7 +129,7 @@ const MobileDownloadBar = (props) => {
             <div role="alert">
                 {error != null && (
                     <div className={c.error}>
-                        <ErrorOutlineOutlinedIcon />
+                        <ErrorOutlineOutlinedIcon className={c.errorIcon} />
                         <div className={c.errorText}>{error}</div>
                         <IconButton
                             className={c.errorClose}
