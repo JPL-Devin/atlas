@@ -2492,6 +2492,7 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
                       inner_hits: {
                           name: 'copies',
                           size: 2,
+                          sort: [{ [ES_PATHS.release_id.join('.')]: 'desc' }],
                           _source: ['uri', 'archive', 'pds4_label.lidvid'],
                           collapse: { field: 'archive.pds_standard' },
                       },
