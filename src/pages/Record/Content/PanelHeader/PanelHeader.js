@@ -166,7 +166,10 @@ const PanelHeader = (props) => {
         const toSearch = (e) => {
             // In a text field Ctrl-Z undoes typing.
             const isEditing =
-                e.target.isContentEditable || e.target.closest?.('input, textarea, select')
+                e.target.isContentEditable ||
+                e.target.matches?.(
+                    'textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"])'
+                )
             if (e.ctrlKey && e.key === 'z' && !isEditing) navigate(HASH_PATHS.search)
         }
         document.addEventListener('keydown', toSearch)

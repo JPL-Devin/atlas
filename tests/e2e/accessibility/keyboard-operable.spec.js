@@ -511,4 +511,21 @@ test.describe('Record field filter (R-1)', () => {
         await page.keyboard.press('Control+z')
         await expect(page).toHaveURL(/\/search/)
     })
+
+    test('Ctrl+Z on a checkbox still returns to search', async ({ page }) => {
+        await mockApi(page)
+        await page.goto(`/record?uri=${recordUri(0)}`, { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+        await expect(page.getByRole('textbox', { name: 'filter record fields' })).toBeVisible()
+
+        // Stands in for the related product checkboxes, which this record does not have
+        await page.evaluate(() => {
+            const checkbox = document.createElement('input')
+            checkbox.type = 'checkbox'
+            document.body.append(checkbox)
+            checkbox.focus()
+        })
+        await page.keyboard.press('Control+z')
+        await expect(page).toHaveURL(/\/search/)
+    })
 })
