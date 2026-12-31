@@ -185,7 +185,11 @@ const FiltersPanel = (props) => {
         if (!sheetOpen) {
             return undefined
         }
-        const opener = document.activeElement
+        // Safari does not focus a tapped button, so fall back to the sheet's trigger.
+        const opener =
+            document.activeElement && document.activeElement !== document.body
+                ? document.activeElement
+                : document.querySelector('[aria-controls="filters-sheet"]')
         titleRef.current?.focus()
         return () => {
             const active = document.activeElement
