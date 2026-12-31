@@ -141,11 +141,13 @@ const Record = () => {
     if (!loading && loadFailed) {
         notice = {
             title: 'Record Error',
+            severity: 'error',
             body: 'We encountered an error while trying to load this record, please try again. If the issue persists, please contact a site administrator.',
         }
     } else if (!loading && Object.keys(recordData).length === 0) {
         notice = {
             title: 'Record Not Found',
+            severity: 'warning',
             body: 'No record matches this address. Check the link, or search for the product instead.',
         }
     }

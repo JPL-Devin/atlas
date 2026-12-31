@@ -4,6 +4,7 @@ import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import Tooltip from '@mui/material/Tooltip'
 
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
@@ -28,12 +29,15 @@ const useStyles = makeStyles((theme) => ({
         boxSizing: 'border-box',
     },
     error: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
         fontSize: '16px',
-        padding: '12px',
+        fontWeight: 'bold',
+        padding: '12px 16px',
         background: theme.palette.swatches.red.red500,
         color: theme.palette.text.primary,
-        border: `1px solid ${theme.palette.swatches.red.red600}`,
-        textAlign: 'center',
+        boxShadow: theme.shadows[2],
     },
 }))
 
@@ -129,7 +133,12 @@ function WGETTab(props) {
                     </Box>
                     <div className={c.downloading}>
                         <div role="alert">
-                            {error != null && <div className={c.error}>{error}</div>}
+                            {error != null && (
+                                <div className={c.error}>
+                                    <ErrorOutlineOutlinedIcon />
+                                    <div>{error}</div>
+                                </div>
+                            )}
                         </div>
                         <DownloadingCard
                             title="WGET script"

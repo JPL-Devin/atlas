@@ -56,6 +56,7 @@ import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
 import LinearProgress from '@mui/material/LinearProgress'
 import InputAdornment from '@mui/material/InputAdornment'
+import Paper from '@mui/material/Paper'
 
 import AddIcon from '@mui/icons-material/Add'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
@@ -70,6 +71,7 @@ import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 
 import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
@@ -547,7 +549,6 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.swatches.blue.blue500,
         },
     },
-    // Matches the Regex Search "Search request failed" warning.
     loadError: {
         display: 'flex',
         flexDirection: 'column',
@@ -557,11 +558,22 @@ const useStyles = makeStyles((theme) => ({
         textAlign: 'center',
     },
     loadErrorMessage: {
-        padding: 12,
-        borderRadius: 3,
-        background: '#ffe1a3',
-        color: '#503100',
+        boxSizing: 'border-box',
+        padding: theme.spacing(2),
+        background: theme.palette.swatches.red.red500,
+        color: theme.palette.text.primary,
         fontSize: 13,
+        textAlign: 'center',
+        width: '100%',
+    },
+    loadErrorTitle: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: theme.spacing(1),
+        fontSize: 16,
+        fontWeight: 'bold',
+        marginBottom: theme.spacing(1),
     },
     viewSlider: {},
     viewSliderViewport: {
@@ -1716,10 +1728,15 @@ const Column = (props) => {
                 ) : null}
                 {loadFailed ? (
                     <div className={c.loadError}>
-                        <div className={c.loadErrorMessage} role="alert">
-                            <strong>Could not load {content == null ? 'this list' : 'more items'}</strong>
+                        <Paper className={c.loadErrorMessage} elevation={2} role="alert">
+                            <div className={c.loadErrorTitle}>
+                                <ErrorOutlineOutlinedIcon />
+                                <strong>
+                                    Could not load {content == null ? 'this list' : 'more items'}
+                                </strong>
+                            </div>
                             <div>Atlas could not complete the request.</div>
-                        </div>
+                        </Paper>
                         <Button
                             variant="outlined"
                             color="inherit"
