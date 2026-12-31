@@ -22,6 +22,13 @@ body > #root > div:first-child {
     height: 100%;
 }
 
+/* Keyboard focus ring for native elements; MUI controls get the same ring from
+   focusRing in src/themes/light.js (palette.accent.main). */
+:where(a, button, summary, [tabindex]:not([tabindex^='-'])):focus-visible {
+    outline: 2px solid #1c67e3;
+    outline-offset: -2px;
+}
+
 /*Custom Scrollbar*/
 ::-webkit-scrollbar {
     width: 14px;

@@ -88,6 +88,14 @@ export const palette = {
     },
 }
 
+// The one keyboard focus indicator; index.css mirrors it for native elements.
+export const focusRing = {
+    outline: `2px solid ${palette.accent.main}`,
+    outlineOffset: '-2px',
+}
+// For controls with a filled accent background, where an inset ring would vanish.
+const focusRingOutset = { '&.Mui-focusVisible': { outlineOffset: '2px' } }
+
 export const theme = {
     palette,
     spacing: 4,
@@ -102,6 +110,13 @@ export const theme = {
         },
     },
     components: {
+        MuiButtonBase: {
+            styleOverrides: {
+                root: {
+                    '&.Mui-focusVisible': focusRing,
+                },
+            },
+        },
         MuiIconButton: {
             styleOverrides: {
                 root: {
@@ -111,6 +126,7 @@ export const theme = {
         },
         MuiButton: {
             styleOverrides: {
+                root: focusRingOutset,
                 contained: {
                     'fontSize': '11.375px',
                     'padding': '3px 10px',
@@ -251,6 +267,9 @@ export const theme = {
                 },
                 rail: {
                     color: palette.swatches.grey.grey500,
+                },
+                thumb: {
+                    '&.Mui-focusVisible': { ...focusRing, outlineOffset: '2px' },
                 },
                 valueLabel: {
                     backgroundColor: palette.secondary.main,

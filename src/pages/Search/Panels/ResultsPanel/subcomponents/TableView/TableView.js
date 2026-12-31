@@ -227,11 +227,14 @@ const useStyles = makeStyles((theme) => ({
     },
     sortButton: {
         position: 'absolute',
-        margin: '4px',
-        padding: '1px',
+        margin: '3.5px',
+        padding: '1.5px',
         borderRadius: '50%',
         opacity: 0,
         transition: 'opacity 0.2s ease-out',
+        '&.Mui-focusVisible': {
+            opacity: 1,
+        },
     },
     sortButtonActive: {
         opacity: 1,
@@ -579,7 +582,16 @@ const makeHeader = (cols, columnWidths, setColumnWidths, resultSorting, setSort,
                                                 [c.sortButtonActive]:
                                                     resultSorting.field === colField,
                                             })}
-                                            aria-label={`sort ${colField} column`}
+                                            aria-label={`sort ${
+                                                col.name || col.path[col.path.length - 1]
+                                            } column${
+                                                resultSorting.field === colField
+                                                    ? resultSorting.direction === 'asc'
+                                                        ? ', sorted ascending'
+                                                        : ', sorted descending'
+                                                    : ''
+                                            }`}
+                                            aria-pressed={resultSorting.field === colField}
                                             size="small"
                                             onClick={() => {
                                                 if (resultSorting.field === colField)
