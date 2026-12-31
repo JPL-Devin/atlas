@@ -54,6 +54,51 @@ test.describe('Results panel - view modes', () => {
         expect(filterCriticalJsErrors(errors)).toEqual([])
     })
 
+    test('List view renders results instead of blanking the app', async ({ page }) => {
+        const errors = []
+        page.on('pageerror', (e) => errors.push(e.message))
+
+        // Mocked hits so the List cards (where the crash was) always render.
+        await page.route(/_search/, async (route) => {
+            const body = JSON.parse(route.request().postData() || '{}')
+            const hits = Array.from({ length: body.size ? 3 : 0 }, (_, i) => ({
+                _index: 'atlas',
+                _id: `record-${i}`,
+                _score: null,
+                _source: {
+                    gather: {
+                        common: { mission: 'artemis2', spacecraft: 'artemis2', kind: 'regular' },
+                        pds_archive: { file_name: `list_view_${i}.tif`, pds_standard: 'pds4' },
+                    },
+                },
+            }))
+            await route.fulfill({
+                json: {
+                    took: 1,
+                    timed_out: false,
+                    _shards: { total: 1, successful: 1, skipped: 0, failed: 0 },
+                    hits: { total: { value: 3, relation: 'eq' }, max_score: null, hits },
+                    ...(body.size ? {} : { aggregations: {} }),
+                },
+            })
+        })
+
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        const listTab = page.getByRole('tab', { name: 'List', exact: true })
+        await expect(listTab).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
+        await listTab.click()
+
+        await expect(page.locator('[result-id]').first()).toBeVisible({
+            timeout: SHORT_RESULT_WAIT_MS,
+        })
+        await expect(listTab).toHaveAttribute('aria-selected', 'true')
+        await expect(page.getByRole('button', { name: 'navigation' })).toBeVisible()
+        expect(errors.filter((e) => /is not defined/.test(e))).toEqual([])
+        expect(filterCriticalJsErrors(errors)).toEqual([])
+    })
+
     test('clicking the Table tab marks Table as selected', async ({ page }) => {
         const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
