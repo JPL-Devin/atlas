@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
 
-import clsx from 'clsx'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Box from '@mui/material/Box'
@@ -29,16 +28,12 @@ const useStyles = makeStyles((theme) => ({
         boxSizing: 'border-box',
     },
     error: {
-        display: 'none',
         fontSize: '16px',
         padding: '12px',
         background: theme.palette.swatches.red.red500,
-        color: theme.palette.text.secondary,
+        color: theme.palette.text.primary,
         border: `1px solid ${theme.palette.swatches.red.red600}`,
         textAlign: 'center',
-    },
-    errorOn: {
-        display: 'block',
     },
 }))
 
@@ -130,7 +125,9 @@ function BrowserTab(props) {
                         </Tooltip>
                     </Box>
                     <div className={c.downloading}>
-                        <div className={clsx(c.error, { [c.errorOn]: error != null })}>{error}</div>
+                        <div role="alert">
+                            {error != null && <div className={c.error}>{error}</div>}
+                        </div>
                         <DownloadingCard
                             downloadId={'zip' + downloadId}
                             status={status}

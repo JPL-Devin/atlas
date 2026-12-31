@@ -50,6 +50,7 @@ import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
@@ -539,6 +540,22 @@ const useStyles = makeStyles((theme) => ({
         '& .MuiLinearProgress-barColorPrimary': {
             background: theme.palette.swatches.blue.blue500,
         },
+    },
+    // Matches the Regex Search "Search request failed" warning.
+    loadError: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 9,
+        padding: 12,
+        textAlign: 'center',
+    },
+    loadErrorMessage: {
+        padding: 12,
+        borderRadius: 3,
+        background: '#ffe1a3',
+        color: '#503100',
+        fontSize: 13,
     },
     viewSlider: {},
     viewSliderViewport: {
@@ -1073,6 +1090,12 @@ const Column = (props) => {
     const [touchStart, setTouchStart] = useState(null)
     const [touchEnd, setTouchEnd] = useState(null)
     const [scrollLoading, setScrollLoading] = useState(false)
+    const loadFailed = params.error === true
+    useEffect(() => {
+        if (loadFailed) {
+            setScrollLoading(false)
+        }
+    }, [loadFailed])
     const [filterSearchOpen, setFilterSearchOpen] = useState(false)
     const [filterSearchValue, setFilterSearchValue] = useState('')
 
@@ -1607,9 +1630,25 @@ const Column = (props) => {
                         />
                     </div>
                 ) : null}
-                {content == null || scrollLoading ? (
+                {!loadFailed && (content == null || scrollLoading) ? (
                     <div className={c.loading}>
                         <LinearProgress />
+                    </div>
+                ) : null}
+                {loadFailed ? (
+                    <div className={c.loadError}>
+                        <div className={c.loadErrorMessage} role="alert">
+                            <strong>Could not load {content == null ? 'this list' : 'more items'}</strong>
+                            <div>Atlas could not complete the request.</div>
+                        </div>
+                        <Button
+                            variant="outlined"
+                            color="inherit"
+                            size="small"
+                            onClick={() => dispatch(queryFilexColumn(columnId, null, null))}
+                        >
+                            Retry
+                        </Button>
                     </div>
                 ) : null}
                 <div
@@ -2401,6 +2440,7 @@ Column.propTypes = {
             uniqueKey: PropTypes.string,
         }),
         display_name: PropTypes.string,
+        error: PropTypes.bool,
         type: PropTypes.string,
     }),
 }

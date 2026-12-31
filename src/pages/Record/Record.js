@@ -4,6 +4,9 @@ import { useLocation } from 'react-router-dom'
 import axios from 'axios'
 
 import { makeStyles } from '@mui/styles'
+import Paper from '@mui/material/Paper'
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 
 import { searchRecordByURI, setRecordData } from '../../core/redux/actions/actions'
 import { ES_PATHS, domain, endpoints } from '../../core/constants'
@@ -22,6 +25,41 @@ const useStyles = makeStyles((theme) => ({
         height: '100%',
         color: theme.palette.text.primary,
     },
+    // Matches the Search page's "No Records Found" and "Search Error" boxes.
+    notice: {
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: theme.spacing(2),
+        boxSizing: 'border-box',
+    },
+    noticePaper: {
+        padding: `${theme.spacing(4)} ${theme.spacing(6)}`,
+        fontSize: '16px',
+        textAlign: 'center',
+        color: theme.palette.text.primary,
+    },
+    noticeNotFound: {
+        background: theme.palette.swatches.yellow.yellow700,
+    },
+    noticeError: {
+        background: theme.palette.swatches.red.red500,
+    },
+    noticeTitle: {
+        'display': 'flex',
+        'justifyContent': 'center',
+        'fontSize': '24px',
+        'fontWeight': 'bold',
+        'margin': `0 0 ${theme.spacing(1.5)}`,
+        '& > span': {
+            marginLeft: theme.spacing(1.5),
+        },
+    },
+    noticeMessage: {
+        margin: '0 auto',
+        maxWidth: '500px',
+    },
 }))
 
 const Record = () => {
@@ -37,6 +75,7 @@ const Record = () => {
     const [versions, setVersions] = useState([])
     const [activeVersion, setActiveVersion] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [loadFailed, setLoadFailed] = useState(false)
 
     const recordData = useSelector((state) => {
         return state.get('recordData')
@@ -71,8 +110,10 @@ const Record = () => {
     useEffect(() => {
         let cancelled = false
         setLoading(true)
-        Promise.resolve(dispatch(searchRecordByURI(uri))).then(() => {
+        setLoadFailed(false)
+        Promise.resolve(dispatch(searchRecordByURI(uri))).then((result) => {
             if (!cancelled) {
+                setLoadFailed(result?.error === true)
                 setLoading(false)
             }
         })
@@ -130,6 +171,37 @@ const Record = () => {
             controller.abort()
         }
     }, [JSON.stringify(recordData)])
+
+    // Without a record there is nothing to show, download or add to the cart.
+    if (!loading && (loadFailed || Object.keys(recordData).length === 0)) {
+        return (
+            <div className={c.Record}>
+                <div className={c.notice}>
+                    <Paper
+                        className={`${c.noticePaper} ${
+                            loadFailed ? c.noticeError : c.noticeNotFound
+                        }`}
+                        elevation={2}
+                        role="alert"
+                    >
+                        <h1 className={c.noticeTitle}>
+                            {loadFailed ? (
+                                <ErrorOutlineOutlinedIcon fontSize="large" />
+                            ) : (
+                                <ReportProblemOutlinedIcon fontSize="large" />
+                            )}
+                            <span>{loadFailed ? 'Record Error' : 'Record Not Found'}</span>
+                        </h1>
+                        <p className={c.noticeMessage}>
+                            {loadFailed
+                                ? 'We encountered an error while trying to load this record, please try again. If the issue persists, please contact a site administrator.'
+                                : 'No record matches this address. Check the link, or search for the product instead.'}
+                        </p>
+                    </Paper>
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div className={c.Record}>

@@ -5,7 +5,6 @@ import { makeStyles, withStyles } from '@mui/styles'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import Tooltip from '@mui/material/Tooltip'
-import clsx from 'clsx'
 
 import DownloadingCard from '../../../../../../components/DownloadingCard/DownloadingCard'
 import PanelDownloadButton from '../../PanelDownloadButton'
@@ -29,16 +28,12 @@ const useStyles = makeStyles((theme) => ({
         boxSizing: 'border-box',
     },
     error: {
-        display: 'none',
         fontSize: '16px',
         padding: '12px',
         background: theme.palette.swatches.red.red500,
-        color: theme.palette.text.secondary,
+        color: theme.palette.text.primary,
         border: `1px solid ${theme.palette.swatches.red.red600}`,
         textAlign: 'center',
-    },
-    errorOn: {
-        display: 'block',
     },
 }))
 
@@ -132,8 +127,8 @@ function CURLTab(props) {
                             </span>
                         </Tooltip>
                         <div className={c.downloading}>
-                            <div className={clsx(c.error, { [c.errorOn]: error != null })}>
-                                {error}
+                            <div role="alert">
+                                {error != null && <div className={c.error}>{error}</div>}
                             </div>
                             <DownloadingCard
                                 downloadId={'curl' + downloadId}

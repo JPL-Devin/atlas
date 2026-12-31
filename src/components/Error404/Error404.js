@@ -1,31 +1,35 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 
-const Error404 = () => (
-    <div
-        style={{
-            position: 'absolute',
-            top: '0px',
-            left: '0px',
-            width: '100%',
-            height: '100%',
-            background: 'var(--color-d)',
-            userSelect: 'none',
-        }}
-    >
-        <div
-            style={{
-                fontWeight: 'bold',
-                fontSize: '120px',
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                color: 'var(--color-trans-2)',
-                transform: 'translateX(-50%) translateY(-50%)',
-            }}
-        >
-            Page not found
-        </div>
-    </div>
-)
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Typography from '@mui/material/Typography'
+
+import { HASH_PATHS } from '../../core/constants'
+import { getAppConfig } from '../../core/appConfig'
+
+// Laid out like the empty cart.
+const Error404 = () => {
+    useEffect(() => {
+        document.title = `${getAppConfig().appTitle} - Page not found | PDS-IMG`
+    }, [])
+
+    return (
+        <Box sx={{ p: 4, textAlign: 'center' }}>
+            <Typography component="h1" sx={{ fontSize: 20, mb: 1 }}>
+                Page not found
+            </Typography>
+            <p>There is no {getAppConfig().appTitle} page at this address.</p>
+            <Box sx={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                <Button sx={{ height: 30 }} variant="contained" size="small" component={Link} to={HASH_PATHS.root}>
+                    Home
+                </Button>
+                <Button sx={{ height: 30 }} variant="contained" size="small" component={Link} to={HASH_PATHS.search}>
+                    Search Images
+                </Button>
+            </Box>
+        </Box>
+    )
+}
 
 export default Error404

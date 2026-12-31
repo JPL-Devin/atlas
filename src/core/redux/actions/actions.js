@@ -1663,7 +1663,11 @@ export const searchRecordByURI = (uri) => {
 
         // Returned so callers can tell a pending record from an unresolvable one.
         return axios
-            .post(`${domain}${endpoints.search}`, dsl, { ...getHeader(), signal })
+            .post(`${domain}${endpoints.search}`, dsl, {
+                ...getHeader(),
+                signal,
+                validateStatus: (status) => status >= 200 && status < 300,
+            })
             .then((response) => {
                 if (signal.aborted) {
                     return
@@ -1681,6 +1685,7 @@ export const searchRecordByURI = (uri) => {
                 }
                 console.error('searchRecordByURI - DSL Error')
                 console.dir(err)
+                return { error: true }
             })
     }
 }
@@ -2317,6 +2322,12 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
         if (columnId == null) columnId = columns.length - 1
 
         const column = columns[columnId]
+        if (column.error) {
+            dispatch({
+                type: ACTIONS.UPDATE_FILEX_COLUMN,
+                payload: { columnId, options: { error: false } },
+            })
+        }
         const hasHybridAncestor = columns
             .slice(0, columnId)
             .some((col) => col.type === 'volume' && col.active?.type === 'hybrid')
@@ -2529,7 +2540,10 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
         ].join(',')}`
 
         axios
-            .post(`${domain}${endpoints.archive}?${filter_path}`, dsl, getHeader())
+            .post(`${domain}${endpoints.archive}?${filter_path}`, dsl, {
+                ...getHeader(),
+                validateStatus: (status) => status >= 200 && status < 300,
+            })
             .then((response) => {
                 let results = []
                 if (column.type === 'directory') {
@@ -2635,6 +2649,12 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
             .catch((err) => {
                 console.error('DSL Error')
                 console.dir(err)
+                if (getState().getIn(['columns', columnId]) != null) {
+                    dispatch({
+                        type: ACTIONS.UPDATE_FILEX_COLUMN,
+                        payload: { columnId, options: { error: true } },
+                    })
+                }
             })
     }
 }

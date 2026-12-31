@@ -4,8 +4,6 @@ import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
 
-import { clsx } from 'clsx'
-
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -57,19 +55,16 @@ const useStyles = makeStyles((theme) => ({
     },
     downloading: { width: '100%' },
     error: {
-        display: 'none',
+        display: 'flex',
         fontSize: '16px',
         padding: '10px',
         background: theme.palette.swatches.red.red500,
-        color: theme.palette.text.secondary,
+        color: theme.palette.text.primary,
         borderTop: `1px solid ${theme.palette.swatches.red.red600}`,
         fontWeight: 'bold',
     },
-    errorOn: {
-        display: 'flex',
-    },
     errorClose: {
-        color: theme.palette.text.secondary,
+        color: theme.palette.text.primary,
         position: 'absolute',
         right: '0px',
         top: '0px',
@@ -111,17 +106,21 @@ const MobileDownloadBar = (props) => {
                 productKeys={productKeys}
                 onSummaryReady={setSummary}
             />
-            <div className={clsx(c.error, { [c.errorOn]: error != null })}>
-                <div>{error}</div>
-                <IconButton
-                    className={c.errorClose}
-                    aria-label="close error"
-                    onClick={() => {
-                        setError(null)
-                    }}
-                    size="large">
-                    <CloseIcon />
-                </IconButton>
+            <div role="alert">
+                {error != null && (
+                    <div className={c.error}>
+                        <div>{error}</div>
+                        <IconButton
+                            className={c.errorClose}
+                            aria-label="close error"
+                            onClick={() => {
+                                setError(null)
+                            }}
+                            size="large">
+                            <CloseIcon />
+                        </IconButton>
+                    </div>
+                )}
             </div>
             {checkedCart.length === 0 ? (
                 <div className={c.introMessage}>

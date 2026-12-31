@@ -188,14 +188,16 @@ const appRoutes = runtimeConfig.PUBLIC_URL
     ? [...baseRoutes, ...baseRoutes.map((route) => `${runtimeConfig.PUBLIC_URL}${route}`)]
     : baseRoutes
 
-app.get([rootPath, ...appRoutes], (req, res) => {
+const renderApp = (res) => {
     res.setHeader('Cache-Control', 'no-cache')
     res.render(path.join(paths.appBuild, 'index.pug'), {
         nonce: res.locals.nonce,
         runtimeConfig: JSON.stringify(runtimeConfig),
         publicUrl: runtimeConfig.PUBLIC_URL,
     })
-})
+}
+
+app.get([rootPath, ...appRoutes], (req, res) => renderApp(res))
 
 // Normalize favicon and manifest with PUBLIC_URL prefix
 const faviconPath = runtimeConfig.PUBLIC_URL
@@ -297,6 +299,15 @@ if (runtimeConfig.PUBLIC_URL && docBuildReal) {
 }
 
 app.use([docBasePath], express.static(docBuild))
+
+// Unknown pages get the app shell, whose router shows "Page not found".
+app.use((req, res, next) => {
+    if (req.method !== 'GET' || path.extname(req.path) !== '' || !req.accepts('html')) {
+        return next()
+    }
+    res.status(404)
+    renderApp(res)
+})
 
 app.use((err, _req, res, _next) =>
     res.status(404).json({

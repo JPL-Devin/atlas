@@ -44,8 +44,18 @@ const useStyles = makeStyles((theme) => ({
     statusLeft: {
         width: '108px',
         position: 'relative',
-        paddingLeft: 10,
-        cursor: 'pointer',
+        'paddingLeft': 10,
+        'cursor': 'pointer',
+        // Keyboard and touch reach the file count by focusing, as hover does.
+        '&:focus $statusProgress': {
+            opacity: 0,
+        },
+        '&:focus $statusCount': {
+            opacity: 1,
+        },
+        '&:focus-visible': {
+            outline: `2px solid ${theme.palette.accent.main}`,
+        },
     },
     statusProgress: {
         'lineHeight': '48px',
@@ -110,6 +120,17 @@ const useStyles = makeStyles((theme) => ({
     },
     hide: {
         display: 'none',
+    },
+    srOnly: {
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        margin: -1,
+        padding: 0,
+        overflow: 'hidden',
+        clip: 'rect(0 0 0 0)',
+        whiteSpace: 'nowrap',
+        border: 0,
     },
 }))
 
@@ -205,10 +226,14 @@ function DownloadingCard(props) {
     if (isNaN(status.overall.estimatedTimeRemaining)) remaining = 'Calculating'
     else if (status.overall.estimatedTimeRemaining < 0) remaining = '00:00:00'
 
+    const isOver = mode === modes.done || mode === modes.stopped
+    const pauseLabel = `${mode === modes.paused ? 'Resume' : 'Pause'} Download`
+
     return (
         <Paper className={c.status} elevation={0}>
             {mode === modes.running && (
                 <DownloadingLinearProgress
+                    aria-label="Download progress"
                     variant="buffer"
                     value={status.overall.percent}
                     valueBuffer={status.overall.buffer}
@@ -216,8 +241,13 @@ function DownloadingCard(props) {
             )}
             {mode === modes.stopped && <div className={c.stoppedBar}></div>}
             {mode === modes.done && <div className={c.doneBar}></div>}
+            {/* The percentage changes too often to announce, so only state changes are */}
+            <div className={c.srOnly} role="status">
+                {mode === modes.running ? '' : `Download ${progressText.toLowerCase()}`}
+            </div>
             <div className={c.statusInner}>
-                <div className={c.statusLeft}>
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus reveals the file count */}
+                <div className={c.statusLeft} tabIndex={0}>
                     <div className={c.statusProgress} style={{ fontSize: progressFontSize }}>
                         {progressText}
                     </div>
@@ -237,34 +267,46 @@ function DownloadingCard(props) {
                 </div>
                 <div
                     className={clsx(c.statusRight, {
-                        [c.statusDone]: mode === modes.done || mode === modes.stopped,
+                        [c.statusDone]: isOver,
                         [c.hide]: hideActions === true,
                     })}
                 >
-                    <Tooltip title={`${mode === modes.paused ? 'Resume' : 'Pause'} Download`} arrow>
-                        <IconButton
-                            className={clsx(c.statusButtonBlue, { [c.hide]: hidePause === true })}
-                            onClick={() => {
-                                if (mode === modes.running) {
-                                    pause()
-                                } else if (mode === modes.paused) {
-                                    resume()
-                                }
-                            }}
-                            size="large"
-                        >
-                            {mode === modes.paused ? (
-                                <PlayIcon fontSize="inherit" />
-                            ) : (
-                                <PauseIcon fontSize="inherit" />
-                            )}
-                        </IconButton>
+                    <Tooltip title={pauseLabel} arrow>
+                        <span className={clsx({ [c.hide]: hidePause === true })}>
+                            <IconButton
+                                className={c.statusButtonBlue}
+                                aria-label={pauseLabel}
+                                disabled={isOver}
+                                onClick={() => {
+                                    if (mode === modes.running) {
+                                        pause()
+                                    } else if (mode === modes.paused) {
+                                        resume()
+                                    }
+                                }}
+                                size="large"
+                            >
+                                {mode === modes.paused ? (
+                                    <PlayIcon fontSize="inherit" />
+                                ) : (
+                                    <PauseIcon fontSize="inherit" />
+                                )}
+                            </IconButton>
+                        </span>
                     </Tooltip>
 
                     <Tooltip title="Stop Download" arrow>
-                        <IconButton className={c.statusButtonRed} onClick={stop} size="large">
-                            <StopIcon fontSize="inherit" />
-                        </IconButton>
+                        <span>
+                            <IconButton
+                                className={c.statusButtonRed}
+                                aria-label="Stop Download"
+                                disabled={isOver}
+                                onClick={stop}
+                                size="large"
+                            >
+                                <StopIcon fontSize="inherit" />
+                            </IconButton>
+                        </span>
                     </Tooltip>
                 </div>
             </div>
