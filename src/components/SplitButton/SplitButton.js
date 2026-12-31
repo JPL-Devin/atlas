@@ -31,6 +31,9 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.accent.main,
             border: 'none',
         },
+        '& > .MuiButton-root.Mui-disabled': {
+            background: theme.palette.action.disabledBackground,
+        },
     },
     arrow: {
         padding: '4px 0px',
@@ -104,6 +107,7 @@ export default function SplitButton(props) {
     const {
         ariaLabel,
         className,
+        disabled,
         forceName,
         items,
         type,
@@ -193,6 +197,7 @@ export default function SplitButton(props) {
                 variant={variant || 'contained'}
                 color="secondary"
                 size="small"
+                disabled={disabled}
                 aria-label="split button"
             >
                 <Button aria-label={ariaLabel} startIcon={startIcon} onClick={handleClick}>

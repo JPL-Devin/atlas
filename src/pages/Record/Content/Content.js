@@ -64,7 +64,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading, transitioning } = props
+    const { recordData, versions, activeVersion, loading, transitioning, notice } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -136,6 +136,7 @@ const Content = (props) => {
                             loading={loading}
                             transitioning={transitioning}
                             overlay={overlay}
+                            notice={notice}
                         />
                     )}
                 </div>
@@ -148,6 +149,7 @@ Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
+    notice: PropTypes.object,
 }
 
 export default Content

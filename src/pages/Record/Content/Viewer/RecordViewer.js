@@ -108,6 +108,11 @@ const useStyles = makeStyles((theme) => ({
             padding: '24px 16px',
         },
     },
+    recordNoticeTitle: {
+        fontSize: '15px',
+        fontWeight: 'bold',
+        margin: '0 0 6px',
+    },
     emptyStateTitle: {
         fontSize: '15px',
         fontWeight: 'bold',
@@ -475,7 +480,7 @@ ToolbarButton.propTypes = {
 const basename = (uri) => (uri || '').split('/').pop()
 
 const RecordViewer = (props) => {
-    const { recordData, loading, transitioning, overlay } = props
+    const { recordData, loading, transitioning, overlay, notice: recordNotice } = props
     const c = useStyles()
     const dispatch = useDispatch()
 
@@ -639,8 +644,20 @@ const RecordViewer = (props) => {
     const notice = textTooLarge ? TOO_LARGE_NOTICE : textNotice || emptyState
 
     // Stacked, an empty state would only push the panel down.
-    if (isNarrow && !hasViewable && !canToggle && !isLoading) {
+    if (isNarrow && !hasViewable && !canToggle && !isLoading && recordNotice == null) {
         return null
+    }
+
+    // The record itself is missing or failed to load, so there is nothing to view.
+    if (recordNotice != null && !isLoading) {
+        return (
+            <div className={c.RecordViewer}>
+                <div className={c.emptyState} role="alert">
+                    <h1 className={c.recordNoticeTitle}>{recordNotice.title}</h1>
+                    <div className={c.emptyStateBody}>{recordNotice.body}</div>
+                </div>
+            </div>
+        )
     }
 
     return (
@@ -721,6 +738,7 @@ RecordViewer.propTypes = {
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
     overlay: PropTypes.object,
+    notice: PropTypes.object,
 }
 
 export default RecordViewer

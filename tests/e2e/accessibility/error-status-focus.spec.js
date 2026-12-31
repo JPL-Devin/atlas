@@ -123,13 +123,19 @@ test.describe('SH-1: unknown URLs', () => {
 })
 
 test.describe('R-2: record that cannot be shown', () => {
+    // The record panel stays; its actions are disabled, and never clicked here.
     const expectNoActions = async (page) => {
-        await expect(page.getByRole('button', { name: /download/i })).toHaveCount(0)
-        await expect(page.getByRole('button', { name: /add .*to cart/i })).toHaveCount(0)
-        await expect(page.getByRole('tab')).toHaveCount(0)
+        await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'add record to cart' })).toBeDisabled()
+        await expect(page.getByRole('button', { name: 'download record products' })).toBeDisabled()
+        await expect(page.getByRole('button', { name: 'button options' })).toBeDisabled()
+        // The notice sits in the viewer column, to the right of the panel.
+        const tab = await page.getByRole('tab', { name: 'Overview' }).boundingBox()
+        const alert = await page.getByRole('alert').boundingBox()
+        expect(alert.x).toBeGreaterThan(tab.x + tab.width)
     }
 
-    test('an unknown uri says the record was not found and offers no actions', async ({ page }) => {
+    test('an unknown uri says the record was not found and keeps the panel with its actions disabled', async ({ page }) => {
         await mockMapping(page)
         await page.route(/_search/, (route) => route.fulfill({ json: hitsPage(0, 0, 0) }))
         await page.goto('/record?uri=atlas:pds4:none:none:/missing.img', {
@@ -144,7 +150,7 @@ test.describe('R-2: record that cannot be shown', () => {
         expect(await contrastViolations(page, '[role="alert"]')).toEqual([])
     })
 
-    test('a failed lookup says the record could not be loaded and offers no actions', async ({
+    test('a failed lookup says the record could not be loaded and keeps the panel with its actions disabled', async ({
         page,
     }) => {
         await mockMapping(page)

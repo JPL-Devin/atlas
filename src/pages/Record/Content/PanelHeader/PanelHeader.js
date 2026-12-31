@@ -224,6 +224,7 @@ const PanelHeader = (props) => {
                         variant="contained"
                         color="primary"
                         size="small"
+                        disabled={!recordUri}
                         aria-label="add record to cart"
                         startIcon={<AddShoppingCartIcon fontSize="small" />}
                         onClick={() => {
@@ -242,6 +243,7 @@ const PanelHeader = (props) => {
                 )}
                 <SplitButton
                     className={c.download}
+                    disabled={!recordUri}
                     forceName="Download"
                     ariaLabel="download record products"
                     type="checklist"
