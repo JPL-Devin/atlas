@@ -107,6 +107,8 @@ export default function ResultsSorter(props) {
     return (
         <SplitButton
             className={c.ResultsSorter}
+            groupAriaLabel="Sort results"
+            optionsAriaLabel="Choose sort field"
             startIcon={
                 resultSorting.direction === 'desc' ? (
                     <div className={c.flex}>

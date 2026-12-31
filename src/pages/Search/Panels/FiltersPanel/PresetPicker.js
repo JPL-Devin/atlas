@@ -148,7 +148,7 @@ const PresetPicker = ({ id, anchor, presets, activeId, simple, getPreview, onClo
                                         color: '#405571', fontSize: 11, fontWeight: 600, textTransform: 'none',
                                         '&:not(:last-of-type)': { borderTopRightRadius: 0, borderBottomRightRadius: 0 },
                                         '&:not(:first-of-type)': { borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderLeft: '1px solid #a8b8cb' },
-                                        '&.Mui-focusVisible': { zIndex: 1, outline: '2px solid #1559bf' },
+                                        '&.Mui-focusVisible': { zIndex: 1 },
                                         '&.Mui-selected, &.Mui-selected:hover': {
                                             bgcolor: clearing ? '#f7e2df' : '#e2edff',
                                             color: clearing ? '#8a302c' : '#154986', fontWeight: 750,
@@ -209,7 +209,6 @@ const PresetPicker = ({ id, anchor, presets, activeId, simple, getPreview, onClo
                     <ButtonBase onClick={onClose} aria-label="Close preset picker" sx={{
                         color: '#56667a', bgcolor: '#f6f8fc', border: '1px solid #dde5ef',
                         borderRadius: '4px', px: 0.75, fontSize: 11,
-                        '&.Mui-focusVisible': { outline: '2px solid #1559bf' },
                     }}>Esc</ButtonBase>
                 </Box>
                 <Typography component="p" sx={{ mt: 0.25, mb: 1.25, fontSize: 12, color: '#4c5b70' }}>
@@ -293,7 +292,6 @@ const PresetPicker = ({ id, anchor, presets, activeId, simple, getPreview, onClo
                                     borderColor: isPinned ? '#1559bf' : selected ? '#d2e2fb' : { xs: 'transparent', md: inspecting ? '#a9c8f6' : 'transparent' },
                                     boxShadow: isPinned ? 'inset 3px 0 #1559bf' : undefined,
                                     '&:hover': isPinned ? {} : { bgcolor: '#f2f7ff', borderColor: '#709de0' },
-                                    '&.Mui-focusVisible': { outline: '2px solid #1559bf', outlineOffset: '-2px' },
                                 }}
                             >
                                 <Typography component="span" sx={{ display: 'block', fontSize: 13, fontWeight: 700 }}>

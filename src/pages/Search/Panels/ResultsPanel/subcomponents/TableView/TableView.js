@@ -12,6 +12,7 @@ import {
 import { List, AutoSizer, InfiniteLoader } from 'react-virtualized'
 import Draggable from 'react-draggable'
 
+import PropTypes from 'prop-types'
 import clsx from 'clsx'
 import Image from 'mui-image'
 
@@ -43,6 +44,7 @@ import ContextMenu, {
     recordCartItem,
     useCartIndex,
     recordClickHandlers,
+    recordLinkProps,
 } from '../../../../../../components/ContextMenu/ContextMenu'
 
 const rowItemHeight = 32
@@ -137,6 +139,13 @@ const useStyles = makeStyles((theme) => ({
             borderRadius: '4px',
         },
     },
+    // Covers the thumbnail to carry its focus ring; the mouse goes through to the cell
+    recordLink: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 1,
+        pointerEvents: 'none',
+    },
     cellImage: {
         'opacity': 1,
         'object-fit': 'cover !important',
@@ -225,13 +234,23 @@ const useStyles = makeStyles((theme) => ({
         'box-sizing': 'border-box',
         'display': 'inline-block',
     },
+    visuallyHidden: {
+        position: 'absolute',
+        width: '1px',
+        height: '1px',
+        overflow: 'hidden',
+        clipPath: 'inset(50%)',
+    },
     sortButton: {
         position: 'absolute',
-        margin: '4px',
-        padding: '1px',
+        margin: '3.5px',
+        padding: '1.5px',
         borderRadius: '50%',
         opacity: 0,
         transition: 'opacity 0.2s ease-out',
+        '&.Mui-focusVisible': {
+            opacity: 1,
+        },
     },
     sortButtonActive: {
         opacity: 1,
@@ -311,63 +330,16 @@ const TableView = (props) => {
         }
     }
 
-    const RowItem = ({ index, data }) => {
-        const c = useStyles()
-
-        const navigate = useNavigate()
-        const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
-        const s = data != null ? data._source : null
-        const recordUri = getIn(s, ES_PATHS.source)
-        const cartIndex = useCartIndex(recordUri)
-        const lastViewedRecordUri = useSelector((state) => state.get('lastViewedRecordUri'))
-        const isLastViewed = lastViewedRecordUri != null && recordUri === lastViewedRecordUri
-
-        if (data == null) return null
-
-        const toRecord = recordClickHandlers(recordUri, navigate, null, {
-            state: { recordSource: 'search' },
-        })
-
-        return (
-            <div
-                key={index}
-                result-id={index}
-                result-key={data.result_key}
-                data-last-viewed={isLastViewed ? 'true' : undefined}
-                className={`${c.rowItem} ${isLastViewed ? c.lastViewedRow : ''} TableViewRowItem`}
-                onContextMenu={openContextMenu}
-                onMouseEnter={() => {
-                    sASet(sAKeys.HOVERED_RESULT, data)
-                }}
-                onMouseLeave={() => {
-                    sASet(sAKeys.HOVERED_RESULT, null)
-                }}
-            >
-                {makeColumns(index, data, cols, columnWidths, toRecord)}
-                <ContextMenu
-                    contextMenu={contextMenu}
-                    onClose={closeContextMenu}
-                    title={getIn(s, ES_PATHS.file_name, '')}
-                    items={buildRecordMenuItems({
-                        filename: getIn(s, ES_PATHS.file_name, ''),
-                        sourceUri: getIn(s, ES_PATHS.source),
-                        labelUri: getIn(s, ES_PATHS.label),
-                        browseUri: getIn(s, ES_PATHS.browse),
-                        releaseId: getIn(s, ES_PATHS.release_id),
-                        cartItem: recordCartItem(s),
-                        cartIndex,
-                        dispatch,
-                        navigate,
-                    })}
-                />
-            </div>
-        )
-    }
-
     return (
         <div className={`${c.TableView} fade-in`}>
-            <div className={c.content} id="TableViewContent">
-                <div className={c.header} ref={headerRef}>
+            <div
+                className={c.content}
+                id="TableViewContent"
+                role="table"
+                aria-label="Search results"
+                aria-rowcount={(paging.total ?? results.length) + 1}
+            >
+                <div className={c.header} ref={headerRef} role="row" aria-rowindex={1}>
                     {makeHeader(
                         cols,
                         columnWidths,
@@ -399,6 +371,10 @@ const TableView = (props) => {
                         >
                             {({ width, height }) => (
                                 <List
+                                    role="rowgroup"
+                                    containerRole="presentation"
+                                    aria-label="Result rows"
+                                    aria-readonly={null}
                                     ref={(el) => {
                                         listRef.current = el
                                         registerChild(el)
@@ -415,8 +391,13 @@ const TableView = (props) => {
                                     rowCount={results.length}
                                     rowHeight={rowItemHeight}
                                     rowRenderer={({ index, key, style }) => (
-                                        <div key={key} style={style}>
-                                            <RowItem index={index} data={results[index]} />
+                                        <div key={key} style={style} role="presentation">
+                                            <RowItem
+                                                index={index}
+                                                data={results[index]}
+                                                cols={cols}
+                                                columnWidths={columnWidths}
+                                            />
                                         </div>
                                     )}
                                 />
@@ -429,7 +410,83 @@ const TableView = (props) => {
     )
 }
 
-const makeColumns = (idx, data, cols, columnWidths, toRecord) => {
+// Defined outside TableView so rows, and any keyboard focus in them, survive its re-renders
+const RowItem = ({ index, data, cols, columnWidths }) => {
+    const c = useStyles()
+
+    const navigate = useNavigate()
+    const dispatch = useDispatch()
+    const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
+    const s = data != null ? data._source : null
+    const recordUri = getIn(s, ES_PATHS.source)
+    const cartIndex = useCartIndex(recordUri)
+    const lastViewedRecordUri = useSelector((state) => state.get('lastViewedRecordUri'))
+    const isLastViewed = lastViewedRecordUri != null && recordUri === lastViewedRecordUri
+
+    // Scrolling unmounts far-off rows; hand their focus to the scroller so paging can go on
+    const rowRef = React.useRef(null)
+    useLayoutEffect(() => {
+        const row = rowRef.current
+        return () => {
+            if (row?.contains(document.activeElement)) {
+                row.closest('[role="rowgroup"]')?.focus({ preventScroll: true })
+            }
+        }
+    }, [])
+
+    if (data == null) return null
+
+    const toRecord = recordClickHandlers(recordUri, navigate, null, {
+        state: { recordSource: 'search' },
+    })
+
+    return (
+        <div
+            key={index}
+            ref={rowRef}
+            role="row"
+            aria-rowindex={data.result_key + 2}
+            result-id={index}
+            result-key={data.result_key}
+            data-last-viewed={isLastViewed ? 'true' : undefined}
+            className={`${c.rowItem} ${isLastViewed ? c.lastViewedRow : ''} TableViewRowItem`}
+            onContextMenu={openContextMenu}
+            onMouseEnter={() => {
+                sASet(sAKeys.HOVERED_RESULT, data)
+            }}
+            onMouseLeave={() => {
+                sASet(sAKeys.HOVERED_RESULT, null)
+            }}
+        >
+            {makeColumns(index, data, cols, columnWidths, toRecord, recordUri)}
+            <ContextMenu
+                contextMenu={contextMenu}
+                onClose={closeContextMenu}
+                title={getIn(s, ES_PATHS.file_name, '')}
+                items={buildRecordMenuItems({
+                    filename: getIn(s, ES_PATHS.file_name, ''),
+                    sourceUri: getIn(s, ES_PATHS.source),
+                    labelUri: getIn(s, ES_PATHS.label),
+                    browseUri: getIn(s, ES_PATHS.browse),
+                    releaseId: getIn(s, ES_PATHS.release_id),
+                    cartItem: recordCartItem(s),
+                    cartIndex,
+                    dispatch,
+                    navigate,
+                })}
+            />
+        </div>
+    )
+}
+
+RowItem.propTypes = {
+    index: PropTypes.number.isRequired,
+    data: PropTypes.object,
+    cols: PropTypes.arrayOf(PropTypes.object).isRequired,
+    columnWidths: PropTypes.arrayOf(PropTypes.number).isRequired,
+}
+
+const makeColumns = (idx, data, cols, columnWidths, toRecord, recordUri) => {
     const c = useStyles()
 
     const s = data._source
@@ -456,6 +513,7 @@ const makeColumns = (idx, data, cols, columnWidths, toRecord) => {
                 colElements.push(
                     <div
                         key={`${index}_${index}`}
+                        role="cell"
                         className={c.cellRaw}
                         style={{
                             width: col.width,
@@ -468,7 +526,12 @@ const makeColumns = (idx, data, cols, columnWidths, toRecord) => {
                 break
             case 'thumbnail':
                 colElements.push(
-                    <div key={`${index}_${index}`} className={c.cellThumbnail} {...toRecord}>
+                    <div
+                        key={`${index}_${index}`}
+                        role="cell"
+                        className={c.cellThumbnail}
+                        {...toRecord}
+                    >
                         <BrowseImage
                             src={
                                 IMAGE_EXTENSIONS.includes(getExtension(imgURL, true))
@@ -478,6 +541,11 @@ const makeColumns = (idx, data, cols, columnWidths, toRecord) => {
                             className={clsx(c.cellImage, 'hoverImage')}
                             alt=""
                             filename={fileName}
+                        />
+                        <a
+                            className={c.recordLink}
+                            aria-label={fileName || 'Open record'}
+                            {...recordLinkProps(recordUri)}
                         />
                     </div>
                 )
@@ -505,6 +573,7 @@ const makeColumns = (idx, data, cols, columnWidths, toRecord) => {
                 colElements.push(
                     <div
                         key={`${index}_${index}`}
+                        role="cell"
                         className={c.cell}
                         style={{
                             width: columnWidths[index],
@@ -535,12 +604,13 @@ const makeHeader = (cols, columnWidths, setColumnWidths, resultSorting, setSort,
                 colHeader.push(
                     <div
                         key={index}
+                        role="columnheader"
                         className={c.cellHeaderThumbnail}
                         style={{
                             width: col.width,
                         }}
                     >
-                        {col.name}
+                        <span className={c.visuallyHidden}>Actions</span>
                     </div>
                 )
                 break
@@ -548,12 +618,13 @@ const makeHeader = (cols, columnWidths, setColumnWidths, resultSorting, setSort,
                 colHeader.push(
                     <div
                         key={index}
+                        role="columnheader"
                         className={c.cellHeaderThumbnail}
                         style={{
                             width: 32,
                         }}
                     >
-                        {col.name}
+                        <span className={c.visuallyHidden}>Record</span>
                     </div>
                 )
                 break
@@ -562,6 +633,15 @@ const makeHeader = (cols, columnWidths, setColumnWidths, resultSorting, setSort,
                 colHeader.push(
                     <div
                         key={index}
+                        role="columnheader"
+                        aria-label={col.name || col.path[col.path.length - 1]}
+                        aria-sort={
+                            resultSorting.field === colField
+                                ? resultSorting.direction === 'asc'
+                                    ? 'ascending'
+                                    : 'descending'
+                                : undefined
+                        }
                         className={c.cellHeader}
                         style={{
                             width: columnWidths[index],
@@ -579,7 +659,16 @@ const makeHeader = (cols, columnWidths, setColumnWidths, resultSorting, setSort,
                                                 [c.sortButtonActive]:
                                                     resultSorting.field === colField,
                                             })}
-                                            aria-label={`sort ${colField} column`}
+                                            aria-label={`sort ${
+                                                col.name || col.path[col.path.length - 1]
+                                            } column${
+                                                resultSorting.field === colField
+                                                    ? resultSorting.direction === 'asc'
+                                                        ? ', sorted ascending'
+                                                        : ', sorted descending'
+                                                    : ''
+                                            }`}
+                                            aria-pressed={resultSorting.field === colField}
                                             size="small"
                                             onClick={() => {
                                                 if (resultSorting.field === colField)
