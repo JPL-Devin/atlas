@@ -124,6 +124,23 @@ const sx = {
         },
         '@media (max-width: 899.95px)': { maxHeight: '38vh' },
     },
+    credit: {
+        position: 'absolute',
+        right: '16px',
+        bottom: '10px',
+        margin: 0,
+        color: '#8E8E93',
+        fontSize: '11px',
+        lineHeight: 1.4,
+        textAlign: 'right',
+        '@media (max-width: 899.95px)': {
+            position: 'relative',
+            right: 'auto',
+            bottom: 'auto',
+            alignSelf: 'stretch',
+            padding: '0 16px 10px',
+        },
+    },
 }
 
 const Error404 = () => {
@@ -190,6 +207,9 @@ const Error404 = () => {
                     src={getGhoulUrl()}
                     alt="The Great Galactic Ghoul clutching a spacecraft"
                 />
+            </Box>
+            <Box component="p" sx={sx.credit}>
+                The Great Galactic Ghoul by G. W. Burton, from JPL 605-230. Courtesy NASA/JPL-Caltech.
             </Box>
         </Box>
     )

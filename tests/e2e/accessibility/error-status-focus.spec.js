@@ -113,6 +113,7 @@ test.describe('SH-1: unknown URLs', () => {
         ).toBeVisible()
         await expect(page).toHaveTitle(/Page not found/)
         await expect(page.getByRole('img', { name: /Great Galactic Ghoul/ })).toBeVisible()
+        await expect(page.getByText(/G\. W\. Burton, from JPL 605-230/)).toBeVisible()
         await expect(page.getByRole('main').getByRole('link', { name: 'Archive Explorer' })).toBeVisible()
         expect(await contrastViolations(page, '#atlas-main')).toEqual([])
         await page.getByRole('main').getByRole('link', { name: 'Search images' }).click()
@@ -125,6 +126,7 @@ test.describe('SH-1: unknown URLs', () => {
         await page.goto('/no-such-page', { waitUntil: 'domcontentloaded' })
         await expect(page.getByRole('main').getByRole('link', { name: 'Search images' })).toBeVisible()
         await expect(page.getByRole('img', { name: /Great Galactic Ghoul/ })).toBeVisible()
+        await expect(page.getByText(/G\. W\. Burton, from JPL 605-230/)).toBeVisible()
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth
         )
