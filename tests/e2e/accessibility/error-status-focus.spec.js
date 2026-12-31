@@ -35,6 +35,8 @@ const mockMapping = (page) =>
 const cartItem = (i) => ({
     type: 'file',
     checked: false,
+    // Later items are newer, and the cart lists newest first.
+    addedAt: 1_700_000_000_000 + i,
     item: {
         uri: `atlas:pds4:test:test:/bundle/data/file_${i}.img`,
         name: `file_${i}.img`,
@@ -326,34 +328,42 @@ test.describe('C-6: download progress card', () => {
 })
 
 test.describe('C-7: focus after removing from the cart', () => {
-    const remove = async (page, row) => {
+    const remove = async (page, name) => {
         await page
-            .locator(`[cart-index="${row}"]`)
+            .locator('[cart-index]')
+            .filter({ hasText: name })
             .getByRole('button', { name: /remove/i })
             .click()
         await page.getByRole('button', { name: 'yes button' }).click()
         await expect(page.getByRole('dialog')).toHaveCount(0)
     }
+    const expectFocused = (page, name) =>
+        expect(page.getByRole('checkbox', { name: `Select ${name}` })).toBeFocused()
 
     test("focus moves to the row that took the removed row's place", async ({ page }) => {
         await openCart(page, 3)
-        await remove(page, 1)
-        await expect(page.locator('[cart-index]')).toHaveCount(2)
-        await expect(page.locator('[cart-index="1"] input[type="checkbox"]')).toBeFocused()
-        await expect(
-            page.getByRole('status').filter({ hasText: /^Removed .* from cart$/ })
-        ).toHaveCount(1)
+        // Rows are listed file_2, file_1, file_0.
+        await remove(page, 'file_2.img')
+        await expectFocused(page, 'file_1.img')
+        await expect(page.getByRole('status').filter({ hasText: /^Removed/ })).toHaveText(
+            'Removed file_2.img from cart'
+        )
+        await remove(page, 'file_1.img')
+        await expectFocused(page, 'file_0.img')
+        await expect(page.getByRole('status').filter({ hasText: /^Removed/ })).toHaveText(
+            'Removed file_1.img from cart'
+        )
     })
 
     test('removing the last row focuses the new last row', async ({ page }) => {
         await openCart(page, 2)
-        await remove(page, 1)
-        await expect(page.locator('[cart-index="0"] input[type="checkbox"]')).toBeFocused()
+        await remove(page, 'file_0.img')
+        await expectFocused(page, 'file_1.img')
     })
 
     test('removing the only row focuses the empty cart heading', async ({ page }) => {
         await openCart(page, 1)
-        await remove(page, 0)
+        await remove(page, 'file_0.img')
         await expect(page.getByRole('heading', { name: "Your Cart's Empty" })).toBeFocused()
     })
 })
