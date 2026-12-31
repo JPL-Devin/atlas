@@ -50,7 +50,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: {
             'opacity': '1 !important',
             '& .ProductToolbarInner': {
-                display: 'flex !important',
+                opacity: '1 !important',
                 background: `${theme.palette.swatches.grey.grey800} !important`,
             },
         },
@@ -64,16 +64,16 @@ const useStyles = makeStyles((theme) => ({
     toolbarCarted: {
         'opacity': '1 !important',
         'background': 'transparent',
+        // Not display: none, which would keep Tab from reaching the controls
         '& .ProductToolbarInner': {
-            display: 'none',
+            opacity: 0,
         },
         '& .ProductToolbarInCart': {
             opacity: '1',
         },
-        // Keep the controls while one has keyboard focus, e.g. right after adding to cart.
         '&:has(:focus-visible)': {
             '& .ProductToolbarInner': {
-                display: 'flex',
+                opacity: 1,
             },
             '& .ProductToolbarInCart': {
                 opacity: 0,

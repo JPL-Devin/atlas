@@ -79,7 +79,7 @@ const useStyles = makeStyles((theme) => ({
         '&:hover .ProductToolbar': {
             'opacity': 1,
             '& .ProductToolbarInner': {
-                display: 'flex',
+                opacity: 1,
             },
             '& .ProductToolbarInCart': {
                 opacity: 0,

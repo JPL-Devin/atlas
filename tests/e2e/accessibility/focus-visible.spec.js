@@ -187,7 +187,7 @@ test.describe('Keyboard focus is visible', () => {
         await capture(card, 'grid-toolbar-focus')
     })
 
-    test('a carted grid result keeps its toolbar while a control in it is focused (SR-5)', async ({
+    test('Tab reaches the controls of a carted grid result and shows them (SR-5)', async ({
         page,
     }) => {
         const uri = 'atlas:pds3:cassini:iss:coiss_2001:/focus-visible.img'
@@ -203,14 +203,24 @@ test.describe('Keyboard focus is visible', () => {
 
         const card = page.locator('[result-id]').first()
         await expect(card).toBeVisible({ timeout: 30_000 })
-        const button = card.getByRole('button', { name: 'remove from cart', includeHidden: true })
-        await expect(button, 'hidden while the result is only marked as carted').toBeHidden()
+        const button = card.getByRole('button', { name: 'remove from cart' })
+        const controls = card.locator('.ProductToolbarInner')
+        const marker = card.locator('.ProductToolbarInCart')
+        await expect(controls, 'only marked as carted').toHaveCSS('opacity', '0')
+        await expect(marker).toHaveCSS('opacity', '1')
 
         await card.hover()
-        await keyboardFocus(page, button)
+        await expect(controls).toHaveCSS('opacity', '1')
         await page.mouse.move(0, 0)
-        await expect(button).toBeVisible()
+        await expect(controls).toHaveCSS('opacity', '0')
+
+        await card.getByRole('link').focus()
+        for (let i = 0; i < 3; i++) {
+            await page.keyboard.press('Tab')
+        }
         await expect(button).toBeFocused()
+        await expect(controls).toHaveCSS('opacity', '1')
+        await expect(marker).toHaveCSS('opacity', '0')
     })
 
     test('table sort buttons show on focus, are 24px and expose sort state (SR-8)', async ({
