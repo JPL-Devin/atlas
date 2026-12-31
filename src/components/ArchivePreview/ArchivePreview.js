@@ -646,6 +646,10 @@ const ArchivePreview = ({
         labelUris.pds3
     const productUri = related?.uri
     const release_id = getIn(related, ES_PATHS.release_id) ?? getIn(preview, ES_PATHS.release_id)
+    const selectedLabelRelease =
+        selectedLabelUri === otherLabelUri
+            ? getIn(otherRelated, ES_PATHS.release_id)
+            : release_id
     const imageUrl = browseUri && IMAGE_EXTENSIONS.includes(getExtension(browseUri, true))
         ? getPDSUrl(browseUri, release_id, 'md') : null
     const hasBrowse = Boolean(browseUri) && (!imageUrl || failedBrowse !== imageUrl)
@@ -722,7 +726,7 @@ const ArchivePreview = ({
         )
     }
 
-    const openAction = (uri, size) => {
+    const openAction = (uri, size, release = release_id) => {
         const filename = getFilename(uri)
         return (
             <Tooltip title={`Open ${filename}`} arrow>
@@ -730,7 +734,7 @@ const ArchivePreview = ({
                     className={c.fileOpen}
                     aria-label={`open ${filename}`}
                     size="small"
-                    href={getPDSUrl(uri, release_id, size)}
+                    href={getPDSUrl(uri, release, size)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
@@ -957,7 +961,7 @@ const ArchivePreview = ({
                                                         </Button>
                                                     )
                                                 })}
-                                            {openAction(selectedLabelUri)}
+                                            {openAction(selectedLabelUri, undefined, selectedLabelRelease)}
                                         </>
                                     )}
                                 {hasBrowse &&
