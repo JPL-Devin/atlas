@@ -175,7 +175,7 @@ const Error404 = () => {
                     </Box>
                 </Box>
                 <Box component="p" sx={sx.body}>
-                    There is no {getAppConfig().appTitle} page at this address.
+                    There is no {getAppConfig().appTitle} page at this address, but the ghoul is so cute!
                 </Box>
                 <Box sx={sx.actions}>
                     <Button
