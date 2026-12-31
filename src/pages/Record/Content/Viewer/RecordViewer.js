@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useId, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 
@@ -477,6 +477,7 @@ const basename = (uri) => (uri || '').split('/').pop()
 const RecordViewer = (props) => {
     const { recordData, loading, transitioning, overlay } = props
     const c = useStyles()
+    const altTextId = useId()
     const dispatch = useDispatch()
 
     const [viewerFailed, setViewerFailed] = useState(false)
@@ -653,7 +654,9 @@ const RecordViewer = (props) => {
             ) : hasViewable ? (
                 <>
                     {presentation.altText != null && (
-                        <span className={c.srOnly}>{presentation.altText}</span>
+                        <span id={altTextId} className={c.srOnly}>
+                            {presentation.altText}
+                        </span>
                     )}
                     <div className={c.viewerBody}>
                         {!keepOsdMounted && isTextPreview ? (
@@ -702,6 +705,7 @@ const RecordViewer = (props) => {
                                 settings={{ defaultZoomLevel: 0 }}
                                 features={keepOsdMounted ? [] : overlay.features}
                                 onOpenFailed={() => setViewerFailed(true)}
+                                describedBy={presentation.altText != null ? altTextId : undefined}
                             />
                         )}
                     </div>

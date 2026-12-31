@@ -214,7 +214,9 @@ const ListFilter = (props) => {
                                       checked={getIn(facet, ['state', field.key], false)}
                                       size="small"
                                       title={hasTooltip ? undefined : 'Select'}
-                                      aria-label="select"
+                                      inputProps={{
+                                          'aria-label': `${short} (${field.doc_count})`,
+                                      }}
                                   />
                                   <span className={c.label}>
                                       <div className={c.name} title={hasTooltip ? undefined : long}>

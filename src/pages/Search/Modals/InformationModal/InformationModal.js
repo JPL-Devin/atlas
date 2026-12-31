@@ -455,7 +455,11 @@ const InformationModal = () => {
                                 </Typography>
                             </div>
                         </div>
-                        <Typography className={c.title} variant="h2">
+                        <Typography
+                            className={c.title}
+                            variant="h2"
+                            id="responsive-dialog-title"
+                        >
                             {getAppConfig().aboutTitle}
                         </Typography>
                         <IconButton

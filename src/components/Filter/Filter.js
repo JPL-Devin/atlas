@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useId, useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { makeStyles, withStyles } from '@mui/styles'
 import PropTypes from 'prop-types'
@@ -110,6 +110,19 @@ const AccordionSummary = withStyles((theme) => ({
     },
 }))(MuiAccordionSummary)
 
+// MUI reads id and aria-controls off this element to label the panel, but they belong to the
+// title button: the summary holds other buttons, so it can't be the disclosure button itself.
+const FilterSummary = (props) => (
+    <AccordionSummary
+        {...props}
+        id={undefined}
+        aria-controls={undefined}
+        aria-expanded={undefined}
+        role={undefined}
+        tabIndex={null}
+    />
+)
+
 const AccordionDetails = withStyles((theme) => ({
     root: {
         padding: `${theme.spacing(2)} 0px`,
@@ -133,6 +146,16 @@ const useStyles = makeStyles((theme) => ({
         textOverflow: 'ellipsis',
         letterSpacing: '0.00938em',
         fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    },
+    titleButton: {
+        display: 'block',
+        margin: 0,
+        padding: 0,
+        border: 'none',
+        background: 'none',
+        color: 'inherit',
+        cursor: 'pointer',
+        textAlign: 'left',
     },
     header: {
         flex: 1,
@@ -441,6 +464,9 @@ const OPEN_WAIT_MS = 1000
 const Filter = (props) => {
     const { filterKey, filter, onExpand, expanded } = props
     const c = useStyles()
+    const id = useId()
+    const titleId = `${id}-title`
+    const panelId = `${id}-panel`
 
     const dispatch = useDispatch()
 
@@ -617,7 +643,9 @@ const Filter = (props) => {
     return (
         <div className={c.Filter}>
             <Accordion expanded={open}>
-                <AccordionSummary
+                <FilterSummary
+                    id={titleId}
+                    aria-controls={panelId}
                     className={clsx(c.accordionHead, {
                         [c.accordionHeadOpen]: expanded && isFilterDownOpen,
                     })}
@@ -641,12 +669,20 @@ const Filter = (props) => {
                         </div>
                     }
                     onClick={onExpand}
-                    role=""
                 >
                     <div className={c.header}>
                         <Badge className={c.countBadge} badgeContent={count}>
-                            <Tooltip title={filterKey} arrow placement="right">
-                                <Typography className={c.title}>{friendlyFilterName}</Typography>
+                            <Tooltip title={filterKey} arrow placement="right" describeChild>
+                                <Typography
+                                    className={clsx(c.title, c.titleButton)}
+                                    component="button"
+                                    type="button"
+                                    id={titleId}
+                                    aria-expanded={open}
+                                    aria-controls={panelId}
+                                >
+                                    {friendlyFilterName}
+                                </Typography>
                             </Tooltip>
                         </Badge>
                         <div className={c.headerButtons}>
@@ -767,7 +803,7 @@ const Filter = (props) => {
                             </IconButton>
                         </div>
                     )}
-                </AccordionSummary>
+                </FilterSummary>
                 <AccordionDetails>
                     <FacetsStatus status={facetsStatus} c={c} />
                     {subFilters}

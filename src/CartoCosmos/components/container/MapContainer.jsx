@@ -87,7 +87,7 @@ export default class MapContainer extends Component {
         return (
             <div id="map-wrapper">
                 <div id="additional-map-tools">
-                    <ConsoleProjectionButtons />
+                    <ConsoleProjectionButtons key={this.props.target} />
                     <ConsoleSpecialLayers />
                     <ConsoleCoordinates />
                 </div>
