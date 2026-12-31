@@ -642,7 +642,7 @@ const RecordViewer = (props) => {
         : textNotice || (modelFailed ? FETCH_FAILED_NOTICE : emptyState)
 
     // Stacked, an empty state would only push the panel down.
-    if (isNarrow && !hasViewable && !canToggle && !isLoading) {
+    if (isNarrow && !hasViewable && !canToggle && !isLoading && !modelFailed) {
         return null
     }
 
