@@ -40,7 +40,7 @@ const useStyles = makeStyles((theme) => ({
         background: theme.palette.primary.main,
         height: '100%',
         maxWidth: '1500px',
-        minWidth: '800px',
+        minWidth: 'min(800px, 100%)',
         overflow: 'hidden',
     },
     heading: {

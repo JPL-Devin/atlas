@@ -66,6 +66,10 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: {
             '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
+        // On phones the header scrolls away with the list, so the list is not squeezed between two fixed blocks.
+        [theme.breakpoints.down('sm')]: {
+            '@media (min-height: 500.02px)': { overflowY: 'auto' },
+        },
     },
     head: {
         padding: `10px ${listInset + cardBorderWidth}px 12px`, borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
@@ -145,6 +149,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: {
             '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
+        [theme.breakpoints.down('sm')]: { flex: '0 0 auto', overflow: 'visible' },
     },
     list: { display: 'grid', gap: 8 },
     card: {

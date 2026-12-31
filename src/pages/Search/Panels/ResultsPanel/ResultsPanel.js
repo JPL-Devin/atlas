@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import clsx from 'clsx'
@@ -232,9 +232,27 @@ const ResultsPanel = (props) => {
     if (mapEnabled && showMap) mapWidth = '100%'
     else if (mapEnabled && split && !mobile) mapWidth = w.mapSize
 
+    // The open filters sheet covers everything above the bottom bar, so take it out of the tab order.
+    const contentsRef = useRef(null)
+    const sheetOpen = !!(mobile && w.mobileFilters)
+    useEffect(() => {
+        if (!sheetOpen || !contentsRef.current) {
+            return undefined
+        }
+        const covered = []
+        for (const el of contentsRef.current.children) {
+            if (el.classList.contains('MuiBottomNavigation-root')) {
+                break
+            }
+            covered.push(el)
+        }
+        covered.forEach((el) => el.setAttribute('inert', ''))
+        return () => covered.forEach((el) => el.removeAttribute('inert'))
+    }, [sheetOpen])
+
     return (
         <div className={c.ResultsPanel}>
-            <div className={c.contents}>
+            <div className={c.contents} ref={contentsRef}>
                 <Heading activeView={activeView} mobile={mobile} />
                 <div className={c.tabs}>
                     <div className={c.tabsLeft}>
@@ -316,6 +334,8 @@ const ResultsPanel = (props) => {
                             label="Filters"
                             value="filters"
                             aria-label="filters view"
+                            aria-expanded={!!w.mobileFilters}
+                            aria-controls={w.mobileFilters ? 'filters-sheet' : undefined}
                             icon={<FilterListIcon />}
                         />
                         <BottomNavigationAction

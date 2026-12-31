@@ -103,6 +103,12 @@ const useStyles = makeStyles((theme) => ({
         'height': `${theme.headHeights[2]}px`,
         'padding': '6px 8px',
         'borderBottom': `1px solid ${theme.palette.swatches.grey.grey200}`,
+        // Phones are narrower than the row, so it wraps instead of clipping.
+        [theme.breakpoints.down('sm')]: {
+            flexWrap: 'wrap',
+            height: 'auto',
+            minHeight: `${theme.headHeights[2]}px`,
+        },
         '& .MuiButton-root': {
             fontSize: '12px',
             lineHeight: '16px',
