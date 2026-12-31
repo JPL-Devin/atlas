@@ -45,6 +45,7 @@ const sx = {
         overflow: 'hidden',
         background: '#101013',
         color: '#fff',
+        fontFamily: '"Inter", "Helvetica", "Arial", sans-serif',
         '@keyframes error404Twinkle': { '50%': { opacity: 0.35 } },
         '@keyframes error404Bob': { '50%': { transform: 'translateY(-10px)' } },
         '@media (max-width: 899.95px)': { flexDirection: 'column', justifyContent: 'center' },
