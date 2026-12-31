@@ -315,7 +315,18 @@ const useStyles = makeStyles((theme) => ({
         //'transition': 'background 0.1s ease-in',
         'overflow': 'hidden',
         'borderBottom': `1px solid ${theme.palette.swatches.grey.grey150}`,
-        '&:hover, &:has(.listItemButtons :focus-visible)': {
+        '&:hover': {
+            'background': theme.palette.swatches.grey.grey150,
+            '& .listItemButtons': {
+                pointerEvents: 'inherit',
+                opacity: 1,
+            },
+            '& .rowCopyChip': {
+                opacity: 0,
+            },
+        },
+        // Separate rule: a selector list with :has() is dropped whole where :has() is unsupported.
+        '&:has(.listItemButtons :focus-visible)': {
             'background': theme.palette.swatches.grey.grey150,
             '& .listItemButtons': {
                 pointerEvents: 'inherit',
