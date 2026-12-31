@@ -37,7 +37,7 @@ async function addOneItemToCart(page) {
     await firstCard.click()
     await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
 
-    const addToCart = page.getByRole('button', { name: 'add current image to cart button' })
+    const addToCart = page.getByRole('button', { name: 'add record to cart' })
     await addToCart.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
     await addToCart.click()
 }

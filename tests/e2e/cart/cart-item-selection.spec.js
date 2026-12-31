@@ -30,7 +30,7 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
  * actual check-and-yes flow is covered by cart-confirm.spec.js.
  *
  * To stage state we add an item the same way other specs do:
- *   /search -> click first result -> /record -> "add current image to cart"
+ *   /search -> click first result -> /record -> "add record to cart"
  *
  * If the upstream API is unreachable and no result renders, the
  * test gracefully skips itself.
@@ -53,7 +53,7 @@ async function addOneItemAndOpenCart(page) {
     await page.waitForURL(/\/record\?uri=/, { timeout: SHORT_RESULT_WAIT_MS })
     await waitForAppReady(page)
 
-    const addBtn = page.getByRole('button', { name: /add current image to cart/i })
+    const addBtn = page.getByRole('button', { name: /add record to cart/i })
     await addBtn.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
     await addBtn.click()
 
