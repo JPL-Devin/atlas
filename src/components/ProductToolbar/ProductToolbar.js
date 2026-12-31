@@ -70,6 +70,15 @@ const useStyles = makeStyles((theme) => ({
         '& .ProductToolbarInCart': {
             opacity: '1',
         },
+        // Keep the controls while one has keyboard focus, e.g. right after adding to cart.
+        '&:has(:focus-visible)': {
+            '& .ProductToolbarInner': {
+                display: 'flex',
+            },
+            '& .ProductToolbarInCart': {
+                opacity: 0,
+            },
+        },
     },
     inner: {
         display: 'flex',

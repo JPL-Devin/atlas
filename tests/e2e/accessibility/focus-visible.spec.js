@@ -186,6 +186,32 @@ test.describe('Keyboard focus is visible', () => {
         await capture(card, 'grid-toolbar-focus')
     })
 
+    test('a carted grid result keeps its toolbar while a control in it is focused (SR-5)', async ({
+        page,
+    }) => {
+        const uri = 'atlas:pds3:cassini:iss:coiss_2001:/focus-visible.img'
+        await routeSearch(page, { ...cassini, uri })
+        await page.addInitScript((uri) => {
+            localStorage.setItem(
+                'ATLAS_CART',
+                JSON.stringify([{ type: 'image', item: { uri, size: 0 }, checked: true }])
+            )
+        }, uri)
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        const card = page.locator('[result-id]').first()
+        await expect(card).toBeVisible({ timeout: 30_000 })
+        const button = card.getByRole('button', { name: 'remove from cart', includeHidden: true })
+        await expect(button, 'hidden while the result is only marked as carted').toBeHidden()
+
+        await card.hover()
+        await keyboardFocus(page, button)
+        await page.mouse.move(0, 0)
+        await expect(button).toBeVisible()
+        await expect(button).toBeFocused()
+    })
+
     test('table sort buttons show on focus, are 24px and expose sort state (SR-8)', async ({
         page,
     }) => {
@@ -233,6 +259,17 @@ test.describe('Keyboard focus is visible', () => {
         page,
     }) => {
         await routeSearch(page, cassini, 1)
+        // The viewer needs a browse image; do not depend on the live archive for it.
+        await page.route(/\/browse\/.*\.jpeg/, (route) =>
+            route.fulfill({
+                contentType: 'image/png',
+                headers: { 'access-control-allow-origin': '*' },
+                body: Buffer.from(
+                    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+                    'base64'
+                ),
+            })
+        )
         await page.goto(`/record?uri=${encodeURIComponent(cassini.uri)}`, {
             waitUntil: 'domcontentloaded',
         })
@@ -255,6 +292,10 @@ test.describe('Keyboard focus is visible', () => {
         await expect(clear).toBeHidden()
         await page.getByLabel('filter record fields').fill('target')
         await expect(clear).toBeVisible()
+        await keyboardFocus(page, clear)
+        await page.keyboard.press('Enter')
+        await expect(clear).toBeHidden()
+        await expect(page.getByLabel('filter record fields')).toBeFocused()
 
         const canvas = page.locator('#openSeadragon .openseadragon-canvas[tabindex="0"]').first()
         await expect(canvas).toBeAttached({ timeout: 30_000 })
