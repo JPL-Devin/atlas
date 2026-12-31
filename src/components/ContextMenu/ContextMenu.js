@@ -58,14 +58,14 @@ export const cartMenuItem = (dispatch, type, item, cartIndex) =>
           }
 
 // "Open in Archive Explorer" menu item, or null when the explorer is disabled
-export const archiveExplorerMenuItem = (dispatch, navigate, uri) => {
+export const archiveExplorerMenuItem = (dispatch, navigate, uri, pdsOverride) => {
     if (!uri || !navigate || !getAppConfig().enableArchiveExplorer) {return null}
-    const href = archiveExplorerUrl(uri)
+    const href = archiveExplorerUrl(uri, pdsOverride)
     return {
         label: 'Open in Archive Explorer',
         icon: 'archive',
         href: href || undefined,
-        onClick: () => dispatch(openInArchiveExplorer(uri, navigate)),
+        onClick: () => dispatch(openInArchiveExplorer(uri, navigate, pdsOverride)),
     }
 }
 
@@ -155,8 +155,8 @@ export const contextMenuIcons = {
 
 export const recordPageUrl = (uri) => `${getPublicUrl()}${HASH_PATHS.record}?uri=${uri}`
 
-export const archiveExplorerUrl = (uri) => {
-    const path = uri ? getArchiveExplorerPath(uri) : null
+export const archiveExplorerUrl = (uri, pdsOverride) => {
+    const path = uri ? getArchiveExplorerPath(uri, pdsOverride) : null
     return path ? `${getPublicUrl()}${path}` : null
 }
 
@@ -225,6 +225,7 @@ export const buildRecordMenuItems = ({
     sourceReleaseId = releaseId,
     cartItem,
     cartIndex = -1,
+    archiveExplorerPds,
 }) => {
     const name = filename || getFilename(sourceUri)
     const copy = (text, what) => () => {
@@ -259,7 +260,12 @@ export const buildRecordMenuItems = ({
             rel: 'noopener noreferrer',
             onClick: () => openRecordInNewTab(recordUri),
         })}
-    const archiveItem = archiveExplorerMenuItem(dispatch, navigate, sourceUri)
+    const archiveItem = archiveExplorerMenuItem(
+        dispatch,
+        navigate,
+        sourceUri,
+        archiveExplorerPds
+    )
     if (archiveItem) {openItems.push(archiveItem)}
 
     const downloadItems = []

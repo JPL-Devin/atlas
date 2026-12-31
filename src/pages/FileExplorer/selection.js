@@ -171,7 +171,7 @@ export function getColumnSelectionStats(state, columnId, visibleItems) {
     }
 }
 
-export async function addSelectedItemsToCart(dispatch, selectedItems) {
+export async function addSelectedItemsToCart(dispatch, selectedItems, standard) {
     if (!Array.isArray(selectedItems) || selectedItems.length === 0) {
         return 0
     }
@@ -180,20 +180,35 @@ export async function addSelectedItemsToCart(dispatch, selectedItems) {
         if (!entry || !entry.uri) {
             continue
         }
+        const uri = entry.hybridUris?.[standard] || entry.uri
         if (entry.type === 'directory') {
+            const related =
+                uri === entry.uri || !entry.related
+                    ? entry.related || { src: { uri } }
+                    : {
+                          ...entry.related,
+                          src: { ...(entry.related.src || {}), uri },
+                      }
             await dispatch(
                 addToCart('directory', {
-                    uri: entry.uri,
-                    related: entry.related || { src: { uri: entry.uri } },
+                    uri,
+                    related,
                     release_id: entry.release_id,
                     size: entry.size || 0,
                 })
             )
         } else {
+            const related =
+                uri === entry.uri || !entry.related
+                    ? entry.related
+                    : {
+                          ...entry.related,
+                          src: { ...(entry.related.src || {}), uri },
+                      }
             dispatch(
                 addToCart('file', {
-                    uri: entry.uri,
-                    related: entry.related,
+                    uri,
+                    related,
                     release_id: entry.release_id,
                     size: entry.size,
                 })
