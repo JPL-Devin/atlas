@@ -27,6 +27,7 @@ import { Box, Checkbox as SectionCheckbox, FormControlLabel, Typography } from '
 import fields from '../../../../../../config/fields.json'
 import { getInitialActiveFilters } from '../../../../../../facets/FacetBuilder'
 import { usePresetFilterKeys } from '../../../../Panels/FiltersPanel/PresetControls'
+import { focusRing } from '../../../../../../themes/light'
 
 function TransitionComponent(props) {
     const style = useSpring({
@@ -52,6 +53,7 @@ const StyledTreeGroup = styled(TreeItem)(({ theme }) => ({
     minHeight: theme.headHeights[3],
     textTransform: 'uppercase',
     paddingLeft: '6px',
+    [`&:focus-visible > .${treeItemClasses.content}`]: focusRing,
     [`& .${treeItemClasses.content}`]: {
         height: theme.headHeights[3],
         flex: 1,
@@ -67,6 +69,7 @@ const StyledTreeItem = styled(TreeItem)(({ theme }) => ({
     height: theme.headHeights[3],
     marginLeft: '-20px',
     textTransform: 'uppercase',
+    [`&:focus-visible > .${treeItemClasses.content}`]: focusRing,
     [`& > div > .${treeItemClasses.label}`]: {
         padding: '0px',
     },
@@ -122,6 +125,7 @@ const FilterTreeLabel = withStyles((theme) => ({
                 size="medium"
                 title="Add"
                 aria-label="add"
+                tabIndex={-1}
                 onClick={onCheck}
             />
             <IconButton
@@ -170,10 +174,32 @@ const makeTree = (
     const renderNodes = (items) =>
         items.map((item) => {
             if (item.type === 'item') {
+                const isActive = activeFilterIds.includes(item.filterKey)
+                const toggle = () => {
+                    if (!isActive) {
+                        addStagedFilter(item.filterKey, item.node)
+                    } else {
+                        removeStagedFilter(item.filterKey)
+                    }
+                }
                 return (
                     <StyledTreeItem
                         itemId={item.itemId}
                         key={item.itemId}
+                        aria-label={item.label}
+                        aria-checked={isActive}
+                        aria-selected={undefined}
+                        onKeyDown={(e) => {
+                            if (e.key !== ' ' && e.key !== 'Enter') {
+                                return
+                            }
+                            // Keep the tree from selecting the item and swallowing the key
+                            e.defaultMuiPrevented = true
+                            if (e.target === e.currentTarget) {
+                                e.preventDefault()
+                                toggle()
+                            }
+                        }}
                         style={{
                             display: item.shown ? 'inherit' : 'none',
                         }}
@@ -181,15 +207,9 @@ const makeTree = (
                             <FilterTreeLabel
                                 id={item.key}
                                 label={item.label}
-                                active={activeFilterIds.includes(item.filterKey)}
+                                active={isActive}
                                 filterString={filterString}
-                                onCheck={() => {
-                                    if (!activeFilterIds.includes(item.filterKey)) {
-                                        addStagedFilter(item.filterKey, item.node)
-                                    } else {
-                                        removeStagedFilter(item.filterKey)
-                                    }
-                                }}
+                                onCheck={toggle}
                                 onInfoClick={() => {
                                     setSelected({
                                         filter: item.node,
