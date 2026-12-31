@@ -129,6 +129,7 @@ test.describe('R-2: record that cannot be shown', () => {
         await expect(page.getByRole('button', { name: 'add record to cart' })).toBeDisabled()
         await expect(page.getByRole('button', { name: 'download record products' })).toBeDisabled()
         await expect(page.getByRole('button', { name: 'button options' })).toBeDisabled()
+        await expect(page.getByRole('button', { name: 'copy record filename' })).toBeDisabled()
         // The notice sits in the viewer column, to the right of the panel.
         const tab = await page.getByRole('tab', { name: 'Overview' }).boundingBox()
         const alert = await page.getByRole('alert').boundingBox()
@@ -161,6 +162,18 @@ test.describe('R-2: record that cannot be shown', () => {
         await expect(page.getByRole('alert').filter({ hasText: 'Record Error' })).toBeVisible()
         await expectNoActions(page)
         expect(await contrastViolations(page, '[role="alert"]')).toEqual([])
+    })
+
+    test('on a phone the notice stays when a metadata tab hides the viewer', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 667 })
+        await mockMapping(page)
+        await page.route(/_search/, (route) => route.fulfill({ json: hitsPage(0, 0, 0) }))
+        await page.goto('/record?uri=atlas:pds4:none:none:/missing.img', {
+            waitUntil: 'domcontentloaded',
+        })
+        await expect(page.getByRole('alert').filter({ hasText: 'Record Not Found' })).toBeVisible()
+        await page.getByRole('tab', { name: 'Product Label' }).click()
+        await expect(page.getByRole('alert').filter({ hasText: 'Record Not Found' })).toBeVisible()
     })
 })
 

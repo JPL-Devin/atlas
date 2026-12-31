@@ -202,6 +202,7 @@ const PanelHeader = (props) => {
                                 className={c.copyName}
                                 aria-label="copy record filename"
                                 size="small"
+                                disabled={!recordUri}
                                 onClick={() => {
                                     copyToClipboard(filename)
                                     dispatch(

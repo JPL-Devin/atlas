@@ -106,9 +106,9 @@ const Content = (props) => {
     const registerOverlay = useCallback((next) => setOverlay(next || {}), [])
 
     // The label and metadata trees take the whole width on a phone.
-    const showViewer = !(
-        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata')
-    )
+    const showViewer =
+        notice != null ||
+        !(isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata'))
 
     return (
         <div

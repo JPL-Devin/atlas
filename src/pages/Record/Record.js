@@ -59,7 +59,9 @@ const Record = () => {
         getIn(recordData, ES_PATHS.source) === uri ||
         getIn(recordData, ES_PATHS.uri) === uri
     const transitioning = loading && !recordMatchesUri
-    const effectiveRecordData = transitioning ? previewRecord || {} : recordData
+    // A failed load leaves the previous record in the store; it must not be shown or acted on.
+    const failed = !loading && loadFailed
+    const effectiveRecordData = transitioning ? previewRecord || {} : failed ? {} : recordData
 
     useEffect(() => {
         // On unmount
