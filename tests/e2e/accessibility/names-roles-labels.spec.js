@@ -9,25 +9,27 @@ import AxeBuilder from '@axe-core/playwright'
 const keyword = { type: 'keyword' }
 const CONFIDENCE = 'gather.machine_learning.classification.classifications.confidence'
 const START_TIME = 'gather.time.start_time'
-const RECORD_URI = 'atlas:pds4:mars_2020:perseverance:/bundle/sol_1/image_one.png'
 const PNG = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     'base64'
 )
 
-const record = {
-    uri: RECORD_URI,
-    gather: {
-        uri: RECORD_URI,
-        common: { mission: 'mars_2020', target: 'Mars', instrument: 'navcam' },
-        pds_archive: {
-            uri: RECORD_URI,
-            file_name: 'image_one.png',
-            file_extension: 'png',
-            related: { browse: { uri: RECORD_URI } },
+const makeRecord = (name) => {
+    const uri = `atlas:pds4:mars_2020:perseverance:/bundle/sol_1/${name}`
+    return {
+        uri,
+        gather: {
+            uri,
+            common: { mission: 'mars_2020', target: 'Mars', instrument: 'navcam' },
+            pds_archive: {
+                uri,
+                file_name: name,
+                file_extension: 'png',
+                related: { browse: { uri } },
+            },
         },
-    },
-    archive: { uri: RECORD_URI, name: 'image_one.png', fs_type: 'file' },
+        archive: { uri, name, fs_type: 'file' },
+    }
 }
 
 const properties = (fields) => ({ properties: fields })
@@ -70,8 +72,9 @@ const aggregation = (key) => {
     }
 }
 
-const mockApi = async (page) => {
-    await page.route(/\/archive\//, (route) =>
+const openSearch = async (page, names = ['image_one.png']) => {
+    const records = names.map(makeRecord)
+    await page.route(/\/data\/atlas:/, (route) =>
         route.fulfill({
             contentType: 'image/png',
             headers: { 'access-control-allow-origin': '*' },
@@ -84,15 +87,18 @@ const mockApi = async (page) => {
         const aggregations = Object.fromEntries(
             Object.keys(body.aggs || {}).map((key) => [key, aggregation(key)])
         )
-        const hits = body.size === 0 ? [] : [{ _id: 'one', _source: record }]
+        const query = JSON.stringify(body.query || {})
+        const requested = records.filter(({ uri }) => query.includes(uri))
+        const matches = requested.length ? requested : records
+        const hits =
+            body.size === 0 ? [] : matches.map((_source) => ({ _id: _source.uri, _source }))
         return route.fulfill({
-            json: { hits: { total: { value: 1, relation: 'eq' }, hits }, aggregations },
+            json: {
+                hits: { total: { value: matches.length, relation: 'eq' }, hits },
+                aggregations,
+            },
         })
     })
-}
-
-const openSearch = async (page) => {
-    await mockApi(page)
     await page.goto('/search')
     await expect(page.locator('[result-id="0"]')).toBeVisible({ timeout: 20_000 })
 }
@@ -233,9 +239,15 @@ test.describe('Search results', () => {
         await expect(checkbox).toBeVisible()
         await expect(dialog.getByRole('button', { name: 'info', exact: true })).toHaveCount(0)
         await expect(dialog.getByRole('list', { name: 'Selected columns' })).toBeVisible()
-        await expect(dialog.getByRole('listitem').first()).toHaveAccessibleDescription(
-            /press Space to pick up/
-        )
+        const items = dialog.getByRole('listitem')
+        await expect(items.first()).toHaveAccessibleDescription(/press Space to pick up/)
+        const [first, second] = await items.allInnerTexts()
+        await items.first().focus()
+        await page.keyboard.press('Space')
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Space')
+        await expect(items.nth(0)).toHaveText(second)
+        await expect(items.nth(1)).toHaveText(first)
         await expectNoViolations(page, '[role="dialog"]', ['label', 'aria-prohibited-attr'])
     })
 })
@@ -250,13 +262,25 @@ test('the About dialog is named in both of its views', async ({ page }) => {
     await expect(page.getByRole('dialog', { name: 'Release Notes' })).toBeVisible()
 })
 
-test('the record image viewer has a name and a description', async ({ page }) => {
-    await mockApi(page)
-    await page.goto(`/record?uri=${encodeURIComponent(RECORD_URI)}`)
-    const viewer = page.getByRole('application', { name: 'image viewer' }).last()
-    await expect(viewer).toBeVisible({ timeout: 20_000 })
-    await expect(viewer).toHaveAccessibleDescription(/\S/)
+test('only the displayed image viewer has a name and a description', async ({ page }) => {
+    await openSearch(page, ['image_one.png', 'image_two.png'])
+    await page.locator('[result-id="0"]').click()
+
+    // Two viewers are stacked, and the next image loads in the hidden one before they swap.
+    const viewer = page.getByRole('application', { name: 'image viewer' })
+    const expectNamedSlot = async (slot) => {
+        const shown = page.locator(`[data-osd-slot="${slot}"]`)
+        await expect(shown).toHaveCSS('opacity', '1', { timeout: 20_000 })
+        await expect(shown.filter({ has: viewer })).toHaveCount(1)
+        await expect(viewer).toHaveCount(1)
+        await expect(viewer).toHaveAccessibleDescription(/\S/)
+    }
+    await expect(page.getByRole('button', { name: 'image view home' })).toBeVisible()
+    await expectNamedSlot(0)
     await expectNoViolations(page, '#openSeadragon', ['aria-allowed-role', 'aria-roles'])
+
+    await page.getByRole('button', { name: 'next result' }).click()
+    await expectNamedSlot(1)
 })
 
 test('the newer-version banner is a button that works from the keyboard', async ({ page }) => {

@@ -295,21 +295,19 @@ const OpenSeadragonViewer = ({
         }
     }, [])
 
-    // Each viewer's canvas is the focusable, keyboard-driven element, so it carries the name.
+    // The canvas takes the keyboard focus, so it carries the name. Only the displayed one is named.
     useEffect(() => {
-        viewersRef.current.forEach((viewer) => {
-            if (!viewer) {
-                return
-            }
-            viewer.canvas.setAttribute('role', 'application')
-            viewer.canvas.setAttribute('aria-label', 'image viewer')
-            if (describedBy) {
-                viewer.canvas.setAttribute('aria-describedby', describedBy)
-            } else {
-                viewer.canvas.removeAttribute('aria-describedby')
-            }
-        })
-    }, [viewersReady, describedBy])
+        const canvas = viewersReady && viewersRef.current[activeSlot]?.canvas
+        if (!canvas) {
+            return
+        }
+        const attributes = { 'role': 'application', 'aria-label': 'image viewer' }
+        if (describedBy) {
+            attributes['aria-describedby'] = describedBy
+        }
+        Object.entries(attributes).forEach(([name, value]) => canvas.setAttribute(name, value))
+        return () => Object.keys(attributes).forEach((name) => canvas.removeAttribute(name))
+    }, [viewersReady, activeSlot, describedBy])
 
     // Pre-decode, open into the inactive buffer, wait for `open` -> `tile-drawn`, then crossfade.
     useEffect(() => {
