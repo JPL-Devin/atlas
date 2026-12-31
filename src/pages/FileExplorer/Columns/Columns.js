@@ -315,7 +315,7 @@ const useStyles = makeStyles((theme) => ({
         //'transition': 'background 0.1s ease-in',
         'overflow': 'hidden',
         'borderBottom': `1px solid ${theme.palette.swatches.grey.grey150}`,
-        '&:hover': {
+        '&:hover, &:has(.listItemButtons :focus-visible)': {
             'background': theme.palette.swatches.grey.grey150,
             '& .listItemButtons': {
                 pointerEvents: 'inherit',
@@ -611,6 +611,10 @@ const useStyles = makeStyles((theme) => ({
         'background': theme.palette.accent.main,
         '& button': {
             color: theme.palette.swatches.grey.grey0,
+        },
+        // The shared accent ring would vanish on the accent background.
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
         },
     },
     button: {

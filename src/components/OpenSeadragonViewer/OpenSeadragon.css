@@ -8,3 +8,12 @@
 #openSeadragon .openseadragon-canvas {
     outline: none !important;
 }
+/* The drawer canvas paints over an outline, so the focus ring is an overlay. */
+#openSeadragon .openseadragon-canvas:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 2px solid #1c67e3;
+    pointer-events: none;
+}

@@ -217,6 +217,16 @@ const useStyles = makeStyles((theme) => ({
         '& .MuiSvgIcon-root': {
             fontSize: '15px',
         },
+        // 24px hit area without resizing the icon button.
+        '&::after': {
+            content: '""',
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            width: '24px',
+            height: '24px',
+            transform: 'translate(-50%, -50%)',
+        },
     },
     captionAuthor: {
         fontSize: '11px',
@@ -677,8 +687,21 @@ const useStyles = makeStyles((theme) => ({
         'padding': '1px',
         'color': theme.palette.swatches.grey.grey500,
         'transition': 'opacity 0.15s ease-out',
+        '&.Mui-focusVisible': {
+            opacity: 1,
+        },
         '& .MuiSvgIcon-root': {
             fontSize: '13px',
+        },
+        // 24px hit area without resizing the icon button.
+        '&::after': {
+            content: '""',
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            width: '24px',
+            height: '24px',
+            transform: 'translate(-50%, -50%)',
         },
     },
     noMatches: {
@@ -1383,7 +1406,11 @@ const Overview = (props) => {
                                                 className={c.clearFilter}
                                                 aria-label="clear field filter"
                                                 size="small"
-                                                style={{ opacity: filterString.length > 0 ? 1 : 0 }}
+                                                style={
+                                                    filterString.length > 0
+                                                        ? { opacity: 1 }
+                                                        : { opacity: 0, visibility: 'hidden' }
+                                                }
                                                 onClick={() => setFilterString('')}
                                             >
                                                 <CloseIcon fontSize="inherit" />

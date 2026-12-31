@@ -44,6 +44,9 @@ const useStyles = makeStyles((theme) => ({
         opacity: 0,
         zIndex: 2,
         transition: 'opacity 0.2s ease-out',
+        '&:has(:focus-visible)': {
+            opacity: 1,
+        },
         [theme.breakpoints.down('lg')]: {
             'opacity': '1 !important',
             '& .ProductToolbarInner': {
@@ -73,9 +76,16 @@ const useStyles = makeStyles((theme) => ({
         justifyContent: 'space-between',
         background: theme.palette.accent.main,
         width: '100%',
+        // The shared accent ring would vanish on the accent background.
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey50,
+        },
     },
     noHoverInner: {
-        background: 'unset',
+        'background': 'unset',
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.accent.main,
+        },
     },
     inCart: {
         pointerEvents: 'none',
