@@ -401,7 +401,7 @@ const LabelsTree = (props) => {
             <div className={c.right}>
                 <span id={reorderHelpId} className={c.srOnly}>
                     To reorder, press Space to pick up a column, the up and down arrows to move it,
-                    Space to drop it, or Escape to cancel.
+                    and Space to drop it.
                 </span>
                 <List
                     values={columns}
