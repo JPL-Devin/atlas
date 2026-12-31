@@ -129,6 +129,7 @@ function BrowserTab(props) {
                             {error != null && <div className={c.error}>{error}</div>}
                         </div>
                         <DownloadingCard
+                            title="ZIP download"
                             downloadId={'zip' + downloadId}
                             status={status}
                             controller={zipController}

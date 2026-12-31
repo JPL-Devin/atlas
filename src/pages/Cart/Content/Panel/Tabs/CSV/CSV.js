@@ -126,6 +126,7 @@ function CSVTab(props) {
                             {error != null && <div className={c.error}>{error}</div>}
                         </div>
                         <DownloadingCard
+                            title="CSV file"
                             downloadId={'csv' + downloadId}
                             status={status}
                             hidePause={true}

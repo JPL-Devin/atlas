@@ -131,6 +131,7 @@ function CURLTab(props) {
                                 {error != null && <div className={c.error}>{error}</div>}
                             </div>
                             <DownloadingCard
+                                title="cURL script"
                                 downloadId={'curl' + downloadId}
                                 status={status}
                                 hidePause={true}

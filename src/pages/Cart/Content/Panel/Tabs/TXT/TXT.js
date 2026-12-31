@@ -125,6 +125,7 @@ function TXTTab(props) {
                                 {error != null && <div className={c.error}>{error}</div>}
                             </div>
                             <DownloadingCard
+                                title="TXT file"
                                 downloadId={'txt' + downloadId}
                                 status={status}
                                 hidePause={true}

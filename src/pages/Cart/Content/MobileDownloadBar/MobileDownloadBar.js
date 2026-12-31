@@ -196,6 +196,7 @@ const MobileDownloadBar = (props) => {
             ) : (
                 <div className={c.downloading}>
                     <DownloadingCard
+                        title="ZIP download"
                         downloadId={downloadId}
                         status={status}
                         controller={zipController}

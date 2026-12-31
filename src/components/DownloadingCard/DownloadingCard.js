@@ -1,125 +1,106 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
-import { makeStyles, withStyles } from '@mui/styles'
+import { makeStyles } from '@mui/styles'
 
-import clsx from 'clsx'
 import moment from 'moment'
 
-import Paper from '@mui/material/Paper'
-import IconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import Button from '@mui/material/Button'
 import LinearProgress from '@mui/material/LinearProgress'
+import Paper from '@mui/material/Paper'
+import { useTheme } from '@mui/material/styles'
 import PauseIcon from '@mui/icons-material/Pause'
 import PlayIcon from '@mui/icons-material/PlayArrow'
 import StopIcon from '@mui/icons-material/Stop'
 
 import { abbreviateNumber } from '../../core/utils.js'
 
-const DownloadingLinearProgress = withStyles((theme) => ({
-    root: {},
-    colorPrimary: {
-        backgroundColor: theme.palette.swatches.grey.grey1500,
-    },
-    bar: {
-        backgroundColor: theme.palette.accent.main,
-    },
-    bar2Buffer: {
-        backgroundColor: theme.palette.swatches.blue.blue200,
-    },
-    dashed: {
-        backgroundImage: `radial-gradient(${theme.palette.swatches.grey.grey400} 0%, ${theme.palette.swatches.grey.grey400} 16%, transparent 42%)`,
-    },
-}))(LinearProgress)
+const modes = {
+    running: 'running',
+    paused: 'paused',
+    stopped: 'stopped',
+    done: 'done',
+}
 
 const useStyles = makeStyles((theme) => ({
     status: {
-        border: `1px solid ${theme.palette.swatches.grey.grey300}`,
+        background: '#fff',
+        border: '1px solid #e2e2e4',
+        borderRadius: 10,
+        boxShadow: '0 1px 2px rgba(0,0,0,.04)',
+        boxSizing: 'border-box',
+        fontFamily: '"Inter", "Helvetica", "Arial", sans-serif',
+        padding: '12px 14px',
     },
-    statusInner: {
+    header: {
         display: 'flex',
-        justifyContent: 'space-between',
-        padding: `${theme.spacing(1.5)} 0px`,
-        height: '48px',
+        alignItems: 'center',
+        gap: 10,
+        minWidth: 0,
     },
-    statusLeft: {
-        width: '108px',
-        position: 'relative',
-        'paddingLeft': 10,
-        'cursor': 'pointer',
-        // Keyboard and touch reach the file count by focusing, as hover does.
-        '&:focus $statusProgress': {
-            opacity: 0,
-        },
-        '&:focus $statusCount': {
-            opacity: 1,
-        },
-        '&:focus-visible': {
-            outline: `2px solid ${theme.palette.accent.main}`,
-        },
-    },
-    statusProgress: {
-        'lineHeight': '48px',
-        '&:hover': {
-            opacity: 0,
-        },
-    },
-    statusCount: {
-        'fontSize': 18,
-        'position': 'absolute',
-        'top': '0px',
-        'lineHeight': '48px',
-        'width': '100%',
-        'background': 'white',
-        'opacity': 0,
-        '&:hover': {
-            opacity: 1,
-        },
-    },
-    statusMiddle: {
-        textAlign: 'center',
-    },
-    statusElapsed: {
+    title: {
         fontSize: 14,
-        marginTop: '7px',
+        fontWeight: 700,
     },
-    statusRemaining: {
+    pill: {
+        borderRadius: 10,
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: '0.02em',
+        padding: '2px 8px',
+    },
+    pillRunning: {
+        background: '#e4edfc',
+        color: '#0B3D91',
+    },
+    pillPaused: {
+        background: '#fff1c7',
+        color: '#6b4d05',
+    },
+    pillStopped: {
+        background: '#fde6e4',
+        color: '#B60109',
+    },
+    pillDone: {
+        background: '#dcf7e8',
+        color: '#146c3a',
+    },
+    percent: {
         fontSize: 14,
+        fontWeight: 700,
+        fontVariantNumeric: 'tabular-nums',
+        marginLeft: 'auto',
     },
-    statusRight: {
-        width: '108px',
+    footer: {
         display: 'flex',
-        justifyContent: 'end',
+        alignItems: 'center',
+        gap: 8,
+        color: '#4a4a4f',
+        fontSize: 12,
+        fontVariantNumeric: 'tabular-nums',
+        minHeight: 28,
     },
-    statusButtonBlue: {
-        'fontSize': 30,
-        'transition': 'color 0.2s ease-in-out',
-        '&:hover': {
-            color: theme.palette.accent.main,
-        },
+    footerText: {
+        minWidth: 0,
     },
-    statusButtonRed: {
-        'fontSize': 30,
-        'transition': 'color 0.2s ease-in-out',
-        '&:hover': {
-            color: theme.palette.swatches.red.red500,
-        },
+    actions: {
+        display: 'flex',
+        gap: 6,
+        marginLeft: 'auto',
     },
-    statusDone: {
-        opacity: 0.5,
-        pointerEvents: 'none',
+    actionButton: {
+        height: 28,
+        minHeight: 28,
+        padding: '0 10px',
+        fontSize: 12,
+        textTransform: 'none',
     },
-    stoppedBar: {
-        height: '4px',
-        width: '100%',
-        background: theme.palette.swatches.red.red500,
+    pauseButton: {
+        borderColor: theme.palette.accent.main,
+        color: theme.palette.accent.main,
     },
-    doneBar: {
-        height: '4px',
-        width: '100%',
-        background: theme.palette.swatches.green.green500,
-    },
-    hide: {
-        display: 'none',
+    stopButton: {
+        borderColor: '#efb7b3',
+        color: '#B60109',
     },
     srOnly: {
         position: 'absolute',
@@ -135,25 +116,29 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 function DownloadingCard(props) {
-    const { downloadId, status, controller, controllerType, onStop, hideActions, hidePause } = props
+    const {
+        title = 'Download',
+        downloadId,
+        status,
+        controller,
+        controllerType,
+        onStop,
+        hideActions,
+        hidePause,
+    } = props
     const c = useStyles()
+    const theme = useTheme()
 
-    const modes = {
-        running: 'running',
-        paused: 'paused',
-        stopped: 'stopped',
-        done: 'done',
-    }
     const [mode, setMode] = useState(modes.running)
 
-    // Restart mode when download id changes
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setMode(modes.running)
     }, [downloadId])
 
-    // Transition to done mode when progress reaches 100%
     useEffect(() => {
         if (mode === modes.running && status?.overall.percent >= 100) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setMode(modes.done)
         }
     }, [status, mode])
@@ -193,127 +178,135 @@ function DownloadingCard(props) {
             }
         }
         setMode(modes.stopped)
-        if (typeof onStop === 'function') onStop()
+        if (typeof onStop === 'function') {
+            onStop()
+        }
     }
 
-    if (status == null) return null
-
-    let progressText
-    let progressFontSize = 30
-    switch (mode) {
-        case modes.running:
-            progressText = `${status.overall.percent.toFixed(2)}%`
-            break
-        case modes.paused:
-            progressText = 'Paused'
-            progressFontSize = 26
-            break
-        case modes.stopped:
-            progressText = 'Stopped'
-            progressFontSize = 22
-            break
-        case modes.done:
-            progressText = 'Done'
-            break
-        default:
-            progressText = mode
-            break
+    if (status == null) {
+        return null
     }
 
+    const percent = status.overall.percent
+    const labels = {
+        running: 'Downloading',
+        paused: 'Paused',
+        stopped: 'Stopped',
+        done: 'Done',
+    }
+    const statusAnnouncement =
+        mode === modes.running ? '' : `Download ${labels[mode].toLowerCase()}`
+    const elapsed = moment
+        .utc(moment.duration(status.overall.elapsedTime).as('milliseconds'))
+        .format('HH:mm:ss')
     let remaining = moment
         .utc(moment.duration(status.overall.estimatedTimeRemaining).as('milliseconds'))
         .format('HH:mm:ss')
-    if (isNaN(status.overall.estimatedTimeRemaining)) remaining = 'Calculating'
-    else if (status.overall.estimatedTimeRemaining < 0) remaining = '00:00:00'
+    if (isNaN(status.overall.estimatedTimeRemaining)) {
+        remaining = 'Calculating'
+    } else if (status.overall.estimatedTimeRemaining < 0) {
+        remaining = '00:00:00'
+    }
 
-    const isOver = mode === modes.done || mode === modes.stopped
-    const pauseLabel = `${mode === modes.paused ? 'Resume' : 'Pause'} Download`
+    const current = abbreviateNumber(status.overall.current)
+    const total = abbreviateNumber(status.overall.total)
+    const files = `${current} of ${total} files`
+    const footerText =
+        mode === modes.running
+            ? `${files} · ${elapsed} elapsed · ${
+                  remaining == 'Invalid date' ? 'Calculating' : remaining
+              } left`
+            : mode === modes.paused
+              ? `${files} · paused`
+              : mode === modes.stopped
+                ? `Stopped after ${files}`
+                : `${total} of ${total} files`
+    const modeClass = {
+        running: c.pillRunning,
+        paused: c.pillPaused,
+        stopped: c.pillStopped,
+        done: c.pillDone,
+    }[mode]
+    const showActions = mode === modes.running || mode === modes.paused
 
     return (
-        <Paper className={c.status} elevation={0}>
-            {mode === modes.running && (
-                <DownloadingLinearProgress
-                    aria-label="Download progress"
-                    variant="buffer"
-                    value={status.overall.percent}
-                    valueBuffer={status.overall.buffer}
-                />
-            )}
-            {mode === modes.stopped && <div className={c.stoppedBar}></div>}
-            {mode === modes.done && <div className={c.doneBar}></div>}
-            {/* The percentage changes too often to announce, so only state changes are */}
-            <div className={c.srOnly} role="status">
-                {mode === modes.running ? '' : `Download ${progressText.toLowerCase()}`}
+        <Paper data-download-card className={c.status} elevation={0}>
+            <div className={c.header}>
+                <div className={c.title}>{title}</div>
+                <div className={`${c.pill} ${modeClass}`}>{labels[mode]}</div>
+                <div className={c.percent}>{`${Math.floor(percent)}%`}</div>
             </div>
-            <div className={c.statusInner}>
-                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus reveals the file count */}
-                <div className={c.statusLeft} tabIndex={0}>
-                    <div className={c.statusProgress} style={{ fontSize: progressFontSize }}>
-                        {progressText}
-                    </div>
-                    <div className={c.statusCount}>
-                        {`${abbreviateNumber(status.overall.current)} / ${abbreviateNumber(
-                            status.overall.total
-                        )}`}
-                    </div>
-                </div>
-                <div className={c.statusMiddle}>
-                    <div className={c.statusElapsed}>{`Elapsed: ${moment
-                        .utc(moment.duration(status.overall.elapsedTime).as('milliseconds'))
-                        .format('HH:mm:ss')}`}</div>
-                    <div className={c.statusRemaining}>{`Remaining: ${
-                        remaining == 'Invalid date' ? 'Calculating' : remaining
-                    }`}</div>
-                </div>
-                <div
-                    className={clsx(c.statusRight, {
-                        [c.statusDone]: isOver,
-                        [c.hide]: hideActions === true,
-                    })}
-                >
-                    <Tooltip title={pauseLabel} arrow>
-                        <span className={clsx({ [c.hide]: hidePause === true })}>
-                            <IconButton
-                                className={c.statusButtonBlue}
-                                aria-label={pauseLabel}
-                                disabled={isOver}
-                                onClick={() => {
-                                    if (mode === modes.running) {
-                                        pause()
-                                    } else if (mode === modes.paused) {
-                                        resume()
-                                    }
-                                }}
-                                size="large"
+            <LinearProgress
+                aria-label="Download progress"
+                variant="determinate"
+                value={percent}
+                sx={{
+                    'height': 6,
+                    'borderRadius': 3,
+                    'backgroundColor': '#e6e8ee',
+                    'margin': '10px 0 8px',
+                    '& .MuiLinearProgress-bar': {
+                        borderRadius: 3,
+                        background:
+                            mode === modes.running
+                                ? 'linear-gradient(90deg, #288BFF, #1C67E3)'
+                                : mode === modes.paused
+                                  ? '#B9B9BD'
+                                  : mode === modes.stopped
+                                    ? '#F64137'
+                                    : theme.palette.swatches.green.green500,
+                    },
+                }}
+            />
+            <div className={c.srOnly} role="status">
+                {statusAnnouncement}
+            </div>
+            <div className={c.footer}>
+                <div className={c.footerText}>{footerText}</div>
+                {showActions && !hideActions && (
+                    <div className={c.actions}>
+                        {!hidePause && (
+                            <Button
+                                className={`${c.actionButton} ${c.pauseButton}`}
+                                variant="outlined"
+                                startIcon={mode === modes.paused ? <PlayIcon /> : <PauseIcon />}
+                                onClick={mode === modes.paused ? resume : pause}
                             >
-                                {mode === modes.paused ? (
-                                    <PlayIcon fontSize="inherit" />
-                                ) : (
-                                    <PauseIcon fontSize="inherit" />
-                                )}
-                            </IconButton>
-                        </span>
-                    </Tooltip>
-
-                    <Tooltip title="Stop Download" arrow>
-                        <span>
-                            <IconButton
-                                className={c.statusButtonRed}
-                                aria-label="Stop Download"
-                                disabled={isOver}
-                                onClick={stop}
-                                size="large"
-                            >
-                                <StopIcon fontSize="inherit" />
-                            </IconButton>
-                        </span>
-                    </Tooltip>
-                </div>
+                                {mode === modes.paused ? 'Resume' : 'Pause'}
+                            </Button>
+                        )}
+                        <Button
+                            className={`${c.actionButton} ${c.stopButton}`}
+                            variant="outlined"
+                            startIcon={<StopIcon />}
+                            onClick={stop}
+                        >
+                            Stop
+                        </Button>
+                    </div>
+                )}
             </div>
         </Paper>
     )
 }
 
-DownloadingCard.propTypes = {}
+DownloadingCard.propTypes = {
+    title: PropTypes.string,
+    downloadId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    status: PropTypes.shape({
+        overall: PropTypes.shape({
+            percent: PropTypes.number.isRequired,
+            elapsedTime: PropTypes.number,
+            estimatedTimeRemaining: PropTypes.number,
+            current: PropTypes.number,
+            total: PropTypes.number,
+        }).isRequired,
+    }),
+    controller: PropTypes.object,
+    controllerType: PropTypes.string,
+    onStop: PropTypes.func,
+    hideActions: PropTypes.bool,
+    hidePause: PropTypes.bool,
+}
 
 export default DownloadingCard

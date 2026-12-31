@@ -132,6 +132,7 @@ function WGETTab(props) {
                             {error != null && <div className={c.error}>{error}</div>}
                         </div>
                         <DownloadingCard
+                            title="WGET script"
                             downloadId={'wget' + downloadId}
                             status={status}
                             hidePause={true}

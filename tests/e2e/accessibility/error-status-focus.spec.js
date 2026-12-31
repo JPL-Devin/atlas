@@ -332,7 +332,7 @@ test.describe('C-6: download progress card', () => {
         },
     }
 
-    test('progress is named, state changes are announced and controls disable', async ({
+    test('the download card labels progress, announces state changes and removes completed controls', async ({
         page,
     }) => {
         await openCart(page, 1)
@@ -343,26 +343,62 @@ test.describe('C-6: download progress card', () => {
 
         const progress = page.getByRole('progressbar', { name: 'Download progress' })
         await expect(progress).toBeVisible()
-        const pause = page.getByRole('button', { name: 'Pause Download' })
-        const stop = page.getByRole('button', { name: 'Stop Download' })
+        await expect(page.locator('[data-download-card]')).toContainText('ZIP download')
+        await expect(page.locator('[data-download-card]')).toContainText('Downloading')
+        await expect(page.locator('[data-download-card]')).toContainText(
+            '4 of 10 files · 00:00:30 elapsed · 00:01:00 left'
+        )
+        const pause = page.getByRole('button', { name: 'Pause' })
+        const stop = page.getByRole('button', { name: 'Stop' })
         await expect(pause).toBeEnabled()
         await expect(stop).toBeEnabled()
-
-        // The file count replaces the percentage on keyboard focus, as it does on hover.
-        const count = page.getByText('4 / 10')
-        await expect(count).toHaveCSS('opacity', '0')
-        await count.locator('xpath=..').focus()
-        await expect(count).toHaveCSS('opacity', '1')
+        expect(await contrastViolations(page, '[data-download-card]')).toEqual([])
 
         const announcement = page.getByRole('status').filter({ hasText: /^Download / })
         await setComponentState(progress, 'running', 0, 'paused')
+        await expect(progress).toBeVisible()
         await expect(announcement).toHaveText('Download paused')
-        await expect(page.getByRole('button', { name: 'Resume Download' })).toBeEnabled()
+        await expect(page.locator('[data-download-card]')).toContainText('Paused')
+        await expect(page.locator('[data-download-card]')).toContainText('4 of 10 files · paused')
+        await expect(page.getByRole('button', { name: 'Resume' })).toBeEnabled()
+        expect(await contrastViolations(page, '[data-download-card]')).toEqual([])
 
         await setComponentState(stop, 'paused', 0, 'stopped')
+        await expect(progress).toBeVisible()
         await expect(announcement).toHaveText('Download stopped')
-        await expect(page.getByRole('button', { name: 'Pause Download' })).toBeDisabled()
-        await expect(stop).toBeDisabled()
+        await expect(page.locator('[data-download-card]')).toContainText('Stopped')
+        await expect(page.locator('[data-download-card]')).toContainText(
+            'Stopped after 4 of 10 files'
+        )
+        await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0)
+        await expect(stop).toHaveCount(0)
+        expect(await contrastViolations(page, '[data-download-card]')).toEqual([])
+    })
+
+    test('a completed download shows the done state without controls', async ({ page }) => {
+        await openCart(page, 1)
+        await chooseProducts(page)
+        await page.getByRole('radio', { name: /^ZIP / }).check()
+        const alert = page.getByRole('main').getByRole('alert')
+        await setComponentState(alert, null, 0, {
+            overall: {
+                ...status.overall,
+                percent: 100,
+                current: 10,
+                total: 10,
+            },
+        })
+
+        const card = page.locator('[data-download-card]')
+        await expect(page.getByRole('progressbar', { name: 'Download progress' })).toBeVisible()
+        await expect(card).toContainText('Done')
+        await expect(card).toContainText('10 of 10 files')
+        await expect(page.getByRole('status').filter({ hasText: /^Download done$/ })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0)
+        expect(await contrastViolations(page, '[data-download-card]')).toEqual([])
     })
 })
 
