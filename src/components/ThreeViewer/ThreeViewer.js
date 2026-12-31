@@ -5,7 +5,14 @@ import PropTypes from 'prop-types'
 import clsx from 'clsx'
 
 import { makeStyles } from '@mui/styles'
-import Paper from '@mui/material/Paper'
+import IconButton from '@mui/material/IconButton'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
+import HomeIcon from '@mui/icons-material/Home'
+import RotateLeftIcon from '@mui/icons-material/RotateLeft'
+import RotateRightIcon from '@mui/icons-material/RotateRight'
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 
 import { getExtension, getPDSUrl, getRedirectedUrl } from '../../core/utils'
 import { IMAGE_EXTENSIONS } from '../../core/constants'
@@ -14,6 +21,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader'
+
+import ViewerLoading from '../ViewerLoading/ViewerLoading'
 
 import './Three.css'
 
@@ -30,46 +39,84 @@ const useStyles = makeStyles((theme) => ({
         width: '100% !important',
         height: '100% !important',
     },
-    loading: {
-        textAlign: 'center',
-        color: 'white',
-        fontSize: '14px',
-        fontWeight: 'bold',
-        letterSpacing: '1px',
-        opacity: 1,
-        transition: 'opacity 0.6s ease-out',
+    uiOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+        padding: theme.spacing(1),
+        boxSizing: 'border-box',
     },
-    paper: {
-        'position': 'absolute',
-        'top': '50%',
-        'left': '50%',
-        'width': '170px',
-        'height': '48px',
-        'transform': 'translateX(-50%) translateY(-50%)',
-        'background': theme.palette.accent.main,
-        'fontSize': '16px',
-        'color': theme.palette.text.secondary,
-        'paddingBottom': theme.spacing(0.5),
-        'pointerEvents': 'none',
-        'transition': 'opacity 1s ease-out',
-        '& > div': {
-            padding: `${theme.spacing(4)} ${theme.spacing(6)}`,
+    topLeft: {
+        paddingTop: theme.spacing(1),
+    },
+    bottomRight: {
+        paddingBottom: theme.spacing(2),
+    },
+    // Same look as the image viewer's controls.
+    button: {
+        'display': 'flex !important',
+        'alignItems': 'center',
+        'justifyContent': 'center',
+        'boxSizing': 'border-box',
+        'width': '34px',
+        'height': '34px',
+        'fontSize': '19px',
+        'pointerEvents': 'all',
+        'background': theme.palette.swatches.grey.grey100,
+        'color': theme.palette.swatches.grey.grey700,
+        'border': `1px solid ${theme.palette.swatches.grey.grey200}`,
+        'padding': 0,
+        'margin': theme.spacing(0, 1),
+        'borderRadius': 0,
+        '&:hover': {
+            background: theme.palette.swatches.grey.grey150,
+            color: theme.palette.swatches.grey.grey800,
         },
+    },
+    gap: {
+        marginBottom: theme.spacing(2),
+    },
+    joiner: {
+        borderBottom: 'none',
+    },
+    srOnly: {
+        position: 'absolute',
+        width: '1px',
+        height: '1px',
+        overflow: 'hidden',
+        clip: 'rect(0 0 0 0)',
+        whiteSpace: 'nowrap',
     },
 }))
 
-const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
+const ROTATE_STEP = Math.PI / 12
+const ZOOM_STEP = 1.6
+
+const ThreeViewer = ({ url, release_id, supplemental, settings, name, onLoadFailed }) => {
     const c = useStyles()
 
     supplemental = supplemental || []
 
     const canvas = useRef()
-    const loading = useRef()
-    const paperRef = useRef()
+    const view = useRef(null)
+    const [status, setStatus] = useState('loading')
 
     useEffect(() => {
         let mounted = true
         let resize
+
+        const fail = () => {
+            if (!mounted) {
+                return
+            }
+            setStatus('error')
+            if (typeof onLoadFailed === 'function') {
+                onLoadFailed()
+            }
+        }
 
         const makeSceneWithModel = async () => {
             let errored = false
@@ -89,6 +136,7 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
             const controls = new OrbitControls(camera, canvas.current)
             controls.target.set(0, 0, 0)
             controls.update()
+            view.current = { camera, controls, near, far }
 
             const scene = new THREE.Scene()
 
@@ -109,10 +157,9 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
                 if (IMAGE_EXTENSIONS.includes(getExtension(s), true)) textureUrl = s
             })
             textureUrl = await getRedirectedUrl(getPDSUrl(textureUrl, release_id)).catch((err) => {
-                loading.current.innerHTML = `ERROR`
                 errored = true
             })
-            if (errored) return
+            if (errored) return fail()
 
             const textureLoader = new THREE.TextureLoader(manager)
             const texture = textureLoader.load(textureUrl)
@@ -120,30 +167,16 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
             texture.minFilter = THREE.LinearMipMapLinearFilter
 
             //Model
-            const onProgress = function (xhr) {
-                if (xhr.lengthComputable) {
-                    const percentComplete = (xhr.loaded / xhr.total) * 100
-                    loading.current.style.opacity = 1
-                    loading.current.innerHTML = `LOADING ${Math.round(percentComplete, 2)}%`
-                    if (percentComplete >= 99) {
-                        loading.current.style.opacity = 0
-                        paperRef.current.style.opacity = 0
-                    }
-                } else {
-                    loading.current.style.opacity = 0
-                    paperRef.current.style.opacity = 0
-                }
-            }
             const onError = function (xhr) {
                 console.log('error', xhr)
+                fail()
             }
             const loader = new OBJLoader(manager)
 
             url = await getRedirectedUrl(url).catch((err) => {
-                loading.current.innerHTML = `ERROR`
                 errored = true
             })
-            if (errored) return
+            if (errored) return fail()
 
             loader.load(
                 url,
@@ -169,10 +202,14 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
                     camera.lookAt(center)
 
                     controls.update()
+                    controls.saveState()
 
                     scene.add(model)
+                    if (mounted) {
+                        setStatus('ready')
+                    }
                 },
-                onProgress,
+                undefined,
                 onError
             )
 
@@ -194,7 +231,10 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
             requestAnimationFrame(render)
         }
 
-        makeSceneWithModel().catch(console.error)
+        makeSceneWithModel().catch((err) => {
+            console.error(err)
+            fail()
+        })
 
         return () => {
             mounted = false
@@ -202,16 +242,132 @@ const ThreeViewer = ({ url, release_id, supplemental, settings }) => {
         }
     }, [])
 
+    // OrbitControls is pointer-only, so the buttons move the camera on the same orbit.
+    const orbit = (dTheta, dPhi, scale) => {
+        if (!view.current) {
+            return
+        }
+        const { camera, controls, near, far } = view.current
+        const offset = camera.position.clone().sub(controls.target)
+        const spherical = new THREE.Spherical().setFromVector3(offset)
+        spherical.theta += dTheta
+        spherical.phi += dPhi
+        spherical.radius = Math.min(Math.max(spherical.radius * scale, near * 2), far / 2)
+        spherical.makeSafe()
+        camera.position.copy(controls.target).add(offset.setFromSpherical(spherical))
+        camera.lookAt(controls.target)
+        controls.update()
+    }
+
+    const label = name ? `3D model of ${name}` : '3D model'
+    const disabled = status !== 'ready'
+
     return (
         <div className={c.ThreeViewer}>
-            <canvas id="three" className={c.ThreeContainer} ref={canvas}></canvas>
-            <Paper className={c.paper} elevation={2} ref={paperRef}>
-                <div className={c.loading} ref={loading}></div>
-            </Paper>
+            <canvas
+                id="three"
+                className={c.ThreeContainer}
+                ref={canvas}
+                role="img"
+                aria-label={label}
+            ></canvas>
+            <div className={c.uiOverlay}>
+                <div className={c.topLeft}>
+                    <IconButton
+                        className={clsx(c.button, c.gap)}
+                        title="Home"
+                        aria-label="model view home"
+                        disabled={disabled}
+                        onClick={() => view.current && view.current.controls.reset()}
+                        size="large"
+                    >
+                        <HomeIcon fontSize="inherit" />
+                    </IconButton>
+                    <IconButton
+                        className={clsx(c.button, c.joiner)}
+                        title="Rotate Left"
+                        aria-label="model view rotate left"
+                        disabled={disabled}
+                        onClick={() => orbit(-ROTATE_STEP, 0, 1)}
+                        size="large"
+                    >
+                        <RotateLeftIcon fontSize="inherit" />
+                    </IconButton>
+                    <IconButton
+                        className={clsx(c.button, c.gap)}
+                        title="Rotate Right"
+                        aria-label="model view rotate right"
+                        disabled={disabled}
+                        onClick={() => orbit(ROTATE_STEP, 0, 1)}
+                        size="large"
+                    >
+                        <RotateRightIcon fontSize="inherit" />
+                    </IconButton>
+                    <IconButton
+                        className={clsx(c.button, c.joiner)}
+                        title="Tilt Up"
+                        aria-label="model view tilt up"
+                        disabled={disabled}
+                        onClick={() => orbit(0, -ROTATE_STEP, 1)}
+                        size="large"
+                    >
+                        <KeyboardArrowUpIcon fontSize="inherit" />
+                    </IconButton>
+                    <IconButton
+                        className={clsx(c.button, c.gap)}
+                        title="Tilt Down"
+                        aria-label="model view tilt down"
+                        disabled={disabled}
+                        onClick={() => orbit(0, ROTATE_STEP, 1)}
+                        size="large"
+                    >
+                        <KeyboardArrowDownIcon fontSize="inherit" />
+                    </IconButton>
+                </div>
+                <div className={c.bottomRight}>
+                    <IconButton
+                        className={clsx(c.button, c.joiner)}
+                        title="Zoom In"
+                        aria-label="model view zoom in"
+                        disabled={disabled}
+                        onClick={() => orbit(0, 0, 1 / ZOOM_STEP)}
+                        size="large"
+                    >
+                        <AddIcon fontSize="inherit" />
+                    </IconButton>
+                    <IconButton
+                        className={c.button}
+                        title="Zoom Out"
+                        aria-label="model view zoom out"
+                        disabled={disabled}
+                        onClick={() => orbit(0, 0, ZOOM_STEP)}
+                        size="large"
+                    >
+                        <RemoveIcon fontSize="inherit" />
+                    </IconButton>
+                </div>
+            </div>
+            <ViewerLoading hidden={status !== 'loading'} />
+            <div className={c.srOnly} role="status">
+                {status === 'loading'
+                    ? 'Loading 3D model'
+                    : status === 'ready'
+                      ? '3D model loaded'
+                      : '3D model could not be loaded'}
+            </div>
         </div>
     )
 }
 
 ThreeViewer.propTypes = {}
+
+ThreeViewer.propTypes = {
+    url: PropTypes.string,
+    release_id: PropTypes.string,
+    supplemental: PropTypes.array,
+    settings: PropTypes.object,
+    name: PropTypes.string,
+    onLoadFailed: PropTypes.func,
+}
 
 export default ThreeViewer

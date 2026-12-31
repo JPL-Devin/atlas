@@ -636,7 +636,10 @@ const RecordViewer = (props) => {
         </div>
     )
 
-    const notice = textTooLarge ? TOO_LARGE_NOTICE : textNotice || emptyState
+    const modelFailed = viewerFailed && isImage && type === 'obj'
+    const notice = textTooLarge
+        ? TOO_LARGE_NOTICE
+        : textNotice || (modelFailed ? FETCH_FAILED_NOTICE : emptyState)
 
     // Stacked, an empty state would only push the panel down.
     if (isNarrow && !hasViewable && !canToggle && !isLoading) {
@@ -692,6 +695,8 @@ const RecordViewer = (props) => {
                                 url={imgURL}
                                 release_id={release_id}
                                 supplemental={supplemental}
+                                name={basename(sourceURI)}
+                                onLoadFailed={() => setViewerFailed(true)}
                             />
                         ) : (
                             <OpenSeadragonViewer
@@ -707,7 +712,7 @@ const RecordViewer = (props) => {
                     </div>
                 </>
             ) : (
-                <div className={c.emptyState}>
+                <div className={c.emptyState} role={modelFailed ? 'alert' : undefined}>
                     <div className={c.emptyStateTitle}>{notice.title}</div>
                     <div className={c.emptyStateBody}>{notice.body}</div>
                 </div>

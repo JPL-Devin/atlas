@@ -465,6 +465,38 @@ const OpenSeadragonViewer = ({
 
     const getActiveViewer = () => viewersRef.current[activeSlotRef.current]
 
+    // Only the visible buffer's canvas is a tab stop.
+    useEffect(() => {
+        viewersRef.current.forEach((v, slot) => {
+            if (v && v.canvas) {
+                v.canvas.tabIndex = slot === activeSlot ? 0 : -1
+            }
+        })
+    }, [activeSlot, viewersReady])
+
+    // Fullscreen the wrapper, not OSD's own element, so the controls come along.
+    const wrapperRef = useRef(null)
+    const [isFullscreen, setIsFullscreen] = useState(false)
+    useEffect(() => {
+        const onChange = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current)
+        document.addEventListener('fullscreenchange', onChange)
+        return () => document.removeEventListener('fullscreenchange', onChange)
+    }, [])
+    const toggleFullscreen = () => {
+        const wrapper = wrapperRef.current
+        if (document.fullscreenElement === wrapper) {
+            document.exitFullscreen()
+        } else if (wrapper && typeof wrapper.requestFullscreen === 'function') {
+            wrapper.requestFullscreen().catch(() => {})
+        } else {
+            // No element fullscreen (iPhone Safari): OSD's full-page mode.
+            const v = getActiveViewer()
+            if (v) {
+                v.setFullScreen(!v.isFullPage())
+            }
+        }
+    }
+
     const slotClass = (slot) =>
         clsx(c.slot, {
             [c.slotActive]: activeSlot === slot,
@@ -472,7 +504,7 @@ const OpenSeadragonViewer = ({
         })
 
     return (
-        <div className={c.OpenSeadragonViewer}>
+        <div className={c.OpenSeadragonViewer} ref={wrapperRef}>
             <div id="openSeadragon" className={c.OpenSeadragonContainer}>
                 <div className={slotClass(0)} data-osd-slot="0">
                     <div ref={slotRefs[0]} className={c.slotInner} />
@@ -504,12 +536,8 @@ const OpenSeadragonViewer = ({
                         className={clsx(c.button, c.gap)}
                         title="Fullscreen"
                         aria-label="image view fullscreen"
-                        onClick={() => {
-                            const v = getActiveViewer()
-                            if (v) {
-                                v.setFullScreen(!v.isFullPage())
-                            }
-                        }}
+                        aria-pressed={isFullscreen}
+                        onClick={toggleFullscreen}
                         size="large"
                     >
                         <FullscreenIcon fontSize="inherit" />
