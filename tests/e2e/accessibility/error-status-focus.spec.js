@@ -108,11 +108,27 @@ test.describe('SH-1: unknown URLs', () => {
     test('a direct unknown URL shows a 404 page with a way back', async ({ page }) => {
         const response = await page.goto('/no-such-page', { waitUntil: 'domcontentloaded' })
         expect(response.status()).toBe(404)
-        await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+        await expect(
+            page.getByRole('heading', { level: 1, name: '404 Lost to the Ghoul' })
+        ).toBeVisible()
         await expect(page).toHaveTitle(/Page not found/)
-        await expect(page.getByRole('link', { name: 'Search Images' })).toBeVisible()
-        await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
-        await expect(page.getByRole('heading', { name: 'Page not found' })).toHaveCount(0)
+        await expect(page.getByRole('img', { name: /Great Galactic Ghoul/ })).toBeVisible()
+        await expect(page.getByRole('main').getByRole('link', { name: 'Archive Explorer' })).toBeVisible()
+        expect(await contrastViolations(page, '#atlas-main')).toEqual([])
+        await page.getByRole('main').getByRole('link', { name: 'Search images' }).click()
+        await expect(page).toHaveURL(/\/search/)
+        await expect(page.getByRole('heading', { name: /Lost to the Ghoul/ })).toHaveCount(0)
+    })
+
+    test('the 404 page fits a phone without sideways scrolling', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 667 })
+        await page.goto('/no-such-page', { waitUntil: 'domcontentloaded' })
+        await expect(page.getByRole('main').getByRole('link', { name: 'Search images' })).toBeVisible()
+        await expect(page.getByRole('img', { name: /Great Galactic Ghoul/ })).toBeVisible()
+        const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+        )
+        expect(overflow).toBeLessThanOrEqual(0)
     })
 
     test('a missing file still returns a plain 404', async ({ request }) => {
