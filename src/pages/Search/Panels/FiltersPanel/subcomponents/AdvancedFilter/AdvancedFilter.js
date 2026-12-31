@@ -398,6 +398,8 @@ const AdvancedFilter = (props) => {
                     lineWrapping: true,
                     autoRefresh: true,
                     matchBrackets: true,
+                    // Let Tab move focus out of the editor; it still picks an open suggestion
+                    extraKeys: { 'Tab': false, 'Shift-Tab': false },
                     value: baseEditorText,
                 }}
             />

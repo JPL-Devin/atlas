@@ -164,7 +164,10 @@ const PanelHeader = (props) => {
     // Hidden Feature: Ctrl-Z to quickly go back to search.
     useEffect(() => {
         const toSearch = (e) => {
-            if (e.ctrlKey && e.key === 'z') navigate(HASH_PATHS.search)
+            // In a text field Ctrl-Z undoes typing.
+            const isEditing =
+                e.target.isContentEditable || e.target.closest?.('input, textarea, select')
+            if (e.ctrlKey && e.key === 'z' && !isEditing) navigate(HASH_PATHS.search)
         }
         document.addEventListener('keydown', toSearch)
         return () => {
@@ -244,6 +247,8 @@ const PanelHeader = (props) => {
                     className={c.download}
                     forceName="Download"
                     ariaLabel="download record products"
+                    groupAriaLabel="Download products"
+                    optionsAriaLabel="Choose products to download"
                     type="checklist"
                     items={getDownloadProducts(recordData)}
                     onClick={(checked) => {

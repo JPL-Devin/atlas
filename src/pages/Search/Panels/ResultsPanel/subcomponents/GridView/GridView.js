@@ -39,7 +39,9 @@ import ContextMenu, {
     recordCartItem,
     useCartIndex,
     recordClickHandlers,
+    recordLinkProps,
 } from '../../../../../../components/ContextMenu/ContextMenu'
+import { inResultOrder } from '../inResultOrder'
 
 const gridItemGap = 10
 
@@ -117,6 +119,14 @@ const useStyles = makeStyles((theme) => ({
         'word-break': 'unset',
         'font-size': '14px',
         'text-align': 'center',
+    },
+    // Covers the card to carry its focus ring; the mouse goes through to the card
+    recordLink: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 1,
+        borderRadius: 'inherit',
+        pointerEvents: 'none',
     },
     selectionIndicator: {
         position: 'absolute',
@@ -276,17 +286,19 @@ const GridView = (props) => {
                 id="GridViewContent"
                 ref={gridContainerRef}
             >
-                {useMasonry({
-                    id: 'GridViewMasonry',
-                    positioner,
-                    resizeObserver,
-                    items: results.length > 0 ? results : [],
-                    height,
-                    scrollTop,
-                    isScrolling,
-                    overscanBy: 2,
-                    render: GridCard,
-                })}
+                {inResultOrder(
+                    useMasonry({
+                        id: 'GridViewMasonry',
+                        positioner,
+                        resizeObserver,
+                        items: results.length > 0 ? results : [],
+                        height,
+                        scrollTop,
+                        isScrolling,
+                        overscanBy: 2,
+                        render: GridCard,
+                    })
+                )}
             </div>
         </div>
     )
@@ -365,6 +377,11 @@ const GridCard = ({ index, data, width }) => {
                 alt={fileName}
                 errorIcon={<ProductIcons filename={fileName} />}
                 loading="lazy"
+            />
+            <a
+                className={c.recordLink}
+                aria-label={fileName || 'Open record'}
+                {...recordLinkProps(recordUri)}
             />
             <ProductToolbar result={data} />
             {MODEL_EXTENSIONS.includes(getExtension(fileName, true)) && (
