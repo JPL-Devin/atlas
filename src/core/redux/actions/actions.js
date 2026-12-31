@@ -37,6 +37,7 @@ import {
 import { getSortField, buildSearchSortSpec } from '../../sortFields'
 import { REGEX_PAGE_SIZE } from '../../regexSearch'
 import { getSearchErrorMessage, getSearchResponseError } from '../../searchError'
+import { mergeHybridBuckets, normalizeHybridHits } from '../../../pages/FileExplorer/hybrid'
 
 import { formatMappings, getInitialActiveFilters } from '../../../facets/FacetBuilder'
 import { getFilterPreset, PRESET_PARAM } from '../../../config/filterPresets'
@@ -2154,9 +2155,9 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
 
         // Updated dropdown value
         if (
-            oldColumn.type === 'filter' &&
-            options.value != null &&
-            oldColumn.value != options.value
+                    oldColumn.type === 'filter' &&
+                    options.value != null &&
+                    oldColumn.value != options.value
         ) {
             dispatch(queryFilexColumn(columnId))
         }
@@ -2170,10 +2171,12 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
 
         // Updated active
         if (
-            (options.active &&
+                    (options.active &&
                 ((options.active && typeof oldColumn.active === 'string') ||
                     oldColumn.active == null ||
-                    oldColumn.active.key != options.active.key)) ||
+                    oldColumn.active.key != options.active.key ||
+                    oldColumn.active.uniqueKey != options.active.uniqueKey ||
+                    oldColumn.active.type != options.active.type)) ||
             forcePropagate
         ) {
             // Clear all following columns
@@ -2224,9 +2227,18 @@ export const updateFilexColumn = (columnId, options, stopPropagate, forcePropaga
                                 ? {
                                       active: {
                                           key: volume,
-                                          type: pdsStandard === '3' ? 'volume' : 'bundle',
+                                          type:
+                                              pdsStandard === 'hybrid'
+                                                  ? 'hybrid'
+                                                  : pdsStandard === '3'
+                                                  ? 'volume'
+                                                  : 'bundle',
                                           uniqueKey: `${
-                                              pdsStandard === '3' ? 'volume' : 'bundle'
+                                              pdsStandard === 'hybrid'
+                                                  ? 'hybrid'
+                                                  : pdsStandard === '3'
+                                                  ? 'volume'
+                                                  : 'bundle'
                                           }-${volume}`,
                                       },
                                   }
@@ -2305,6 +2317,10 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
         if (columnId == null) columnId = columns.length - 1
 
         const column = columns[columnId]
+        const hasHybridAncestor = columns
+            .slice(0, columnId)
+            .some((col) => col.type === 'volume' && col.active?.type === 'hybrid')
+        const isHybridDirectory = column.type === 'directory' && hasHybridAncestor
 
         const pageSize = column.pageSize || FILEX_PAGE_SIZE
 
@@ -2350,12 +2366,15 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
 
                         // Add pds_standard filter to distinguish between bundles (pds4) and volumes (pds3)
                         // Default to 'pds3' for backward compatibility if no type is specified
-                        const pdsStandard = col.active.type === 'volume' ? 'pds3' : 'pds4'
-                        query.bool.must.push({
-                            match: {
-                                [ES_PATHS.archive.pds_standard.join('.')]: pdsStandard,
-                            },
-                        })
+                        if (col.active.type !== 'hybrid') {
+                            const pdsStandard =
+                                col.active.type === 'volume' ? 'pds3' : 'pds4'
+                            query.bool.must.push({
+                                match: {
+                                    [ES_PATHS.archive.pds_standard.join('.')]: pdsStandard,
+                                },
+                            })
+                        }
 
                         /*
                             query.bool.must.push({
@@ -2467,11 +2486,31 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
                     [ES_PATHS.release_id.join('.')]: 'desc',
                 },
             ],
-            collapse: {
-                field: 'uri',
-            },
+            collapse: isHybridDirectory
+                ? {
+                      field: 'archive.name',
+                      inner_hits: {
+                          name: 'copies',
+                          size: 2,
+                          _source: ['uri', 'archive', 'pds4_label.lidvid'],
+                          collapse: { field: 'archive.pds_standard' },
+                      },
+                  }
+                : {
+                      field: 'uri',
+                  },
             track_total_hits: true,
-            aggs,
+            aggs: isHybridDirectory
+                ? {
+                      ...aggs,
+                      names: {
+                          cardinality: {
+                              field: 'archive.name',
+                              precision_threshold: 40000,
+                          },
+                      },
+                  }
+                : aggs,
         }
 
         const filter_path = `filter_path=${[
@@ -2479,6 +2518,7 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
             'hits.hits._source.uri',
             'hits.hits._source.pds4_label.pds:Identification_Area/pds:version_id',
             'hits.hits._source.pds4_label.lidvid',
+            ...(isHybridDirectory ? ['hits.hits.inner_hits.copies.hits.hits._source'] : []),
             'hits.total,aggregations',
         ].join(',')}`
 
@@ -2486,9 +2526,12 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
             .post(`${domain}${endpoints.archive}?${filter_path}`, dsl, getHeader())
             .then((response) => {
                 let results = []
-                if (column.type === 'directory')
+                if (column.type === 'directory') {
                     results = getIn(response, ['data', 'hits', 'hits'], [])
-                else {
+                    if (isHybridDirectory) {
+                        results = normalizeHybridHits(results)
+                    }
+                } else {
                     results = getIn(response, ['data', 'aggregations', columnId], [])
                     const secondAgg = getIn(
                         response,
@@ -2497,27 +2540,18 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
                     )
                     results.sampleEntry = getIn(response, ['data', 'hits', 'hits', '0'], {})
 
-                    // Add type property to volume buckets
-                    if (results.buckets) {
-                        results.buckets = results.buckets.map((bucket) => ({
-                            ...bucket,
-                            type: 'volume',
-                        }))
-                    }
-
-                    if (secondAgg != false && secondAgg.buckets) {
-                        // Add type property to bundle buckets
-                        const bundleBuckets = secondAgg.buckets.map((bucket) => ({
-                            ...bucket,
-                            type: 'bundle',
-                        }))
-                        results.buckets = results.buckets.concat(bundleBuckets)
-                    }
-                    results.buckets = results.buckets.sort((a, b) =>
-                        String(a.key).localeCompare(String(b.key), undefined, {
-                            sensitivity: 'base',
-                        })
-                    )
+                    const volumeBuckets = (results.buckets || []).map((bucket) => ({
+                        ...bucket,
+                        type: 'volume',
+                    }))
+                    const bundleBuckets =
+                        secondAgg != false && secondAgg.buckets
+                            ? secondAgg.buckets.map((bucket) => ({
+                                  ...bucket,
+                                  type: 'bundle',
+                              }))
+                            : []
+                    results.buckets = mergeHybridBuckets(volumeBuckets, bundleBuckets)
                 }
                 if (column.type === 'filter') {
                     let lastDoc = getIn(response, ['data', 'hits', 'hits', 0, '_source'], null)
@@ -2566,7 +2600,9 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
                         payload: {
                             columnId: columnId,
                             results: results || [],
-                            total: getIn(response, ['data', 'hits', 'total', 'value'], 0),
+                            total: isHybridDirectory
+                                ? getIn(response, ['data', 'aggregations', 'names', 'value'], 0)
+                                : getIn(response, ['data', 'hits', 'total', 'value'], 0),
                         },
                     })
                 } else {
@@ -2604,15 +2640,18 @@ export const queryFilexColumn = (columnId, isLast, cb) => {
  * @param {string} uri
  * @returns {string|null}
  */
-export const getArchiveExplorerPath = (uri) => {
+export const getArchiveExplorerPath = (uri, pdsOverride) => {
     const { pds_format, mission, spacecraft, relativeUrl, bundle } = splitUri(uri)
-    if (!mission) return null
-    const pds = pds_format === 'pds3' ? '3' : '4'
+    if (!mission) {
+        return null
+    }
+    const pds = pdsOverride || (pds_format === 'pds3' ? '3' : '4')
     const path = (relativeUrl || '').replace(/\/+$/, '')
-    if (spacecraft === '*' || path.split('/').length <= 2)
+    if (spacecraft === '*' || path.split('/').length <= 2) {
         return `${HASH_PATHS.fileExplorer}?mission=${mission}${
             bundle ? `&bundle=${bundle}` : ''
         }&pds=${pds}`
+    }
     const isFile = path.split('/').pop().indexOf('.') > -1
     return `${HASH_PATHS.fileExplorer}?uri=${splitUri(uri, 'spacecraft')}${path}${
         isFile ? '-' : ''
@@ -2632,10 +2671,12 @@ export const resetArchiveExplorer = () => (dispatch) => {
     dispatch({ type: ACTIONS.SET_LAST_FILEX_FILTER_DOC, payload: null })
 }
 
-export const openInArchiveExplorer = (uri, navigate) => {
+export const openInArchiveExplorer = (uri, navigate, pdsOverride) => {
     return (dispatch) => {
-        const path = getArchiveExplorerPath(uri)
-        if (path == null) return
+        const path = getArchiveExplorerPath(uri, pdsOverride)
+        if (path == null) {
+            return
+        }
         dispatch(resetArchiveExplorer())
         navigate(path)
     }
