@@ -127,7 +127,7 @@ const tabTo = async (page, locator, { limit = 60, key = 'Tab' } = {}) => {
     for (let i = 0; i < limit; i++) {
         await page.keyboard.press(key)
         const reached = await locator
-            .evaluate((element) => element === document.activeElement)
+            .evaluate((element) => element === document.activeElement, null, { timeout: 500 })
             .catch(() => false)
         if (reached) {
             return
@@ -201,10 +201,18 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         ])
         test.skip(outcome === 'crashed', 'The List view crashes until PR #93 is merged')
 
-        const name = await cards.first().getByRole('link').innerText()
-        const link = page.getByRole('link', { name, exact: true })
+        // The List view scrolls to its remembered position after it opens
+        const scroller = page.locator('#ListViewContent')
+        let scrollTop
+        await expect(async () => {
+            const previous = scrollTop
+            scrollTop = await scroller.evaluate((element) => element.scrollTop)
+            expect(scrollTop).toBe(previous)
+        }).toPass({ intervals: [500] })
+
         await tab.focus()
-        await tabTo(page, link)
+        await tabTo(page, scroller.locator('[result-id] a:focus'))
+        const name = await scroller.locator('a:focus').innerText()
         await capture(page, 'result-focused-list')
         await page.keyboard.press('Enter')
         await expect(page).toHaveURL(new RegExp(`/record\\?uri=.*${name}`))
