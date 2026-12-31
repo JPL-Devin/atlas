@@ -34,8 +34,8 @@ test.describe('Archive Explorer column width calculation', () => {
             measureText: fixedMeasurer,
         })
 
-        // 63 chars * 10px = 630px text + 174px file row chrome = 804px
-        expect(width).toBe(630 + 174)
+        // 63 chars * 10px = 630px text + 174px file row chrome + 22px checkbox = 826px
+        expect(width).toBe(630 + 174 + 22)
     })
 
     test('allocates more chrome for file rows (2 action buttons) than folder rows (1 action button)', () => {
@@ -68,7 +68,7 @@ test.describe('Archive Explorer column width calculation', () => {
         })
 
         const joinedName = 'sol_00001_very_long_segment/nested_directory_name_segment'
-        expect(width).toBe(joinedName.length * 10 + 126)
+        expect(width).toBe(joinedName.length * 10 + 126 + 22)
     })
 
     test('accounts for directory header length when header is wider than rows', () => {
@@ -105,7 +105,7 @@ test.describe('Archive Explorer column width calculation', () => {
             measureText: fixedMeasurer,
         })
 
-        expect(width).toBe(bundleKey.length * 10 + 132)
+        expect(width).toBe(bundleKey.length * 10 + 132 + 22)
     })
 
     test('widens column when additional longer items are appended (infinite scroll)', () => {
@@ -140,9 +140,9 @@ test.describe('Archive Explorer column width calculation', () => {
         const items = Array.from({ length: 600 }, (_, i) => ({
             _source: { archive: { name: `file_${i}.img`, fs_type: 'file' } },
         }))
-        // 60 narrow characters (folder: 1 action button = 126px chrome)
+        // 60 narrow characters (folder: 1 action button = 126px chrome + 22px checkbox)
         const longNarrowFolder = 'i'.repeat(60)
-        // 25 wide uppercase characters (file: 2 action buttons = 174px chrome)
+        // 25 wide uppercase characters (file: 2 action buttons = 174px chrome + 22px checkbox)
         const shorterWideFile = 'W'.repeat(25)
         items.push({ _source: { archive: { name: longNarrowFolder, fs_type: 'directory' } } })
         items.push({ _source: { archive: { name: shorterWideFile, fs_type: 'file' } } })
@@ -156,7 +156,7 @@ test.describe('Archive Explorer column width calculation', () => {
             measureText: proportionalMeasurer,
         })
 
-        // shorterWideFile: 25 * 14 + 174 = 524px > longNarrowFolder: 60 * 4 + 126 = 366px
-        expect(width).toBe(25 * 14 + 174)
+        // shorterWideFile: 25 * 14 + 174 + 22 = 546px > longNarrowFolder: 60 * 4 + 126 + 22 = 388px
+        expect(width).toBe(25 * 14 + 174 + 22)
     })
 })

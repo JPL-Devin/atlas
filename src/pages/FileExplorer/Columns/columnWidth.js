@@ -13,6 +13,7 @@ export const VOLUME_HEADER_FONT = "700 15px 'PublicSans', sans-serif"
 // Horizontal chrome per row/header (margins, padding, icons, 48px large IconButtons, 14px scrollbar, buffer)
 const FILTER_ROW_CHROME = 92
 const VOLUME_ROW_CHROME = 132
+const SELECTABLE_ROW_CHECKBOX_CHROME = 22
 const DIRECTORY_FILE_ROW_CHROME = 174
 const DIRECTORY_FOLDER_ROW_CHROME = 126
 const DIRECTORY_HEADER_CHROME = 132
@@ -118,7 +119,7 @@ export function computeColumnWidth({
         )
         const candidates = content.map((item) => ({
             text: getFilename(getIn(item, 'key', '')),
-            chrome: VOLUME_ROW_CHROME,
+            chrome: VOLUME_ROW_CHROME + SELECTABLE_ROW_CHECKBOX_CHROME,
         }))
         bestWidth = Math.max(bestWidth, measureWidestCandidate(candidates, measureText, BODY_FONT))
         return Math.ceil(bestWidth)
@@ -144,7 +145,9 @@ export function computeColumnWidth({
         const isFile = getIn(item, '_source.archive.fs_type') === 'file'
         return {
             text: String(name ?? ''),
-            chrome: isFile ? DIRECTORY_FILE_ROW_CHROME : DIRECTORY_FOLDER_ROW_CHROME,
+            chrome:
+                (isFile ? DIRECTORY_FILE_ROW_CHROME : DIRECTORY_FOLDER_ROW_CHROME) +
+                SELECTABLE_ROW_CHECKBOX_CHROME,
         }
     })
     bestWidth = Math.max(bestWidth, measureWidestCandidate(candidates, measureText, BODY_FONT))

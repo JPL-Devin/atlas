@@ -46,6 +46,7 @@ import ContextMenu, {
     openUrlInNewTab,
 } from '../../../components/ContextMenu/ContextMenu'
 import { getAppConfig } from '../../../core/appConfig'
+import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -67,11 +68,20 @@ import GetAppIcon from '@mui/icons-material/GetApp'
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
+import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 
 import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
 import Highlighter from 'react-highlight-words'
 
+import {
+    EMPTY_SELECTION,
+    setSelectionAnchor,
+    toggleSelectionItem,
+    selectSelectionRange,
+    toggleSelectAllVisible,
+    getColumnSelectionStats,
+} from '../selection'
 import {
     INITIAL_COLUMN_WIDTH,
     MIN_COLUMN_WIDTH,
@@ -92,26 +102,45 @@ const useStyles = makeStyles((theme) => ({
         borderRight: 'none',
     },
     introMessage: {
-        'position': 'relative',
-        'width': '280px',
-        'lineHeight': '20px',
-        'fontSize': '16px',
-        'color': theme.palette.text.main,
-        'background': theme.palette.swatches.yellow.yellow700,
-        'margin': theme.spacing(4),
-        'padding': theme.spacing(4),
-        'boxShadow': '0px 2px 4px 0px rgba(0, 0, 0, 0.2)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        maxWidth: '320px',
+        boxSizing: 'border-box',
+        margin: theme.spacing(4),
+        padding: '16px 20px',
+        background: theme.palette.swatches.grey.grey0 || '#fff',
+        border: `1px solid ${theme.palette.swatches.grey.grey200}`,
+        borderRadius: '6px',
+        boxShadow: '0px 1px 3px rgba(0,0,0,0.08)',
+        position: 'relative',
         '& > span': {
             position: 'absolute',
             top: '50%',
-            left: '-8px',
+            left: '-9px',
             transform: 'translateY(-50%)',
             width: 0,
             height: 0,
-            borderTop: '8px solid transparent',
-            borderBottom: '8px solid transparent',
-            borderRight: `8px solid ${theme.palette.swatches.yellow.yellow800}`,
+            borderTop: '6px solid transparent',
+            borderBottom: '6px solid transparent',
+            borderRight: `6px solid ${theme.palette.swatches.grey.grey300}`,
         },
+    },
+    introIcon: {
+        fontSize: '28px',
+        color: theme.palette.accent.main,
+        flexShrink: 0,
+    },
+    introTitle: {
+        fontSize: '15px',
+        fontWeight: 600,
+        color: theme.palette.text.primary,
+        lineHeight: '20px',
+    },
+    introSubtitle: {
+        fontSize: '13px',
+        lineHeight: '18px',
+        color: theme.palette.swatches.grey.grey600,
     },
     Column: {
         display: 'flex',
@@ -218,6 +247,9 @@ const useStyles = makeStyles((theme) => ({
         overflowY: 'auto',
         transition: 'height 0.2s ease-in-out',
     },
+    bodyVolume: {
+        overflow: 'hidden',
+    },
     bodyWithFilterOpen: {
         height: `calc(100% - ${theme.headHeights[2] + theme.headHeights[4] + 37}px)`,
     },
@@ -276,6 +308,13 @@ const useStyles = makeStyles((theme) => ({
         whiteSpace: 'nowrap',
         overflow: 'hidden',
     },
+    volumeRowContent: {
+        minWidth: 0,
+    },
+    volumeRowName: {
+        flex: 1,
+        minWidth: 0,
+    },
     liNameMobile: {
         lineHeight: `${theme.headHeights[3]}px`,
     },
@@ -289,6 +328,55 @@ const useStyles = makeStyles((theme) => ({
     listItemActive: {
         background: `${theme.palette.accent.main} !important`,
         color: theme.palette.text.secondary,
+    },
+    listItemSelected: {
+        'background': theme.palette.swatches.blue.blue50,
+        '&:hover': {
+            background: theme.palette.swatches.blue.blue100,
+        },
+    },
+    rowCheckbox: {
+        'padding': '2px',
+        'marginRight': '2px',
+        'alignSelf': 'center',
+        'flexShrink': 0,
+        'color': theme.palette.swatches.grey.grey400,
+        '&.Mui-checked': {
+            color: theme.palette.accent.main,
+        },
+        '& .MuiSvgIcon-root': {
+            fontSize: '16px',
+        },
+    },
+    rowCheckboxActive: {
+        'color': `${theme.palette.swatches.grey.grey0} !important`,
+        '&.Mui-checked': {
+            color: `${theme.palette.swatches.grey.grey0} !important`,
+        },
+    },
+    headerCheckbox: {
+        'padding': '2px',
+        'marginLeft': '4px',
+        'alignSelf': 'center',
+        'flexShrink': 0,
+        'color': theme.palette.swatches.grey.grey500,
+        '&.Mui-checked, &.MuiCheckbox-indeterminate': {
+            color: theme.palette.accent.main,
+        },
+        '& .MuiSvgIcon-root': {
+            fontSize: '16px',
+        },
+    },
+    directoryHeaderLeft: {
+        display: 'flex',
+        alignItems: 'center',
+        minWidth: 0,
+        flex: 1,
+        paddingLeft: '4px',
+    },
+    footerSelected: {
+        color: theme.palette.accent.main,
+        fontWeight: 600,
     },
     listItemMobile: {
         height: `${theme.headHeights[3]}px`,
@@ -436,13 +524,6 @@ const useStyles = makeStyles((theme) => ({
             background: theme.palette.accent.main,
         },
     },
-    hiddenColumn: {
-        width: 0,
-        flexBasis: 'unset !important',
-        transition: 'width 0.3s ease-in-out',
-        minWidth: '0px',
-        overflow: 'hidden',
-    },
     finalColumn: {
         //background: `linear-gradient(to right, ${theme.palette.swatches.grey.grey100}, transparent)`,
         //boxShadow: 'none',
@@ -560,14 +641,14 @@ const Column = (props) => {
         isMobile,
         mobileBack,
         mobileForward,
-        setShowFilterColumns,
-        showFilterColumns,
         isTablet,
         forceBackArrow,
         sort,
         setSort,
         setShowMobilePreview,
         pds_standard,
+        selection = EMPTY_SELECTION,
+        setSelection,
     } = props
     const mainPath = getIn(prevColumn, 'active.parent_uri', ':/').split(':/')[1]
 
@@ -830,7 +911,145 @@ const Column = (props) => {
             ? content.length
             : params.total || 0
 
-    let currentParentUri = params?.results?.[0]?._source?.archive?.parent_uri ??
+    const isVolumeColumn = params.type === 'volume'
+    const isSelectableColumn = isVolumeColumn || params.type === 'directory'
+
+    const buildBundleVolumeUri = (bundleKey, itemType) =>
+        getBundleVolumeUri(columns, columnId, bundleKey, itemType)
+
+    let volumeFlatRows = null
+    let visibleSelectionItems = []
+    let visibleDirectoryEntries = null
+
+    if (params.type === 'volume' && content != null) {
+        const bundles = content.filter((item) => item.type === 'bundle')
+        const volumes = content.filter((item) => item.type === 'volume' || !item.type)
+        const hasBoth = bundles.length > 0 && volumes.length > 0
+        volumeFlatRows = []
+        if (bundles.length > 0) {
+            if (hasBoth) volumeFlatRows.push({ _header: 'Bundles (PDS4)' })
+            bundles.forEach((item) => {
+                const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
+                const selectionItem = {
+                    uri,
+                    type: 'directory',
+                    name: getFilename(item.key),
+                    related: { src: { uri } },
+                    size: 0,
+                }
+                const selectableIdx = visibleSelectionItems.length
+                visibleSelectionItems.push(selectionItem)
+                volumeFlatRows.push({
+                    ...item,
+                    _typePrefix: 'bundle',
+                    _selectionItem: selectionItem,
+                    _selectableIdx: selectableIdx,
+                })
+            })
+        }
+        if (volumes.length > 0) {
+            if (hasBoth) volumeFlatRows.push({ _header: 'Volumes (PDS3)' })
+            volumes.forEach((item) => {
+                const uri = buildBundleVolumeUri(item.key, item.type || 'volume')
+                const selectionItem = {
+                    uri,
+                    type: 'directory',
+                    name: getFilename(item.key),
+                    related: { src: { uri } },
+                    size: 0,
+                }
+                const selectableIdx = visibleSelectionItems.length
+                visibleSelectionItems.push(selectionItem)
+                volumeFlatRows.push({
+                    ...item,
+                    _typePrefix: 'volume',
+                    _selectionItem: selectionItem,
+                    _selectableIdx: selectableIdx,
+                })
+            })
+        }
+    } else if (params.type === 'directory' && content != null) {
+        visibleDirectoryEntries = []
+        content.forEach((r, idx) => {
+            const s = r._source || {}
+            const result = s.archive || {}
+            const pds4_label = s.pds4_label || {}
+            if (
+                result.name &&
+                filterSearchValue &&
+                filterSearchValue.length > 0 &&
+                result.name.toLowerCase().indexOf(filterSearchValue) == -1
+            ) {
+                return
+            }
+            const fsType = getIn(s, ES_PATHS.archive.fs_type) === 'directory' ? 'directory' : 'file'
+            const uri = getIn(s, ES_PATHS.source) || result.uri
+            const selectionItem = {
+                uri,
+                type: fsType,
+                name: result.name || getFilename(uri),
+                related: getIn(s, ES_PATHS.related),
+                release_id: getIn(s, ES_PATHS.archive.release_id),
+                size: getIn(s, ES_PATHS.archive.size),
+            }
+            const selectableIdx = visibleSelectionItems.length
+            visibleSelectionItems.push(selectionItem)
+            visibleDirectoryEntries.push({
+                r,
+                idx,
+                s,
+                result,
+                pds4_label,
+                isDeprecated: (result.uri || result.name || '')
+                    .toLowerCase()
+                    .includes('deprecated'),
+                isActive: params.active && params.active.key === result.name,
+                selectionItem,
+                selectableIdx,
+            })
+        })
+    }
+
+    const selectionStats = isSelectableColumn
+        ? getColumnSelectionStats(selection, columnId, visibleSelectionItems)
+        : {
+              selectedCount: 0,
+              visibleSelectedCount: 0,
+              allVisibleSelected: false,
+              someVisibleSelected: false,
+          }
+
+    const isItemSelected = (uri) =>
+        Boolean(uri && selection.columnId === columnId && selection.items[uri])
+
+    const handleCheckboxClick = (e, selectionItem, selectableIdx) => {
+        e.stopPropagation()
+        if (!setSelection) return
+        if (e.shiftKey) {
+            e.preventDefault()
+            window.getSelection?.()?.removeAllRanges?.()
+            setSelection((prev) =>
+                selectSelectionRange(prev, columnId, visibleSelectionItems, selectableIdx)
+            )
+            return
+        }
+        setSelection((prev) => toggleSelectionItem(prev, columnId, selectionItem))
+    }
+
+    const handleHeaderSelectAll = (e) => {
+        e.stopPropagation()
+        if (!setSelection) return
+        setSelection((prev) => toggleSelectAllVisible(prev, columnId, visibleSelectionItems))
+    }
+
+    const selectAllTooltip = selectionStats.allVisibleSelected
+        ? 'Deselect all in column'
+        : params.type === 'directory' && total > visibleSelectionItems.length && !filterSearchValue
+        ? `Select loaded items (${visibleSelectionItems.length} of ${total})`
+        : 'Select all in column'
+
+    let currentParentUri =
+        params?.results?.[0]?._source?.archive?.parent_uri ??
         (getIn(params, 'type') === 'directory' ? getIn(prevColumn, 'active.uri') : undefined)
     if (currentParentUri == null && params?.results?.sampleEntry?._source?.archive?.parent_uri)
         currentParentUri = splitUri(
@@ -855,18 +1074,13 @@ const Column = (props) => {
             className={clsx(
                 c.Column,
                 {
-                    'fade-in': !(!showFilterColumns && params.type === 'filter') && !isTablet,
-                    'width-in-240': !(!showFilterColumns && params.type === 'filter'),
-                    [c.hiddenColumn]: !showFilterColumns && params.type === 'filter',
+                    'fade-in': !isTablet,
+                    'width-in-240': true,
                     [c.finalColumn]: isFinalColumn,
                 },
                 { [c.mobile]: isMobile, [c.tabletColumn]: isTablet }
             )}
-            style={
-                !(!showFilterColumns && params.type === 'filter')
-                    ? { width: columnWidth }
-                    : {}
-            }
+            style={{ width: columnWidth }}
             ref={colRef}
             onTouchStart={(e) => handleTouchStart(e)}
             onTouchMove={(e) => handleTouchMove(e)}
@@ -933,17 +1147,22 @@ const Column = (props) => {
                                 {params.type === 'volume' ? (
                                     <div className={c.flex2}>
                                         <div className={c.flex}>
-                                            {!isMobile && !showFilterColumns && (
-                                                <IconButton
-                                                    className={c.backButton}
-                                                    aria-label="back"
-                                                    onClick={() => {
-                                                        setShowFilterColumns(true)
-                                                    }}
-                                                    size="large"
-                                                >
-                                                    <ArrowBackIcon fontSize="small" />
-                                                </IconButton>
+                                            {visibleSelectionItems.length > 0 && (
+                                                <Tooltip title={selectAllTooltip} arrow>
+                                                    <Checkbox
+                                                        className={c.headerCheckbox}
+                                                        size="small"
+                                                        checked={selectionStats.allVisibleSelected}
+                                                        indeterminate={
+                                                            selectionStats.someVisibleSelected
+                                                        }
+                                                        onClick={handleHeaderSelectAll}
+                                                        inputProps={{
+                                                            'aria-label':
+                                                                'select all in volume column',
+                                                        }}
+                                                    />
+                                                </Tooltip>
                                             )}
                                             <Typography
                                                 className={clsx(c.volumeTitle, {
@@ -1020,16 +1239,35 @@ const Column = (props) => {
                                 ) : null}
                                 {params.type === 'directory' && prevColumn?.active?.key != null ? (
                                     <div className={c.flex2}>
-                                        <Typography
-                                            className={clsx(c.directoryTitle, {
-                                                [c.directoryTitleMobile]: isMobile,
-                                            })}
-                                            variant="h6"
-                                        >
-                                            {prevNames
-                                                ? prevNames.map((n) => n.title).join('/')
-                                                : prevColumn.active.key}
-                                        </Typography>
+                                        <div className={c.directoryHeaderLeft}>
+                                            {visibleSelectionItems.length > 0 && (
+                                                <Tooltip title={selectAllTooltip} arrow>
+                                                    <Checkbox
+                                                        className={c.headerCheckbox}
+                                                        size="small"
+                                                        checked={selectionStats.allVisibleSelected}
+                                                        indeterminate={
+                                                            selectionStats.someVisibleSelected
+                                                        }
+                                                        onClick={handleHeaderSelectAll}
+                                                        inputProps={{
+                                                            'aria-label':
+                                                                'select all in directory column',
+                                                        }}
+                                                    />
+                                                </Tooltip>
+                                            )}
+                                            <Typography
+                                                className={clsx(c.directoryTitle, {
+                                                    [c.directoryTitleMobile]: isMobile,
+                                                })}
+                                                variant="h6"
+                                            >
+                                                {prevNames
+                                                    ? prevNames.map((n) => n.title).join('/')
+                                                    : prevColumn.active.key}
+                                            </Typography>
+                                        </div>
                                         <div className={c.flex} style={{ flexShrink: 0 }}>
                                             <Tooltip title="Filter List" arrow>
                                                 <IconButton
@@ -1109,12 +1347,13 @@ const Column = (props) => {
                     className={clsx(c.body, {
                         [c.bodyMobile]: isMobile,
                         [c.bodyWithFilterOpen]: filterSearchOpen,
+                        [c.bodyVolume]: isVolumeColumn,
                     })}
                     onScroll={handleScroll}
                 >
                     {content != null ? (
                         <ul className={clsx(
-                            params.type === 'volume' ? c.listVirtualized : c.list,
+                            isVolumeColumn ? c.listVirtualized : c.list,
                             { 'fade-in': !prevNames }
                         )}>
                             {content.length == 0 ? (
@@ -1208,43 +1447,7 @@ const Column = (props) => {
                                       ))
                                 : params.type === 'volume'
                                 ? (() => {
-                                      // Group content by type (bundle vs volume)
-                                      // Fallback: items without type are treated as volumes
-                                      const bundles = content.filter(
-                                          (item) => item.type === 'bundle'
-                                      )
-                                      const volumes = content.filter(
-                                          (item) => item.type === 'volume' || !item.type
-                                      )
-
-                                      // Helper function to build URI for bundle/volume cart items
-                                      const buildBundleVolumeUri = (bundleKey, itemType) =>
-                                          getBundleVolumeUri(
-                                              columns,
-                                              columnId,
-                                              bundleKey,
-                                              itemType
-                                          )
-
-                                      // Build flat list of rows for virtualization
-                                      const hasBoth =
-                                          bundles.length > 0 && volumes.length > 0
-                                      const flatRows = []
-                                      if (bundles.length > 0) {
-                                          if (hasBoth)
-                                              flatRows.push({ _header: 'Bundles (PDS4)' })
-                                          bundles.forEach((item) =>
-                                              flatRows.push({ ...item, _typePrefix: 'bundle' })
-                                          )
-                                      }
-                                      if (volumes.length > 0) {
-                                          if (hasBoth)
-                                              flatRows.push({ _header: 'Volumes (PDS3)' })
-                                          volumes.forEach((item) =>
-                                              flatRows.push({ ...item, _typePrefix: 'volume' })
-                                          )
-                                      }
-
+                                      const flatRows = volumeFlatRows || []
                                       const ITEM_HEIGHT = 29
                                       const HEADER_HEIGHT = 32
                                       const getRowHeight = ({ index }) =>
@@ -1270,6 +1473,9 @@ const Column = (props) => {
                                           }
 
                                           const result = row
+                                          const selectionItem = row._selectionItem
+                                          const selectableIdx = row._selectableIdx
+                                          const isSelected = isItemSelected(selectionItem.uri)
                                           const uniqueKey = `${result.type || 'volume'}-${
                                               result.key
                                           }`
@@ -1284,7 +1490,7 @@ const Column = (props) => {
                                           const rowStyle = {
                                               ...style,
                                               marginLeft: 0,
-                                              paddingLeft: 8,
+                                              paddingLeft: 4,
                                               width: style.width,
                                           }
                                           return (
@@ -1296,6 +1502,8 @@ const Column = (props) => {
                                                       c.listItemFilter,
                                                       {
                                                           [c.listItemActive]: isActive,
+                                                          [c.listItemSelected]:
+                                                              isSelected && !isActive,
                                                           [c.listItemMobile]: isMobile,
                                                       }
                                                   )}
@@ -1312,11 +1520,41 @@ const Column = (props) => {
                                                           )
                                                           return
                                                       }
-                                                      if (!isMobile) setShowFilterColumns(false)
+                                                      if (e.shiftKey && setSelection) {
+                                                          e.preventDefault()
+                                                          window.getSelection?.()?.removeAllRanges?.()
+                                                          setSelection((prev) =>
+                                                              selectSelectionRange(
+                                                                  prev,
+                                                                  columnId,
+                                                                  visibleSelectionItems,
+                                                                  selectableIdx
+                                                              )
+                                                          )
+                                                          return
+                                                      }
+                                                      if (
+                                                          setSelection &&
+                                                          e.nativeEvent?.isTrusted !== false
+                                                      ) {
+                                                          setSelection((prev) =>
+                                                              setSelectionAnchor(
+                                                                  prev,
+                                                                  columnId,
+                                                                  selectionItem.uri
+                                                              )
+                                                          )
+                                                      }
+                                                      const {
+                                                          _selectionItem: _ignoredSelectionItem,
+                                                          _selectableIdx: _ignoredSelectableIdx,
+                                                          _typePrefix: _ignoredTypePrefix,
+                                                          ...cleanResult
+                                                      } = result
                                                       dispatch(
                                                           updateFilexColumn(columnId, {
                                                               active: {
-                                                                  ...result,
+                                                                  ...cleanResult,
                                                                   fs_type: 'volume',
                                                                   uniqueKey: uniqueKey,
                                                                   key: result.key,
@@ -1341,15 +1579,37 @@ const Column = (props) => {
                                                       openContextMenu(e, {
                                                           kind: 'volume',
                                                           name: result.key,
-                                                          uri: buildBundleVolumeUri(
-                                                              result.key,
-                                                              result.type || 'volume'
-                                                          ),
+                                                          uri: selectionItem.uri,
                                                       })
                                                   }
                                               >
                                                   <div className={c.flexBetween}>
-                                                      <div className={c.liflex}>
+                                                      <div
+                                                          className={clsx(
+                                                              c.liflex,
+                                                              c.volumeRowContent
+                                                          )}
+                                                      >
+                                                          <Checkbox
+                                                              className={clsx(c.rowCheckbox, {
+                                                                  [c.rowCheckboxActive]: isActive,
+                                                              })}
+                                                              size="small"
+                                                              checked={isSelected}
+                                                              onClick={(e) =>
+                                                                  handleCheckboxClick(
+                                                                      e,
+                                                                      selectionItem,
+                                                                      selectableIdx
+                                                                  )
+                                                              }
+                                                              onAuxClick={(e) => e.stopPropagation()}
+                                                              inputProps={{
+                                                                  'aria-label': `select ${getFilename(
+                                                                      result.key
+                                                                  )}`,
+                                                              }}
+                                                          />
                                                           <div
                                                               className={clsx(c.liType, {
                                                                   [c.liTypeDeprecated]:
@@ -1373,11 +1633,15 @@ const Column = (props) => {
                                                               )}
                                                           </div>
                                                           <div
-                                                              className={clsx(c.liName, {
-                                                                  [c.liNameMobile]: isMobile,
-                                                                  [c.deprecatedColor]:
-                                                                      isDeprecated && !isActive,
-                                                              })}
+                                                              className={clsx(
+                                                                  c.liName,
+                                                                  c.volumeRowName,
+                                                                  {
+                                                                      [c.liNameMobile]: isMobile,
+                                                                      [c.deprecatedColor]:
+                                                                          isDeprecated && !isActive,
+                                                                  }
+                                                              )}
                                                               title={result.key}
                                                           >
                                                               {getFilename(result.key)}
@@ -1455,30 +1719,29 @@ const Column = (props) => {
                                                       rowHeight={getRowHeight}
                                                       rowRenderer={rowRenderer}
                                                       overscanRowCount={10}
-                                                      style={{ outline: 'none' }}
+                                                      selectionState={selection}
+                                                      style={{
+                                                          outline: 'none',
+                                                          overflowX: 'hidden',
+                                                      }}
                                                   />
                                               )}
                                           </AutoSizer>
                                       )
                                   })()
-                                : content.map((r, idx) => {
-                                      const s = r._source || {}
-                                      const result = s.archive || {}
-                                      const pds4_label = s.pds4_label || {}
-                                      const isDeprecated = (result.uri || result.name || '')
-                                          .toLowerCase()
-                                          .includes('deprecated')
-                                      const isActive =
-                                          params.active && params.active.key === result.name
-
-                                      // Exit if not match filter
-                                      if (
-                                          result.name &&
-                                          filterSearchValue &&
-                                          filterSearchValue.length > 0 &&
-                                          result.name.toLowerCase().indexOf(filterSearchValue) == -1
-                                      )
-                                          return null
+                                : (visibleDirectoryEntries || []).map((entry) => {
+                                      const {
+                                          r,
+                                          idx,
+                                          s,
+                                          result,
+                                          pds4_label,
+                                          isDeprecated,
+                                          isActive,
+                                          selectionItem,
+                                          selectableIdx,
+                                      } = entry
+                                      const isSelected = isItemSelected(selectionItem.uri)
 
                                       return (
                                           <li
@@ -1486,6 +1749,7 @@ const Column = (props) => {
                                               ref={idx === 0 ? firstItemRef : null}
                                               className={clsx(c.listItem, c.listItemLessPadding, {
                                                   [c.listItemActive]: isActive,
+                                                  [c.listItemSelected]: isSelected && !isActive,
                                                   [c.listItemMobile]: isMobile,
                                               })}
                                               onClick={(e) => {
@@ -1500,6 +1764,28 @@ const Column = (props) => {
                                                           )
                                                       )
                                                       return
+                                                  }
+                                                  if (e.shiftKey && setSelection) {
+                                                      e.preventDefault()
+                                                      window.getSelection?.()?.removeAllRanges?.()
+                                                      setSelection((prev) =>
+                                                          selectSelectionRange(
+                                                              prev,
+                                                              columnId,
+                                                              visibleSelectionItems,
+                                                              selectableIdx
+                                                          )
+                                                      )
+                                                      return
+                                                  }
+                                                  if (setSelection && e.nativeEvent?.isTrusted !== false) {
+                                                      setSelection((prev) =>
+                                                          setSelectionAnchor(
+                                                              prev,
+                                                              columnId,
+                                                              selectionItem.uri
+                                                          )
+                                                      )
                                                   }
                                                   dispatch(
                                                       updateFilexColumn(columnId, {
@@ -1536,6 +1822,26 @@ const Column = (props) => {
                                                   })
                                               }
                                           >
+                                              <Checkbox
+                                                  className={clsx(c.rowCheckbox, {
+                                                      [c.rowCheckboxActive]: isActive,
+                                                  })}
+                                                  size="small"
+                                                  checked={isSelected}
+                                                  onClick={(e) =>
+                                                      handleCheckboxClick(
+                                                          e,
+                                                          selectionItem,
+                                                          selectableIdx
+                                                      )
+                                                  }
+                                                  onAuxClick={(e) => e.stopPropagation()}
+                                                  inputProps={{
+                                                      'aria-label': `select ${
+                                                          result.name || getFilename(s.uri)
+                                                      }`,
+                                                  }}
+                                              />
                                               <div
                                                   className={clsx(c.liType, {
                                                       [c.liTypeDeprecated]: isDeprecated,
@@ -1690,7 +1996,15 @@ const Column = (props) => {
                     />
                 </div>
                 <div className={c.footer}>
-                    <div>{isMobile ? mainPath : null}</div>
+                    <div>
+                        {selectionStats.selectedCount > 0 ? (
+                            <span className={c.footerSelected}>
+                                {selectionStats.selectedCount} selected
+                            </span>
+                        ) : isMobile ? (
+                            mainPath
+                        ) : null}
+                    </div>
                     <div>
                         {content != null ? (
                             <React.Fragment>
@@ -1705,6 +2019,13 @@ const Column = (props) => {
     )
 }
 
+Column.propTypes = {
+    params: PropTypes.shape({
+        display_name: PropTypes.string,
+        type: PropTypes.string,
+    }),
+}
+
 let slideTimeout
 
 const Columns = (props) => {
@@ -1715,6 +2036,8 @@ const Columns = (props) => {
         forceNColumns,
         setSort,
         setShowMobilePreview,
+        selection,
+        setSelection,
     } = props
 
     const c = useStyles()
@@ -1731,7 +2054,6 @@ const Columns = (props) => {
         return state.get('lastFilexFilterDoc')
     })
 
-    const [showFilterColumns, setShowFilterColumns] = useState(true)
     const [mobileActiveColumnIndex, setMobileActiveColumnIndex] = useState(0)
 
     // Make sure we always have at least one column
@@ -1904,6 +2226,8 @@ const Columns = (props) => {
                                                 lastFilexFilterDoc,
                                                 ES_PATHS.archive.pds_standard
                                             )}
+                                            selection={selection}
+                                            setSelection={setSelection}
                                         />
                                     ) : null}
                                 </>
@@ -1983,8 +2307,6 @@ const Columns = (props) => {
                                         isMobile={isMobile}
                                         mobileBack={mobileBack}
                                         mobileForward={mobileForward}
-                                        setShowFilterColumns={setShowFilterColumns}
-                                        showFilterColumns={showFilterColumns}
                                         isTablet={forceNColumns > 0}
                                         forceBackArrow={
                                             forceNColumns > 0 &&
@@ -1994,6 +2316,8 @@ const Columns = (props) => {
                                             lastFilexFilterDoc,
                                             ES_PATHS.archive.pds_standard
                                         )}
+                                        selection={selection}
+                                        setSelection={setSelection}
                                     />
                                 </React.Fragment>
                             )
@@ -2024,9 +2348,18 @@ const Columns = (props) => {
             )}
             {!isMobile && columns && columns.length === 1 && (
                 <div>
-                    <div className={c.introMessage}>
-                        <span></span>
-                        <div>Select a mission to begin browsing our data archive.</div>
+                    <div
+                        className={clsx(c.introMessage, 'ArchiveExplorerIntro')}
+                        role="status"
+                    >
+                        <span aria-hidden="true"></span>
+                        <TravelExploreIcon className={c.introIcon} />
+                        <div>
+                            <div className={c.introTitle}>Choose a mission</div>
+                            <div className={c.introSubtitle}>
+                                Pick a mission on the left to browse its bundles, volumes, and files.
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
