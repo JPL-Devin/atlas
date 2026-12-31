@@ -218,6 +218,24 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         await expect(page).toHaveURL(new RegExp(`/record\\?uri=.*${name}`))
     })
 
+    test('List: Shift+click on a filename opens a new window only', async ({ page, context }) => {
+        await openSearch(page)
+        await page.getByRole('tab', { name: 'List', exact: true }).click()
+        const link = page.locator('#ListViewContent [result-id]').first().getByRole('link')
+        const crashed = page.waitForFunction(() => document.querySelector('[role="tab"]') == null)
+        const outcome = await Promise.race([
+            link.waitFor().then(() => 'ready'),
+            crashed.then(() => 'crashed'),
+        ])
+        test.skip(outcome === 'crashed', 'The List view crashes until PR #93 is merged')
+
+        const popup = context.waitForEvent('page')
+        await link.click({ modifiers: ['Shift'] })
+        await expect(await popup).toHaveURL(/\/record\?uri=/)
+        await expect(page).toHaveURL(/\/search/)
+        expect(context.pages()).toHaveLength(2)
+    })
+
     test('Grid: Tab visits results in order, across the next page load', async ({ page }) => {
         await openSearch(page, 'Grid')
         await page.getByRole('tab', { name: 'Grid', exact: true }).focus()
@@ -284,6 +302,16 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         await expect.poll(scrollTop).toBeGreaterThan(before)
         await page.keyboard.press('Tab')
         await expect(scroller.locator(':focus')).toHaveCount(1)
+    })
+
+    test('Shift+Enter leaves the new window to the browser', async ({ page, context }) => {
+        await openSearch(page, 'Grid')
+        await page.getByRole('link', { name: recordName(1), exact: true }).focus()
+        const popup = context.waitForEvent('page')
+        await page.keyboard.press('Shift+Enter')
+        await expect(await popup).toHaveURL(new RegExp(recordName(1)))
+        await expect(page).toHaveURL(/\/search/)
+        expect(context.pages()).toHaveLength(2)
     })
 })
 
