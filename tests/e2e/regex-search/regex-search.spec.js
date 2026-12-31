@@ -199,6 +199,45 @@ test('keeps Search beside the box on desktop and below it on mobile, and still s
     await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
 })
 
+test('keeps keyboard focus where it was when a search is submitted', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
+    await page.goto('/regex-search')
+    const path = page.getByLabel('Remaining path regex')
+    await path.fill('/browse/.*[.]xml')
+    await path.press('ArrowLeft')
+    await path.press('Enter')
+    await expect(page).toHaveURL(/browse/)
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    await expect(path).toBeFocused()
+    expect(await path.evaluate(input => input.selectionStart)).toBe('/browse/.*[.]xml'.length - 1)
+
+    // Submitting from the Search button returns focus to the button, not the input.
+    await path.fill('/data/.*')
+    const button = page.getByRole('button', { name: 'Run search' })
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/data/)
+    await expect(page.getByRole('heading', { name: 'No matching URIs' })).toBeVisible()
+    await expect(button).toBeFocused()
+})
+
+test('keeps focus on the pattern and Search button when a submitted full regex splits into URI fields', async ({ page }) => {
+    await page.route(/_search/, route => route.fulfill({ json: results() }))
+    await page.goto('/regex-search')
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await page.getByLabel('URI pattern (custom)').fill('pds4:mars_2020:m20:/.*/browse/.*')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds4')
+    await expect(page.getByLabel('Remaining path regex')).toBeFocused()
+
+    await page.getByRole('button', { name: 'Edit full regex' }).click()
+    await page.getByLabel('URI pattern (custom)').fill('pds3:cassini:co:/.*/data/.*')
+    await page.getByRole('button', { name: 'Run search' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('combobox', { name: 'Standard' })).toHaveValue('pds3')
+    await expect(page.getByRole('button', { name: 'Run search' })).toBeFocused()
+})
+
 test('restores deep-linked options and requests no more than the first 10,000 hits', async ({ page }) => {
     const requests = []
     await page.route(/_search/, (route) => {

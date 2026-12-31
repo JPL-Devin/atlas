@@ -53,8 +53,8 @@ test.describe('E2E - search → record → cart', () => {
         await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
         expect(page.url()).toContain('/record?uri=')
 
-        // 4) On /record, locate the "add current image to cart" button.
-        const addToCart = page.getByRole('button', { name: 'add current image to cart button' })
+        // 4) On /record, locate the "add record to cart" button.
+        const addToCart = page.getByRole('button', { name: 'add record to cart' })
         await expect(addToCart).toBeVisible({ timeout: SHORT_RESULT_WAIT_MS })
 
         // 5) Click it. The Topbar cart icon should then carry a count
@@ -97,7 +97,7 @@ test.describe('E2E - search → record → cart', () => {
         await firstCard.click()
         await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
 
-        const addToCart = page.getByRole('button', { name: 'add current image to cart button' })
+        const addToCart = page.getByRole('button', { name: 'add record to cart' })
         await addToCart.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
         await addToCart.click()
 

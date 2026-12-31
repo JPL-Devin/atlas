@@ -4,7 +4,7 @@ import { waitForAppReady } from '../../helpers/atlas-helpers.js'
 /**
  * Snackbar lifecycle.
  *
- * After "add current image to cart" dispatches, a Material-UI Snackbar
+ * After "add record to cart" dispatches, a Material-UI Snackbar
  * appears in the top-center reading "Added to Cart!" with a close
  * button (`aria-label="Close"`). Two failure modes are worth catching:
  *
@@ -30,7 +30,7 @@ test.describe('Snackbar - "Added to Cart!"', () => {
         await firstCard.click()
         await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
 
-        const addBtn = page.getByRole('button', { name: 'add current image to cart button' })
+        const addBtn = page.getByRole('button', { name: 'add record to cart' })
         await addBtn.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
         await addBtn.click()
 
@@ -55,7 +55,7 @@ test.describe('Snackbar - "Added to Cart!"', () => {
         await firstCard.click()
         await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
 
-        const addBtn = page.getByRole('button', { name: 'add current image to cart button' })
+        const addBtn = page.getByRole('button', { name: 'add record to cart' })
         await addBtn.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
         await addBtn.click()
 

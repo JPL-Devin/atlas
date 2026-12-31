@@ -14,7 +14,7 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
  *
  * This spec verifies:
  *
- *   1. After "add current image to cart", an alert role with the
+ *   1. After "add record to cart", an alert role with the
  *      success message appears in the DOM.
  *   2. The empty-state ResultsStatus renders with discoverable text
  *      ("No Records Found") so screen readers can read it.
@@ -40,7 +40,7 @@ test.describe('A11y - live region announcements', () => {
         await page.waitForURL(/\/record\?uri=/, { timeout: SHORT_RESULT_WAIT_MS })
         await waitForAppReady(page)
 
-        await page.getByRole('button', { name: /add current image to cart/i }).click()
+        await page.getByRole('button', { name: /add record to cart/i }).click()
 
         // The MUI Alert inside the Snackbar carries role="alert".
         const alert = page.getByRole('alert')

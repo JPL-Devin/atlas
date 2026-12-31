@@ -3,6 +3,8 @@ import { useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { StyledTabs, StyledTab } from '../../../../components/ViewTabs'
 import { prettify } from '../../../../core/utils.js'
 
@@ -34,6 +36,10 @@ const useStyles = makeStyles((theme) => ({
         '& .MuiTab-root': {
             flex: 1,
             maxWidth: 'none',
+            // Scrollable tabs keep their full label instead of shrinking.
+            [theme.breakpoints.down('md')]: {
+                flex: '1 0 auto',
+            },
         },
     },
 }))
@@ -49,6 +55,7 @@ function a11yProps(index) {
 const ViewTabs = (props) => {
     const { recordViewTab, VIEW_TABS, tabLabels } = props
     const c = useStyles()
+    const isMobile = useMediaQuery(useTheme().breakpoints.down('md'))
 
     const dispatch = useDispatch()
 
@@ -70,7 +77,9 @@ const ViewTabs = (props) => {
         <div className={c.ViewTabs}>
             <StyledTabs
                 className={c.tabs}
-                variant="fullWidth"
+                variant={isMobile ? 'scrollable' : 'fullWidth'}
+                scrollButtons="auto"
+                allowScrollButtonsMobile
                 value={activeIndex >= 0 ? activeIndex : false}
                 onChange={handleChange}
                 aria-label="record view tab"

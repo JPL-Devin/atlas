@@ -66,6 +66,10 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: {
             '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
+        // On phones the header scrolls away with the list, so the list is not squeezed between two fixed blocks.
+        [theme.breakpoints.down('sm')]: {
+            '@media (min-height: 500.02px)': { overflowY: 'auto' },
+        },
     },
     head: {
         padding: `10px ${listInset + cardBorderWidth}px 12px`, borderBottom: `1px solid ${theme.palette.swatches.grey.grey200}`, background: 'white',
@@ -145,6 +149,7 @@ const useStyles = makeStyles((theme) => ({
         [theme.breakpoints.down('lg')]: {
             '@media (max-height: 500px)': { flex: '0 0 auto', overflow: 'visible' },
         },
+        [theme.breakpoints.down('sm')]: { flex: '0 0 auto', overflow: 'visible' },
     },
     list: { display: 'grid', gap: 8 },
     card: {
@@ -443,7 +448,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
                     <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" component={Link} to={HASH_PATHS.search}>Search Images</Button>
-                        <Button className={c.button1} variant="outlined" size="small" component={Link} to={HASH_PATHS.fileExplorer}>Archive Explorer</Button>
+                        <Button className={c.button1} variant="outlined" color="inherit" size="small" component={Link} to={HASH_PATHS.fileExplorer}>Archive Explorer</Button>
                     </div>
                 </div>
             )}

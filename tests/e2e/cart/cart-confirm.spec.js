@@ -12,7 +12,7 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
  *
  * To get into a deterministic state (cart with at least one item) we
  * stage an item the same way the integration test does:
- *   /search -> click first result -> /record -> "add current image to cart"
+ *   /search -> click first result -> /record -> "add record to cart"
  *
  * If the upstream API is unreachable and no result renders, the test
  * gracefully skips itself.
@@ -33,7 +33,7 @@ async function addOneItemToCart(page) {
     await firstCard.click()
     await page.waitForURL((u) => u.pathname.includes('/record'), { timeout: 30_000 })
 
-    const addToCart = page.getByRole('button', { name: 'add current image to cart button' })
+    const addToCart = page.getByRole('button', { name: 'add record to cart' })
     await addToCart.waitFor({ state: 'visible', timeout: SHORT_RESULT_WAIT_MS })
     await addToCart.click()
 

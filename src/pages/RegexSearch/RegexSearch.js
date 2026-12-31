@@ -241,6 +241,7 @@ export default function RegexSearch() {
     const inputRef = useRef(null)
     const listRef = useRef(null)
     const resizeOffset = useRef(0)
+    const refocus = useRef(null)
     const [facetCache] = useState(() => new Map())
     const [previewWidth, setPreviewWidth] = useState(DEFAULT_PREVIEW_WIDTH)
     const [attempt, setAttempt] = useState(0)
@@ -271,6 +272,18 @@ export default function RegexSearch() {
 
     useEffect(() => { document.title = 'Atlas - Regex Search | PDS-IMG' }, [])
     useLayoutEffect(() => { listRef.current.scrollTop = 0 }, [requestKey])
+    // Submitting remounts the composer, so focus returns to the control that had it.
+    useLayoutEffect(() => {
+        const { index, count, start, end } = refocus.current ?? {}
+        refocus.current = null
+        // A submitted pattern can change the fields shown, so only the same layout is matched by position.
+        const elements = Array.from(inputRef.current?.form?.elements ?? [])
+        const control = index === 'pattern' ? inputRef.current : index === 'submit'
+            ? elements.find((el) => el.type === 'submit') : elements.length === count ? elements[index] : null
+        if (!control) {return}
+        control.focus()
+        if (start != null) {control.setSelectionRange(start, end)}
+    }, [composerKey])
     useEffect(() => {
         if (!hasQuery) {return}
         const controller = new AbortController()
@@ -294,7 +307,14 @@ export default function RegexSearch() {
 
     const run = (draft) => {
         const path = regexSearchPath({ ...search, ...draft, page: 1 })
-        if (path !== location.pathname + location.search) {navigate(path)}
+        if (path !== location.pathname + location.search) {
+            const focused = document.activeElement
+            const elements = Array.from(inputRef.current?.form?.elements ?? [])
+            const index = focused === inputRef.current ? 'pattern' : focused.type === 'submit' ? 'submit' : elements.indexOf(focused)
+            refocus.current = index < 0 ? null : { index, count: elements.length,
+                ...(focused.type === 'text' && { start: focused.selectionStart, end: focused.selectionEnd }) }
+            navigate(path)
+        }
         else {setAttempt((n) => n + 1)}
     }
     const changePage = (_, next) => {

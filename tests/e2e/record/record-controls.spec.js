@@ -249,6 +249,8 @@ test.describe('/record - secondary controls', () => {
         // can fetch the underlying product file, which may be very
         // large. Confirm it renders, never click it.
         await openFirstRecordFromSearch(page)
-        await expect(page.getByRole('button', { name: 'Download', exact: true })).toBeVisible()
+        const download = page.getByRole('button', { name: 'download record products', exact: true })
+        await expect(download).toBeVisible()
+        await expect(download).toHaveText('Download')
     })
 })
