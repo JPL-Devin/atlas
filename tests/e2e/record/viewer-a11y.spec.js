@@ -131,6 +131,7 @@ test.describe('/record - 3D model viewer accessibility', () => {
             'model view zoom in',
             'model view zoom out',
         ]
+        await expect(page.getByText('LOADING', { exact: true })).toHaveCount(0)
         for (const name of names) {
             await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
         }
@@ -181,6 +182,16 @@ test.describe('/record - 3D model viewer accessibility', () => {
         await expect(alert).toContainText('The file could not be loaded for inline preview.')
         await expect(page.getByText('ERROR', { exact: true })).toHaveCount(0)
         await expect(page.locator('canvas#three')).toHaveCount(0)
+    })
+
+    test('the failure block is also shown in the stacked (narrow) layout', async ({ page }) => {
+        await page.setViewportSize({ width: 800, height: 900 })
+        await mockRecord(page, { modelStatus: 404 })
+        await openRecord(page, MODEL_URI)
+
+        await expect(
+            page.getByRole('alert').filter({ hasText: 'Preview unavailable' })
+        ).toBeVisible({ timeout: 20_000 })
     })
 })
 
