@@ -142,4 +142,15 @@ test.describe('Archive Explorer keyboard access', () => {
         await field.fill('readme')
         await expect(row('aareadme.txt')).toBeVisible()
     })
+
+    test('on a phone-width viewport focus follows a keyboard-opened row into the next column', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 667 })
+        const row = (name) => page.locator('[data-filex-row]').and(page.getByRole('button', { name, exact: true }))
+        await row('Cassini').focus()
+        await page.keyboard.press('Enter')
+        await expect(row('coiss_2001')).toBeFocused()
+        await expect(row('Cassini')).toHaveCount(0)
+        await page.keyboard.press('Space')
+        await expect(row('data')).toBeFocused()
+    })
 })

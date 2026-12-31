@@ -730,6 +730,12 @@ const buildColumnItemUrl = (columns, columnId, params, item) => {
     return `${base}${HASH_PATHS.fileExplorer}${qs ? `?${qs}` : ''}`
 }
 
+// Column a keyboard-opened row is loading on mobile, so its first row can take focus.
+const keyboardOpened = { column: null }
+const setKeyboardOpenedColumn = (column) => {
+    keyboardOpened.column = column
+}
+
 const Column = (props) => {
     const {
         params,
@@ -1073,6 +1079,18 @@ const Column = (props) => {
             if (!isMobile && content.length === 1 && firstItemRef && firstItemRef.current) {
                 firstItemRef.current.click()
             }
+            if (isMobile && keyboardOpened.column === columnId && content.length > 0) {
+                setKeyboardOpenedColumn(null)
+                const focused = document.activeElement
+                if (focused === document.body || focused.hasAttribute('data-filex-row')) {
+                    // The virtualized volume list renders its rows a frame later.
+                    requestAnimationFrame(() => {
+                        const rows = colRef.current?.querySelectorAll('[data-filex-row]') ?? []
+                        const row = Array.from(rows).find((el) => el.ariaCurrent) || rows[0]
+                        row?.focus({ preventScroll: true })
+                    })
+                }
+            }
         }
     }, [content, prevNames ? prevNames.length : null])
 
@@ -1094,6 +1112,8 @@ const Column = (props) => {
         let next = null
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
+            // On mobile the opened column replaces this one, so focus follows into it.
+            setKeyboardOpenedColumn(isMobile ? columnId + 1 : null)
             e.currentTarget.click()
             return
         } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
