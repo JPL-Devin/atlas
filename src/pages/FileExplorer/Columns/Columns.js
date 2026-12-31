@@ -305,6 +305,9 @@ const useStyles = makeStyles((theme) => ({
                 pointerEvents: 'inherit',
                 opacity: 1,
             },
+            '& .rowCopyChip': {
+                opacity: 0,
+            },
         },
     },
     listItemLessPadding: {
@@ -326,15 +329,26 @@ const useStyles = makeStyles((theme) => ({
         whiteSpace: 'nowrap',
         overflow: 'hidden',
     },
-    directoryItemName: {
-        alignItems: 'center',
-        display: 'flex',
-        flex: 1,
-        minWidth: 0,
-    },
     directoryItemText: {
         flex: 1,
         minWidth: 0,
+    },
+    rowEnd: {
+        display: 'grid',
+        flexShrink: 0,
+        alignItems: 'center',
+    },
+    rowEndChip: {
+        gridArea: '1 / 1',
+        justifySelf: 'end',
+    },
+    rowEndButtons: {
+        gridArea: '1 / 1',
+        justifySelf: 'end',
+    },
+    rowCopyChip: {
+        transition: 'opacity 0.2s ease-out',
+        pointerEvents: 'none',
     },
     volumeRowContent: {
         minWidth: 0,
@@ -654,6 +668,10 @@ const useStyles = makeStyles((theme) => ({
     copyStandardChipPds4: {
         background: '#dfe9fb',
         color: '#1c4fa8',
+    },
+    hybridChip: {
+        background: '#fbf6e6',
+        color: '#8B6508',
     },
     copyStandardChipActive: {
         background: 'rgba(255,255,255,.22)',
@@ -1867,82 +1885,107 @@ const Column = (props) => {
                                                               {getFilename(result.key)}
                                                           </div>
                                                       </div>
-                                                      <div
-                                                          className={clsx(
-                                                              c.listItemButtons,
-                                                              'listItemButtons',
-                                                              {
-                                                              [c.listItemButtonsActive]:
-                                                                  params.active &&
-                                                                  (params.active.uniqueKey ===
-                                                                      uniqueKey ||
-                                                                      (result.type === 'hybrid' &&
-                                                                          params.active.key ===
-                                                                              result.key)),
-                                                              }
-                                                          )}
-                                                          onAuxClick={(e) => e.stopPropagation()}
-                                                      >
-                                                          <Tooltip title="Add to Cart" arrow>
-                                                              <IconButton
-                                                                  className={clsx(c.button, {
-                                                                      [c.buttonMobile]:
-                                                                          isMobile,
-                                                                  })}
-                                                                  aria-label="add to cart"
-                                                                  onClick={(e) => {
-                                                                      e.stopPropagation()
-                                                                      const bundleVolumeUri =
-                                                                          buildBundleVolumeUri(
-                                                                              result.key,
-                                                                              result.type ||
-                                                                                  'volume'
-                                                                          )
-                                                                      if (result.hybridUris) {
-                                                                          openHybridCartMenu(e, {
-                                                                              name: result.key,
-                                                                              itemType: 'directory',
-                                                                              item: {
-                                                                                  uri: bundleVolumeUri,
-                                                                                  related: {
-                                                                                      src: {
-                                                                                          uri: bundleVolumeUri,
-                                                                                      },
-                                                                                  },
-                                                                                  size: 0,
-                                                                              },
-                                                                              hybridUris:
-                                                                                  result.hybridUris,
-                                                                          })
-                                                                          return
+                                                      <div className={c.rowEnd}>
+                                                          {result.type === 'hybrid' && (
+                                                              <span
+                                                                  className={clsx(
+                                                                      c.copyStandardChip,
+                                                                      c.hybridChip,
+                                                                      c.rowEndChip,
+                                                                      c.rowCopyChip,
+                                                                      'rowCopyChip',
+                                                                      {
+                                                                          [c.copyStandardChipActive]:
+                                                                              isActive,
                                                                       }
-                                                                      dispatch(
-                                                                          addToCart(
-                                                                              'directory',
-                                                                              {
-                                                                                  uri: bundleVolumeUri,
-                                                                                  related: {
-                                                                                      src: {
-                                                                                          uri: bundleVolumeUri,
-                                                                                      },
-                                                                                  },
-                                                                                  size: 0,
-                                                                              }
-                                                                          )
-                                                                      )
-
-                                                                      dispatch(
-                                                                          setSnackBarText(
-                                                                              'Added to Cart!',
-                                                                              'success'
-                                                                          )
-                                                                      )
-                                                                  }}
-                                                                  size="large"
+                                                                  )}
                                                               >
-                                                                  <AddShoppingCartIcon size="small" />
-                                                              </IconButton>
-                                                          </Tooltip>
+                                                                  HYBRID
+                                                              </span>
+                                                          )}
+                                                          <div
+                                                              className={clsx(
+                                                                  c.listItemButtons,
+                                                                  c.rowEndButtons,
+                                                                  'listItemButtons',
+                                                                  {
+                                                                      [c.listItemButtonsActive]:
+                                                                          params.active &&
+                                                                          (params.active
+                                                                              .uniqueKey ===
+                                                                              uniqueKey ||
+                                                                              (result.type ===
+                                                                                  'hybrid' &&
+                                                                                  params.active
+                                                                                      .key ===
+                                                                                      result.key)),
+                                                                  }
+                                                              )}
+                                                              onAuxClick={(e) =>
+                                                                  e.stopPropagation()
+                                                              }
+                                                          >
+                                                              <Tooltip title="Add to Cart" arrow>
+                                                                  <IconButton
+                                                                      className={clsx(c.button, {
+                                                                          [c.buttonMobile]:
+                                                                              isMobile,
+                                                                      })}
+                                                                      aria-label="add to cart"
+                                                                      onClick={(e) => {
+                                                                          e.stopPropagation()
+                                                                          const bundleVolumeUri =
+                                                                              buildBundleVolumeUri(
+                                                                                  result.key,
+                                                                                  result.type ||
+                                                                                      'volume'
+                                                                              )
+                                                                          if (result.hybridUris) {
+                                                                              openHybridCartMenu(e, {
+                                                                                  name: result.key,
+                                                                                  itemType: 'directory',
+                                                                                  item: {
+                                                                                      uri: bundleVolumeUri,
+                                                                                      related: {
+                                                                                          src: {
+                                                                                              uri: bundleVolumeUri,
+                                                                                          },
+                                                                                      },
+                                                                                      size: 0,
+                                                                                  },
+                                                                                  hybridUris:
+                                                                                      result.hybridUris,
+                                                                              })
+                                                                              return
+                                                                          }
+                                                                          dispatch(
+                                                                              addToCart(
+                                                                                  'directory',
+                                                                                  {
+                                                                                      uri: bundleVolumeUri,
+                                                                                      related: {
+                                                                                          src: {
+                                                                                              uri: bundleVolumeUri,
+                                                                                          },
+                                                                                      },
+                                                                                      size: 0,
+                                                                                  }
+                                                                              )
+                                                                          )
+
+                                                                          dispatch(
+                                                                              setSnackBarText(
+                                                                                  'Added to Cart!',
+                                                                                  'success'
+                                                                              )
+                                                                          )
+                                                                      }}
+                                                                      size="large"
+                                                                  >
+                                                                      <AddShoppingCartIcon size="small" />
+                                                                  </IconButton>
+                                                              </Tooltip>
+                                                          </div>
                                                       </div>
                                                   </div>
                                               </li>
@@ -2107,31 +2150,32 @@ const Column = (props) => {
                                                   )}
                                               </div>
                                               <div className={c.flexBetween}>
-                                                  <div className={c.directoryItemName} title={result.name}>
-                                                      <div
-                                                          className={clsx(
-                                                              c.liName,
-                                                              c.directoryItemText,
-                                                              {
-                                                                  [c.liNameMobile]: isMobile,
-                                                                  [c.deprecatedColor]:
-                                                                      isDeprecated && !isActive,
-                                                              }
+                                                  <div
+                                                      className={clsx(
+                                                          c.liName,
+                                                          c.directoryItemText,
+                                                          {
+                                                              [c.liNameMobile]: isMobile,
+                                                              [c.deprecatedColor]:
+                                                                  isDeprecated && !isActive,
+                                                          }
+                                                      )}
+                                                      title={result.name}
+                                                  >
+                                                      <Highlighter
+                                                          highlightClassName={c.highlight}
+                                                          searchWords={[filterSearchValue]}
+                                                          autoEscape={true}
+                                                          textToHighlight={String(
+                                                              prevNames
+                                                                  ? prevNames
+                                                                        .map((n) => n.name)
+                                                                        .join('/')
+                                                                  : result.name
                                                           )}
-                                                      >
-                                                          <Highlighter
-                                                              highlightClassName={c.highlight}
-                                                              searchWords={[filterSearchValue]}
-                                                              autoEscape={true}
-                                                              textToHighlight={String(
-                                                                  prevNames
-                                                                      ? prevNames
-                                                                            .map((n) => n.name)
-                                                                            .join('/')
-                                                                      : result.name
-                                                              )}
-                                                          />
-                                                      </div>
+                                                      />
+                                                  </div>
+                                                  <div className={c.rowEnd}>
                                                       {copyStandards?.length === 1 && (
                                                           <span
                                                               className={clsx(
@@ -2139,6 +2183,9 @@ const Column = (props) => {
                                                                   copyStandards[0] === 'pds4'
                                                                       ? c.copyStandardChipPds4
                                                                       : c.copyStandardChipPds3,
+                                                                  c.rowEndChip,
+                                                                  c.rowCopyChip,
+                                                                  'rowCopyChip',
                                                                   {
                                                                       [c.copyStandardChipActive]:
                                                                           isActive,
@@ -2148,111 +2195,115 @@ const Column = (props) => {
                                                               {copyStandards[0].toUpperCase()}
                                                           </span>
                                                       )}
-                                                  </div>
-                                                  <div
-                                                      className={clsx(
-                                                          c.listItemButtons,
-                                                          'listItemButtons',
-                                                          {
-                                                              [c.listItemButtonsActive]:
-                                                                  params.active &&
-                                                                  params.active.key === result.name,
+                                                      <div
+                                                          className={clsx(
+                                                              c.listItemButtons,
+                                                              c.rowEndButtons,
+                                                              'listItemButtons',
+                                                              {
+                                                                  [c.listItemButtonsActive]:
+                                                                      params.active &&
+                                                                      params.active.key ===
+                                                                          result.name,
+                                                              }
+                                                          )}
+                                                          onAuxClick={(e) =>
+                                                              e.stopPropagation()
                                                           }
-                                                      )}
-                                                      onAuxClick={(e) => e.stopPropagation()}
-                                                  >
-                                                      {getIn(s, ES_PATHS.archive.fs_type) ===
-                                                      'file' ? (
-                                                          <Tooltip title="Download" arrow>
+                                                      >
+                                                          {getIn(s, ES_PATHS.archive.fs_type) ===
+                                                          'file' ? (
+                                                              <Tooltip title="Download" arrow>
+                                                                  <IconButton
+                                                                      className={clsx(c.button, {
+                                                                          [c.buttonMobile]: isMobile,
+                                                                      })}
+                                                                      aria-label="quick download"
+                                                                      onClick={(e) => {
+                                                                          e.stopPropagation()
+                                                                          if (s.uri != null) {
+                                                                              streamDownloadFile(
+                                                                                  getPDSUrl(
+                                                                                      s.uri,
+                                                                                      getIn(
+                                                                                          s,
+                                                                                          ES_PATHS
+                                                                                              .archive
+                                                                                              .release_id
+                                                                                      )
+                                                                                  ),
+                                                                                  getFilename(s.uri)
+                                                                              )
+                                                                          }
+                                                                      }}
+                                                                      size="large"
+                                                                  >
+                                                                      <GetAppIcon size="small" />
+                                                                  </IconButton>
+                                                              </Tooltip>
+                                                          ) : null}
+                                                          <Tooltip title="Add to Cart" arrow>
                                                               <IconButton
                                                                   className={clsx(c.button, {
                                                                       [c.buttonMobile]: isMobile,
                                                                   })}
-                                                                  aria-label="quick download"
+                                                                  aria-label="add to cart"
                                                                   onClick={(e) => {
                                                                       e.stopPropagation()
-                                                                      if (s.uri != null) {
-                                                                          streamDownloadFile(
-                                                                              getPDSUrl(
-                                                                                  s.uri,
-                                                                                  getIn(
-                                                                                      s,
-                                                                                      ES_PATHS
-                                                                                          .archive
-                                                                                          .release_id
-                                                                                  )
-                                                                              ),
-                                                                              getFilename(s.uri)
-                                                                          )
+                                                                      const item = {
+                                                                          uri: getIn(
+                                                                              s,
+                                                                              ES_PATHS.source
+                                                                          ),
+                                                                          related: getIn(
+                                                                              s,
+                                                                              ES_PATHS.related
+                                                                          ),
+                                                                          release_id: getIn(
+                                                                              s,
+                                                                              ES_PATHS.archive
+                                                                                  .release_id
+                                                                          ),
+                                                                          size: getIn(
+                                                                              s,
+                                                                              ES_PATHS.archive.size
+                                                                          ),
                                                                       }
+                                                                      if (selectionItem.hybridUris) {
+                                                                          openHybridCartMenu(e, {
+                                                                              name:
+                                                                                  result.name ||
+                                                                                  getFilename(
+                                                                                      item.uri
+                                                                                  ),
+                                                                              itemType:
+                                                                                  selectionItem.type,
+                                                                              item,
+                                                                              hybridUris:
+                                                                                  selectionItem.hybridUris,
+                                                                          })
+                                                                          return
+                                                                      }
+                                                                      dispatch(
+                                                                          addToCart(
+                                                                              selectionItem.type,
+                                                                              item
+                                                                          )
+                                                                      )
+
+                                                                      dispatch(
+                                                                          setSnackBarText(
+                                                                              'Added to Cart!',
+                                                                              'success'
+                                                                          )
+                                                                      )
                                                                   }}
                                                                   size="large"
                                                               >
-                                                                  <GetAppIcon size="small" />
+                                                                  <AddShoppingCartIcon size="small" />
                                                               </IconButton>
                                                           </Tooltip>
-                                                      ) : null}
-                                                      <Tooltip title="Add to Cart" arrow>
-                                                          <IconButton
-                                                              className={clsx(c.button, {
-                                                                  [c.buttonMobile]: isMobile,
-                                                              })}
-                                                              aria-label="add to cart"
-                                                              onClick={(e) => {
-                                                                  e.stopPropagation()
-                                                                  const item = {
-                                                                      uri: getIn(
-                                                                          s,
-                                                                          ES_PATHS.source
-                                                                      ),
-                                                                      related: getIn(
-                                                                          s,
-                                                                          ES_PATHS.related
-                                                                      ),
-                                                                      release_id: getIn(
-                                                                          s,
-                                                                          ES_PATHS.archive
-                                                                              .release_id
-                                                                      ),
-                                                                      size: getIn(
-                                                                          s,
-                                                                          ES_PATHS.archive.size
-                                                                      ),
-                                                                  }
-                                                                  if (selectionItem.hybridUris) {
-                                                                      openHybridCartMenu(e, {
-                                                                          name:
-                                                                              result.name ||
-                                                                              getFilename(
-                                                                                  item.uri
-                                                                              ),
-                                                                          itemType:
-                                                                              selectionItem.type,
-                                                                          item,
-                                                                          hybridUris:
-                                                                              selectionItem.hybridUris,
-                                                                      })
-                                                                      return
-                                                                  }
-                                                                  dispatch(
-                                                                      addToCart(
-                                                                          selectionItem.type,
-                                                                          item
-                                                                      )
-                                                                  )
-
-                                                                  dispatch(
-                                                                      setSnackBarText(
-                                                                          'Added to Cart!',
-                                                                          'success'
-                                                                      )
-                                                                  )
-                                                              }}
-                                                              size="large"
-                                                          >
-                                                              <AddShoppingCartIcon size="small" />
-                                                          </IconButton>
-                                                      </Tooltip>
+                                                      </div>
                                                   </div>
                                               </div>
                                           </li>
