@@ -590,7 +590,12 @@ const ButtonBar = ({ preview, viewProps, onDownload, onAdd, showUnavailableActio
 const ArchivePreview = ({
     preview,
     related,
+    otherRelated,
     mission,
+    hybridStandards = [],
+    hybridCopies = {},
+    hybridCopyCounts = { loading: false, counts: {} },
+    isHybridVolume = false,
     versions = [],
     activeVersion = null,
     onVersionChange,
@@ -609,9 +614,24 @@ const ArchivePreview = ({
     const [failedMedia, setFailedMedia] = useState(null)
     const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu()
     const actionProps = { preview, viewProps, onDownload, onAdd, showUnavailableActions }
+    const [selectedLabelStandard, setSelectedLabelStandard] = useState('pds4')
 
     const browseUri = getIn(related, 'gather.pds_archive.related.browse.uri')
     const labelUri = getIn(related, 'gather.pds_archive.related.label.uri')
+    const otherLabelUri = getIn(otherRelated, 'gather.pds_archive.related.label.uri')
+    const activeStandard = hybridStandards.find(
+        (standard) => hybridCopies[standard]?.uri === preview.uri
+    )
+    const otherStandard = hybridStandards.find((standard) => standard !== activeStandard)
+    const labelUris = {}
+    labelUris[activeStandard || hybridStandards[0] || 'pds4'] = labelUri
+    if (otherStandard) {
+        labelUris[otherStandard] = otherLabelUri
+    }
+    const selectedLabelUri =
+        labelUris[selectedLabelStandard] ||
+        labelUris.pds4 ||
+        labelUris.pds3
     const productUri = related?.uri
     const release_id = getIn(related, ES_PATHS.release_id) ?? getIn(preview, ES_PATHS.release_id)
     const imageUrl = browseUri && IMAGE_EXTENSIONS.includes(getExtension(browseUri, true))
@@ -731,6 +751,27 @@ const ArchivePreview = ({
                                 variant="h5"
                             >
                                 {preview.key}
+                                {' '}
+                                {hybridStandards.length > 0 && (
+                                    <span
+                                        style={{
+                                            background: '#e4edf9',
+                                            borderRadius: 4,
+                                            color: '#1c4fa8',
+                                            display: 'inline-block',
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            letterSpacing: '.4px',
+                                            marginLeft: 4,
+                                            padding: '2px 6px',
+                                            verticalAlign: 'middle',
+                                        }}
+                                    >
+                                        {hybridStandards.length === 2
+                                            ? 'PDS3 + PDS4'
+                                            : hybridStandards[0].toUpperCase()}
+                                    </span>
+                                )}
                             </Typography>
                         </div>
                     </div>
@@ -756,6 +797,27 @@ const ArchivePreview = ({
                         <div>
                             <Typography className={c.title} title={preview.key} variant="h5">
                                 {preview.key}
+                                {' '}
+                                {hybridStandards.length > 0 && (
+                                    <span
+                                        style={{
+                                            background: '#e4edf9',
+                                            borderRadius: 4,
+                                            color: '#1c4fa8',
+                                            display: 'inline-block',
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            letterSpacing: '.4px',
+                                            marginLeft: 4,
+                                            padding: '2px 6px',
+                                            verticalAlign: 'middle',
+                                        }}
+                                    >
+                                        {hybridStandards.length === 2
+                                            ? 'PDS3 + PDS4'
+                                            : hybridStandards[0].toUpperCase()}
+                                    </span>
+                                )}
                             </Typography>
                         </div>
                     </div>
@@ -864,7 +926,7 @@ const ArchivePreview = ({
                         </div>
                     */}
 
-                    {(productUri || labelUri || hasBrowse) && (
+                    {(productUri || labelUri || otherLabelUri || hasBrowse) && (
                         <>
                             <div className={c.heading}>Files</div>
                             <div className={c.fileCards}>
@@ -875,12 +937,42 @@ const ArchivePreview = ({
                                         productUri,
                                         openAction(productUri)
                                     )}
-                                {labelUri &&
+                                {selectedLabelUri &&
                                     renderRelatedCard(
                                         'Label',
                                         DescriptionOutlinedIcon,
-                                        labelUri,
-                                        openAction(labelUri)
+                                        selectedLabelUri,
+                                        <>
+                                            {hybridStandards.length === 2 &&
+                                                ['pds4', 'pds3'].map((standard) => {
+                                                    const uri = labelUris[standard]
+                                                    if (!uri) {
+                                                        return null
+                                                    }
+                                                    return (
+                                                        <Button
+                                                            key={standard}
+                                                            className={c.relatedButton}
+                                                            size="small"
+                                                            variant={
+                                                                selectedLabelUri === uri
+                                                                    ? 'contained'
+                                                                    : 'outlined'
+                                                            }
+                                                            aria-pressed={selectedLabelUri === uri}
+                                                            onClick={() =>
+                                                                setSelectedLabelStandard(standard)
+                                                            }
+                                                        >
+                                                            {getExtension(uri).toUpperCase() ||
+                                                                (standard === 'pds3'
+                                                                    ? 'LBL'
+                                                                    : 'XML')}
+                                                        </Button>
+                                                    )
+                                                })}
+                                            {openAction(selectedLabelUri)}
+                                        </>
                                     )}
                                 {hasBrowse &&
                                     renderRelatedCard(
@@ -907,15 +999,74 @@ const ArchivePreview = ({
                         </>
                     )}
 
-                    <div className={c.properties}>
-                        <div className={c.heading}>Properties</div>
-                        <div className={clsx(c.sectionBody, c.card)}>
-                            <ul className={c.propertiesList}>
-                                {Object.keys(preview)
-                                    // The index stores a directory's whole URI as its extension.
-                                    .filter((key) => key !== 'file_extension' || preview.fs_type !== 'directory')
-                                    .sort((a, b) => a.localeCompare(b))
-                                    .map((key, idx) => {
+                    {hybridStandards.length === 2 &&
+                    hybridStandards.some((standard) => hybridCopies[standard]) ? (
+                        hybridStandards.map((standard) => {
+                            const copy = hybridCopies[standard] || {}
+                            const properties = {
+                                ...(copy.archive || copy),
+                                ...(copy.pds4_label || {}),
+                            }
+                            return (
+                                <div className={c.properties} key={`properties-${standard}`}>
+                                    <div className={c.heading}>
+                                        {standard.toUpperCase()} Properties
+                                    </div>
+                                    <div className={clsx(c.sectionBody, c.card)}>
+                                        <ul className={c.propertiesList}>
+                                            {Object.keys(properties)
+                                                .filter(
+                                                    (key) =>
+                                                        ![
+                                                            'file_extension',
+                                                            'hybridCopies',
+                                                            'hybridUris',
+                                                            'uniqueKey',
+                                                        ].includes(key)
+                                                )
+                                                .sort((a, b) => a.localeCompare(b))
+                                                .map((key, idx) => {
+                                                    const value = formatProperty(
+                                                        key,
+                                                        properties[key]
+                                                    )
+                                                    return (
+                                                        <li key={idx}>
+                                                            <div className={c.key}>
+                                                                {prettify(key)}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                className={c.value}
+                                                                title={`Click to copy: ${value}`}
+                                                                onClick={() =>
+                                                                    copyToClipboard(value)
+                                                                }
+                                                            >
+                                                                {value}
+                                                            </button>
+                                                        </li>
+                                                    )
+                                                })}
+                                        </ul>
+                                    </div>
+                                </div>
+                            )
+                        })
+                    ) : (
+                        <div className={c.properties}>
+                            <div className={c.heading}>Properties</div>
+                            <div className={clsx(c.sectionBody, c.card)}>
+                                <ul className={c.propertiesList}>
+                                    {Object.keys(preview)
+                                        .filter(
+                                            (key) =>
+                                                (key !== 'file_extension' ||
+                                                    preview.fs_type !== 'directory') &&
+                                                !['hybridCopies', 'hybridUris'].includes(key)
+                                        )
+                                        .sort((a, b) => a.localeCompare(b))
+                                        .map((key, idx) => {
                                         const value = formatProperty(key, preview[key])
                                         let versionSelector = null
                                         if (
@@ -976,10 +1127,41 @@ const ArchivePreview = ({
                                                 )}
                                             </li>
                                         )
-                                    })}
-                            </ul>
+                                        })}
+                                </ul>
+                            </div>
                         </div>
-                    </div>
+                    )}
+
+                    {isHybridVolume && (
+                        <div className={c.properties}>
+                            <div className={c.heading}>Copies</div>
+                            <div className={clsx(c.sectionBody, c.card)}>
+                                <ul className={c.propertiesList}>
+                                    {hybridStandards.map((standard) => {
+                                        const count = hybridCopyCounts.counts?.[standard]
+                                        const detail = hybridCopyCounts.loading
+                                            ? 'counting…'
+                                            : count
+                                              ? `${new Intl.NumberFormat().format(
+                                                    count.files
+                                                )} files · ${humanFileSize(count.bytes, true)}`
+                                              : null
+                                        return (
+                                            <li key={standard}>
+                                                <div className={c.key}>
+                                                    {standard.toUpperCase()}
+                                                </div>
+                                                <span className={c.value}>
+                                                    {detail || '—'}
+                                                </span>
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            </div>
+                        </div>
+                    )}
 
                     <InstrumentCard
                         mission={getSharedMissionKey(mission, getAppInstanceKey())}
@@ -1002,6 +1184,11 @@ ButtonBar.propTypes = actionTypes
 ArchivePreview.propTypes = {
     ...actionTypes,
     related: PropTypes.shape({ uri: PropTypes.string }),
+    otherRelated: PropTypes.shape({ uri: PropTypes.string }),
+    hybridStandards: PropTypes.arrayOf(PropTypes.string),
+    hybridCopies: PropTypes.object,
+    hybridCopyCounts: PropTypes.shape({ loading: PropTypes.bool, counts: PropTypes.object }),
+    isHybridVolume: PropTypes.bool,
     mission: PropTypes.string,
     versions: PropTypes.arrayOf(PropTypes.shape({ uri: PropTypes.string, version: PropTypes.string })),
     activeVersion: PropTypes.number,
