@@ -373,9 +373,8 @@ const TableView = (props) => {
                                 <List
                                     role="rowgroup"
                                     containerRole="presentation"
-                                    aria-label={null}
+                                    aria-label="Result rows"
                                     aria-readonly={null}
-                                    tabIndex={null}
                                     ref={(el) => {
                                         listRef.current = el
                                         registerChild(el)
@@ -424,6 +423,17 @@ const RowItem = ({ index, data, cols, columnWidths }) => {
     const lastViewedRecordUri = useSelector((state) => state.get('lastViewedRecordUri'))
     const isLastViewed = lastViewedRecordUri != null && recordUri === lastViewedRecordUri
 
+    // Scrolling unmounts far-off rows; hand their focus to the scroller so paging can go on
+    const rowRef = React.useRef(null)
+    useLayoutEffect(() => {
+        const row = rowRef.current
+        return () => {
+            if (row?.contains(document.activeElement)) {
+                row.closest('[role="rowgroup"]')?.focus({ preventScroll: true })
+            }
+        }
+    }, [])
+
     if (data == null) return null
 
     const toRecord = recordClickHandlers(recordUri, navigate, null, {
@@ -433,6 +443,7 @@ const RowItem = ({ index, data, cols, columnWidths }) => {
     return (
         <div
             key={index}
+            ref={rowRef}
             role="row"
             aria-rowindex={data.result_key + 2}
             result-id={index}

@@ -266,6 +266,25 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         ).toBeGreaterThan(100 * 32)
         await expect(link).toBeFocused()
     })
+
+    test('paging down from a Table row keeps focus in the table', async ({ page }) => {
+        await openSearch(page, 'Table')
+        const scroller = page.locator(TABLE_SCROLLER)
+        const scrollTop = () => scroller.evaluate((element) => element.scrollTop)
+        const link = page.getByRole('link', { name: recordName(0), exact: true })
+        await link.focus()
+        await expect(async () => {
+            await page.keyboard.press('PageDown')
+            await expect(link).toHaveCount(0, { timeout: 500 })
+        }).toPass()
+        await expect(scroller).toBeFocused()
+
+        const before = await scrollTop()
+        await page.keyboard.press('PageDown')
+        await expect.poll(scrollTop).toBeGreaterThan(before)
+        await page.keyboard.press('Tab')
+        await expect(scroller.locator(':focus')).toHaveCount(1)
+    })
 })
 
 test.describe('Table view is a table (SR-9)', () => {
