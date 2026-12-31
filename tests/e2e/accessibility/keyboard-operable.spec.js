@@ -411,6 +411,49 @@ test.describe('Add-filter tree (SF-1)', () => {
         await expect(leaf).toHaveAttribute('aria-checked', 'false')
     })
 
+    test('arrow keys and Tab skip items hidden by Find Filter', async ({ page }) => {
+        await openSearch(page)
+        await page.getByRole('button', { name: 'add filter' }).click()
+        const dialog = page.getByRole('dialog')
+        const archive = dialog.getByRole('treeitem', { name: /^archive$/i })
+        const input = dialog.getByPlaceholder('Find Filter')
+
+        // An item that had focus must not pull it back when the search hides it
+        await archive.focus()
+        await input.click()
+        await page.keyboard.type('spacecraft')
+        await expect(archive).toBeHidden()
+        await expect(input).toBeFocused()
+
+        const visible = dialog.locator('[role="treeitem"]:visible')
+        const leaf = visible.filter({ hasNot: page.getByRole('treeitem') }).first()
+        await expect(leaf).toBeVisible()
+        await expect(async () => {
+            await input.focus()
+            await page.keyboard.press('Tab')
+            await page.keyboard.press('Tab')
+            await expect(visible.first()).toBeFocused({ timeout: 200 })
+            await page.keyboard.press('ArrowRight')
+            await expect(leaf).toBeFocused({ timeout: 200 })
+        }).toPass({ timeout: 10000 })
+        // Spacecraft is one of the default filters, so it starts checked
+        await expect(leaf).toHaveAttribute('aria-checked', 'true')
+        await page.keyboard.press('Space')
+        await expect(leaf).toHaveAttribute('aria-checked', 'false')
+        await page.keyboard.press('Space')
+        await expect(leaf).toHaveAttribute('aria-checked', 'true')
+        await page.keyboard.press('ArrowUp')
+        await expect(visible.first()).toBeFocused()
+
+        await dialog.getByRole('button', { name: 'clear filter' }).click()
+        await expect(archive).toBeVisible()
+        await expect(async () => {
+            await visible.filter({ hasText: /^common/i }).first().focus()
+            await page.keyboard.press('ArrowUp')
+            await expect(archive).toBeFocused({ timeout: 200 })
+        }).toPass({ timeout: 10000 })
+    })
+
     test('the info button opens the filter description from the keyboard', async ({ page }) => {
         await openSearch(page)
         await page.getByRole('button', { name: 'add filter' }).click()

@@ -171,8 +171,9 @@ const makeTree = (
 ) => {
     const { nodes, expandedIds } = buildFilterTreeData(mapping, filterString, excluded)
 
+    // Hidden items are left out, not styled away: the tree would still give them keyboard focus
     const renderNodes = (items) =>
-        items.map((item) => {
+        items.filter((item) => item.shown).map((item) => {
             if (item.type === 'item') {
                 const isActive = activeFilterIds.includes(item.filterKey)
                 const toggle = () => {
@@ -199,9 +200,6 @@ const makeTree = (
                                 e.preventDefault()
                                 toggle()
                             }
-                        }}
-                        style={{
-                            display: item.shown ? 'inherit' : 'none',
                         }}
                         label={
                             <FilterTreeLabel
@@ -239,7 +237,6 @@ const makeTree = (
                     slots={{
                         groupTransition: TransitionComponent,
                     }}
-                    style={{ display: item.shown ? 'inherit' : 'none' }}
                 >
                     {renderNodes(item.children)}
                 </StyledTreeGroup>
