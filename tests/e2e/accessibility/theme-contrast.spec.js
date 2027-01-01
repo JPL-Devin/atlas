@@ -93,7 +93,9 @@ const capture = async (target, name) => {
 const accordionHeaderFor = (page, fieldName) =>
     page
         .getByRole('button', { name: `information about ${fieldName} filter` })
-        .locator('xpath=ancestor::*[@aria-expanded][1]')
+        .locator('xpath=ancestor::*[contains(@class, "MuiAccordion-root")][1]')
+        .locator('[aria-expanded]')
+        .first()
 
 test.describe('Theme colour and contrast', () => {
     test('empty cart shows a visible Archive Explorer link (X-1, C-1)', async ({ page }) => {
@@ -174,7 +176,7 @@ test.describe('Theme colour and contrast', () => {
         expect(await contrast(zeroRow.getByText('(0)')), 'zero-count count').toBeGreaterThanOrEqual(4.5)
         expect(await contrast(footer.getByText('Match null')), 'null label').toBeGreaterThanOrEqual(4.5)
         expect(await contrast(footer.getByText('(0)')), 'null count').toBeGreaterThanOrEqual(4.5)
-        expect(await contrast(header.locator('.MuiBadge-badge')), 'selection badge').toBeGreaterThanOrEqual(4.5)
+        expect(await contrast(region.locator('.MuiBadge-badge').first()), 'selection badge').toBeGreaterThanOrEqual(4.5)
     })
 
     test('filter date error and advanced editor comments meet contrast (SF-10)', async ({ page }) => {
