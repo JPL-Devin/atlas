@@ -97,6 +97,36 @@ for (const viewport of PHONES) {
             await expect(last).toHaveAttribute('aria-selected', 'true')
         })
 
+        test('arrow keys scroll the focused record tab into view', async ({ page }) => {
+            await page.route(/_search/, (route) =>
+                route.fulfill({
+                    json: {
+                        hits: {
+                            total: { value: 1 },
+                            hits: [{ _id: record.gather.uri, _source: record }],
+                        },
+                    },
+                })
+            )
+            await page.goto(`/record?uri=${encodeURIComponent(record.gather.uri)}`)
+
+            const tabs = page.getByRole('tab')
+            await expect(tabs.first()).toBeVisible()
+            await tabs.first().focus()
+            const count = await tabs.count()
+            for (let i = 1; i < count; i++) {
+                await page.keyboard.press('ArrowRight')
+                await expect(tabs.nth(i)).toBeFocused()
+                await expect(tabs.nth(i)).toBeInViewport({ ratio: 1 })
+            }
+            // Focus moved without selecting, and walking back shows the first tab again.
+            await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+            for (let i = count - 2; i >= 0; i--) {
+                await page.keyboard.press('ArrowLeft')
+                await expect(tabs.nth(i)).toBeInViewport({ ratio: 1 })
+            }
+        })
+
         test('Archive Explorer file preview covers the columns and takes focus', async ({
             page,
         }) => {
