@@ -54,7 +54,7 @@ const HITS = {
     },
 }
 
-async function mockRecord(page, { modelStatus = 200 } = {}) {
+async function mockRecord(page, { modelStatus = 200, modelDelay = 0 } = {}) {
     await page.route(/_search/, async (route) => {
         const query = route.request().postData() || ''
         const uri = Object.keys(HITS).find((u) => query.includes(u))
@@ -96,7 +96,12 @@ async function mockRecord(page, { modelStatus = 200 } = {}) {
         if (route.request().url().endsWith('.png')) {
             await route.fulfill({ status: 200, contentType: 'image/png', headers, body: PNG_1PX })
         } else if (modelStatus === 200) {
-            await route.fulfill({ status: 200, contentType: 'text/plain', headers, body: CUBE_OBJ })
+            if (modelDelay) {
+                await new Promise((resolve) => setTimeout(resolve, modelDelay))
+            }
+            await route
+                .fulfill({ status: 200, contentType: 'text/plain', headers, body: CUBE_OBJ })
+                .catch(() => {})
         } else {
             await route.fulfill({ status: modelStatus, headers, body: '' })
         }
@@ -244,5 +249,35 @@ test.describe('/record - image viewer accessibility', () => {
         await page.keyboard.press('Enter')
         await expect(fullscreen).toHaveAttribute('aria-pressed', 'false')
         expect(await page.evaluate(() => document.fullscreenElement)).toBeNull()
+    })
+})
+
+test.describe('/record - viewer loading spinner', () => {
+    const spinnerViolations = async (page) => {
+        const results = await new AxeBuilder({ page })
+            .withRules(['aria-progressbar-name'])
+            .analyze()
+        return results.violations
+    }
+
+    test('the spinner is named while a 3D model loads', async ({ page }) => {
+        await mockRecord(page, { modelDelay: 8000 })
+        await openRecord(page, MODEL_URI)
+        await expect(page.getByRole('status').filter({ hasText: 'Loading 3D model' })).toHaveCount(
+            1,
+            { timeout: 20_000 }
+        )
+        await expect(page.getByRole('progressbar', { name: 'loading' })).toHaveCount(1)
+        expect(await spinnerViolations(page)).toEqual([])
+    })
+
+    test('the spinner is named in the image viewer', async ({ page }) => {
+        await mockRecord(page)
+        await openRecord(page, IMAGE_URI)
+        await expect(page.getByRole('button', { name: 'image view home' })).toBeVisible({
+            timeout: 20_000,
+        })
+        await expect(page.locator('[role="progressbar"][aria-label="loading"]')).toHaveCount(1)
+        expect(await spinnerViolations(page)).toEqual([])
     })
 })

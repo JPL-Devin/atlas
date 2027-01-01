@@ -58,7 +58,7 @@ const ViewerLoading = ({ hidden, label }) => {
             <Paper className={c.paper} elevation={2}>
                 <div>
                     <div className={c.progress}>
-                        <CircularProgress size={20} />
+                        <CircularProgress size={20} aria-label="loading" />
                     </div>
                     <div className={c.text}>LOADING</div>
                 </div>
