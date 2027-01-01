@@ -177,6 +177,26 @@ test.describe('Keyboard focus is visible', () => {
         }
     })
 
+    test('a focused filter header control is the only thing outlined in its row', async ({
+        page,
+    }) => {
+        await routeSearch(page)
+        await page.goto('/search', { waitUntil: 'domcontentloaded' })
+        await waitForAppReady(page)
+
+        const info = page.getByRole('button', { name: /information about .* filter/ }).first()
+        const title = filterHeader(page, /information about .* filter/)
+        const row = title.locator(
+            'xpath=ancestor::*[contains(@class, "MuiAccordionSummary-root")][1]'
+        )
+        for (const [name, control] of Object.entries({ title, info })) {
+            await keyboardFocus(page, control)
+            expect.soft(await outline(control), name).toBe(`solid 2px ${ACCENT}`)
+            expect.soft(await outline(row), `row while ${name} is focused`).toMatch(/^none /)
+            await capture(row, `filter-row-${name}-focus`)
+        }
+    })
+
     test('grid result toolbar appears when a control in it is focused (SR-5)', async ({ page }) => {
         await routeSearch(page)
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
@@ -346,6 +366,19 @@ test.describe('Keyboard focus is visible', () => {
             .getByRole('button', { name: 'add to cart', exact: true })
         await expect(action).toBeAttached({ timeout: 30_000 })
         expect(await paintedOpacity(action), 'hidden until hover or focus').toBe(0)
+
+        const rowName = page.locator('[data-filex-row]:not([aria-current])').first()
+        await keyboardFocus(page, rowName)
+        expect(await outline(rowName), 'row name').toBe(`solid 2px ${ACCENT}`)
+        await capture(rowName.locator('xpath=ancestor::li[1]'), 'archive-row-name-focus')
+        // The open row has the accent background, so its ring is white instead.
+        const activeRowName = page.locator('[data-filex-row][aria-current="true"]').first()
+        await keyboardFocus(page, activeRowName)
+        expect(await outline(activeRowName), 'active row name').toBe('solid 2px rgb(255, 255, 255)')
+        await capture(
+            activeRowName.locator('xpath=ancestor::li[1]'),
+            'archive-active-row-name-focus'
+        )
 
         await keyboardFocus(page, action)
         await expect.poll(() => paintedOpacity(action)).toBe(1)

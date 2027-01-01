@@ -84,6 +84,10 @@ const AccordionSummary = withStyles((theme) => ({
         '&:hover': {
             background: theme.palette.swatches.grey.grey50,
         },
+        // The row is not a tab stop; the focused control inside it shows the ring.
+        '&.Mui-focusVisible': {
+            outline: 'none',
+        },
         '&.Mui-expanded': {
             minHeight: theme.headHeights[2],
             background: theme.palette.swatches.grey.grey0,

@@ -366,8 +366,12 @@ const useStyles = makeStyles((theme) => ({
     },
     rowButton: {
         '&:focus-visible': {
-            outline: '2px solid currentColor',
+            outline: `2px solid ${theme.palette.accent.main}`,
             outlineOffset: '-2px',
+        },
+        // The shared accent ring would vanish on the active row's accent background.
+        '&[aria-current="true"]:focus-visible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
         },
     },
     rowEnd: {
