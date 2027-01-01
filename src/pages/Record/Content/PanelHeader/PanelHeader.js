@@ -208,6 +208,7 @@ const PanelHeader = (props) => {
                                 className={c.copyName}
                                 aria-label="copy record filename"
                                 size="small"
+                                disabled={!recordUri}
                                 onClick={() => {
                                     copyToClipboard(filename)
                                     dispatch(
@@ -236,6 +237,7 @@ const PanelHeader = (props) => {
                         variant="contained"
                         color="primary"
                         size="small"
+                        disabled={!recordUri}
                         aria-label="add record to cart"
                         startIcon={<AddShoppingCartIcon fontSize="small" />}
                         onClick={() => {
@@ -254,6 +256,7 @@ const PanelHeader = (props) => {
                 )}
                 <SplitButton
                     className={c.download}
+                    disabled={!recordUri}
                     forceName="Download"
                     ariaLabel="download record products"
                     groupAriaLabel="Download products"

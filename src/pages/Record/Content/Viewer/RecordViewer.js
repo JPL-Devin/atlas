@@ -6,10 +6,13 @@ import { makeStyles } from '@mui/styles'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import IconButton from '@mui/material/IconButton'
+import Paper from '@mui/material/Paper'
 import Tooltip from '@mui/material/Tooltip'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
 import WrapTextIcon from '@mui/icons-material/WrapText'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 
@@ -107,6 +110,40 @@ const useStyles = makeStyles((theme) => ({
             height: '55vh',
             padding: '24px 16px',
         },
+    },
+    recordNotice: {
+        alignSelf: 'center',
+        boxSizing: 'border-box',
+        color: theme.palette.text.primary,
+        margin: 'auto 32px',
+        maxWidth: 500,
+        padding: `${theme.spacing(4)} ${theme.spacing(6)}`,
+        textAlign: 'center',
+        width: 'calc(100% - 64px)',
+        [theme.breakpoints.down('sm')]: {
+            margin: 'auto 16px',
+            padding: theme.spacing(3),
+            width: 'calc(100% - 32px)',
+        },
+    },
+    recordNoticeWarning: {
+        background: theme.palette.swatches.yellow.yellow700,
+    },
+    recordNoticeError: {
+        background: theme.palette.swatches.red.red500,
+    },
+    recordNoticeTitle: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: theme.spacing(1.5),
+        fontSize: 24,
+        fontWeight: 'bold',
+        margin: `0 0 ${theme.spacing(1.5)}`,
+    },
+    recordNoticeBody: {
+        fontSize: 16,
+        maxWidth: 500,
     },
     emptyStateTitle: {
         fontSize: '15px',
@@ -475,7 +512,7 @@ ToolbarButton.propTypes = {
 const basename = (uri) => (uri || '').split('/').pop()
 
 const RecordViewer = (props) => {
-    const { recordData, loading, transitioning, overlay } = props
+    const { recordData, loading, transitioning, overlay, notice: recordNotice } = props
     const c = useStyles()
     const altTextId = useId()
     const dispatch = useDispatch()
@@ -643,8 +680,42 @@ const RecordViewer = (props) => {
         : textNotice || (modelFailed ? FETCH_FAILED_NOTICE : emptyState)
 
     // Stacked, an empty state would only push the panel down.
-    if (isNarrow && !hasViewable && !canToggle && !isLoading && !modelFailed) {
+    if (
+        isNarrow &&
+        !hasViewable &&
+        !canToggle &&
+        !isLoading &&
+        !modelFailed &&
+        recordNotice == null
+    ) {
         return null
+    }
+
+    // The record itself is missing or failed to load, so there is nothing to view.
+    if (recordNotice != null && !isLoading) {
+        const NoticeIcon =
+            recordNotice.severity === 'warning'
+                ? ReportProblemOutlinedIcon
+                : ErrorOutlineOutlinedIcon
+        return (
+            <div className={c.RecordViewer}>
+                <Paper
+                    className={`${c.recordNotice} ${
+                        recordNotice.severity === 'warning'
+                            ? c.recordNoticeWarning
+                            : c.recordNoticeError
+                    }`}
+                    elevation={2}
+                    role="alert"
+                >
+                    <h1 className={c.recordNoticeTitle}>
+                        <NoticeIcon aria-hidden="true" fontSize="large" />
+                        {recordNotice.title}
+                    </h1>
+                    <div className={c.recordNoticeBody}>{recordNotice.body}</div>
+                </Paper>
+            </div>
+        )
     }
 
     return (
@@ -730,6 +801,7 @@ RecordViewer.propTypes = {
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
     overlay: PropTypes.object,
+    notice: PropTypes.object,
 }
 
 export default RecordViewer

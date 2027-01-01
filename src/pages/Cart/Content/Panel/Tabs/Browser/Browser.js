@@ -3,9 +3,9 @@ import { useSelector, useDispatch } from 'react-redux'
 import PropTypes from 'prop-types'
 import { makeStyles, withStyles } from '@mui/styles'
 
-import clsx from 'clsx'
 
 import FileDownloadIcon from '@mui/icons-material/FileDownloadOutlined'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 
@@ -25,20 +25,32 @@ const useStyles = makeStyles((theme) => ({
         bottom: '0px',
         position: 'sticky',
         width: '100%',
-        padding: '12px',
+        padding: '12px 0',
         boxSizing: 'border-box',
     },
     error: {
-        display: 'none',
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 14,
         fontSize: '16px',
-        padding: '12px',
+        lineHeight: 1.4,
+        fontWeight: 'bold',
+        padding: '16px 20px',
+        borderRadius: 4,
+        marginBottom: 12,
         background: theme.palette.swatches.red.red500,
-        color: theme.palette.text.secondary,
-        border: `1px solid ${theme.palette.swatches.red.red600}`,
-        textAlign: 'center',
+        color: theme.palette.text.primary,
+        boxShadow: theme.shadows[2],
     },
-    errorOn: {
-        display: 'block',
+    errorIcon: {
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        marginTop: 1,
+    },
+    errorText: {
+        flex: 1,
+        minWidth: 0,
+        overflowWrap: 'anywhere',
     },
 }))
 
@@ -130,8 +142,16 @@ function BrowserTab(props) {
                         </Tooltip>
                     </Box>
                     <div className={c.downloading}>
-                        <div className={clsx(c.error, { [c.errorOn]: error != null })}>{error}</div>
+                        <div role="alert">
+                            {error != null && (
+                                <div className={c.error}>
+                                    <ErrorOutlineOutlinedIcon className={c.errorIcon} />
+                                    <div className={c.errorText}>{error}</div>
+                                </div>
+                            )}
+                        </div>
                         <DownloadingCard
+                            title="ZIP download"
                             downloadId={'zip' + downloadId}
                             status={status}
                             controller={zipController}

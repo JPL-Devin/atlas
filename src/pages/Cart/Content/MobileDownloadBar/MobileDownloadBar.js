@@ -4,14 +4,13 @@ import PropTypes from 'prop-types'
 
 import { makeStyles } from '@mui/styles'
 
-import { clsx } from 'clsx'
-
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Box from '@mui/material/Box'
 import Dialog from '@mui/material/Dialog'
 import CloseIcon from '@mui/icons-material/Close'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import GetAppIcon from '@mui/icons-material/GetApp'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Switch from '@mui/material/Switch'
@@ -56,23 +55,50 @@ const useStyles = makeStyles((theme) => ({
         '@media (max-height: 500px)': { gridTemplateColumns: 'minmax(0,1fr)' },
     },
     downloading: { width: '100%' },
-    error: {
-        display: 'none',
-        fontSize: '16px',
-        padding: '10px',
-        background: theme.palette.swatches.red.red500,
-        color: theme.palette.text.secondary,
-        borderTop: `1px solid ${theme.palette.swatches.red.red600}`,
-        fontWeight: 'bold',
+    srOnly: {
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        margin: -1,
+        padding: 0,
+        overflow: 'hidden',
+        clip: 'rect(0 0 0 0)',
+        whiteSpace: 'nowrap',
+        border: 0,
     },
-    errorOn: {
+    error: {
         display: 'flex',
+        alignItems: 'flex-start',
+        gap: 14,
+        fontSize: '16px',
+        lineHeight: 1.4,
+        padding: '16px 20px',
+        borderRadius: 4,
+        marginBottom: 12,
+        background: theme.palette.swatches.red.red500,
+        color: theme.palette.text.primary,
+        fontWeight: 'bold',
+        boxShadow: theme.shadows[2],
+    },
+    errorIcon: {
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        marginTop: 1,
+    },
+    errorText: {
+        flex: 1,
+        minWidth: 0,
+        overflowWrap: 'anywhere',
     },
     errorClose: {
-        color: theme.palette.text.secondary,
-        position: 'absolute',
-        right: '0px',
-        top: '0px',
+        color: theme.palette.text.primary,
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        height: 28,
+        width: 28,
+        padding: 2,
+        marginTop: -2,
+        marginLeft: 'auto',
     },
 }))
 
@@ -85,6 +111,7 @@ const MobileDownloadBar = (props) => {
     const [status, setStatus] = useState(null)
     const [zipController, setZipController] = useState(null)
     const [error, setError] = useState(null)
+    const [stopAnnouncement, setStopAnnouncement] = useState('')
     const [summary, setSummary] = useState({ size: 0 })
     const [reviewOpen, setReviewOpen] = useState(false)
 
@@ -111,17 +138,25 @@ const MobileDownloadBar = (props) => {
                 productKeys={productKeys}
                 onSummaryReady={setSummary}
             />
-            <div className={clsx(c.error, { [c.errorOn]: error != null })}>
-                <div>{error}</div>
-                <IconButton
-                    className={c.errorClose}
-                    aria-label="close error"
-                    onClick={() => {
-                        setError(null)
-                    }}
-                    size="large">
-                    <CloseIcon />
-                </IconButton>
+            <div className={c.srOnly} role="status">
+                {stopAnnouncement}
+            </div>
+            <div role="alert">
+                {error != null && (
+                    <div className={c.error}>
+                        <ErrorOutlineOutlinedIcon className={c.errorIcon} />
+                        <div className={c.errorText}>{error}</div>
+                        <IconButton
+                            className={c.errorClose}
+                            aria-label="close error"
+                            onClick={() => {
+                                setError(null)
+                            }}
+                            size="large">
+                            <CloseIcon />
+                        </IconButton>
+                    </div>
+                )}
             </div>
             {checkedCart.length === 0 ? (
                 <div className={c.introMessage}>
@@ -170,6 +205,7 @@ const MobileDownloadBar = (props) => {
                                         setDownloadId(downloadId + 1)
                                         setStatus(null)
                                         setError(null)
+                                        setStopAnnouncement('')
                                         dispatch(
                                             ZipStreamCart(
                                                 setStatus,
@@ -197,11 +233,13 @@ const MobileDownloadBar = (props) => {
             ) : (
                 <div className={c.downloading}>
                     <DownloadingCard
+                        title="ZIP download"
                         downloadId={downloadId}
                         status={status}
                         controller={zipController}
                         controllerType="zip"
                         onStop={() => {
+                            setStopAnnouncement('Download stopped')
                             setIsDownloading(false)
                         }}
                     />

@@ -294,7 +294,7 @@ const ResultsPanel = (props) => {
                         )}
                     </div>
 
-                    <div className={c.numResults}>
+                    <div className={c.numResults} role="status">
                         {results.length > 0 &&
                             `${abbreviateNumber(results.length)}
                                    of ${abbreviateNumber(paging.total)}`}

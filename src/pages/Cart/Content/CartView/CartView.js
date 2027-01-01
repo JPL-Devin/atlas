@@ -444,7 +444,7 @@ const CartView = ({ badgeDates, filters, setFilters }) => {
             </div>
             {!cart.length && (
                 <div className={c.emptyContainer}>
-                    <Typography className={c.emptyMessage} component="h3">Your Cart&apos;s Empty</Typography>
+                    <Typography className={c.emptyMessage} component="h3" id="cart-empty-heading" tabIndex={-1}>Your Cart&apos;s Empty</Typography>
                     <p>Add products from Image Search or Archive Explorer.</p>
                     <div className={c.emptyButtons}>
                         <Button className={c.button1} variant="contained" aria-label="search images button" size="small" component={Link} to={HASH_PATHS.search}>Search Images</Button>

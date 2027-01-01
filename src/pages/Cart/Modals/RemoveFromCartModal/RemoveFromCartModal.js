@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -33,10 +33,39 @@ export default function RemoveFromCartModal() {
     const title = type === 'all' ? 'Empty cart?' : type === 'selected' ? 'Remove selected items?' : 'Remove item from cart?'
     const summary = entry ? cartEntryDisplay(entry.type, entry.item).title : `${count} ${count === 1 ? 'item' : 'items'}`
     const close = () => dispatch(setModal(false))
+    const removed = useRef(null)
+    const [announcement, setAnnouncement] = useState('')
+
+    // The control that opened the dialog is gone or disabled once its items are
+    // removed, so focus the row that took their place, or the empty cart heading.
+    const restoreFocus = () => {
+        if (removed.current == null) {
+            return
+        }
+        const { position, message } = removed.current
+        removed.current = null
+        // Announced once the dialog no longer hides the page from screen readers.
+        setAnnouncement(message)
+        // Runs after the dialog has handed focus back.
+        setTimeout(() => {
+            const focused = document.activeElement
+            if (focused && focused !== document.body && !focused.disabled) {
+                return
+            }
+            const rows = [...document.querySelectorAll('#CartViewContent [cart-index]')]
+            const row = rows[Math.min(position, rows.length - 1)]
+            const target = row?.querySelector('input[type="checkbox"]') || document.getElementById('cart-empty-heading')
+            target?.focus()
+        }, 0)
+    }
 
     return (
+        <>
+        <Box role="status" sx={{ position: 'absolute', width: '1px', height: '1px', m: '-1px', p: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>
+            {announcement}
+        </Box>
         <Dialog open={Boolean(type)} onClose={close} aria-labelledby="remove-from-cart-title" aria-describedby="remove-from-cart-message"
-            TransitionProps={{ onEntered: () => cancel.current?.focus() }}
+            TransitionProps={{ onEnter: () => setAnnouncement(''), onEntered: () => cancel.current?.focus(), onExited: restoreFocus }}
             fullWidth maxWidth="xs" PaperProps={{ sx: { borderRadius: 2, m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: '100%' } } }}>
             <DialogTitle id="remove-from-cart-title" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 2.5, py: 2, fontWeight: 700 }}>
                 <Box sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 2,
@@ -66,6 +95,11 @@ export default function RemoveFromCartModal() {
                         '&:hover, &.Mui-focusVisible': { bgcolor: '#a51d1d', color: 'error.contrastText' },
                         '&:active': { bgcolor: '#891717', color: 'error.contrastText' },
                         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'error.dark', outlineOffset: '2px' } }} onClick={() => {
+                    const rows = [...document.querySelectorAll('#CartViewContent [cart-index]')]
+                    removed.current = {
+                        position: type === 'single' ? Math.max(0, rows.findIndex((el) => Number(el.getAttribute('cart-index')) === index)) : 0,
+                        message: `Removed ${summary} from cart`,
+                    }
                     dispatch(removeFromCart(index))
                     close()
                 }}>
@@ -73,5 +107,6 @@ export default function RemoveFromCartModal() {
                 </Button>
             </DialogActions>
         </Dialog>
+        </>
     )
 }

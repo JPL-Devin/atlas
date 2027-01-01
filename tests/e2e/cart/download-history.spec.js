@@ -502,8 +502,13 @@ test('restores history settings and cart selection without downloading', async (
     await expect(details.getByRole('article')).toHaveCount(0)
     await row.getByRole('button', { name: /^Hide details/ }).click()
     await row.getByRole('button', { name: 'Restore to cart', exact: true }).click()
-    await expect(page.getByRole('status').getByText('Items already in cart')).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('Matching cart items keep their current details.')
+    const existingItemsToast = page
+        .getByRole('status')
+        .filter({ hasText: 'Items already in cart' })
+    await expect(existingItemsToast).toBeVisible()
+    await expect(existingItemsToast).toContainText(
+        'Matching cart items keep their current details.'
+    )
     await expect(page).toHaveURL(/\/cart\?view=history$/)
     await page.getByRole('link', { name: 'View cart' }).click()
     await expect(page.getByRole('main').getByRole('heading', { name: 'Cart', exact: true })).toBeFocused()
@@ -520,8 +525,9 @@ test('restores history settings and cart selection without downloading', async (
     await expect(row).toBeInViewport({ ratio: 1 })
     await page.getByRole('article', { name: 'ZIP download, Dec 3, 2026 00:18' })
         .getByRole('button', { name: 'Restore to cart', exact: true }).click()
-    await expect(page.getByRole('status').getByText('Added 1 item to cart')).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('Only items from this download are selected.')
+    const addedItemsToast = page.getByRole('status').filter({ hasText: 'Added 1 item to cart' })
+    await expect(addedItemsToast).toBeVisible()
+    await expect(addedItemsToast).toContainText('Only items from this download are selected.')
     await expect(historyLink(page)).toHaveAttribute('aria-current', 'page')
     await page.getByRole('link', { name: 'View cart' }).click()
     await expect(cartLink(page)).toHaveAttribute('aria-current', 'page')

@@ -80,6 +80,7 @@ const LabelActions = (props) => {
                     variant="outlined"
                     aria-label="copy label json button"
                     size="small"
+                    disabled={Object.keys(recordData || {}).length === 0}
                     startIcon={<ContentCopyIcon fontSize="small" />}
                     onClick={() => {
                         copyToClipboard(JSON.stringify(labelData, null, 2))

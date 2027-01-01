@@ -64,7 +64,7 @@ const useStyles = makeStyles((theme) => ({
 }))
 
 const Content = (props) => {
-    const { recordData, versions, activeVersion, loading, transitioning } = props
+    const { recordData, versions, activeVersion, loading, transitioning, notice } = props
     const c = useStyles()
 
     const dispatch = useDispatch()
@@ -106,9 +106,9 @@ const Content = (props) => {
     const registerOverlay = useCallback((next) => setOverlay(next || {}), [])
 
     // The label and metadata trees take the whole width on a phone.
-    const showViewer = !(
-        isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata')
-    )
+    const showViewer =
+        notice != null ||
+        !(isNarrow && (recordViewTab === 'product label' || recordViewTab === 'atlas metadata'))
 
     return (
         <div
@@ -136,6 +136,7 @@ const Content = (props) => {
                             loading={loading}
                             transitioning={transitioning}
                             overlay={overlay}
+                            notice={notice}
                         />
                     )}
                 </div>
@@ -148,6 +149,7 @@ Content.propTypes = {
     recordData: PropTypes.object.isRequired,
     loading: PropTypes.bool,
     transitioning: PropTypes.bool,
+    notice: PropTypes.object,
 }
 
 export default Content

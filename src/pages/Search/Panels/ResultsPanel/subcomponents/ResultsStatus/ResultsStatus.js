@@ -44,7 +44,7 @@ const useStyles = makeStyles((theme) => ({
         'left': '50%',
         'transform': 'translateX(-50%) translateY(-50%)',
         'background': theme.palette.primary.main,
-        '& > div': {
+        '& > div > div': {
             padding: `${theme.spacing(4)} ${theme.spacing(6)}`,
         },
     },
@@ -110,6 +110,17 @@ const useStyles = makeStyles((theme) => ({
     loadingMoreBottom: {
         bottom: theme.spacing(1.5),
     },
+    srOnly: {
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        margin: -1,
+        padding: 0,
+        overflow: 'hidden',
+        clip: 'rect(0 0 0 0)',
+        whiteSpace: 'nowrap',
+        border: 0,
+    },
     none: {
         background: theme.palette.swatches.yellow.yellow700,
         fontSize: '16px',
@@ -166,6 +177,7 @@ const ResultsStatus = (props) => {
     let inner = null
     let isLoadingMore = false
     let isHidden = false
+    const isError = resultsStatus.status === resultsStatuses.ERROR
 
     switch (resultsStatus.status) {
         case resultsStatuses.WAITING:
@@ -185,7 +197,7 @@ const ResultsStatus = (props) => {
             inner = (
                 <div className={c.searching}>
                     <div className={c.searchingProgress}>
-                        <CircularProgress size={36} />
+                        <CircularProgress size={36} aria-hidden="true" />
                     </div>
                     <div className={c.searchingMessage}>Searching</div>
                 </div>
@@ -241,7 +253,12 @@ const ResultsStatus = (props) => {
         <>
             <div className={clsx(c.ResultsStatus, { [c.hidden]: isHidden })}>
                 <Paper className={c.paper} elevation={2}>
-                    {inner}
+                    <div role="status">
+                        {isError ? null : inner}
+                        {/* The corner box is hidden until its delay ends, so it is not announced */}
+                        {isLoadingMore && <span className={c.srOnly}>Loading more results</span>}
+                    </div>
+                    <div role="alert">{isError ? inner : null}</div>
                 </Paper>
             </div>
             {/* Fast pages finish within the delay and never show the box */}
@@ -258,7 +275,7 @@ const ResultsStatus = (props) => {
                     role="status"
                     aria-label="Loading more results"
                 >
-                    <CircularProgress size={20} />
+                    <CircularProgress size={20} aria-hidden="true" />
                 </div>
             </Fade>
         </>

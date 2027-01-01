@@ -50,11 +50,13 @@ import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
 import LinearProgress from '@mui/material/LinearProgress'
 import InputAdornment from '@mui/material/InputAdornment'
+import Paper from '@mui/material/Paper'
 
 import AddIcon from '@mui/icons-material/Add'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
@@ -69,6 +71,8 @@ import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
+import RefreshIcon from '@mui/icons-material/Refresh'
 
 import Draggable from 'react-draggable'
 import { List as VirtualizedList, AutoSizer } from 'react-virtualized'
@@ -555,6 +559,52 @@ const useStyles = makeStyles((theme) => ({
         'width': '100%',
         '& .MuiLinearProgress-barColorPrimary': {
             background: theme.palette.swatches.blue.blue500,
+        },
+    },
+    loadError: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 9,
+        padding: 12,
+        textAlign: 'center',
+    },
+    loadErrorMessage: {
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 8,
+        padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+        background: theme.palette.swatches.red.red500,
+        color: theme.palette.text.primary,
+        fontSize: 13,
+        lineHeight: 1.45,
+        textAlign: 'center',
+        width: '100%',
+    },
+    loadErrorAlert: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 8,
+    },
+    loadErrorIcon: {
+        fontSize: 32,
+    },
+    loadErrorTitle: {
+        fontSize: 15,
+        fontWeight: 'bold',
+        lineHeight: 1.3,
+    },
+    loadErrorRetry: {
+        border: '1px solid rgba(0,0,0,0.5)',
+        color: theme.palette.text.primary,
+        marginTop: 6,
+        background: 'rgba(255,255,255,0.25)',
+        '&:hover': {
+            borderColor: 'rgba(0,0,0,0.5)',
+            background: 'rgba(255,255,255,0.4)',
         },
     },
     viewSlider: {},
@@ -1112,6 +1162,12 @@ const Column = (props) => {
     const [touchStart, setTouchStart] = useState(null)
     const [touchEnd, setTouchEnd] = useState(null)
     const [scrollLoading, setScrollLoading] = useState(false)
+    const loadFailed = params.error === true
+    useEffect(() => {
+        if (loadFailed) {
+            setScrollLoading(false)
+        }
+    }, [loadFailed])
     const [filterSearchOpen, setFilterSearchOpen] = useState(false)
     const [filterSearchValue, setFilterSearchValue] = useState('')
     const filterSearchInputRef = useRef(null)
@@ -1701,9 +1757,32 @@ const Column = (props) => {
                         />
                     </div>
                 ) : null}
-                {content == null || scrollLoading ? (
+                {!loadFailed && (content == null || scrollLoading) ? (
                     <div className={c.loading}>
                         <LinearProgress />
+                    </div>
+                ) : null}
+                {loadFailed ? (
+                    <div className={c.loadError}>
+                        <Paper className={c.loadErrorMessage} elevation={2}>
+                            <div className={c.loadErrorAlert} role="alert">
+                                <ErrorOutlineOutlinedIcon className={c.loadErrorIcon} />
+                                <strong className={c.loadErrorTitle}>
+                                    Could not load {content == null ? 'this list' : 'more items'}
+                                </strong>
+                                <div>Atlas could not complete the request.</div>
+                            </div>
+                            <Button
+                                className={c.loadErrorRetry}
+                                variant="outlined"
+                                color="inherit"
+                                size="small"
+                                startIcon={<RefreshIcon />}
+                                onClick={() => dispatch(queryFilexColumn(columnId, null, null))}
+                            >
+                                Retry
+                            </Button>
+                        </Paper>
                     </div>
                 ) : null}
                 <div
@@ -2510,6 +2589,7 @@ Column.propTypes = {
             uniqueKey: PropTypes.string,
         }),
         display_name: PropTypes.string,
+        error: PropTypes.bool,
         type: PropTypes.string,
     }),
 }
