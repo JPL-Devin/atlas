@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 import { navigateToArchiveExplorer } from '../../helpers/atlas-helpers.js'
 
 const VOLUME_URI = 'atlas:pds3:cassini:iss:/coiss_2001/'
@@ -139,6 +140,8 @@ test.describe('Archive Explorer keyboard access', () => {
         await page.keyboard.type('zz')
         await expect(row('aareadme.txt')).toHaveCount(0)
         await expect(page.getByRole('status').filter({ hasText: 'No items match the filter.' })).toBeVisible()
+        const listViolations = await new AxeBuilder({ page }).withRules(['list']).analyze()
+        expect(listViolations.violations.flatMap((v) => v.nodes).filter((n) => n.html.includes('No items match'))).toEqual([])
         await field.fill('readme')
         await expect(row('aareadme.txt')).toBeVisible()
     })
