@@ -1806,9 +1806,9 @@ const Column = (props) => {
                             {content.length > 0 &&
                             filterSearchValue &&
                             visibleDirectoryEntries?.length === 0 ? (
-                                <div className={c.noContent} role="status">
-                                    <Typography>No items match the filter.</Typography>
-                                </div>
+                                <li className={c.noContent}>
+                                    <Typography role="status">No items match the filter.</Typography>
+                                </li>
                             ) : null}
                             {params.type === 'filter'
                                 ? content
