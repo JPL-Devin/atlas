@@ -180,8 +180,12 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     settingsButtonActive: {
-        background: theme.palette.accent.main,
-        color: theme.palette.text.secondary,
+        'background': theme.palette.accent.main,
+        'color': theme.palette.text.secondary,
+        // The shared accent ring would vanish on the accent background.
+        '&.MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
+        },
     },
     infoButton: {
         'fontSize': 16,
@@ -264,6 +268,10 @@ const useStyles = makeStyles((theme) => ({
         'right': '0px',
         '&:hover': {
             background: theme.palette.swatches.blue.blue600,
+        },
+        // The shared accent ring would vanish on the accent background.
+        '&.MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
         },
     },
     filterDownClear: {

@@ -195,6 +195,18 @@ test.describe('Keyboard focus is visible', () => {
             expect.soft(await outline(row), `row while ${name} is focused`).toMatch(/^none /)
             await capture(row, `filter-row-${name}-focus`)
         }
+        // The open option search and its submit button are accent-filled, so their ring is white.
+        await filterHeader(page, /information about .*mission filter/).click()
+        const search = page.getByRole('button', { name: /^search .* options$/ }).first()
+        await search.click()
+        for (const control of [page.getByRole('button', { name: 'submit filter down' }), search]) {
+            await keyboardFocus(page, control)
+            expect.soft(await outline(control)).toBe('solid 2px rgb(255, 255, 255)')
+        }
+        await capture(
+            search.locator('xpath=ancestor::*[contains(@class, "MuiAccordionSummary-root")][1]'),
+            'filter-option-search-focus'
+        )
     })
 
     test('grid result toolbar appears when a control in it is focused (SR-5)', async ({ page }) => {
