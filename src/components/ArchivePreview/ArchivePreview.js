@@ -19,6 +19,7 @@ import {
     VIDEO_PREVIEW_EXTENSIONS,
     AUDIO_PREVIEW_EXTENSIONS,
 } from '../../core/constants'
+import { focusRing } from '../../themes/light'
 import { getSharedMissionKey } from '../../config/recordDetail'
 import { getAppInstanceKey } from '../../core/appConfig'
 import { setInitialVolume } from '../../core/media'
@@ -136,11 +137,12 @@ const useStyles = makeStyles((theme) => ({
         padding: '5px',
     },
     title: {
-        fontSize: '14px',
-        fontWeight: 'bold',
-        margin: '10px 12px 0px 12px',
-        fontFamily: 'inherit',
-        wordBreak: 'break-all',
+        'fontSize': '14px',
+        'fontWeight': 'bold',
+        'margin': '10px 12px 0px 12px',
+        'fontFamily': 'inherit',
+        'wordBreak': 'break-all',
+        '&:focus-visible': { ...focusRing, outlineOffset: '2px' },
     },
     titleMobile: {
         fontSize: '16px',
@@ -625,6 +627,7 @@ const ArchivePreview = ({
     onAdd,
     showUnavailableActions,
     menuItems,
+    titleRef,
 }) => {
     const c = useStyles()
     const [failedBrowse, setFailedBrowse] = useState(null)
@@ -700,7 +703,9 @@ const ArchivePreview = ({
     }
     const latestVersionHandlers = {
         onClick: (event) => {
-            if (!openVersionInNewTab(event, versions[0].uri)) {onVersionChange(versions[0].uri)}
+            if (!openVersionInNewTab(event, versions[0].uri)) {
+                onVersionChange(versions[0].uri, { focusPreview: true })
+            }
         },
         onAuxClick: (event) => {
             if (event.button === 1) {openVersionInNewTab(event, versions[0].uri)}
@@ -837,7 +842,13 @@ const ArchivePreview = ({
                 <div className={c.header}>
                     <div className={c.headerTitle}>
                         <div>
-                            <Typography className={c.title} title={preview.key} variant="h5">
+                            <Typography
+                                ref={titleRef}
+                                tabIndex={titleRef ? -1 : undefined}
+                                className={c.title}
+                                title={preview.key}
+                                variant="h5"
+                            >
                                 {preview.key}
                                 {' '}
                                 {hybridStandards.length > 0 && (
@@ -1192,6 +1203,7 @@ ArchivePreview.propTypes = {
     onClose: PropTypes.func,
     closeLabel: PropTypes.string,
     menuItems: PropTypes.arrayOf(PropTypes.object),
+    titleRef: PropTypes.shape({ current: PropTypes.any }),
 }
 
 export default ArchivePreview
