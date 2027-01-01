@@ -11,11 +11,92 @@ All notable changes to Atlas are recorded here, newest first and grouped by mont
   When the minor version goes up, add `{ version, date }` to `src/config/releases.json` to
   start a new release group in that view.
 
+## 2026-12
+
+Released as 4.4.
+
+### Added
+- Filters accept several values at once; counts for the open filter ignore its own selection, and zero-count values stay visible, greyed
+  ([JPL-Devin/atlas#71](https://github.com/JPL-Devin/atlas/pull/71)).
+- Geo Location and Geo Footprint filters with N/S/E/W inputs, sliders and a relation selector, kept in sync with the map and the URL
+  ([JPL-Devin/atlas#76](https://github.com/JPL-Devin/atlas/pull/76)).
+- "Match null" / "Only null" switch on every Basic Filter for records where the field is missing
+  ([JPL-Devin/atlas#89](https://github.com/JPL-Devin/atlas/pull/89)).
+- Sort field and direction are kept in the URL (`_sort`, `_order`)
+  ([JPL-Devin/atlas#77](https://github.com/JPL-Devin/atlas/pull/77)).
+- Record page Prev / Next navigation through the search results, with "Back to results" and Left/Right arrow keys
+  ([JPL-Devin/atlas#80](https://github.com/JPL-Devin/atlas/pull/80)).
+- Atlas Metadata tab on the record page: a searchable tree of every indexed field, with Copy Metadata
+  ([JPL-Devin/atlas#81](https://github.com/JPL-Devin/atlas/pull/81)).
+- Mars 2020 related-product switcher and Related tab, grouped by SIS category
+  ([JPL-Devin/atlas#83](https://github.com/JPL-Devin/atlas/pull/83)).
+- Short descriptions of instruments, missions, spacecraft, targets and product types on Search filters, Record Overview tiles and the Archive Explorer preview
+  ([JPL-Devin/atlas#79](https://github.com/JPL-Devin/atlas/pull/79)).
+- Those descriptions load the live PDS4 context description when available, with a "PDS Context" link and a Shift+O hotkey
+  ([JPL-Devin/atlas#84](https://github.com/JPL-Devin/atlas/pull/84)).
+- Regex Search page (`/regex-search`) replacing the Archive Explorer regex modal, with per-part regex cells, suggestions and shareable URLs
+  ([JPL-Devin/atlas#82](https://github.com/JPL-Devin/atlas/pull/82)).
+- Archive Explorer row checkboxes, Shift+click range selection, Select all and a persistent "Add selected to cart" button
+  ([JPL-Devin/atlas#91](https://github.com/JPL-Devin/atlas/pull/91)).
+- Cart "Previously downloaded" history tab, and an option to keep original archive paths in downloads
+  ([JPL-Devin/atlas#75](https://github.com/JPL-Devin/atlas/pull/75)).
+- Separate API documentation for Planetary Raws, served at the same `/documentation/` URL
+  ([JPL-Devin/atlas#73](https://github.com/JPL-Devin/atlas/pull/73)).
+- 404 page for unknown addresses, served with HTTP 404
+  ([JPL-Devin/atlas#101](https://github.com/JPL-Devin/atlas/pull/101)).
+- Camera buttons (home, rotate, tilt, zoom) and loading announcements in the 3D viewer
+  ([JPL-Devin/atlas#96](https://github.com/JPL-Devin/atlas/pull/96)).
+
+### Changed
+- "Text Search" is now "Filename Search" and matches with case-insensitive `*` and `?` wildcards instead of regex; the `_text` URL parameter is unchanged
+  ([JPL-Devin/atlas#86](https://github.com/JPL-Devin/atlas/pull/86)).
+- Date range filters are pre-filled with the exact earliest and latest timestamps of the current search
+  ([JPL-Devin/atlas#87](https://github.com/JPL-Devin/atlas/pull/87)).
+- Recoverable search failures (invalid pattern, query syntax, 10,000-result limit, timeout, unreachable service) explain what to do
+  ([JPL-Devin/atlas#88](https://github.com/JPL-Devin/atlas/pull/88)).
+- Sorting by Novelty falls back to start time for records without a novelty score
+  ([JPL-Devin/atlas#77](https://github.com/JPL-Devin/atlas/pull/77)).
+- Planetary Raws: Add Filter is back as a "+ Add filter" button, and the Basic/Advanced Filters menu is hidden
+  ([JPL-Devin/atlas#72](https://github.com/JPL-Devin/atlas/pull/72)).
+- Cart redesigned: one card layout for every item type, full-width tabs, items selected by default, tri-state Select all and type chips
+  ([JPL-Devin/atlas#75](https://github.com/JPL-Devin/atlas/pull/75)).
+- Archive Explorer merges hybrid PDS3/PDS4 archives into one tree, with PDS3/PDS4/HYBRID chips and a copy picker when adding to cart
+  ([JPL-Devin/atlas#92](https://github.com/JPL-Devin/atlas/pull/92)).
+- Ctrl+click, Cmd+click and middle-click open a new tab wherever a control navigates; cart folders, saved queries and saved regexes have deep links
+  ([JPL-Devin/atlas#78](https://github.com/JPL-Devin/atlas/pull/78)).
+- Keyboard focus is visible across the app, and Search results, filters, menus, Archive Explorer and Regex Search can be operated from the keyboard
+  ([JPL-Devin/atlas#94](https://github.com/JPL-Devin/atlas/pull/94), [JPL-Devin/atlas#103](https://github.com/JPL-Devin/atlas/pull/103)).
+- Accessible names, roles and states for filters, results, map controls, dialogs and the image viewer
+  ([JPL-Devin/atlas#99](https://github.com/JPL-Devin/atlas/pull/99)).
+- Result counts, search errors and cart download progress are announced to screen readers; focus returns to a sensible place after removing a cart item
+  ([JPL-Devin/atlas#101](https://github.com/JPL-Devin/atlas/pull/101)).
+
+### Fixed
+- Map rectangle selection filters latitude as well as longitude and no longer crashes while dragging; result centres, footprints and previews on the map
+  ([JPL-Devin/atlas#76](https://github.com/JPL-Devin/atlas/pull/76)).
+- Add Filter search expands every group that contains a match
+  ([JPL-Devin/atlas#85](https://github.com/JPL-Devin/atlas/pull/85)).
+- Archive Explorer column widths are measured from rendered text, so long PDS4 filenames are not cut off
+  ([JPL-Devin/atlas#90](https://github.com/JPL-Devin/atlas/pull/90)).
+- Selecting the Search List view no longer blanks the app
+  ([JPL-Devin/atlas#93](https://github.com/JPL-Devin/atlas/pull/93)).
+- Invisible controls and low-contrast colours in the cart, top bar and search filters
+  ([JPL-Devin/atlas#95](https://github.com/JPL-Devin/atlas/pull/95)).
+- Phone layouts of Edit Columns, the record header, the Archive Explorer preview, the cart and the filters sheet
+  ([JPL-Devin/atlas#97](https://github.com/JPL-Devin/atlas/pull/97)).
+- Failed 3D model loads show "Preview unavailable"; image fullscreen keeps the viewer controls
+  ([JPL-Devin/atlas#96](https://github.com/JPL-Devin/atlas/pull/96)).
+- Missing records show "Record Not Found", and Archive Explorer columns that fail to load show a message with Retry
+  ([JPL-Devin/atlas#101](https://github.com/JPL-Devin/atlas/pull/101)).
+- Stale Record button names in the Playwright tests
+  ([JPL-Devin/atlas#98](https://github.com/JPL-Devin/atlas/pull/98)).
+
 ## 2026-11
 
 ### Added
 - Atlas and Planetary Raws homepages with curated entry points into Search and, in Atlas, Archive Explorer.
-- Filter presets set which controls are shown. In Atlas Search, preview filter changes on desktop and switch presets without clearing selected values.
+- Filter presets set which controls are shown. In Atlas Search, preview filter changes on desktop and switch presets without clearing selected values
+  ([JPL-Devin/atlas#74](https://github.com/JPL-Devin/atlas/pull/74), merged in December).
 
 ## 2026-10
 
