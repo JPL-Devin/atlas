@@ -336,6 +336,13 @@ test('the newer-version banner is a button that works from the keyboard', async 
     await expect(banner).toBeVisible({ timeout: 20_000 })
     await banner.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { name: 'product_v2.xml', exact: true })).toBeVisible()
+    const title = page.getByRole('heading', { name: 'product_v2.xml', exact: true })
+    await expect(title).toBeVisible()
     await expect(banner).toHaveCount(0)
+
+    // The banner is gone, so focus moves to the new preview and Tab continues from there.
+    await expect(page.getByText(`${lid}::2.0`, { exact: true })).toBeVisible()
+    await expect(title).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'open', exact: true })).toBeFocused()
 })

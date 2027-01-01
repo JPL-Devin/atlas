@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
@@ -113,6 +113,18 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
             .catch(() => {})
         return () => controller.abort()
     }, [preview, uri, lidvid])
+
+    // The newer-version banner goes away with its preview, so focus follows to the new one's title.
+    // Loading the new preview can replace it more than once; stop once focus is anywhere else.
+    const titleRef = useRef(null)
+    const focusUriRef = useRef(null)
+    useEffect(() => {
+        if (document.activeElement !== document.body) {
+            focusUriRef.current = null
+        } else if (focusUriRef.current != null && preview.uri === focusUriRef.current) {
+            titleRef.current?.focus()
+        }
+    }, [preview])
 
     if (isMobile && !showMobilePreview && !isFile) return null
 
@@ -235,7 +247,11 @@ const Preview = ({ isMobile, showMobilePreview, setShowMobilePreview, forcedPrev
                 mission={mission}
                 versions={versions}
                 activeVersion={activeVersion}
-                onVersionChange={(nextUri) => dispatch(goToFilexURI(nextUri))}
+                onVersionChange={(nextUri, { focusPreview = false } = {}) => {
+                    focusUriRef.current = focusPreview ? nextUri : null
+                    dispatch(goToFilexURI(nextUri))
+                }}
+                titleRef={titleRef}
                 onOpenVersionInNewTab={(nextUri) =>
                     openUrlInNewTab(
                         archiveExplorerUrl(
