@@ -65,7 +65,7 @@ const mapping = {
 
 const cors = { 'access-control-allow-origin': '*' }
 
-const mockApi = async (page) => {
+const mockApi = async (page, toHit = hit) => {
     const sorts = []
     await page.route(/_mapping/, (route) => route.fulfill({ headers: cors, json: mapping }))
     await page.route(/_search/, async (route) => {
@@ -89,7 +89,7 @@ const mockApi = async (page) => {
                 hits: {
                     total: { value: TOTAL, relation: 'eq' },
                     max_score: null,
-                    hits: Array.from({ length: size }, (_, i) => hit(from + i)),
+                    hits: Array.from({ length: size }, (_, i) => toHit(from + i)),
                 },
                 aggregations,
             },
@@ -99,8 +99,8 @@ const mockApi = async (page) => {
     return sorts
 }
 
-const openSearch = async (page, tab) => {
-    const sorts = await mockApi(page)
+const openSearch = async (page, tab, toHit) => {
+    const sorts = await mockApi(page, toHit)
     await page.goto('/search', { waitUntil: 'domcontentloaded' })
     await waitForAppReady(page)
     if (tab) {
@@ -316,6 +316,27 @@ test.describe('Search results open from the keyboard (SR-2)', () => {
         await expect(page).toHaveURL(/\/search/)
         expect(context.pages()).toHaveLength(2)
     })
+})
+
+test.describe('Results with no record URI', () => {
+    const hitWithoutUri = (i) => {
+        const result = hit(i)
+        delete result._source.uri
+        return result
+    }
+
+    for (const view of ['Grid', 'List', 'Table']) {
+        test(`${view}: no named link without a destination`, async ({ page }) => {
+            await openSearch(page, view, hitWithoutUri)
+            const results = page.locator(`#${view}ViewContent`)
+            await expect(results.locator('[result-id]').first()).toBeVisible()
+            // axe skips this inside the Grid's cells, so check the markup too
+            await expect(results.locator('a[aria-label]:not([href])')).toHaveCount(0)
+            expect(
+                await axeRules(page, `#${view}ViewContent`, ['aria-prohibited-attr'])
+            ).toEqual([])
+        })
+    }
 })
 
 test.describe('Table view is a table (SR-9)', () => {

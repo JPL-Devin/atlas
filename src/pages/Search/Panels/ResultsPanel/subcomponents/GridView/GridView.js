@@ -378,11 +378,13 @@ const GridCard = ({ index, data, width }) => {
                 errorIcon={<ProductIcons filename={fileName} />}
                 loading="lazy"
             />
-            <a
-                className={c.recordLink}
-                aria-label={fileName || 'Open record'}
-                {...recordLinkProps(recordUri)}
-            />
+            {recordUri && (
+                <a
+                    className={c.recordLink}
+                    aria-label={fileName || 'Open record'}
+                    {...recordLinkProps(recordUri)}
+                />
+            )}
             <ProductToolbar result={data} />
             {MODEL_EXTENSIONS.includes(getExtension(fileName, true)) && (
                 <ProductIcons filename={fileName} />

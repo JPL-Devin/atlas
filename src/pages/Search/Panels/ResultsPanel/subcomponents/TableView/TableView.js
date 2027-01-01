@@ -542,11 +542,13 @@ const makeColumns = (idx, data, cols, columnWidths, toRecord, recordUri) => {
                             alt=""
                             filename={fileName}
                         />
-                        <a
-                            className={c.recordLink}
-                            aria-label={fileName || 'Open record'}
-                            {...recordLinkProps(recordUri)}
-                        />
+                        {recordUri && (
+                            <a
+                                className={c.recordLink}
+                                aria-label={fileName || 'Open record'}
+                                {...recordLinkProps(recordUri)}
+                            />
+                        )}
                     </div>
                 )
                 break
