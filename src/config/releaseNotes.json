@@ -1,5 +1,119 @@
 [
   {
+    "id": "2026-12-multi-value-filters",
+    "date": "2026-12-14",
+    "type": "improved",
+    "title": "Pick several values in a filter",
+    "description": "Filters accept more than one value, and values with no matching results stay visible instead of disappearing."
+  },
+  {
+    "id": "2026-12-geo-filters",
+    "date": "2026-12-14",
+    "type": "new",
+    "title": "Geo Location and Geo Footprint filters",
+    "description": "Search by latitude and longitude bounds with inputs and sliders, or draw a rectangle on the map. The map and the filters stay in sync."
+  },
+  {
+    "id": "2026-12-null-filters",
+    "date": "2026-12-30",
+    "type": "new",
+    "title": "Find records with missing values",
+    "description": "Each Basic Filter has a switch to match records where that field is empty."
+  },
+  {
+    "id": "2026-12-filename-search",
+    "date": "2026-12-30",
+    "type": "improved",
+    "title": "Filename Search",
+    "description": "Text Search is now Filename Search. Type part of a filename, or use * and ? as wildcards."
+  },
+  {
+    "id": "2026-12-date-bounds",
+    "date": "2026-12-30",
+    "type": "improved",
+    "title": "Exact date ranges and shareable sorting",
+    "description": "Date filters start from the exact earliest and latest times of your search, and the sort order is kept in the link you share."
+  },
+  {
+    "id": "2026-12-search-errors",
+    "date": "2026-12-30",
+    "type": "improved",
+    "title": "Clearer search errors",
+    "description": "When a search fails for a reason you can fix, such as a timeout or an invalid pattern, the error says what to change."
+  },
+  {
+    "id": "2026-12-record-nav",
+    "date": "2026-12-22",
+    "type": "new",
+    "title": "Step through results from a record",
+    "description": "Record pages have Prev and Next buttons and a Back to results link. The Left and Right arrow keys work too."
+  },
+  {
+    "id": "2026-12-atlas-metadata",
+    "date": "2026-12-22",
+    "type": "new",
+    "title": "Atlas Metadata tab",
+    "description": "A new record tab lists every indexed field in a searchable tree, with a button to copy it as JSON."
+  },
+  {
+    "id": "2026-12-m20-related",
+    "date": "2026-12-23",
+    "type": "new",
+    "title": "Related Mars 2020 products",
+    "description": "Mars 2020 records list the other products of the same observation, grouped by category, and let you switch between them."
+  },
+  {
+    "id": "2026-12-descriptions",
+    "date": "2026-12-23",
+    "type": "new",
+    "title": "Instrument and mission descriptions",
+    "description": "Hover a filter value or a record Overview tile for a short description, with a link to its PDS context record."
+  },
+  {
+    "id": "2026-12-cart",
+    "date": "2026-12-14",
+    "type": "improved",
+    "title": "Redesigned cart with download history",
+    "description": "Cart items share one card layout with type chips and Select all. A Previously downloaded tab lists past downloads, and downloads can keep the original archive paths."
+  },
+  {
+    "id": "2026-12-regex-search",
+    "date": "2026-12-30",
+    "type": "new",
+    "title": "Regex Search page",
+    "description": "Regex search moved out of the Archive Explorer to its own page, with suggestions for each part of the path and a link you can share.",
+    "apps": ["atlas"]
+  },
+  {
+    "id": "2026-12-ae-selection",
+    "date": "2026-12-31",
+    "type": "improved",
+    "title": "Archive Explorer selection and hybrid archives",
+    "description": "Select several rows with checkboxes or Shift+click and add them to the cart together. Archives with both PDS3 and PDS4 copies appear as one tree.",
+    "apps": ["atlas"]
+  },
+  {
+    "id": "2026-12-new-tab",
+    "date": "2026-12-22",
+    "type": "improved",
+    "title": "Open anything in a new tab",
+    "description": "Ctrl-click, Cmd-click or middle-click any link or navigation button to open it in a new tab."
+  },
+  {
+    "id": "2026-12-accessibility",
+    "date": "2026-12-31",
+    "type": "improved",
+    "title": "Keyboard and screen reader support",
+    "description": "Keyboard focus is visible everywhere, Search and the Archive Explorer work from the keyboard, and controls have names for screen readers. Contrast and phone layouts are fixed in several places."
+  },
+  {
+    "id": "2026-12-404",
+    "date": "2026-12-31",
+    "type": "new",
+    "title": "Page not found",
+    "description": "Unknown addresses show a page with links back to Search instead of a blank screen."
+  },
+  {
     "id": "2026-11-home-and-presets",
     "date": "2026-11-19",
     "type": "new",
