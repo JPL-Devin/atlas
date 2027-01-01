@@ -82,6 +82,12 @@ const ViewTabs = (props) => {
                 allowScrollButtonsMobile
                 value={activeIndex >= 0 ? activeIndex : false}
                 onChange={handleChange}
+                // Arrow keys move focus without selecting, so scroll the focused tab into view.
+                onFocus={(e) =>
+                    e.target
+                        .closest('[role="tab"]')
+                        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                }
                 aria-label="record view tab"
             >
                 {VIEW_TABS.map((v, i) => (
