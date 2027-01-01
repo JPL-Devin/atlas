@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 
+import PropTypes from 'prop-types'
 import clsx from 'clsx'
 import Button from '@mui/material/Button'
 import ButtonGroup from '@mui/material/ButtonGroup'
@@ -81,6 +82,7 @@ const useStyles = makeStyles((theme) => ({
     },
     checkbox: {
         marginRight: '4px',
+        pointerEvents: 'none',
     },
     groupLabel: {
         padding: '6px 16px 2px 16px',
@@ -102,6 +104,19 @@ const useStyles = makeStyles((theme) => ({
 
 // items is [{ name: 'My Items', label: 'Optional display name',
 //            groupLabel: 'Optional header rendered above this item' }, { ... }]
+// The groupAriaLabel and optionsAriaLabel props name the button pair and its menu for assistive tech
+
+const GroupLabel = ({ className, children }) => (
+    <li role="presentation" className={className}>
+        {children}
+    </li>
+)
+GroupLabel.propTypes = {
+    className: PropTypes.string,
+    children: PropTypes.node,
+}
+// MenuList would otherwise pick this as the item to focus on open
+GroupLabel.muiSkipListHighlight = true
 
 export default function SplitButton(props) {
     const {
@@ -109,6 +124,8 @@ export default function SplitButton(props) {
         className,
         disabled,
         forceName,
+        groupAriaLabel = 'split button',
+        optionsAriaLabel = 'button options',
         items,
         type,
         onClick,
@@ -124,6 +141,7 @@ export default function SplitButton(props) {
 
     const [open, setOpen] = useState(false)
     const anchorRef = useRef(null)
+    const menuId = useId()
     const [selectedIndex, setSelectedIndex] = useState(startingIndex || 0)
     const [checkedIndices, setCheckedIndices] = useState([])
     // Checklist selection is positional, so reset it whenever the set of items changes
@@ -153,6 +171,18 @@ export default function SplitButton(props) {
         }
     }
 
+    const closeAndRestoreFocus = () => {
+        setOpen(false)
+        anchorRef.current?.focus()
+    }
+
+    const handleMenuKeyDown = (event) => {
+        if (event.key === 'Escape' || event.key === 'Tab') {
+            event.preventDefault()
+            closeAndRestoreFocus()
+        }
+    }
+
     const handleMenuItemClick = (event, index) => {
         if (type === 'checklist') {
             let nextCheckedIndices = JSON.parse(JSON.stringify(checkedIndices))
@@ -161,7 +191,7 @@ export default function SplitButton(props) {
             else nextCheckedIndices.splice(indexOfIndex, 1)
             setCheckedIndices(nextCheckedIndices)
         } else {
-            setOpen(false)
+            closeAndRestoreFocus()
             setSelectedIndex(index)
             if (typeof onChange === 'function') onChange(items[index], index)
         }
@@ -179,7 +209,8 @@ export default function SplitButton(props) {
         setOpen(false)
     }
 
-    const activeItem = items[forceIndex != null ? forceIndex : selectedIndex]
+    const activeIndex = forceIndex != null ? forceIndex : selectedIndex
+    const activeItem = items[activeIndex]
     let name = activeItem.label || activeItem.name
     if (truncateDelimiter && activeItem.label == null) {
         name = name.split(truncateDelimiter)
@@ -198,7 +229,7 @@ export default function SplitButton(props) {
                 color="secondary"
                 size="small"
                 disabled={disabled}
-                aria-label="split button"
+                aria-label={groupAriaLabel}
             >
                 <Button aria-label={ariaLabel} startIcon={startIcon} onClick={handleClick}>
                     {name}
@@ -207,9 +238,9 @@ export default function SplitButton(props) {
                     className={c.arrow}
                     color="secondary"
                     size="small"
-                    aria-controls={open ? 'split-button-menu' : undefined}
-                    aria-expanded={open ? 'true' : undefined}
-                    aria-label="button options"
+                    aria-controls={open ? menuId : undefined}
+                    aria-expanded={open}
+                    aria-label={optionsAriaLabel}
                     aria-haspopup="menu"
                     onClick={handleToggle}
                     ref={anchorRef}
@@ -235,8 +266,14 @@ export default function SplitButton(props) {
                     >
                         <Paper>
                             <ClickAwayListener onClickAway={handleClose}>
-                                <MenuList className={c.menu}>
-                                    {items.map((item, index) => {
+                                <MenuList
+                                    id={menuId}
+                                    className={c.menu}
+                                    aria-label={optionsAriaLabel}
+                                    autoFocusItem={open}
+                                    onKeyDown={handleMenuKeyDown}
+                                >
+                                    {items.flatMap((item, index) => {
                                         let delimitedName
                                         let delimitedPath
                                         if (truncateDelimiter && item.label == null) {
@@ -246,77 +283,83 @@ export default function SplitButton(props) {
                                                 delimitedPath = item.name.substr(0, lastIndex + 1)
                                             }
                                         }
-                                        return (
-                                            <React.Fragment key={index}>
-                                                {item.groupLabel != null && (
-                                                    <>
-                                                        {index > 0 && (
-                                                            <li
-                                                                className={c.groupDivider}
-                                                                role="separator"
-                                                            />
-                                                        )}
-                                                        <li className={c.groupLabel}>
-                                                            {item.groupLabel}
-                                                        </li>
-                                                    </>
-                                                )}
-                                                <MenuItem
-                                                    className={clsx(c.menuli, {
-                                                        [c.menuliActive]:
-                                                            index === selectedIndex &&
-                                                            type !== 'checklist',
-                                                    })}
-                                                    selected={
-                                                        index === selectedIndex &&
-                                                        type !== 'checklist'
-                                                    }
-                                                    onClick={(event) =>
-                                                        handleMenuItemClick(event, index)
-                                                    }
+                                        const isActive =
+                                            index === activeIndex && type !== 'checklist'
+                                        const isChecked = checkedIndices.includes(index)
+                                        // An array, not fragments: MenuList can only manage direct children
+                                        return [
+                                            item.groupLabel != null && index > 0 && (
+                                                <li
+                                                    key={`divider-${index}`}
+                                                    className={c.groupDivider}
+                                                    role="separator"
+                                                />
+                                            ),
+                                            item.groupLabel != null && (
+                                                <GroupLabel
+                                                    key={`label-${index}`}
+                                                    className={c.groupLabel}
                                                 >
-                                                    <div className={c.menuliLeft}>
-                                                        {type === 'checklist' && (
-                                                            <Checkbox
-                                                                className={c.checkbox}
-                                                                color="default"
-                                                                checked={checkedIndices.includes(
-                                                                    index
-                                                                )}
-                                                                size="medium"
-                                                            />
-                                                        )}
-                                                        {delimitedPath && delimitedName ? (
-                                                            <>
-                                                                <div className={c.delimitedPath}>
-                                                                    {delimitedPath}
-                                                                </div>
-                                                                <div className={c.menuName}>
-                                                                    {delimitedName}
-                                                                </div>
-                                                            </>
-                                                        ) : (
-                                                            <div
-                                                                className={clsx(c.menuName, {
-                                                                    [c.menuNameBold]:
-                                                                        type !== 'checklist' ||
-                                                                        checkedIndices.includes(
-                                                                            index
-                                                                        ),
-                                                                })}
-                                                            >
-                                                                {item.label || item.name}
+                                                    {item.groupLabel}
+                                                </GroupLabel>
+                                            ),
+                                            <MenuItem
+                                                key={index}
+                                                role={
+                                                    type === 'checklist'
+                                                        ? 'menuitemcheckbox'
+                                                        : 'menuitemradio'
+                                                }
+                                                aria-checked={
+                                                    type === 'checklist' ? isChecked : isActive
+                                                }
+                                                className={clsx(c.menuli, {
+                                                    [c.menuliActive]: isActive,
+                                                })}
+                                                selected={isActive}
+                                                onClick={(event) =>
+                                                    handleMenuItemClick(event, index)
+                                                }
+                                            >
+                                                <div className={c.menuliLeft}>
+                                                    {type === 'checklist' && (
+                                                        <Checkbox
+                                                            className={c.checkbox}
+                                                            color="default"
+                                                            checked={isChecked}
+                                                            size="medium"
+                                                            // Display only: the menu item is the control
+                                                            inputProps={{ disabled: true }}
+                                                            aria-hidden
+                                                        />
+                                                    )}
+                                                    {delimitedPath && delimitedName ? (
+                                                        <>
+                                                            <div className={c.delimitedPath}>
+                                                                {delimitedPath}
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                    {item.subname != null && (
-                                                        <div className={c.menuliSubname}>
-                                                            {item.subname}
+                                                            <div className={c.menuName}>
+                                                                {delimitedName}
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <div
+                                                            className={clsx(c.menuName, {
+                                                                [c.menuNameBold]:
+                                                                    type !== 'checklist' || isChecked,
+                                                            })}
+                                                        >
+                                                            {item.label || item.name}
                                                         </div>
                                                     )}
-                                                </MenuItem>
-                                            </React.Fragment>
-                                        )
+                                                </div>
+                                                {item.subname != null && (
+                                                    <div className={c.menuliSubname}>
+                                                        {item.subname}
+                                                    </div>
+                                                )}
+                                            </MenuItem>,
+                                        ].filter(Boolean)
                                     })}
                                 </MenuList>
                             </ClickAwayListener>

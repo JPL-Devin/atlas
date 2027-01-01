@@ -6,8 +6,8 @@ import { waitForAppReady, filterCriticalJsErrors } from '../../helpers/atlas-hel
  *
  * The ResultsSorter renders a SplitButton (`src/components/SplitButton/SplitButton.js`):
  * a primary `<Button>` whose accessible name is "Sort" (from the
- * startIcon Typography), wrapped in a `<ButtonGroup aria-label="split button">`,
- * plus a chevron `<Button aria-label="button options">` that opens a
+ * startIcon Typography), wrapped in a `<ButtonGroup aria-label="Sort results">`,
+ * plus a chevron `<Button aria-label="Choose sort field">` that opens a
  * MenuList of available sort fields.
  *
  * We don't try to assert which sort field changed (that varies with
@@ -28,9 +28,9 @@ test.describe('Search - sort control', () => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        // Scope to the ResultsSorter ButtonGroup (aria-label="split button")
+        // Scope to the ResultsSorter ButtonGroup (aria-label="Sort results")
         // and pick the primary `<Button>` inside.
-        const sortGroup = page.getByRole('group', { name: 'split button' }).first()
+        const sortGroup = page.getByRole('group', { name: 'Sort results' }).first()
         await expect(sortGroup).toBeVisible({ timeout: 20_000 })
         const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
         await expect(sortBtn).toBeVisible({ timeout: 20_000 })
@@ -111,7 +111,7 @@ test.describe('Search - sort control', () => {
         expect(initialUrl.searchParams.get('_sort')).toBe('gather.time.start_time')
         expect(initialUrl.searchParams.get('_order')).toBe('asc')
 
-        const sortGroup = page.getByRole('group', { name: 'split button' }).first()
+        const sortGroup = page.getByRole('group', { name: 'Sort results' }).first()
         const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
         await sortBtn.click()
 
@@ -179,7 +179,7 @@ test.describe('Search - sort control', () => {
         await waitForAppReady(page)
         await expect.poll(() => searchCount, { timeout: 20_000 }).toBeGreaterThan(0)
 
-        const sortGroup = page.getByRole('group', { name: 'split button' }).first()
+        const sortGroup = page.getByRole('group', { name: 'Sort results' }).first()
         const sortBtn = sortGroup.getByRole('button', { name: /sort/i }).first()
         await expect(sortBtn).toBeVisible({ timeout: 20_000 })
         await sortBtn.click()
@@ -313,11 +313,11 @@ test.describe('Search - sort control', () => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        const chevron = page.getByRole('button', { name: 'button options' })
+        const chevron = page.getByRole('button', { name: 'Choose sort field' })
         await expect(chevron).toBeVisible({ timeout: 20_000 })
         await chevron.click()
 
-        const novelty = page.getByRole('menuitem', { name: /novelty/i }).first()
+        const novelty = page.getByRole('menuitemradio', { name: /novelty/i }).first()
         await expect(novelty).toBeVisible({ timeout: 5_000 })
         await expect(novelty).not.toContainText('gather.machine_learning')
 
@@ -328,11 +328,11 @@ test.describe('Search - sort control', () => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        const chevron = page.getByRole('button', { name: 'button options' })
+        const chevron = page.getByRole('button', { name: 'Choose sort field' })
         await expect(chevron).toBeVisible({ timeout: 20_000 })
         await chevron.click()
 
-        const options = page.getByRole('menuitem')
+        const options = page.getByRole('menuitemradio')
         await expect(options.first()).toBeVisible({ timeout: 5_000 })
         await expect(options.nth(0)).toHaveText(/novelty/i)
         await expect(options.nth(1)).toHaveText(/start time/i)
@@ -348,12 +348,12 @@ test.describe('Search - sort control', () => {
         await page.goto('/search', { waitUntil: 'domcontentloaded' })
         await waitForAppReady(page)
 
-        const chevron = page.getByRole('button', { name: 'button options' })
+        const chevron = page.getByRole('button', { name: 'Choose sort field' })
         await expect(chevron).toBeVisible({ timeout: 20_000 })
         await chevron.click()
 
-        // The popper renders a MenuList with at least one menuitem.
-        await expect(page.getByRole('menuitem').first()).toBeVisible({
+        // The popper renders a MenuList with at least one menuitemradio.
+        await expect(page.getByRole('menuitemradio').first()).toBeVisible({
             timeout: 5_000,
         })
 

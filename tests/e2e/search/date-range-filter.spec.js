@@ -79,7 +79,7 @@ const routeSearch = async (page) => {
 const accordionHeaderFor = (page, fieldName) =>
     page
         .getByRole('button', { name: `information about ${fieldName} filter` })
-        .locator('xpath=ancestor::*[@aria-expanded][1]')
+        .locator('xpath=ancestor::*[.//button[@aria-expanded]][1]//button[@aria-expanded]')
 
 const startEndInputs = (filterRegion) => ({
     startInput: filterRegion.getByRole('textbox').nth(0),

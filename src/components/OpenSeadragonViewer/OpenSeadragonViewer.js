@@ -221,6 +221,7 @@ const OpenSeadragonViewer = ({
     features,
     loading: externalLoading,
     onOpenFailed,
+    describedBy,
 }) => {
     const slotRefs = [useRef(null), useRef(null)]
     const viewersRef = useRef([null, null])
@@ -293,6 +294,20 @@ const OpenSeadragonViewer = ({
             viewersRef.current = [null, null]
         }
     }, [])
+
+    // The canvas takes the keyboard focus, so it carries the name. Only the displayed one is named.
+    useEffect(() => {
+        const canvas = viewersReady && viewersRef.current[activeSlot]?.canvas
+        if (!canvas) {
+            return
+        }
+        const attributes = { 'role': 'application', 'aria-label': 'image viewer' }
+        if (describedBy) {
+            attributes['aria-describedby'] = describedBy
+        }
+        Object.entries(attributes).forEach(([name, value]) => canvas.setAttribute(name, value))
+        return () => Object.keys(attributes).forEach((name) => canvas.removeAttribute(name))
+    }, [viewersReady, activeSlot, describedBy])
 
     // Pre-decode, open into the inactive buffer, wait for `open` -> `tile-drawn`, then crossfade.
     useEffect(() => {
@@ -738,6 +753,7 @@ OpenSeadragonViewer.propTypes = {
     features: PropTypes.array,
     loading: PropTypes.bool,
     onOpenFailed: PropTypes.func,
+    describedBy: PropTypes.string,
 }
 
 export default OpenSeadragonViewer

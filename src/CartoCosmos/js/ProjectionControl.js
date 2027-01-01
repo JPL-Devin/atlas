@@ -19,12 +19,14 @@ export default L.Control.ProjectionControl = L.Control.extend({
         L.DomEvent.on(this._northPolar, 'click', this.loadNorthPolar, this)
         if (!map.hasNorthPolar()) {
             L.DomUtil.addClass(this._northPolar, 'disabled')
+            this._northPolar.disabled = true
         }
 
         this._southPolar = L.DomUtil.get('projectionSouthPole')
         L.DomEvent.on(this._southPolar, 'click', this.loadSouthPolar, this)
         if (!map.hasSouthPolar()) {
             L.DomUtil.addClass(this._southPolar, 'disabled')
+            this._southPolar.disabled = true
         }
 
         this._cylindrical = L.DomUtil.get('projectionCylindrical')

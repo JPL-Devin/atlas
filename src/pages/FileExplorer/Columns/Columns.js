@@ -329,6 +329,17 @@ const useStyles = makeStyles((theme) => ({
                 opacity: 0,
             },
         },
+        // Separate rule: a selector list with :has() is dropped whole where :has() is unsupported.
+        '&:has(.listItemButtons :focus-visible)': {
+            'background': theme.palette.swatches.grey.grey150,
+            '& .listItemButtons': {
+                pointerEvents: 'inherit',
+                opacity: 1,
+            },
+            '& .rowCopyChip': {
+                opacity: 0,
+            },
+        },
     },
     listItemLessPadding: {
         paddingRight: '0px',
@@ -667,6 +678,10 @@ const useStyles = makeStyles((theme) => ({
         'background': theme.palette.accent.main,
         '& button': {
             color: theme.palette.swatches.grey.grey0,
+        },
+        // The shared accent ring would vanish on the accent background.
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
         },
     },
     button: {

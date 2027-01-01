@@ -40,7 +40,9 @@ import ContextMenu, {
     recordCartItem,
     useCartIndex,
     recordClickHandlers,
+    recordLinkProps,
 } from '../../../../../../components/ContextMenu/ContextMenu'
+import { inResultOrder } from '../inResultOrder'
 
 const listItemHeight = 243
 const listItemWidth = 520
@@ -77,7 +79,7 @@ const useStyles = makeStyles((theme) => ({
         '&:hover .ProductToolbar': {
             'opacity': 1,
             '& .ProductToolbarInner': {
-                display: 'flex',
+                opacity: 1,
             },
             '& .ProductToolbarInCart': {
                 opacity: 0,
@@ -120,6 +122,11 @@ const useStyles = makeStyles((theme) => ({
         color: theme.palette.swatches.yellow.yellow500,
         wordBreak: 'break-all',
         padding: `0px ${listItemGap}px`,
+        '& > a': {
+            color: 'inherit',
+            textDecoration: 'none',
+            outlineOffset: '2px',
+        },
     },
     listItemTime: {
         fontSize: '12px',
@@ -299,17 +306,19 @@ const ListView = (props) => {
     return (
         <div className={`${c.ListView} fade-in`} ref={ref}>
             <div className={c.content} id="ListViewContent" ref={listContainerRef}>
-                {useMasonry({
-                    id: 'ListViewMasonry',
-                    positioner,
-                    resizeObserver,
-                    items: results.length > 0 ? results : [],
-                    height,
-                    scrollTop,
-                    isScrolling,
-                    overscanBy: 6,
-                    render: ListCard,
-                })}
+                {inResultOrder(
+                    useMasonry({
+                        id: 'ListViewMasonry',
+                        positioner,
+                        resizeObserver,
+                        items: results.length > 0 ? results : [],
+                        height,
+                        scrollTop,
+                        isScrolling,
+                        overscanBy: 6,
+                        render: ListCard,
+                    })
+                )}
             </div>
         </div>
     )
@@ -390,7 +399,9 @@ const ListCard = ({ index, data, width }) => {
                 )}
             </div>
             <div className={c.listItemRight}>
-                <div className={c.listItemTitle}>{getIn(s, ES_PATHS.file_name)}</div>
+                <div className={c.listItemTitle}>
+                    <a {...recordLinkProps(recordUri)}>{fileName || 'Open record'}</a>
+                </div>
                 <div className={c.listItemTime}>{getIn(s, ES_PATHS.start_time)}</div>
 
                 <div className={c.listItemProperty}>

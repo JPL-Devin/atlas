@@ -44,10 +44,13 @@ const useStyles = makeStyles((theme) => ({
         opacity: 0,
         zIndex: 2,
         transition: 'opacity 0.2s ease-out',
+        '&:has(:focus-visible)': {
+            opacity: 1,
+        },
         [theme.breakpoints.down('lg')]: {
             'opacity': '1 !important',
             '& .ProductToolbarInner': {
-                display: 'flex !important',
+                opacity: '1 !important',
                 background: `${theme.palette.swatches.grey.grey800} !important`,
             },
         },
@@ -61,11 +64,20 @@ const useStyles = makeStyles((theme) => ({
     toolbarCarted: {
         'opacity': '1 !important',
         'background': 'transparent',
+        // Not display: none, which would keep Tab from reaching the controls
         '& .ProductToolbarInner': {
-            display: 'none',
+            opacity: 0,
         },
         '& .ProductToolbarInCart': {
             opacity: '1',
+        },
+        '&:has(:focus-visible)': {
+            '& .ProductToolbarInner': {
+                opacity: 1,
+            },
+            '& .ProductToolbarInCart': {
+                opacity: 0,
+            },
         },
     },
     inner: {
@@ -73,9 +85,16 @@ const useStyles = makeStyles((theme) => ({
         justifyContent: 'space-between',
         background: theme.palette.accent.main,
         width: '100%',
+        // The shared accent ring would vanish on the accent background.
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey50,
+        },
     },
     noHoverInner: {
-        background: 'unset',
+        'background': 'unset',
+        '& .MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.accent.main,
+        },
     },
     inCart: {
         pointerEvents: 'none',
@@ -194,6 +213,9 @@ const ProductToolbar = (props) => {
                         [c.checkboxChecked]: isChecked,
                     })}
                     checked={isChecked || false}
+                    inputProps={{
+                        'aria-label': `select ${uri != null ? getFilename(uri) : 'result'}`,
+                    }}
                     onClick={() => dispatch(checkItemInResults(result.result_key))}
                 />
                 )}

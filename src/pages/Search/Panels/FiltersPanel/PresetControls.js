@@ -84,7 +84,6 @@ export const PresetIndicator = () => {
                         fontSize: 13, fontWeight: 700, color: '#1559bf',
                         bgcolor: anchor ? '#dae9ff' : '#fff',
                         '&:hover': { bgcolor: '#e1edfc' },
-                        '&.Mui-focusVisible': { outline: '2px solid #1559bf', outlineOffset: '-2px' },
                     }}
                 >
                     <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>

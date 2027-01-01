@@ -103,6 +103,11 @@ const useStyles = makeStyles((theme) => ({
     headerTitle: {},
     // Same faint-amber notice the record's Product Label uses.
     headerBanner: {
+        'width': '100%',
+        'boxSizing': 'border-box',
+        'border': 'none',
+        'fontFamily': 'inherit',
+        'textAlign': 'left',
         'fontSize': '13px',
         'lineHeight': 1.4,
         'padding': '8px 12px',
@@ -113,7 +118,7 @@ const useStyles = makeStyles((theme) => ({
         'alignItems': 'center',
         'justifyContent': 'space-between',
         'cursor': 'pointer',
-        '& > div': {
+        '& > span': {
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
@@ -814,17 +819,17 @@ const ArchivePreview = ({
                     </div>
 
                     {activeVersion != 0 && activeVersion != null && versions.length > 0 ? (
-                        <div
+                        <button
+                            type="button"
                             className={c.headerBanner}
-                            aria-label="go to latest version"
                             {...latestVersionHandlers}
                         >
-                            <div>
+                            <span>
                                 <WarningIcon fontSize="small" />
-                                <div>A newer version of this data product is available.</div>
-                            </div>
+                                <span>A newer version of this data product is available.</span>
+                            </span>
                             <ArrowForwardIcon fontSize="small" />
-                        </div>
+                        </button>
                     ) : null}
                 </>
             )}
@@ -854,17 +859,17 @@ const ArchivePreview = ({
                         )}
                     </div>
                     {activeVersion != 0 && activeVersion != null && versions.length > 0 ? (
-                        <div
+                        <button
+                            type="button"
                             className={c.headerBanner}
-                            aria-label="go to latest version"
                             {...latestVersionHandlers}
                         >
-                            <div>
+                            <span>
                                 <WarningIcon fontSize="small" />
-                                <div>A newer version of this data product is available.</div>
-                            </div>
+                                <span>A newer version of this data product is available.</span>
+                            </span>
                             <ArrowForwardIcon fontSize="small" />
-                        </div>
+                        </button>
                     ) : null}
                 </div>
             )}

@@ -198,6 +198,21 @@ export const recordClickHandlers = (uri, navigate, extraParams, navOptions) => {
     }
 }
 
+// Props for the keyboard-focusable link inside an element that uses recordClickHandlers;
+// activation bubbles to that element, which does the navigating. Shift is left to the browser,
+// which opens a new window
+export const recordLinkProps = (uri) => ({
+    href: uri ? recordPageUrl(uri) : undefined,
+    draggable: false,
+    onClick: (e) => {
+        if (e.shiftKey) {
+            e.stopPropagation()
+        } else {
+            e.preventDefault()
+        }
+    },
+})
+
 /**
  * Builds the standard set of context menu items for a product record.
  * Items whose underlying uri is missing are omitted.

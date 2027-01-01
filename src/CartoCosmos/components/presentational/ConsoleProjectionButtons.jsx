@@ -157,6 +157,8 @@ export default function ConsoleProjectionButtons() {
                     <div className={classes.buttonWrap}>
                         <ButtonBase
                             id="projectionNorthPole"
+                            aria-label="north polar projection"
+                            aria-pressed={active == 'north'}
                             focusRipple
                             className={active == 'north' ? classes.activeBtn : classes.button}
                             focusVisibleClassName={classes.focusVisible}
@@ -192,6 +194,8 @@ export default function ConsoleProjectionButtons() {
                     <div className={classes.buttonWrap}>
                         <ButtonBase
                             id="projectionCylindrical"
+                            aria-label="cylindrical projection"
+                            aria-pressed={active == 'cylindrical'}
                             focusRipple
                             className={active == 'cylindrical' ? classes.activeBtn : classes.button}
                             focusVisibleClassName={classes.focusVisible}
@@ -222,6 +226,8 @@ export default function ConsoleProjectionButtons() {
                     <div className={classes.buttonWrap}>
                         <ButtonBase
                             id="projectionSouthPole"
+                            aria-label="south polar projection"
+                            aria-pressed={active == 'south'}
                             focusRipple
                             className={active == 'south' ? classes.activeBtn : classes.button}
                             focusVisibleClassName={classes.focusVisible}
