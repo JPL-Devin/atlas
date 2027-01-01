@@ -84,6 +84,10 @@ const AccordionSummary = withStyles((theme) => ({
         '&:hover': {
             background: theme.palette.swatches.grey.grey50,
         },
+        // The row is not a tab stop; the focused control inside it shows the ring.
+        '&.Mui-focusVisible': {
+            outline: 'none',
+        },
         '&.Mui-expanded': {
             minHeight: theme.headHeights[2],
             background: theme.palette.swatches.grey.grey0,
@@ -176,8 +180,12 @@ const useStyles = makeStyles((theme) => ({
         },
     },
     settingsButtonActive: {
-        background: theme.palette.accent.main,
-        color: theme.palette.text.secondary,
+        'background': theme.palette.accent.main,
+        'color': theme.palette.text.secondary,
+        // The shared accent ring would vanish on the accent background.
+        '&.MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
+        },
     },
     infoButton: {
         'fontSize': 16,
@@ -260,6 +268,10 @@ const useStyles = makeStyles((theme) => ({
         'right': '0px',
         '&:hover': {
             background: theme.palette.swatches.blue.blue600,
+        },
+        // The shared accent ring would vanish on the accent background.
+        '&.MuiButtonBase-root.Mui-focusVisible': {
+            outlineColor: theme.palette.swatches.grey.grey0,
         },
     },
     filterDownClear: {
