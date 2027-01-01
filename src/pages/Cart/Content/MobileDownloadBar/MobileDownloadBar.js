@@ -55,6 +55,17 @@ const useStyles = makeStyles((theme) => ({
         '@media (max-height: 500px)': { gridTemplateColumns: 'minmax(0,1fr)' },
     },
     downloading: { width: '100%' },
+    srOnly: {
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        margin: -1,
+        padding: 0,
+        overflow: 'hidden',
+        clip: 'rect(0 0 0 0)',
+        whiteSpace: 'nowrap',
+        border: 0,
+    },
     error: {
         display: 'flex',
         alignItems: 'flex-start',
@@ -100,6 +111,7 @@ const MobileDownloadBar = (props) => {
     const [status, setStatus] = useState(null)
     const [zipController, setZipController] = useState(null)
     const [error, setError] = useState(null)
+    const [stopAnnouncement, setStopAnnouncement] = useState('')
     const [summary, setSummary] = useState({ size: 0 })
     const [reviewOpen, setReviewOpen] = useState(false)
 
@@ -126,6 +138,9 @@ const MobileDownloadBar = (props) => {
                 productKeys={productKeys}
                 onSummaryReady={setSummary}
             />
+            <div className={c.srOnly} role="status">
+                {stopAnnouncement}
+            </div>
             <div role="alert">
                 {error != null && (
                     <div className={c.error}>
@@ -190,6 +205,7 @@ const MobileDownloadBar = (props) => {
                                         setDownloadId(downloadId + 1)
                                         setStatus(null)
                                         setError(null)
+                                        setStopAnnouncement('')
                                         dispatch(
                                             ZipStreamCart(
                                                 setStatus,
@@ -223,6 +239,7 @@ const MobileDownloadBar = (props) => {
                         controller={zipController}
                         controllerType="zip"
                         onStop={() => {
+                            setStopAnnouncement('Download stopped')
                             setIsDownloading(false)
                         }}
                     />

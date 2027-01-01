@@ -400,6 +400,25 @@ test.describe('C-6: download progress card', () => {
         await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0)
         expect(await contrastViolations(page, '[data-download-card]')).toEqual([])
     })
+
+    test('mobile Stop remains announced after the download card unmounts', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 667 })
+        await openCart(page, 1)
+        await page.getByRole('checkbox', { name: 'Select file_0.img' }).check()
+        const alert = page.getByRole('alert').filter({ has: page.locator(':scope:empty') }).first()
+        await expect(page.getByRole('button', { name: 'Download ZIP' })).toBeVisible()
+        await setComponentState(alert, false, 0, true)
+        await expect(page.getByRole('button', { name: 'Download ZIP' })).toHaveCount(0)
+        await setComponentState(alert, null, 0, status)
+
+        const card = page.locator('[data-download-card]')
+        await expect(card).toBeVisible()
+        await page.getByRole('button', { name: 'Stop' }).click()
+        await expect(card).toHaveCount(0)
+        await expect(
+            page.getByRole('status').filter({ hasText: 'Download stopped' })
+        ).toHaveText('Download stopped')
+    })
 })
 
 test.describe('C-7: focus after removing from the cart', () => {

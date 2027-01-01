@@ -25,7 +25,7 @@ const useStyles = makeStyles((theme) => ({
         bottom: '0px',
         position: 'sticky',
         width: '100%',
-        padding: '12px',
+        padding: '12px 0',
         boxSizing: 'border-box',
     },
     error: {
